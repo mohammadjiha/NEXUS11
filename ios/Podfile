@@ -46,11 +46,28 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-      # Force all pods to iOS 15.0 minimum (required by Firebase/cloud_firestore 12.x)
+      # Force all pods to iOS 15.5 minimum (required by Firebase/cloud_firestore 12.x)
       current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f
       if current < 15.5
         config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
       end
+    end
+  end
+
+  # ── Patch camera_avfoundation: fix AVCaptureSession API removed in newer SDKs ──
+  # DefaultCamera.swift uses AVCaptureSession.wasInterruptedNotification and
+  # runtimeErrorNotification which are no longer accessible as class members
+  # in some SDK/Swift combos. Replace with NSNotification.Name equivalents.
+  Dir.glob(File.join(installer.sandbox.root, '**', 'DefaultCamera.swift')).each do |swift_file|
+    content = File.read(swift_file)
+    patched = content
+      .gsub('AVCaptureSession.wasInterruptedNotification',
+            'NSNotification.Name.AVCaptureSessionWasInterrupted')
+      .gsub('AVCaptureSession.runtimeErrorNotification',
+            'NSNotification.Name.AVCaptureSessionRuntimeError')
+    if content != patched
+      File.write(swift_file, patched)
+      puts "✅ Patched camera_avfoundation DefaultCamera.swift"
     end
   end
 end

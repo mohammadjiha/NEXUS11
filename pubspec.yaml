@@ -77,9 +77,6 @@ flutter:
 
 dependency_overrides:
   device_info_plus: 11.3.0
-  # camera_avfoundation 0.10.1 has a Swift bug (missing AVCaptureSession members).
-  # Pin to 0.10.0+2 (pre-SPM, stable) until a fixed version is available.
-  camera_avfoundation: 0.10.0+2
 
 # ── App Launcher Icons ────────────────────────────────────────────────────────
 flutter_launcher_icons:
