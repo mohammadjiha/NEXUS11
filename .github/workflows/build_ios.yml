@@ -30,16 +30,33 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Patch camera_avfoundation (fix AVCaptureSession API)
+        run: |
+          # The file lives in pub-cache and is compiled directly from there by Xcode.
+          # AVCaptureSession.wasInterruptedNotification / runtimeErrorNotification
+          # are not accessible as class members in this SDK/Swift combo.
+          # Replace with NSNotification.Name equivalents.
+          find "$HOME/.pub-cache" -path "*/camera_avfoundation*/DefaultCamera.swift" | while read f; do
+            echo "Patching: $f"
+            sed -i '' \
+              's/AVCaptureSession\.wasInterruptedNotification/NSNotification.Name.AVCaptureSessionWasInterrupted/g' \
+              "$f"
+            sed -i '' \
+              's/AVCaptureSession\.runtimeErrorNotification/NSNotification.Name.AVCaptureSessionRuntimeError/g' \
+              "$f"
+            echo "✅ Done"
+          done
+
       - name: Build iOS (unsigned)
         run: flutter build ios --release --no-codesign
 
       - name: Verify Runner.app exists
         run: |
           if [ ! -d "build/ios/iphoneos/Runner.app" ]; then
-            echo "❌ Runner.app not found — build failed"
+            echo "❌ Runner.app not found"
             exit 1
           fi
-          echo "✅ Runner.app found ($(du -sh build/ios/iphoneos/Runner.app | cut -f1))"
+          echo "✅ Runner.app: $(du -sh build/ios/iphoneos/Runner.app | cut -f1)"
 
       - name: Package into IPA
         run: |
