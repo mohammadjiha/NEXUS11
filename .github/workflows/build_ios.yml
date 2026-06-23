@@ -30,15 +30,16 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Install CocoaPods dependencies
-        run: |
-          cd ios
-          pod install --repo-update
-        env:
-          LANG: en_US.UTF-8
-
       - name: Build iOS (unsigned)
         run: flutter build ios --release --no-codesign
+
+      - name: Verify Runner.app exists
+        run: |
+          if [ ! -d "build/ios/iphoneos/Runner.app" ]; then
+            echo "❌ Runner.app not found — build failed"
+            exit 1
+          fi
+          echo "✅ Runner.app found ($(du -sh build/ios/iphoneos/Runner.app | cut -f1))"
 
       - name: Package into IPA
         run: |
@@ -46,7 +47,7 @@ jobs:
           mkdir Payload
           cp -r Runner.app Payload/
           zip -qr NEXUS.ipa Payload
-          echo "✅ IPA created: $(du -sh NEXUS.ipa)"
+          echo "✅ IPA: $(du -sh NEXUS.ipa | cut -f1)"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4

@@ -162,13 +162,13 @@ packages:
     source: hosted
     version: "0.7.2"
   camera_avfoundation:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
       name: camera_avfoundation
-      sha256: "90e4cc3fde331581a3b2d35d83be41dbb7393af0ab857eb27b732174289cb96d"
+      sha256: dad9d5f72df81b360ad764ca9cca8851c8e754216b4a8e63a6d294eed79ee44e
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.1"
+    version: "0.10.0+2"
   camera_platform_interface:
     dependency: transitive
     description:
