@@ -1,6 +1,21 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'commission_service.dart';
+
+// ─── Check if commission is enabled for a gym ────────────────────────────────
+Future<bool> _isCommissionEnabled(String gymId) async {
+  if (gymId.isEmpty) return true;
+  try {
+    final doc = await FirebaseFirestore.instance.collection('gyms').doc(gymId).get();
+    if (!doc.exists) return true;
+    final data = doc.data();
+    // commissionEnabled defaults to true if field is absent
+    return data?['commissionEnabled'] != false;
+  } catch (_) {
+    return true; // fail open — don't block operation on network error
+  }
+}
 
 // ─── Single player commission dialog ─────────────────────────────────────────
 Future<bool> showCommissionPaymentDialog({
@@ -11,6 +26,9 @@ Future<bool> showCommissionPaymentDialog({
   required String playerName,
   required String operationType,
 }) async {
+  // Skip payment entirely if gym is in free trial mode
+  final enabled = await _isCommissionEnabled(gymId);
+  if (!enabled) return true;
   final rate = getCommissionRate(months);
   final roundedMonthly = double.parse(monthlyPrice.toStringAsFixed(2));
   final total = roundedMonthly * months;
@@ -108,6 +126,10 @@ Future<bool> showBulkCommissionPaymentDialog({
   required List<Map<String, dynamic>> players,
   required String gymId,
 }) async {
+  // Skip payment entirely if gym is in free trial mode
+  final enabled = await _isCommissionEnabled(gymId);
+  if (!enabled) return true;
+
   // Pre-calculate total
   double totalCommission = 0;
   for (final p in players) {

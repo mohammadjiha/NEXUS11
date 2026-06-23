@@ -248,10 +248,10 @@ Future<void> printCommissionInvoice(CommissionInvoice invoice) async {
                     flex: 2,
                     child: pw.Container(
                       padding: const pw.EdgeInsets.all(14),
-                      decoration: pw.BoxDecoration(
+                      decoration: const pw.BoxDecoration(
                         color: _lightGrey,
                         borderRadius:
-                            const pw.BorderRadius.all(pw.Radius.circular(8)),
+                            pw.BorderRadius.all(pw.Radius.circular(8)),
                       ),
                       child: pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.start,

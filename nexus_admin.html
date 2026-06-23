@@ -230,6 +230,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-coaches" onclick="showPage('coaches')"><span class="nav-icon">🧑‍💼</span>الكوتش</button>
     <div class="sidebar-section">المالية</div>
     <button class="nav-item" id="nav-payments" onclick="showPage('payments')"><span class="nav-icon">💰</span>المدفوعات</button>
+    <button class="nav-item" id="nav-invoices" onclick="showPage('invoices')"><span class="nav-icon">🧾</span>فواتير العمولة</button>
     <button class="nav-item" id="nav-messages" onclick="showPage('messages')"><span class="nav-icon">📨</span>الرسائل المرسلة</button>
     <div class="sidebar-section">إدارة</div>
     <button class="nav-item" id="nav-broadcast" onclick="openBroadcastAll()" style="color:var(--orange)"><span class="nav-icon">📢</span>إشعار عام</button>
@@ -379,6 +380,38 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
       <div class="table-wrap"><table>
         <thead><tr><th>اللاعب</th><th>النادي</th><th>المبلغ</th><th>الخطة</th><th>الطريقة</th><th>التاريخ</th><th></th></tr></thead>
         <tbody id="payments-tbody"><tr><td colspan="7" class="no-data">اضغط تحديث لتحميل الدفعات</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- Commission Invoices -->
+    <div class="page" id="page-invoices">
+      <div class="page-title">فواتير العمولة 🧾</div>
+      <div class="page-sub">كل الفواتير من جميع الأندية — مرتبة من الأحدث</div>
+      <div class="filter-bar">
+        <input class="search-input" id="inv-search" placeholder="🔍 ابحث برقم الفاتورة أو اسم اللاعب..." oninput="filterInvoicesRender()"/>
+        <select class="filter-select" id="inv-gym-filter" onchange="filterInvoicesRender()"><option value="all">كل الأندية</option></select>
+        <select class="filter-select" id="inv-type-filter" onchange="filterInvoicesRender()">
+          <option value="all">كل الأنواع</option>
+          <option value="paid">💳 Stripe</option>
+          <option value="paid_by_credit">🪙 Credit</option>
+        </select>
+        <button class="btn-add-blue" onclick="loadInvoicesPage()">🔄 تحديث</button>
+      </div>
+      <div id="inv-summary" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap"></div>
+      <div id="inv-load-info" style="font-size:14px;color:var(--text3);margin-bottom:8px"></div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>رقم الفاتورة</th>
+          <th>النادي</th>
+          <th>الدافع</th>
+          <th>الدور</th>
+          <th>اللاعب</th>
+          <th>العملية</th>
+          <th>العمولة JOD</th>
+          <th>الطريقة</th>
+          <th>التاريخ</th>
+        </tr></thead>
+        <tbody id="invoices-tbody"><tr><td colspan="9" class="no-data">اضغط تحديث لتحميل الفواتير</td></tr></tbody>
       </table></div>
     </div>
 
@@ -1048,7 +1081,8 @@ Object.assign(window, {
   openUserDetail, openGymMembers, doConfirm,
   createGym, copyCredentials, genId, renderUsers, renderPlayers,
   renderCoaches, renderPaymentsPage, loadPaymentsPage, filterPaymentsRender,
-  loadMessagesPage, filterMessagesRender, toggleUser, toggleGym,
+  loadMessagesPage, filterMessagesRender,
+  loadInvoicesPage, filterInvoicesRender, toggleUser, toggleGym,
   confirmDelete, renderGyms, updateStats,
 }); // exportUsersCSV/exportPlayersCSV/exportGymsCSV assigned directly to window below
 
@@ -1169,7 +1203,8 @@ function showPage(page) {
   document.getElementById(`nav-${page}`)?.classList.add('active');
   ({overview:renderOverview,gyms:renderGyms,users:renderUsers,
     players:renderPlayers,coaches:renderCoaches,
-    payments:loadPaymentsPage,messages:loadMessagesPage})[page]?.();
+    payments:loadPaymentsPage,messages:loadMessagesPage,
+    invoices:loadInvoicesPage})[page]?.();
 }
 
 // updateStats defined below (new version)
@@ -2352,6 +2387,22 @@ async function toggleGym(gymId, currentlyActive) {
   });
 }
 
+async function toggleCommission(gymId, currentlyEnabled) {
+  const newState = !currentlyEnabled;
+  const gym = allGyms.find(g=>g.id===gymId);
+  const label = newState ? 'تفعيل العمولة' : 'إيقاف العمولة (تجربة مجانية)';
+  confirmAction(`${label} لنادي "${gym?.name||gymId}"؟`, async()=>{
+    try {
+      await updateDoc(doc(db,'gyms',gymId),{commissionEnabled:newState,updatedAt:serverTimestamp()});
+      // Update local cache so re-render reflects new state immediately
+      const g = allGyms.find(x=>x.id===gymId);
+      if (g) g.commissionEnabled = newState;
+      showToast(`✅ ${newState?'تم تفعيل العمولة':'تم إيقاف العمولة للنادي (تجربة مجانية)'}`, 'success');
+      renderGyms(allGyms);
+    } catch(e){showToast('❌ '+e.message,'error');}
+  });
+}
+
 // ── Payments Page (real subcollection) ──
 async function loadPaymentsPage() {
   const tbody = document.getElementById('payments-tbody');
@@ -2612,10 +2663,17 @@ function renderGyms() {
             ${gymExpiring>0?`<span style="color:var(--orange)">⚠️ ${gymExpiring} تنتهي قريباً</span>`:''}
           </div>
         </div>
-        <button onclick="event.stopPropagation();toggleGym('${gid}',${g.isActive!==false})"
-          style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;margin-left:8px;background:${g.isActive!==false?'rgba(52,199,89,.15)':'rgba(255,59,48,.15)'};color:${g.isActive!==false?'var(--green)':'var(--red)'}">
-          ${g.isActive!==false?'نشط ✓':'موقوف ✗'}
-        </button>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+          <button onclick="event.stopPropagation();toggleGym('${gid}',${g.isActive!==false})"
+            style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.isActive!==false?'rgba(52,199,89,.15)':'rgba(255,59,48,.15)'};color:${g.isActive!==false?'var(--green)':'var(--red)'}">
+            ${g.isActive!==false?'نشط ✓':'موقوف ✗'}
+          </button>
+          <button onclick="event.stopPropagation();toggleCommission('${gid}',${g.commissionEnabled!==false})"
+            title="تفعيل/إيقاف العمولة لهذا النادي"
+            style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.commissionEnabled!==false?'rgba(91,168,255,.15)':'rgba(255,149,0,.15)'};color:${g.commissionEnabled!==false?'var(--blue)':'var(--orange)'}">
+            ${g.commissionEnabled!==false?'💳 عمولة ON':'🎁 تجربة مجانية'}
+          </button>
+        </div>
       </div>
       <div class="gym-actions">
         <button class="icon-btn" onclick="event.stopPropagation();openSendMsg('${gid}')" title="إرسال رسالة" style="color:var(--orange)">🔔</button>
@@ -3071,6 +3129,110 @@ function mapAuthError(c){
 
 document.getElementById('login-btn').addEventListener('click', doLogin);
 document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+// ── Commission Invoices Page ──────────────────────────────────────────────────
+let _allInvoices = [];
+
+async function loadInvoicesPage() {
+  const tbody = document.getElementById('invoices-tbody');
+  const info  = document.getElementById('inv-load-info');
+  tbody.innerHTML = `<tr><td colspan="9" class="no-data">⏳ جارٍ التحميل...</td></tr>`;
+  info.textContent = '';
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'commissionInvoices'),
+        orderBy('createdAt', 'desc'),
+        limit(500))
+    );
+    _allInvoices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    // Build gym dropdown
+    const gymSel = document.getElementById('inv-gym-filter');
+    const gyms = {};
+    _allInvoices.forEach(inv => {
+      if (inv.gymId && !gyms[inv.gymId]) gyms[inv.gymId] = inv.gymName || inv.gymId;
+    });
+    gymSel.innerHTML = `<option value="all">كل الأندية</option>` +
+      Object.entries(gyms).map(([id,name]) =>
+        `<option value="${id}">${esc(name)}</option>`).join('');
+
+    info.textContent = `${_allInvoices.length} فاتورة محمّلة`;
+    filterInvoicesRender();
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="9" class="no-data" style="color:var(--red)">خطأ: ${e.message}</td></tr>`;
+  }
+}
+
+function filterInvoicesRender() {
+  const tbody  = document.getElementById('invoices-tbody');
+  const search = document.getElementById('inv-search')?.value.toLowerCase() || '';
+  const gymF   = document.getElementById('inv-gym-filter')?.value || 'all';
+  const typeF  = document.getElementById('inv-type-filter')?.value || 'all';
+
+  let list = _allInvoices;
+  if (gymF  !== 'all') list = list.filter(i => i.gymId === gymF);
+  if (typeF !== 'all') list = list.filter(i => i.status === typeF);
+  if (search) list = list.filter(i =>
+    (i.invoiceNumber||'').toLowerCase().includes(search) ||
+    (i.playerName||'').toLowerCase().includes(search)   ||
+    (i.gymName||'').toLowerCase().includes(search)      ||
+    (i.paidByName||'').toLowerCase().includes(search)
+  );
+
+  // Summary cards
+  const totalJod   = list.reduce((s,i) => s + (i.commissionJod||0), 0);
+  const stripeCount = list.filter(i => i.status === 'paid').length;
+  const creditCount = list.filter(i => i.status === 'paid_by_credit').length;
+  const gymCount    = new Set(list.map(i => i.gymId).filter(Boolean)).size;
+  document.getElementById('inv-summary').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;min-width:130px;text-align:center">
+      <div style="font-size:22px;font-weight:900;color:var(--green)">${totalJod.toFixed(3)}</div>
+      <div style="font-size:12px;color:var(--text2)">إجمالي JOD</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;min-width:110px;text-align:center">
+      <div style="font-size:22px;font-weight:900;color:var(--blue)">${list.length}</div>
+      <div style="font-size:12px;color:var(--text2)">فاتورة</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;min-width:110px;text-align:center">
+      <div style="font-size:22px;font-weight:900;color:var(--orange)">${gymCount}</div>
+      <div style="font-size:12px;color:var(--text2)">نادي</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;min-width:110px;text-align:center">
+      <div style="font-size:20px;font-weight:900;color:#5BA8FF">${stripeCount} Stripe</div>
+      <div style="font-size:20px;font-weight:900;color:var(--green)">${creditCount} Credit</div>
+    </div>`;
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="no-data">لا توجد فواتير</td></tr>`;
+    return;
+  }
+
+  const opLabel = op => ({
+    add_player:'إضافة لاعب', renew_subscription:'تجديد اشتراك',
+    edit_subscription:'تعديل اشتراك', bulk_import:'استيراد جماعي'
+  }[op] || op || '—');
+
+  tbody.innerHTML = list.map(inv => {
+    const byCredit = inv.status === 'paid_by_credit';
+    const badge    = byCredit
+      ? `<span class="badge badge-green">🪙 Credit</span>`
+      : `<span class="badge badge-blue">💳 Stripe</span>`;
+    const date = inv.createdAt?.seconds
+      ? new Date(inv.createdAt.seconds*1000).toLocaleString('ar-JO')
+      : '—';
+    return `<tr>
+      <td><span class="td-mono" style="font-size:11px">${esc(inv.invoiceNumber||'—')}</span></td>
+      <td>${esc(inv.gymName||inv.gymId||'—')}</td>
+      <td>${esc(inv.paidByName||'—')}</td>
+      <td>${esc(inv.paidByRole||'—')}</td>
+      <td>${esc(inv.playerName||'—')}</td>
+      <td>${esc(opLabel(inv.operationType))}</td>
+      <td style="color:var(--green);font-weight:700">${(inv.commissionJod||0).toFixed(3)}</td>
+      <td>${badge}</td>
+      <td><span class="td-mono" style="font-size:11px">${date}</span></td>
+    </tr>`;
+  }).join('');
+}
+
 document.getElementById('login-email').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('login-pass').focus();});
 document.querySelectorAll('.modal-overlay').forEach(el=>{
   el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');});
