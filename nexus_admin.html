@@ -2389,18 +2389,17 @@ async function toggleGym(gymId, currentlyActive) {
 
 async function toggleCommission(gymId, currentlyEnabled) {
   const newState = !currentlyEnabled;
-  const gym = allGyms.find(g=>g.id===gymId);
-  const label = newState ? 'تفعيل العمولة' : 'إيقاف العمولة (تجربة مجانية)';
-  confirmAction(`${label} لنادي "${gym?.name||gymId}"؟`, async()=>{
-    try {
-      await updateDoc(doc(db,'gyms',gymId),{commissionEnabled:newState,updatedAt:serverTimestamp()});
-      // Update local cache so re-render reflects new state immediately
-      const g = allGyms.find(x=>x.id===gymId);
-      if (g) g.commissionEnabled = newState;
-      showToast(`✅ ${newState?'تم تفعيل العمولة':'تم إيقاف العمولة للنادي (تجربة مجانية)'}`, 'success');
-      renderGyms(allGyms);
-    } catch(e){showToast('❌ '+e.message,'error');}
-  });
+  try {
+    await updateDoc(doc(db,'gyms',gymId),{commissionEnabled:newState,updatedAt:serverTimestamp()});
+    // Update local cache immediately so re-render reflects new state
+    const g = allGyms.find(x=>x.id===gymId);
+    if (g) g.commissionEnabled = newState;
+    showToast(newState ? '✅ تم تفعيل العمولة' : '🎁 تم إيقاف العمولة — النادي في وضع تجريبي', 'success');
+    renderGyms();
+  } catch(e) {
+    console.error('toggleCommission error:', e);
+    showToast('❌ '+e.message, 'error');
+  }
 }
 
 // ── Payments Page (real subcollection) ──

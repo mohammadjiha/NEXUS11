@@ -1,6 +1,7 @@
 const functions = require("firebase-functions");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
 const Stripe = require("stripe");
 
 initializeApp();
@@ -391,4 +392,62 @@ exports.createBulkCommissionPayment = functions
       creditUsed: creditToUse,
       breakdown,
     };
+  });
+
+// ─── updatePlayerPassword ─────────────────────────────────────────────────────
+// Called by Admin to change a player's Firebase Auth password.
+// Only gym admins/coaches of that gym (or super admin) may call this.
+exports.updatePlayerPassword = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    const { targetUid, newPassword, callerUid } = data;
+
+    if (!targetUid || !newPassword || newPassword.length < 6) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "targetUid and newPassword (min 6 chars) are required"
+      );
+    }
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in");
+    }
+
+    const db = getFirestore();
+
+    // Verify caller has permission: must be admin/coach of same gym OR super admin
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    if (!callerDoc.exists) {
+      throw new functions.https.HttpsError("permission-denied", "Caller not found");
+    }
+    const callerData = callerDoc.data();
+    const callerRole = callerData.role || '';
+    const isSuperAdmin = callerRole === 'super_admin';
+    const isAdminOrCoach = callerRole === 'admin' || callerRole === 'coach';
+
+    if (!isSuperAdmin && !isAdminOrCoach) {
+      throw new functions.https.HttpsError("permission-denied", "Insufficient role");
+    }
+
+    if (!isSuperAdmin) {
+      // Verify target belongs to same gym
+      const targetDoc = await db.collection("users").doc(targetUid).get();
+      if (!targetDoc.exists) {
+        throw new functions.https.HttpsError("not-found", "Target user not found");
+      }
+      if (targetDoc.data().gymId !== callerData.gymId) {
+        throw new functions.https.HttpsError("permission-denied", "Different gym");
+      }
+    }
+
+    // Update Firebase Auth password via Admin SDK
+    await getAuth().updateUser(targetUid, { password: newPassword });
+
+    // Also update Firestore record
+    await db.collection("users").doc(targetUid).update({
+      temporaryPassword: newPassword,
+      temporaryPasswordSet: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    return { success: true };
   });

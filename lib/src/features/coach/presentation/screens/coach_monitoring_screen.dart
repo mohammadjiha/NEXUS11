@@ -874,20 +874,38 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             final ex = entry.value as Map<dynamic, dynamic>;
             final name = ex['name'] as String? ?? 'Exercise $index';
             final sets = (ex['sets'] as List<dynamic>?) ?? [];
+
+            final doneCount = sets.where((s) => (s as Map)['skipped'] != true).length;
+            final totalCount = sets.length;
+
+            final String statusLabel;
+            final _EtState headerState;
+            if (doneCount == 0) {
+              statusLabel = 'Skipped ✗';
+              headerState = _EtState.skip;
+            } else if (doneCount == totalCount) {
+              statusLabel = 'Done ✅';
+              headerState = _EtState.active;
+            } else {
+              statusLabel = '$doneCount/$totalCount sets';
+              headerState = _EtState.active;
+            }
+
             return _buildExerciseTrack(
               index.toString(),
               name,
-              '${sets.length} sets completed',
-              'Done ✅',
-              _EtState.active,
+              '$doneCount/$totalCount sets completed',
+              statusLabel,
+              headerState,
               sets.map((s) {
                 final setMap = s as Map<dynamic, dynamic>;
                 final kg = setMap['kg']?.toString() ?? '0';
                 final reps = setMap['reps']?.toString() ?? '0';
+                final skipped = setMap['skipped'] == true;
                 return _EtSet(
-                  kg.isEmpty ? '-- kg' : '${kg}kg',
+                  kg.isEmpty || kg == '0' ? '--' : '${kg}kg',
                   '×$reps',
-                  _EtState.active,
+                  skipped ? _EtState.skip : _EtState.active,
                 );
               }).toList(),
             );
@@ -1189,7 +1207,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 decoration: BoxDecoration(
                   color: state == _EtState.active
                       ? const Color(0xFF34C759).withOpacity(0.12)
-                      : const Color(0xFFF5F5F7),
+                      : state == _EtState.skip
+                          ? const Color(0xFFFF3B30).withOpacity(0.10)
+                          : const Color(0xFFF5F5F7),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Text(
@@ -1199,7 +1219,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     fontWeight: FontWeight.w700,
                     color: state == _EtState.active
                         ? const Color(0xFF34C759)
-                        : const Color(0xFF8E8E93),
+                        : state == _EtState.skip
+                            ? const Color(0xFFFF3B30)
+                            : const Color(0xFF8E8E93),
                   ),
                 ),
               ),
@@ -1219,22 +1241,33 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   }
 
   Widget _buildSetChip(_EtSet s) {
-    final isActive = s.state == _EtState.active;
-    final chipColor = isActive ? const Color(0xFF34C759) : const Color(0xFFC7C7CC);
-    final chipBg = isActive ? const Color(0xFFE8FFF0) : const Color(0xFFF5F5F7);
+    final Color chipColor;
+    final Color chipBg;
+    final Color borderColor;
+    if (s.state == _EtState.active) {
+      chipColor = const Color(0xFF34C759);
+      chipBg = const Color(0xFFE8FFF0);
+      borderColor = const Color(0xFF34C759).withOpacity(0.4);
+    } else if (s.state == _EtState.skip) {
+      chipColor = const Color(0xFFFF3B30);
+      chipBg = const Color(0xFFFFEEED);
+      borderColor = const Color(0xFFFF3B30).withOpacity(0.35);
+    } else {
+      chipColor = const Color(0xFFC7C7CC);
+      chipBg = const Color(0xFFF5F5F7);
+      borderColor = const Color(0xFFC7C7CC);
+    }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
       decoration: BoxDecoration(
         color: chipBg,
         borderRadius: BorderRadius.circular(2.5.w),
-        border: Border.all(
-          color: isActive ? const Color(0xFF34C759).withOpacity(0.4) : const Color(0xFFC7C7CC),
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
           Text(
-            s.w,
+            s.state == _EtState.skip ? 'Skip' : s.w,
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w800,
@@ -1242,7 +1275,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             ),
           ),
           Text(
-            s.r,
+            s.state == _EtState.skip ? '—' : s.r,
             style: TextStyle(fontSize: 10.sp, color: chipColor),
           ),
         ],
@@ -1989,7 +2022,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   }
 }
 
-enum _EtState { active, wait }
+enum _EtState { active, wait, skip }
 
 class _EtSet {
   final String w;

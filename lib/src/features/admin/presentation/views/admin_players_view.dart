@@ -7,6 +7,7 @@ import 'package:nexus/src/features/payment/commission_service.dart';
 import 'package:nexus/src/features/payment/commission_history_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -2288,46 +2289,31 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       }
                       setSt(() => _savingPw = true);
                       try {
-                        // 1. Update Firebase Auth via secondary app
-                        final secondaryApp = await Firebase.initializeApp(
-                          name:
-                              'pw_reset_${DateTime.now().millisecondsSinceEpoch}',
-                          options: Firebase.app().options,
-                        );
-                        try {
-                          final secondaryAuth =
-                              FirebaseAuth.instanceFor(app: secondaryApp);
-                          final cred = await secondaryAuth
-                              .signInWithEmailAndPassword(
-                            email: p.email,
-                            password: newPw, // won't work if old pw differs
-                          ).catchError((_) => throw Exception('skip'));
-                          await cred.user?.updatePassword(newPw);
-                        } catch (_) {
-                          // Auth update not possible without old password —
-                          // player should use the reset email link to login,
-                          // then the stored password will work
-                        } finally {
-                          await secondaryApp.delete();
-                        }
-
-                        // 2. Always save to Firestore so it's visible
-                        await FirebaseFirestore.instance
-                            .collection('users')
-                            .doc(p.uid)
-                            .update({
-                          'temporaryPassword': newPw,
-                          'temporaryPasswordSet': true,
-                          'updatedAt': FieldValue.serverTimestamp(),
+                        // Call Cloud Function — only Admin SDK can change
+                        // another user's Firebase Auth password
+                        await FirebaseFunctions.instanceFor(
+                                region: 'us-central1')
+                            .httpsCallable('updatePlayerPassword')
+                            .call({
+                          'targetUid': p.uid,
+                          'newPassword': newPw,
                         });
 
                         if (ctx.mounted) {
                           ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
                               content: Text(
-                                  'تم حفظ كلمة المرور ✅ — أرسل للاعب رابط إعادة التعيين أيضاً ليتمكن من الدخول',
+                                  'تم تغيير كلمة المرور بنجاح ✅',
                                   style: TextStyle(fontSize: 11.sp)),
-                              duration: const Duration(seconds: 4),
+                              duration: const Duration(seconds: 3),
                               backgroundColor: const Color(0xFF34C759)));
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                              content: Text(
+                                  'فشل تغيير كلمة المرور: $e',
+                                  style: TextStyle(fontSize: 11.sp)),
+                              backgroundColor: const Color(0xFFFF3B30)));
                         }
                       } finally {
                         setSt(() => _savingPw = false);

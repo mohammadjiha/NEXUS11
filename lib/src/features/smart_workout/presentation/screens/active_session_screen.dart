@@ -328,24 +328,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     _sessionFinished = true;
     final now = DateTime.now();
 
-    // Build exercises log
+    // Build exercises log — always include all exercises & all sets (skipped or done)
     final List<Map<String, dynamic>> exercisesLog = [];
     for (int i = 0; i < widget.routine.exercises.length; i++) {
       final ex = widget.routine.exercises[i];
       final sets = _exerciseSets[i]!;
       final logSets = [];
       for (int s = 0; s < sets.length; s++) {
-        if (sets[s]['done'] == true) {
-          logSets.add({
-            'setIndex': s + 1,
-            'kg': (sets[s]['kgCtrl'] as TextEditingController).text,
-            'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
-          });
-        }
+        final done = sets[s]['done'] == true;
+        logSets.add({
+          'setIndex': s + 1,
+          'kg': (sets[s]['kgCtrl'] as TextEditingController).text,
+          'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
+          'skipped': !done,
+        });
       }
-      if (logSets.isNotEmpty) {
-        exercisesLog.add({'name': ex.name, 'sets': logSets});
-      }
+      // Always log the exercise so coach sees full picture (even if all skipped)
+      exercisesLog.add({'name': ex.name, 'sets': logSets});
     }
 
     final session = CompletedSession(
