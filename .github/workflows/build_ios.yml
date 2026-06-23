@@ -7,16 +7,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Setup Xcode 15.4
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '15.4.0'
 
       - name: Setup Flutter (stable)
         uses: subosito/flutter-action@v2
@@ -32,10 +27,6 @@ jobs:
 
       - name: Patch camera_avfoundation (fix AVCaptureSession API)
         run: |
-          # The file lives in pub-cache and is compiled directly from there by Xcode.
-          # AVCaptureSession.wasInterruptedNotification / runtimeErrorNotification
-          # are not accessible as class members in this SDK/Swift combo.
-          # Replace with NSNotification.Name equivalents.
           find "$HOME/.pub-cache" -path "*/camera_avfoundation*/DefaultCamera.swift" | while read f; do
             echo "Patching: $f"
             sed -i '' \
@@ -44,7 +35,7 @@ jobs:
             sed -i '' \
               's/AVCaptureSession\.runtimeErrorNotification/NSNotification.Name.AVCaptureSessionRuntimeError/g' \
               "$f"
-            echo "✅ Done"
+            echo "✅ Patched"
           done
 
       - name: Build iOS (unsigned)
