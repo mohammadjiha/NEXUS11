@@ -186,6 +186,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 4.w),
             child: TextField(
+              style: const TextStyle(color: Color(0xFF1C1C1E)),
               onChanged: (val) {
                 setState(() {
                   _searchQuery = val;

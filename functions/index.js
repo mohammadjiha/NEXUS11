@@ -2,6 +2,7 @@ const functions = require("firebase-functions");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
+const admin = require("firebase-admin");
 const Stripe = require("stripe");
 
 initializeApp();
@@ -420,16 +421,15 @@ exports.updatePlayerPassword = functions
       throw new functions.https.HttpsError("permission-denied", "Caller not found");
     }
     const callerData = callerDoc.data();
-    const callerRole = callerData.role || '';
-    const isSuperAdmin = callerRole === 'super_admin';
-    const isAdminOrCoach = callerRole === 'admin' || callerRole === 'coach';
+    const callerRole = (callerData.role || '').toLowerCase();
 
-    if (!isSuperAdmin && !isAdminOrCoach) {
-      throw new functions.https.HttpsError("permission-denied", "Insufficient role");
+    // Players cannot change other users' passwords
+    if (callerRole === 'player') {
+      throw new functions.https.HttpsError("permission-denied", "Players cannot change passwords");
     }
 
-    if (!isSuperAdmin) {
-      // Verify target belongs to same gym
+    // Non-super-admins can only change passwords of users in their own gym
+    if (callerRole !== 'super_admin') {
       const targetDoc = await db.collection("users").doc(targetUid).get();
       if (!targetDoc.exists) {
         throw new functions.https.HttpsError("not-found", "Target user not found");
@@ -440,14 +440,343 @@ exports.updatePlayerPassword = functions
     }
 
     // Update Firebase Auth password via Admin SDK
-    await getAuth().updateUser(targetUid, { password: newPassword });
+    console.log(`[updatePlayerPassword] Updating auth for uid=${targetUid}, pwLen=${newPassword.length}`);
+    try {
+      await admin.auth().updateUser(targetUid, { password: newPassword });
+      const updatedUser = await admin.auth().getUser(targetUid);
+      console.log(`[updatePlayerPassword] ✅ Auth updated for uid=${targetUid}, email=${updatedUser.email}`);
 
-    // Also update Firestore record
-    await db.collection("users").doc(targetUid).update({
-      temporaryPassword: newPassword,
-      temporaryPasswordSet: true,
-      updatedAt: FieldValue.serverTimestamp(),
+      // Save auth email + new password to Firestore so Flutter shows the correct login email
+      await db.collection("users").doc(targetUid).update({
+        temporaryPassword: newPassword,
+        temporaryPasswordSet: true,
+        authEmail: updatedUser.email,   // the real Firebase Auth login email
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      return { success: true, uid: targetUid, authEmail: updatedUser.email };
+    } catch (authErr) {
+      console.error(`[updatePlayerPassword] ❌ Auth update failed:`, authErr.code, authErr.message);
+      throw new functions.https.HttpsError("internal", `Auth update failed: ${authErr.message}`);
+    }
+  });
+
+// ─── Helper: send FCM push to a single user ──────────────────────────────────
+async function sendFcmToUser(uid, title, body, data = {}) {
+  const db = getFirestore();
+  const userSnap = await db.collection("users").doc(uid).get();
+  if (!userSnap.exists) return;
+  const token = userSnap.data().fcmToken;
+  if (!token) return;
+  try {
+    await admin.messaging().send({
+      token,
+      notification: { title, body },
+      data: { ...data },
+      android: { priority: "high" },
+      apns: { payload: { aps: { sound: "default" } } },
+    });
+  } catch (e) {
+    console.warn(`[FCM] Failed to send to uid=${uid}: ${e.message}`);
+  }
+}
+
+// ─── onNotificationCreated ────────────────────────────────────────────────────
+// Fires whenever a coach/admin writes a notification doc to users/{uid}/notifications.
+// Sends the FCM push to the recipient's device.
+exports.onNotificationCreated = functions.firestore
+  .document("users/{userId}/notifications/{notifId}")
+  .onCreate(async (snap, context) => {
+    const { userId } = context.params;
+    const { title, body, type } = snap.data();
+    if (!title || !body) return null;
+    await sendFcmToUser(userId, title, body, { type: type || "general" });
+    return null;
+  });
+
+// ─── onCommunityComment ───────────────────────────────────────────────────────
+// Fires when a new comment is added to communityPosts/{postId}/comments/.
+// Notifies the post owner (unless they commented on their own post).
+exports.onCommunityComment = functions.firestore
+  .document("communityPosts/{postId}/comments/{commentId}")
+  .onCreate(async (snap, context) => {
+    const { postId } = context.params;
+    const db = getFirestore();
+    const comment = snap.data();
+    const commenterId = comment.userId;
+    const commenterName = comment.userName || "Someone";
+
+    // Fetch the parent post to get the owner's uid
+    const postSnap = await db.collection("communityPosts").doc(postId).get();
+    if (!postSnap.exists) return null;
+    const post = postSnap.data();
+    const postOwnerId = post.userId;
+
+    // Don't notify if the post owner commented on their own post
+    if (!postOwnerId || postOwnerId === commenterId) return null;
+
+    const title = "💬 تعليق جديد";
+    const body = `${commenterName} علّق على منشورك`;
+    const postPreview = (post.content || "").substring(0, 60);
+
+    // Write in-app notification doc (will also trigger this function's sibling)
+    await db.collection("users").doc(postOwnerId).collection("notifications").add({
+      type: "community_comment",
+      title,
+      body,
+      postId,
+      postPreview,
+      commenterId,
+      commenterName,
+      route: "/community",
+      read: false,
+      senderId: commenterId,
+      createdAt: FieldValue.serverTimestamp(),
     });
 
-    return { success: true };
+    // Send FCM directly as well (faster than waiting for onNotificationCreated)
+    await sendFcmToUser(postOwnerId, title, body, {
+      type: "community_comment",
+      route: "/community",
+      postId,
+    });
+
+    return null;
+  });
+
+// ─── Trophy level helper ─────────────────────────────────────────────────────
+function getTrophyLevel(trophies) {
+  if (trophies >= 1500) return 'diamond';
+  if (trophies >= 700)  return 'gold';
+  if (trophies >= 300)  return 'silver';
+  if (trophies >= 100)  return 'bronze';
+  return 'none';
+}
+
+const _levelNames = {
+  bronze:  'البرونز 🥉',
+  silver:  'الفضة 🥈',
+  gold:    'الذهب 🥇',
+  diamond: 'الألماس 💎',
+};
+
+// ─── onWorkoutSessionCreated ──────────────────────────────────────────────────
+// Fires when the Flutter app saves a completed session to
+// users/{uid}/workoutHistory/{sessionId}.
+//
+// Responsibilities
+// ────────────────
+// 1. Skip sessions where completedSets == 0 (player just pressed Finish).
+// 2. Detect personal records (PRs) from exercisesLog — award +25 pts each.
+// 3. Update current / longest streak and award streak bonuses.
+// 4. Compute new trophyLevel; if it changed → FCM + in-app notification.
+// 5. Increment totalSessionsCompleted.
+//
+// Note: the base workout points (10 + sets) are already awarded client-side
+// via TrophyService.awardTrophiesOnce — this function adds only the BONUS
+// points that require server-side historical data (PRs, streak).
+exports.onWorkoutSessionCreated = functions.firestore
+  .document("users/{uid}/workoutHistory/{sessionId}")
+  .onCreate(async (snap, context) => {
+    const { uid } = context.params;
+    const session = snap.data();
+
+    // Skip sessions with no completed sets — player just tapped Finish
+    const completedSets = session.completedSets || 0;
+    if (completedSets === 0) return null;
+
+    const db = getFirestore();
+    const userRef = db.collection("users").doc(uid);
+    const userSnap = await userRef.get();
+    if (!userSnap.exists) return null;
+
+    const userData = userSnap.data();
+    const currentTrophies = userData.trophies || 0;
+    const currentPRs = userData.personalRecords || {};
+
+    // ── 1. PR detection ───────────────────────────────────────────────────────
+    const exercisesLog = session.exercisesLog || [];
+    const newPRExercises = [];
+    const updatedPRs = { ...currentPRs };
+
+    for (const exercise of exercisesLog) {
+      if (!exercise.name) continue;
+      const sets = exercise.sets || [];
+      let maxKg = 0;
+      for (const s of sets) {
+        if (!s.skipped) {
+          const kg = parseFloat(s.kg) || 0;
+          if (kg > maxKg) maxKg = kg;
+        }
+      }
+      if (maxKg > 0) {
+        const prevMax = currentPRs[exercise.name] || 0;
+        if (maxKg > prevMax) {
+          newPRExercises.push({ name: exercise.name, kg: maxKg, prev: prevMax });
+          updatedPRs[exercise.name] = maxKg;
+        }
+      }
+    }
+
+    // ── 2. Streak calculation ─────────────────────────────────────────────────
+    const today = new Date().toISOString().split('T')[0];
+    const lastWorkoutDate = userData.lastWorkoutDate || null;
+    let currentStreak = userData.currentStreak || 0;
+    let longestStreak = userData.longestStreak || 0;
+
+    if (lastWorkoutDate === null) {
+      currentStreak = 1;
+    } else if (lastWorkoutDate === today) {
+      // Second session on the same day — don't change streak
+    } else {
+      const prevDate = new Date(lastWorkoutDate);
+      const todayDate = new Date(today);
+      const diffDays = Math.round((todayDate - prevDate) / (1000 * 60 * 60 * 24));
+      currentStreak = diffDays === 1 ? currentStreak + 1 : 1;
+    }
+    if (currentStreak > longestStreak) longestStreak = currentStreak;
+
+    // ── 3. Bonus points ───────────────────────────────────────────────────────
+    let bonusPoints = 0;
+
+    // +25 per PR
+    bonusPoints += newPRExercises.length * 25;
+
+    // Streak milestones (fire only once — check previous streak value)
+    const prevStreak = userData.currentStreak || 0;
+    if (currentStreak === 7  && prevStreak < 7)  bonusPoints += 50;
+    if (currentStreak === 14 && prevStreak < 14) bonusPoints += 100;
+    if (currentStreak === 30 && prevStreak < 30) bonusPoints += 200;
+
+    // ── 4. Trophy level check ─────────────────────────────────────────────────
+    const newTotal   = currentTrophies + bonusPoints;
+    const oldLevel   = getTrophyLevel(currentTrophies);
+    const newLevel   = getTrophyLevel(newTotal);
+    const leveledUp  = newLevel !== oldLevel && newLevel !== 'none';
+
+    // ── 5. Write to Firestore ─────────────────────────────────────────────────
+    const updates = {
+      personalRecords: updatedPRs,
+      currentStreak,
+      longestStreak,
+      lastWorkoutDate: today,
+      trophyLevel: getTrophyLevel(newTotal),
+      totalSessionsCompleted: FieldValue.increment(1),
+    };
+    if (bonusPoints > 0) {
+      updates.trophies = FieldValue.increment(bonusPoints);
+      updates.cups     = FieldValue.increment(bonusPoints);
+    }
+    // Strength points: only from PRs (independent of overall trophies)
+    if (newPRExercises.length > 0) {
+      updates.strengthPoints = FieldValue.increment(newPRExercises.length * 25);
+    }
+    await userRef.update(updates);
+
+    // ── 6. PR push notification ───────────────────────────────────────────────
+    if (newPRExercises.length > 0) {
+      const pr = newPRExercises[0];
+      const prTitle = "🏋️ رقم شخصي جديد!";
+      const prBody  = `${pr.name}: ${pr.kg} كيلو — أنت تقوى كل يوم 💪`;
+      await sendFcmToUser(uid, prTitle, prBody, {
+        type: "pr_achievement",
+        route: "/dashboard",
+      });
+    }
+
+    // ── 7. Streak milestone push notification ─────────────────────────────────
+    const streakMilestones = { 7: "🔥 أسبوع كامل!", 14: "🔥🔥 أسبوعان!", 30: "🔥🔥🔥 شهر كامل!" };
+    if (streakMilestones[currentStreak] && currentStreak !== prevStreak) {
+      await sendFcmToUser(uid,
+        streakMilestones[currentStreak],
+        `${currentStreak} يوم متتالي بدون انقطاع — استمر أنت على الطريق الصح!`,
+        { type: "streak_milestone", route: "/dashboard" }
+      );
+    }
+
+    // ── 8. Level-up push + in-app notification ────────────────────────────────
+    if (leveledUp) {
+      const levelName = _levelNames[newLevel] || newLevel;
+      const lvTitle = `🏆 ترقية في الرانك!`;
+      const lvBody  = `وصلت لمستوى ${levelName} — تحقق من الرانك في صفحة المجتمع!`;
+
+      await sendFcmToUser(uid, lvTitle, lvBody, {
+        type:  "level_up",
+        route: "/community",
+      });
+
+      const notifDb = getFirestore();
+      await notifDb.collection("users").doc(uid).collection("notifications").add({
+        type:      "level_up",
+        title:     lvTitle,
+        body:      lvBody,
+        route:     "/community",
+        read:      false,
+        senderId:  uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    return null;
+  });
+
+// ─── onCommunityLike ──────────────────────────────────────────────────────────
+// Fires when a communityPost document is updated.
+// If a new uid appeared in likedBy → notify the post owner.
+exports.onCommunityLike = functions.firestore
+  .document("communityPosts/{postId}")
+  .onUpdate(async (change, context) => {
+    const db = getFirestore();
+    const before = change.before.data();
+    const after  = change.after.data();
+
+    const likedBefore = new Set(before.likedBy || []);
+    const likedAfter  = after.likedBy || [];
+
+    // Find the uid(s) that newly liked (not unliked)
+    const newLikers = likedAfter.filter(uid => !likedBefore.has(uid));
+    if (newLikers.length === 0) return null;   // it was an unlike → skip
+
+    const postOwnerId = after.userId;
+    if (!postOwnerId) return null;
+
+    // Only process the first new liker (usually one at a time)
+    const likerId = newLikers[0];
+
+    // Don't notify if owner liked their own post
+    if (likerId === postOwnerId) return null;
+
+    // Get liker's name
+    const likerSnap = await db.collection("users").doc(likerId).get();
+    const likerName = likerSnap.exists
+      ? ((likerSnap.data().firstName || "") + " " + (likerSnap.data().lastName || "")).trim() || "Someone"
+      : "Someone";
+
+    const title = "❤️ إعجاب جديد";
+    const body  = `${likerName} أعجبه منشورك`;
+    const postPreview = (after.content || "").substring(0, 60);
+
+    // Write in-app notification
+    await db.collection("users").doc(postOwnerId).collection("notifications").add({
+      type: "community_like",
+      title,
+      body,
+      postId: context.params.postId,
+      postPreview,
+      likerId,
+      likerName,
+      route: "/community",
+      read: false,
+      senderId: likerId,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    // Send FCM
+    await sendFcmToUser(postOwnerId, title, body, {
+      type: "community_like",
+      route: "/community",
+      postId: context.params.postId,
+    });
+
+    return null;
   });

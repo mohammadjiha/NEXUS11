@@ -236,7 +236,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     int count = 0;
     _exerciseSets.forEach((_, sets) {
       for (var s in sets) {
-        if ([''] == true) count++;
+        if (s['done'] == true) count++;
       }
     });
     return count;
@@ -252,7 +252,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   void _logNextSet() {
     final currentSets = _exerciseSets[_currentExerciseIndex]!;
-    int setIndex = currentSets.indexWhere((s) => ['done'] != true);
+    int setIndex = currentSets.indexWhere((s) => s['done'] != true);
 
     if (setIndex != -1) {
       // Mark set done
@@ -366,27 +366,30 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       final ex = widget.routine.exercises[i];
       double maxWeight = 0.0;
       for (var set in _exerciseSets[i]!) {
-        if ([''] == true) {
+        if (set['done'] == true) {
           final kg =
               double.tryParse((set['kgCtrl'] as TextEditingController).text) ??
               0.0;
           if (kg > maxWeight) maxWeight = kg;
         }
       }
-      if (maxWeight > 0.0) {
-        exerciseHistory.updateWeight(ex.name, maxWeight);
-      }
+      if (maxWeight > 0.0) exerciseHistory.updateWeight(ex.name, maxWeight);
     }
 
     final user = ref.read(currentUserModelProvider).asData?.value;
-    if (user != null) {
+    if (user != null && _completedSets > 0) {
+      // Points: 10 base + 1 per completed set (up to 20 from sets) + 5 bonus if all done
+      final setBonus    = _completedSets.clamp(0, 20);
+      final allDoneBonus = (_completedSets == _totalSets && _totalSets > 0) ? 5 : 0;
+      final totalPoints = 10 + setBonus + allDoneBonus;
+
       ref
           .read(trophyServiceProvider)
           .awardTrophiesOnce(
             context: context,
             uid: user.uid,
             awardId: 'workout_${widget.routine.id}_${session.timestampIso}',
-            amount: 15,
+            amount: totalPoints,
             reason: 'crushed_workout_session'.tr(context),
           );
     }
@@ -912,7 +915,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ...sets.asMap().entries.map((entry) {
                   int idx = entry.key;
                   var set = entry.value;
-                  bool isDone = ['done'] == true;
+                  bool isDone = set['done'] == true;
                   return Dismissible(
                     key: ValueKey(
                       '${ex.name}_set_${idx}_${DateTime.now().millisecondsSinceEpoch}',
@@ -1101,9 +1104,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             GestureDetector(
                               onTap: () {
                                 setState(() {
-                                  set['done'] = ['done'] != true;
+                                  set['done'] = !isDone;
                                 });
-                                if ([''] == true) {
+                                if (!isDone) {
+                                  // was not done → now done → start rest timer
                                   _startRestTimer();
                                 }
                               },
@@ -1543,7 +1547,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Widget _buildNextSetInfo(BuildContext context) {
     // Find next set
     final currentSets = _exerciseSets[_currentExerciseIndex]!;
-    int setIndex = currentSets.indexWhere((s) => ['done'] != true);
+    int setIndex = currentSets.indexWhere((s) => s['done'] != true);
 
     if (setIndex != -1) {
       final nextSet = currentSets[setIndex];

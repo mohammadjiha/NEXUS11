@@ -15,16 +15,17 @@ final aiCoachServiceProvider = Provider<AICoachService>((ref) {
   return AICoachService(remoteConfig);
 });
 
+// API key is fetched exclusively from Firebase Remote Config (gemini_api_key).
+const _kFallbackGeminiKey = '';
+
 class AICoachService {
   final RemoteConfigService _remoteConfig;
 
   AICoachService(this._remoteConfig);
 
   Future<AICoachReport?> analyzeVideo(Uint8List videoBytes, String mimeType, {String? exerciseName, String? experienceLevel}) async {
-    final apiKey = _remoteConfig.getString('gemini_api_key');
-    if (apiKey.isEmpty) {
-      throw Exception('Gemini API key not found. Please contact support.');
-    }
+    final _raw = _remoteConfig.getString('gemini_api_key');
+    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
 
     final modelName = _remoteConfig.getString('gemini_model');
     final model = GenerativeModel(
@@ -123,10 +124,8 @@ class AICoachService {
   }
 
   ChatSession startChatSession(String userContext) {
-    final apiKey = _remoteConfig.getString('gemini_api_key');
-    if (apiKey.isEmpty) {
-      throw Exception('Gemini API key not found. Please contact support.');
-    }
+    final _raw = _remoteConfig.getString('gemini_api_key');
+    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
 
     final modelName = _remoteConfig.getString('gemini_model');
     final model = GenerativeModel(
@@ -151,10 +150,8 @@ $userContext
   }
 
   Future<AICoachPlan?> generateNutritionPlan(Map<String, dynamic> userData) async {
-    final apiKey = _remoteConfig.getString('gemini_api_key');
-    if (apiKey.isEmpty) {
-      throw Exception('Gemini API key not found. Please contact support.');
-    }
+    final _raw = _remoteConfig.getString('gemini_api_key');
+    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
 
     final modelName = _remoteConfig.getString('gemini_model');
     final model = GenerativeModel(

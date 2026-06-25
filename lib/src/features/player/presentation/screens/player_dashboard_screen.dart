@@ -928,6 +928,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               }
 
               bool isMissed = false;
+              bool isRestDay = false;
               final todayDay = DateTime(now.year, now.month, now.day);
               final dDay = DateTime(d.year, d.month, d.day);
               if (dDay.isBefore(todayDay) && !isDone && planStartDate != null) {
@@ -944,6 +945,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                       : null;
                   if (planDay != null && !planDay.isRest) {
                     isMissed = true;
+                  } else if (planDay != null && planDay.isRest) {
+                    isRestDay = true;
                   }
                 }
               }
@@ -954,6 +957,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 isDone,
                 isToday,
                 isMissed,
+                isRestDay,
               );
             }),
           ),
@@ -968,10 +972,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     bool isDone,
     bool isToday,
     bool isMissed,
+    bool isRestDay,
   ) {
     return Container(
-      width: 10.5.w,
-      height: 15.5.w,
+      width: 12.w,
+      height: 17.w,
       decoration: BoxDecoration(
         color: isToday
             ? Colors.white
@@ -986,7 +991,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           Text(
             dayInitial,
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w700,
               color: isToday
                   ? const Color(0xFF8E8E93)
@@ -999,7 +1004,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           Text(
             dateNum,
             style: TextStyle(
-              fontSize: 15.5.sp,
+              fontSize: 17.sp,
               fontWeight: FontWeight.w800,
               color: isToday
                   ? const Color(0xFF1C1C1E)
@@ -1010,16 +1015,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           ),
           SizedBox(height: 0.5.h),
           Container(
-            width: 1.5.w,
-            height: 1.5.w,
+            width: 2.w,
+            height: 2.w,
             decoration: BoxDecoration(
               color: isToday
-                  ? const Color(0xFF007AFF)
-                  : (isDone
-                        ? const Color(0xFF34C759)
-                        : (isMissed
-                              ? const Color(0xFFE53935)
-                              : Colors.transparent)),
+                  ? const Color(0xFF007AFF)          // today → blue
+                  : isDone
+                      ? const Color(0xFF34C759)      // played → green
+                      : isRestDay
+                          ? const Color(0xFFFF9500)  // rest → orange
+                          : isMissed
+                              ? const Color(0xFFFF3B30) // missed → red
+                              : Colors.transparent,
               shape: BoxShape.circle,
             ),
           ),

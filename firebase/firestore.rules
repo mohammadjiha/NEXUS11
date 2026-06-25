@@ -407,6 +407,12 @@ service cloud.firestore {
           notifCooldownPassed(userId, 5) &&
           withinSizeLimit(2000);
         allow create: if chatNotificationAllowed(userId) && withinSizeLimit(2000);
+        // Player requests a new nutrition plan — sends notification to their assigned coach.
+        allow create: if signedIn() &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.type == 'nutrition_plan_request' &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId &&
+          withinSizeLimit(1000);
       }
 
       match /trophyAwards/{awardId} {
@@ -447,6 +453,26 @@ service cloud.firestore {
       match /creditHistory/{entryId} {
         allow read, write: if isSuperAdmin();
         allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // Coach nutrition plan — coach writes, player reads.
+      match /coachNutritionPlan/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // Supplements — private to the user; coach/admin can read.
+      match /supplements_routine/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      match /supplements_history/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read, write: if signedIn() && request.auth.uid == userId;
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
     }

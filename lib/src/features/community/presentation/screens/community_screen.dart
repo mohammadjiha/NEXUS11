@@ -11,6 +11,17 @@ import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
 
+// Leaderboard mode: false = Overall, true = Strength
+class _LeaderboardModeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void toggle(bool value) => state = value;
+}
+
+final _leaderboardModeProvider = NotifierProvider<_LeaderboardModeNotifier, bool>(
+  _LeaderboardModeNotifier.new,
+);
+
 // Basic state for the tabs
 class CommunityTabNotifier extends Notifier<int> {
   @override
@@ -85,13 +96,7 @@ class CommunityScreen extends ConsumerWidget {
               letterSpacing: -0.5,
             ),
           ),
-          Row(
-            children: [
-              _buildIconButton(Icons.search_rounded),
-              SizedBox(width: 2.w),
-              _buildIconButton(Icons.notifications_none_rounded),
-            ],
-          ),
+          const SizedBox.shrink(),
         ],
       ),
     );
@@ -491,147 +496,243 @@ class CommunityScreen extends ConsumerWidget {
     );
   }
 
+  String _trophyLevelBadge(String level) {
+    switch (level) {
+      case 'bronze':  return '🥉';
+      case 'silver':  return '🥈';
+      case 'gold':    return '🥇';
+      case 'diamond': return '💎';
+      default:        return '';
+    }
+  }
+
   Widget _buildLeaderboard(
     BuildContext context,
     WidgetRef ref,
     String gymId,
     UserModel? userModel,
   ) {
-    final leaderboardAsync = ref.watch(leaderboardStreamProvider(gymId));
+    // Local state: 0 = Overall, 1 = Strength
+    final isStrength = ref.watch(_leaderboardModeProvider);
+    final leaderboardAsync = isStrength
+        ? ref.watch(strengthLeaderboardStreamProvider(gymId))
+        : ref.watch(leaderboardStreamProvider(gymId));
 
-    return leaderboardAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-      ),
-      error: (e, st) => Center(
-        child: Text(
-          'error_loading_rankings'.tr(context),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
-        ),
-      ),
-      data: (users) {
-        if (users.isEmpty) {
-          return Center(
-            child: Text(
-              'no_players_yet'.tr(context),
-              style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 12.h),
-          itemCount: users.length,
-          itemBuilder: (context, index) {
-            final user = users[index];
-            final name = _displayUserName(user, context);
-            final trophies = user.trophies;
-            final isCurrentUser = user.uid == userModel?.uid;
-
-            Color rankColor;
-            String rankPrefix = '#${index + 1}';
-            if (index == 0) {
-              rankColor = const Color(0xFFFFD700);
-              rankPrefix = '1';
-            } else if (index == 1) {
-              rankColor = const Color(0xFFC0C0C0);
-              rankPrefix = '2';
-            } else if (index == 2) {
-              rankColor = const Color(0xFFCD7F32);
-              rankPrefix = '3';
-            } else {
-              rankColor = const Color(0xFF1C1C1E);
-            }
-
-            return Container(
-              margin: EdgeInsets.only(bottom: 1.5.h),
-              padding: EdgeInsets.all(4.w),
-              decoration: BoxDecoration(
-                color: isCurrentUser ? const Color(0xFFFFF7E8) : Colors.white,
-                borderRadius: BorderRadius.circular(3.w),
-                border: Border.all(
-                  color: isCurrentUser
-                      ? const Color(0xFFFF9500)
-                      : const Color(0xFFE5E5EA),
-                  width: isCurrentUser ? 2 : 1,
+    return Column(
+      children: [
+        // ── Toggle ────────────────────────────────────────────────────────
+        Container(
+          color: Colors.white,
+          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => ref.read(_leaderboardModeProvider.notifier).toggle(false),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 1.h),
+                    decoration: BoxDecoration(
+                      color: !isStrength
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFFF5F5F7),
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: Text(
+                      '🏆  الرانك العام',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: !isStrength ? Colors.white : const Color(0xFF8E8E93),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 8.w,
-                    child: Text(
-                      rankPrefix,
-                      style: TextStyle(
-                        fontSize: index < 3 ? 18.sp : 14.sp,
-                        fontWeight: FontWeight.w900,
-                        color: rankColor,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  CircleAvatar(
-                    radius: 5.w,
-                    backgroundColor: const Color(0xFFE5E5EA),
-                    backgroundImage:
-                        user.photoUrl != null && user.photoUrl!.isNotEmpty
-                        ? NetworkImage(user.photoUrl!)
-                        : null,
-                    child: user.photoUrl == null || user.photoUrl!.isEmpty
-                        ? Text(
-                            name[0].toString().toUpperCase(),
-                            style: const TextStyle(color: Colors.black),
-                          )
-                        : null,
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: isCurrentUser
-                            ? FontWeight.w900
-                            : FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 3.w,
-                      vertical: 0.8.h,
-                    ),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => ref.read(_leaderboardModeProvider.notifier).toggle(true),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 1.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF9500).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4.w),
+                      color: isStrength
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFFF5F5F7),
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: Text(
+                      '💪  رانك القوة',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: isStrength ? Colors.white : const Color(0xFF8E8E93),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // ── List ──────────────────────────────────────────────────────────
+        Expanded(
+          child: leaderboardAsync.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+            ),
+            error: (e, st) => Center(
+              child: Text(
+                'error_loading_rankings'.tr(context),
+                style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+              ),
+            ),
+            data: (users) {
+              if (users.isEmpty) {
+                return Center(
+                  child: Text(
+                    'no_players_yet'.tr(context),
+                    style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 12.h),
+                itemCount: users.length,
+                itemBuilder: (context, index) {
+                  final user   = users[index];
+                  final name   = _displayUserName(user, context);
+                  final score  = isStrength ? user.strengthPoints : user.trophies;
+                  final badge  = _trophyLevelBadge(user.trophyLevel);
+                  final isCurrentUser = user.uid == userModel?.uid;
+
+                  Color rankColor;
+                  String rankPrefix = '#${index + 1}';
+                  if (index == 0) {
+                    rankColor = const Color(0xFFFFD700);
+                    rankPrefix = '1';
+                  } else if (index == 1) {
+                    rankColor = const Color(0xFFC0C0C0);
+                    rankPrefix = '2';
+                  } else if (index == 2) {
+                    rankColor = const Color(0xFFCD7F32);
+                    rankPrefix = '3';
+                  } else {
+                    rankColor = const Color(0xFF1C1C1E);
+                  }
+
+                  return Container(
+                    margin: EdgeInsets.only(bottom: 1.5.h),
+                    padding: EdgeInsets.all(4.w),
+                    decoration: BoxDecoration(
+                      color: isCurrentUser ? const Color(0xFFFFF7E8) : Colors.white,
+                      borderRadius: BorderRadius.circular(3.w),
+                      border: Border.all(
+                        color: isCurrentUser
+                            ? const Color(0xFFFF9500)
+                            : const Color(0xFFE5E5EA),
+                        width: isCurrentUser ? 2 : 1,
+                      ),
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          '$trophies',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w900,
-                            color: const Color(0xFFFF9500),
+                        SizedBox(
+                          width: 8.w,
+                          child: Text(
+                            rankPrefix,
+                            style: TextStyle(
+                              fontSize: index < 3 ? 18.sp : 14.sp,
+                              fontWeight: FontWeight.w900,
+                              color: rankColor,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
                         ),
-                        SizedBox(width: 1.w),
-                        Icon(
-                          Icons.emoji_events_rounded,
-                          size: 13.sp,
-                          color: const Color(0xFFFF9500),
+                        SizedBox(width: 3.w),
+                        CircleAvatar(
+                          radius: 5.w,
+                          backgroundColor: const Color(0xFFE5E5EA),
+                          backgroundImage:
+                              user.photoUrl != null && user.photoUrl!.isNotEmpty
+                              ? NetworkImage(user.photoUrl!)
+                              : null,
+                          child: user.photoUrl == null || user.photoUrl!.isEmpty
+                              ? Text(
+                                  name[0].toString().toUpperCase(),
+                                  style: const TextStyle(color: Colors.black),
+                                )
+                              : null,
+                        ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: isCurrentUser
+                                      ? FontWeight.w900
+                                      : FontWeight.w700,
+                                  color: const Color(0xFF1C1C1E),
+                                ),
+                              ),
+                              if (badge.isNotEmpty)
+                                Text(
+                                  badge,
+                                  style: TextStyle(fontSize: 12.sp),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3.w,
+                            vertical: 0.8.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isStrength
+                                ? const Color(0xFF5BA8FF).withValues(alpha: 0.1)
+                                : const Color(0xFFFF9500).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4.w),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                '$score',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: isStrength
+                                      ? const Color(0xFF5BA8FF)
+                                      : const Color(0xFFFF9500),
+                                ),
+                              ),
+                              SizedBox(width: 1.w),
+                              Icon(
+                                isStrength
+                                    ? Icons.fitness_center_rounded
+                                    : Icons.emoji_events_rounded,
+                                size: 13.sp,
+                                color: isStrength
+                                    ? const Color(0xFF5BA8FF)
+                                    : const Color(0xFFFF9500),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

@@ -1023,11 +1023,14 @@ class CoachRepository {
   static String _routeForType(String type) {
     switch (type) {
       case 'new_message':
-        return '/dashboard'; // player opens dashboard → chat tab visible
+        return '/dashboard';
       case 'payment_reminder':
-        return '/dashboard'; // player sees payment badge on dashboard
+        return '/dashboard';
       case 'subscription_alert':
-        return '/dashboard'; // player sees subscription expiry on dashboard
+        return '/dashboard';
+      case 'community_comment':
+      case 'community_like':
+        return '/community';
       case 'feedback':
       case 'workout_plan':
       case 'reminder':

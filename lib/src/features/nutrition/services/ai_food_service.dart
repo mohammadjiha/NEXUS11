@@ -9,16 +9,17 @@ final aiFoodServiceProvider = Provider<AIFoodService>((ref) {
   return AIFoodService(remoteConfig);
 });
 
+// API key is fetched exclusively from Firebase Remote Config (gemini_api_key).
+const _kFallbackGeminiKey = '';
+
 class AIFoodService {
   final RemoteConfigService _remoteConfig;
 
   AIFoodService(this._remoteConfig);
 
   Future<Map<String, dynamic>?> analyzeFoodImage(Uint8List imageBytes) async {
-    final apiKey = _remoteConfig.getString('gemini_api_key');
-    if (apiKey.isEmpty) {
-      throw Exception('Gemini API key not found. Please contact support.');
-    }
+    final _raw = _remoteConfig.getString('gemini_api_key');
+    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
 
     final modelName = _remoteConfig.getString('gemini_model');
     // For vision, if gemini-2.5-flash is not available, we fallback to gemini-1.5-flash

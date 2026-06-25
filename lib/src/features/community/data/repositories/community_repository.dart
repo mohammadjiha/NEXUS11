@@ -101,14 +101,11 @@ class CommunityRepository {
         .collection('communityPosts')
         .doc(postId)
         .collection('comments')
+        .orderBy('createdAt')   // server-side sort avoids in-memory sort issues
         .snapshots()
-        .map((snapshot) {
-          final comments = snapshot.docs
-              .map((doc) => Comment.fromFirestore(doc))
-              .toList();
-          comments.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-          return comments;
-        });
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Comment.fromFirestore(doc))
+            .toList());
   }
 
   Future<void> addComment(String postId, Comment comment) async {
@@ -159,15 +156,41 @@ class CommunityRepository {
                 data['uid'] ??= doc.id;
                 return UserModel.fromMap(data);
               })
-              .where((user) {
-                return (user.role ?? '').toLowerCase() == 'player';
-              })
+              .where((user) => (user.role ?? '').toLowerCase() == 'player')
               .toList();
 
           users.sort((a, b) {
-            final trophyCompare = b.trophies.compareTo(a.trophies);
-            if (trophyCompare != 0) return trophyCompare;
-            return _displayName(a).compareTo(_displayName(b));
+            final cmp = b.trophies.compareTo(a.trophies);
+            return cmp != 0 ? cmp : _displayName(a).compareTo(_displayName(b));
+          });
+
+          return users.take(limit).toList();
+        });
+  }
+
+  /// Strength leaderboard — sorted by strengthPoints (PR-based).
+  Stream<List<UserModel>> getStrengthLeaderboardStream(
+    String gymId, {
+    int limit = 50,
+  }) {
+    return _firestore
+        .collection('users')
+        .where('gymId', isEqualTo: gymId)
+        .snapshots()
+        .map((snapshot) {
+          final users = snapshot.docs
+              .map((doc) {
+                final data = doc.data();
+                data['uid'] ??= doc.id;
+                return UserModel.fromMap(data);
+              })
+              .where((user) => (user.role ?? '').toLowerCase() == 'player')
+              .toList();
+
+          users.sort((a, b) {
+            // strengthPoints first; fall back to total trophies
+            final cmp = b.strengthPoints.compareTo(a.strengthPoints);
+            return cmp != 0 ? cmp : b.trophies.compareTo(a.trophies);
           });
 
           return users.take(limit).toList();
@@ -190,8 +213,10 @@ final postsStreamProvider = StreamProvider.family
       return repo.getPostsStream(gymId);
     });
 
-final commentsStreamProvider = StreamProvider.family
-    .autoDispose<List<Comment>, String>((ref, postId) {
+// NOT autoDispose — BottomSheet lifecycle can cause the stream to be cancelled
+// before Firestore returns the first snapshot if autoDispose is on.
+final commentsStreamProvider = StreamProvider.family<List<Comment>, String>(
+    (ref, postId) {
       final repo = ref.watch(communityRepositoryProvider);
       return repo.getCommentsStream(postId);
     });
@@ -206,4 +231,10 @@ final leaderboardStreamProvider = StreamProvider.family
     .autoDispose<List<UserModel>, String>((ref, gymId) {
       final repo = ref.watch(communityRepositoryProvider);
       return repo.getLeaderboardStream(gymId);
+    });
+
+final strengthLeaderboardStreamProvider = StreamProvider.family
+    .autoDispose<List<UserModel>, String>((ref, gymId) {
+      final repo = ref.watch(communityRepositoryProvider);
+      return repo.getStrengthLeaderboardStream(gymId);
     });

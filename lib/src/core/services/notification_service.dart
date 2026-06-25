@@ -179,6 +179,7 @@ class NotificationService {
     '/exercise_selection',
     '/coach_notifications',
     '/coach_monitoring',
+    '/community',
   };
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it

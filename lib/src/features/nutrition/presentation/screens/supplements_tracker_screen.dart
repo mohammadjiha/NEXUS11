@@ -256,7 +256,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
   final _emojiCtrl = TextEditingController();
   SupplementTiming _timing = SupplementTiming.morning;
 
-  final List<String> _presetEmojis = ['ðŸ’Š', 'ðŸŒ…', 'ðŸŸ', 'âš¡', 'â˜•', 'ðŸ¥›', 'ðŸŒ™', 'ðŸ’¤', 'ðŸ', 'ðŸ¥‘', 'ðŸ’ª', 'ðŸ”¥'];
+  final List<String> _presetEmojis = ['💊', '🌅', '🟡', '⚡', '☕', '🥛', '🌙', '💤', '🍃', '🥑', '💪', '🔥'];
 
   @override
   void initState() {
@@ -267,7 +267,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
       _emojiCtrl.text = widget.initialItem!.emoji;
       _timing = widget.initialItem!.timing;
     } else {
-      _emojiCtrl.text = 'ðŸ’Š';
+      _emojiCtrl.text = '💊';
     }
   }
 
@@ -279,7 +279,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
       name: _nameCtrl.text.trim(),
       details: _detailsCtrl.text.trim(),
       timing: _timing,
-      emoji: _emojiCtrl.text.trim().isEmpty ? 'ðŸ’Š' : _emojiCtrl.text.trim(),
+      emoji: _emojiCtrl.text.trim().isEmpty ? '💊' : _emojiCtrl.text.trim(),
       iconBgColor: widget.initialItem?.iconBgColor ?? 0xFFE8F5FF,
     );
     

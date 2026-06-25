@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
@@ -5,7 +6,13 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 
 class NutritionSettingsSheet {
-  static void show(BuildContext context, NavigatorState navigator) async {
+  static void show(
+    BuildContext context,
+    NavigatorState navigator, {
+    String? playerUid,
+    String? playerName,
+    String? assignedCoachUid,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final currentPath = prefs.getString('nutrition_last_flow_path');
 
@@ -15,11 +22,25 @@ class NutritionSettingsSheet {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => _buildSheet(ctx, currentPath, navigator),
+      builder: (ctx) => _buildSheet(
+        ctx,
+        currentPath,
+        navigator,
+        playerUid: playerUid,
+        playerName: playerName,
+        assignedCoachUid: assignedCoachUid,
+      ),
     );
   }
 
-  static Widget _buildSheet(BuildContext context, String? currentPath, NavigatorState navigator) {
+  static Widget _buildSheet(
+    BuildContext context,
+    String? currentPath,
+    NavigatorState navigator, {
+    String? playerUid,
+    String? playerName,
+    String? assignedCoachUid,
+  }) {
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
@@ -43,7 +64,7 @@ class NutritionSettingsSheet {
               ),
             ),
           ),
-          SizedBox(height: 3.h),
+          SizedBox(height: 1.5.h),
           Text(
             'plan_settings'.tr(context),
             style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
@@ -88,9 +109,37 @@ class NutritionSettingsSheet {
               title: 'request_new_plan'.tr(context),
               subtitle: 'request_new_plan_desc'.tr(context),
               color: const Color(0xFF007AFF),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                navigator.popUntil((route) => route.settings.name == currentPath);
+                // Send notification to coach if player has one
+                if (playerUid != null &&
+                    assignedCoachUid != null &&
+                    assignedCoachUid.isNotEmpty) {
+                  try {
+                    await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(assignedCoachUid)
+                        .collection('notifications')
+                        .add({
+                      'type': 'nutrition_plan_request',
+                      'title': '🍽️ New Nutrition Plan Request',
+                      'body': '${playerName ?? 'A player'} is requesting a new nutrition plan.',
+                      'senderId': playerUid,
+                      'senderName': playerName ?? '',
+                      'read': false,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    });
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('✅ Request sent to your coach!'),
+                          backgroundColor: const Color(0xFF34C759),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  } catch (_) {}
+                }
               },
             ),
           ],

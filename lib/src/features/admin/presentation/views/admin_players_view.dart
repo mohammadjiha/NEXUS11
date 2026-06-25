@@ -2009,9 +2009,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   Widget _buildPasswordCard(BuildContext context, UserModel p) {
     final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
     final pw = p.temporaryPassword!;
+    // authEmail = the real Firebase Auth email used for login
+    // Falls back to p.email only if authEmail hasn't been saved yet
+    final loginEmail = (p.authEmail != null && p.authEmail!.isNotEmpty)
+        ? p.authEmail!
+        : p.email;
     final msg = 'مرحباً $name 👋\n'
         'بيانات حسابك في تطبيق NEXUS:\n'
-        '📧 الإيميل: ${p.email}\n'
+        '📧 الإيميل: $loginEmail\n'
         '🔑 كلمة المرور: $pw';
 
     return Container(
@@ -2037,14 +2042,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             ],
           ),
           SizedBox(height: 1.h),
-          // Email row
+          // Email row — shows actual Firebase Auth login email
           Row(
             children: [
               Icon(Icons.email_outlined,
                   color: Colors.white54, size: 16.sp),
               SizedBox(width: 2.w),
               Expanded(
-                child: Text(p.email,
+                child: Text(loginEmail,
                     style: TextStyle(
                         color: Colors.white70, fontSize: 15.sp)),
               ),
@@ -2290,8 +2295,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       setSt(() => _savingPw = true);
                       try {
                         // Call Cloud Function — only Admin SDK can change
-                        // another user's Firebase Auth password
-                        await FirebaseFunctions.instanceFor(
+                        // another user's Firebase Auth password.
+                        // The function also saves authEmail to Firestore.
+                        final result = await FirebaseFunctions.instanceFor(
                                 region: 'us-central1')
                             .httpsCallable('updatePlayerPassword')
                             .call({
@@ -2299,14 +2305,22 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                           'newPassword': newPw,
                         });
 
+                        // authEmail returned from function = the real login email
+                        final returnedAuthEmail =
+                            (result.data as Map<String, dynamic>?)?['authEmail']
+                                as String?;
+
                         if (ctx.mounted) {
+                          final displayEmail = returnedAuthEmail ?? p.email;
                           ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
                               content: Text(
-                                  'تم تغيير كلمة المرور بنجاح ✅',
+                                  'تم تغيير كلمة المرور ✅\nالإيميل للدخول: $displayEmail',
                                   style: TextStyle(fontSize: 11.sp)),
-                              duration: const Duration(seconds: 3),
+                              duration: const Duration(seconds: 6),
                               backgroundColor: const Color(0xFF34C759)));
                         }
+                        // Trigger list refresh so password card shows updated authEmail
+                        widget.onRefresh();
                       } catch (e) {
                         if (ctx.mounted) {
                           ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(

@@ -29,6 +29,7 @@ class UserModel {
   final String? paymentMethod;
   final bool temporaryPasswordSet;
   final String? temporaryPassword;
+  final String? authEmail;   // actual Firebase Auth email (may differ from display email)
   final bool emailVerified;
   final DateTime createdAt;
   final DateTime? updatedAt;
@@ -45,6 +46,13 @@ class UserModel {
   final bool isActive;
   final int trophies;
   
+  // Trophy system
+  final String trophyLevel;           // none | bronze | silver | gold | diamond
+  final int longestStreak;
+  final String? lastWorkoutDate;      // YYYY-MM-DD
+  final int strengthPoints;           // PR-based score for strength leaderboard
+  final Map<String, double>? personalRecords; // exerciseName → maxKg
+
   // Stats
   final int currentStreak;
   final int totalSessionsCompleted;
@@ -91,6 +99,7 @@ class UserModel {
     this.paymentMethod,
     this.temporaryPasswordSet = false,
     this.temporaryPassword,
+    this.authEmail,
     this.emailVerified = false,
     required this.createdAt,
     this.updatedAt,
@@ -104,6 +113,11 @@ class UserModel {
     this.deviceInfo,
     this.isActive = true,
     this.trophies = 0,
+    this.trophyLevel = 'none',
+    this.longestStreak = 0,
+    this.lastWorkoutDate,
+    this.strengthPoints = 0,
+    this.personalRecords,
     this.currentStreak = 0,
     this.totalSessionsCompleted = 0,
     this.adherenceScore = 0.0,
@@ -145,6 +159,7 @@ class UserModel {
     'paymentMethod': paymentMethod,
     'temporaryPasswordSet': temporaryPasswordSet,
     'temporaryPassword':    temporaryPassword,
+    if (authEmail != null) 'authEmail': authEmail,
     'emailVerified': emailVerified,
     'createdAt': Timestamp.fromDate(createdAt),
     'updatedAt': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
@@ -163,6 +178,11 @@ class UserModel {
     'isActive': isActive,
     'trophies': trophies,
     'cups': trophies,
+    'trophyLevel': trophyLevel,
+    'longestStreak': longestStreak,
+    if (lastWorkoutDate != null) 'lastWorkoutDate': lastWorkoutDate,
+    'strengthPoints': strengthPoints,
+    if (personalRecords != null) 'personalRecords': personalRecords,
     'currentStreak': currentStreak,
     'totalSessionsCompleted': totalSessionsCompleted,
     'adherenceScore': adherenceScore,
@@ -204,6 +224,7 @@ class UserModel {
         paymentMethod: map['paymentMethod'] as String?,
         temporaryPasswordSet: map['temporaryPasswordSet'] as bool? ?? false,
         temporaryPassword:    map['temporaryPassword']    as String?,
+        authEmail:            map['authEmail']            as String?,
         emailVerified:        map['emailVerified']        as bool? ?? false,
         createdAt: _parseDate(map['createdAt']) ?? DateTime.now(),
         updatedAt: _parseDate(map['updatedAt']),
@@ -222,6 +243,12 @@ class UserModel {
             _parseInt(map['rank']) ??
             _parseInt(map['rankPoints']) ??
             0,
+        trophyLevel:       map['trophyLevel'] as String? ?? 'none',
+        longestStreak:     _parseInt(map['longestStreak']) ?? 0,
+        lastWorkoutDate:   map['lastWorkoutDate'] as String?,
+        strengthPoints:    _parseInt(map['strengthPoints']) ?? 0,
+        personalRecords:   (map['personalRecords'] as Map<String, dynamic>?)
+            ?.map((k, v) => MapEntry(k, (v as num).toDouble())),
         currentStreak: _parseInt(map['currentStreak']) ?? 0,
         totalSessionsCompleted: _parseInt(map['totalSessionsCompleted']) ?? 0,
         adherenceScore: (map['adherenceScore'] as num?)?.toDouble() ?? 0.0,
@@ -286,6 +313,7 @@ class UserModel {
     double? discountAmount,
     String? paymentMethod,
     bool? temporaryPasswordSet,
+    String? authEmail,
     bool? emailVerified,
     DateTime? updatedAt,
     DateTime? subscriptionStart,
@@ -298,6 +326,11 @@ class UserModel {
     String? deviceInfo,
     bool? isActive,
     int? trophies,
+    String? trophyLevel,
+    int? longestStreak,
+    String? lastWorkoutDate,
+    int? strengthPoints,
+    Map<String, double>? personalRecords,
     // ── Stats (were missing — fixed) ──────────────────────────────────────
     int? currentStreak,
     int? totalSessionsCompleted,
@@ -335,6 +368,7 @@ class UserModel {
       discountAmount: discountAmount ?? this.discountAmount,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       temporaryPasswordSet: temporaryPasswordSet ?? this.temporaryPasswordSet,
+      authEmail: authEmail ?? this.authEmail,
       emailVerified: emailVerified ?? this.emailVerified,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -348,6 +382,11 @@ class UserModel {
       deviceInfo: deviceInfo ?? this.deviceInfo,
       isActive: isActive ?? this.isActive,
       trophies: trophies ?? this.trophies,
+      trophyLevel: trophyLevel ?? this.trophyLevel,
+      longestStreak: longestStreak ?? this.longestStreak,
+      lastWorkoutDate: lastWorkoutDate ?? this.lastWorkoutDate,
+      strengthPoints: strengthPoints ?? this.strengthPoints,
+      personalRecords: personalRecords ?? this.personalRecords,
       currentStreak: currentStreak ?? this.currentStreak,
       totalSessionsCompleted: totalSessionsCompleted ?? this.totalSessionsCompleted,
       adherenceScore: adherenceScore ?? this.adherenceScore,

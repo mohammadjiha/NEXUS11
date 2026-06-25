@@ -1173,7 +1173,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 child: Text(
                   num,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF8E8E93),
                   ),
@@ -1187,7 +1187,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     Text(
                       name,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
                         color: const Color(0xFF1C1C1E),
                       ),
@@ -1195,7 +1195,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     Text(
                       target,
                       style: TextStyle(
-                        fontSize: 11.sp,
+                        fontSize: 13.sp,
                         color: const Color(0xFF8E8E93),
                       ),
                     ),
@@ -1215,7 +1215,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 child: Text(
                   status,
                   style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
                     color: state == _EtState.active
                         ? const Color(0xFF34C759)
@@ -1269,14 +1269,14 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           Text(
             s.state == _EtState.skip ? 'Skip' : s.w,
             style: TextStyle(
-              fontSize: 12.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w800,
               color: chipColor,
             ),
           ),
           Text(
             s.state == _EtState.skip ? '—' : s.r,
-            style: TextStyle(fontSize: 10.sp, color: chipColor),
+            style: TextStyle(fontSize: 12.sp, color: chipColor),
           ),
         ],
       ),

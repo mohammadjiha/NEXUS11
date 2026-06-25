@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -10,6 +11,8 @@ import '../../../../core/utils/intl_formatter.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
+import 'coach_set_nutrition_screen.dart';
+import 'coach_player_nutrition_detail_screen.dart';
 import '../../../user/models/user_model.dart';
 import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../data/coach_repository.dart';
@@ -163,11 +166,131 @@ class _CoachPlayerDetailScreenState
       children: [
         _buildHeroSection(player),
         _buildQuickActions(player),
+        _buildNutritionComplianceCard(player),
         _buildPersonalInfoCard(player, context),
         _buildAccountInfoCard(player, context),
         SizedBox(height: 4.h),
       ],
     );
+  }
+
+  Widget _buildNutritionComplianceCard(UserModel player) {
+    final trackingAsync =
+        ref.watch(last7DaysTrackingProvider(player.uid));
+
+    return trackingAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (days) {
+        // Only show if player has any tracking data
+        final hasDays = days.any((d) => d.totalCount > 0);
+        if (!hasDays) return const SizedBox.shrink();
+
+        return Container(
+          margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(4.w),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('🍽️', style: TextStyle(fontSize: 16.sp)),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Nutrition Compliance',
+                    style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF1C1C1E)),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Last 7 days',
+                    style: TextStyle(
+                        fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                  ),
+                ],
+              ),
+              SizedBox(height: 2.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: days.reversed.map((d) {
+                  final label = _shortDayLabel(d.date);
+                  final rate = d.complianceRate;
+                  final color = rate == 0
+                      ? const Color(0xFFE5E5EA)
+                      : rate < 0.5
+                          ? const Color(0xFFFF9500)
+                          : const Color(0xFF34C759);
+
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 0.5.w),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: 7.h,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F5F7),
+                              borderRadius: BorderRadius.circular(2.w),
+                            ),
+                            alignment: Alignment.bottomCenter,
+                            clipBehavior: Clip.hardEdge,
+                            child: FractionallySizedBox(
+                              heightFactor: d.totalCount == 0 ? 0.05 : rate.clamp(0.05, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(2.w),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 0.5.h),
+                          Text(
+                            label,
+                            style: TextStyle(
+                                fontSize: 11.sp,
+                                color: const Color(0xFF8E8E93),
+                                fontWeight: FontWeight.w600),
+                          ),
+                          if (d.totalCount > 0) ...[
+                            Text(
+                              '${d.completedCount}/${d.totalCount}',
+                              style: TextStyle(
+                                  fontSize: 10.sp,
+                                  color: color,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _shortDayLabel(String dateStr) {
+    try {
+      final parts = dateStr.split('-');
+      final d = DateTime(
+          int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+      final now = DateTime.now();
+      if (d.day == now.day && d.month == now.month) return 'Today';
+      return DateFormat('EEE').format(d); // Mon, Tue...
+    } catch (_) {
+      return '';
+    }
   }
 
   Widget _buildHeroSection(UserModel player) {
@@ -368,6 +491,18 @@ class _CoachPlayerDetailScreenState
           _buildQaItem('✏️', 'Edit Sub', () => _showEditSubSheet(player)),
           SizedBox(width: 2.w),
           _buildQaItem('📋', 'Monitor', () => context.push('/coach_monitoring', extra: player)),
+          SizedBox(width: 2.w),
+          _buildQaItem('🍽️', 'Nutrition', () {
+            if (widget.player != null) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CoachPlayerNutritionDetailScreen(player: widget.player!),
+                ),
+              );
+            }
+          }),
         ],
       ),
     );
