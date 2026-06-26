@@ -59,13 +59,16 @@ class AppLocalizations {
       'add_players_first': 'Add players first to send notifications.',
       'add_players_first_notifications':
           'Add players first to send notifications.',
+      'add_players_first_notifications':
+          'Add players first to send notifications.',
       'add_set': 'Add Set',
       'add_to': 'Add to ',
       'add_to_meal': 'Add to Meal',
       'add_your_meals': 'Add your meals',
       'added': ' added',
       'added_exclamation': 'Added!',
-      'added_to_meal_toast': ' added to meal',
+      'added_to_favorites': 'Added to favorites',
+      'added_to_meal_toast': ' has been added to your meal.',
       'adherence': 'Adherence',
       'adjust_intensity': 'Adjust Intensity',
       'adjusting_targets_body_data':
@@ -707,6 +710,7 @@ class AppLocalizations {
       'fat_title': 'Fat',
       'fat_upper': 'FAT',
       'favorites': 'Favorites',
+      'favorites_only': 'Favorites Only',
       'favorites_empty_desc': 'Save your favorite exercises here',
       'feature_coming_soon': 'Feature coming soon!',
       'feedback_saved_exercise_updated': 'Feedback saved! Exercise updated.',
@@ -979,7 +983,7 @@ class AppLocalizations {
       'one_day_ago': '1d ago',
       'one_hour_ago': '1h ago',
       'online_always_here': 'Online - always here for you',
-      'online_now': '● Online now',
+      'online_now': '●  Online now',
       'only_gym_owners_add_challenges':
           'Only gym owners, admins, or coaches can add challenges.',
       'open_camera': 'Open Camera →',
@@ -1190,6 +1194,7 @@ class AppLocalizations {
       'refresh_text': '↻ Refresh',
       'rem_sleep': 'REM Sleep',
       'remaining_text': ' remaining',
+      'removed_from_favorites': 'Removed from favorites',
       'remind_pay': 'Remind Pay',
       'remove_meal': 'Remove Meal',
       'removed': 'Removed',
@@ -1296,7 +1301,7 @@ class AppLocalizations {
       'spo2_weight': 'SpO2 (10% weight)',
       'squat_challenge_30': '💪 30-Day Squat Challenge',
       'squat_challenge_desc':
-          'Complete 100 squats every day. 847 members competing. Iron Peak Gym leads! ðŸ†',
+          'Complete 100 squats every day. 847 members competing. Iron Peak Gym leads! ðŸ †',
       'start_logging_today': 'Start Logging Today',
       'start_session': 'Start Session',
       'start_streak': 'Start your streak today!',
@@ -1650,6 +1655,8 @@ class AppLocalizations {
       'activity_history_area': 'منطقة سجل النشاط',
       'add': 'إضافة',
       'add_15s': '+١٥ث',
+      'added_to_favorites': 'تم الإضافة إلى المفضلة',
+      'added_to_meal_toast': ' تمت إضافته إلى وجبتك.',
       'add_custom_meal': 'إضافة وجبة مخصصة',
       'add_food': 'إضافة طعام',
       'add_meal': 'إضافة وجبة',
@@ -1674,7 +1681,6 @@ class AppLocalizations {
       'add_your_meals': 'أضف وجباتك',
       'added': ' أُضيف',
       'added_exclamation': ' تمت إضافته!',
-      'added_to_meal_toast': ' أُضيف للوجبة',
       'adherence': 'الالتزام',
       'adjust_intensity': 'تعديل الشدة',
       'adjusting_targets_body_data':
@@ -1789,7 +1795,7 @@ class AppLocalizations {
           'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.',
       'auth_invalid_email': 'عنوان البريد الإلكتروني غير صالح.',
       'auth_invalid_credential':
-          'بيانات الاعتماد غير صالحة أو منتهية الصلاحية. يرجى تسجيل الدخول مجدداً.',
+          'بيانات الاعتماد غير صالحة أو منتهية الصلاحية. يرجى تسجيل الدخول مجددداً.',
       'auth_operation_not_allowed': 'طريقة تسجيل الدخول هذه غير مفعّلة حالياً.',
       'auth_iron_peak': '✓ أيرون بيك فتنس — عمّان، الأردن · 328 عضو',
       'auth_iron_peak_title': 'أيرون بيك فتنس',
@@ -2307,7 +2313,7 @@ class AppLocalizations {
       'error_loading_rankings': 'خطأ في تحميل التصنيفات: ',
       'error_loading_routines': 'خطأ في تحميل الروتينات',
       'error_picking_image': 'خطأ في اختيار الصورة:',
-      'error_generic': 'حدث خطأ ما. يرجى المحاولة مجدداً.',
+      'error_generic': 'حدث خطأ ما. يرجى المحاولة مجددداً.',
       'error_prefix': 'خطأ: ',
       'error_scheduling_alarm': 'خطأ في جدولة المنبه:',
       'error_search_failed_firebase': 'فشل البحث. تحقق من الاتصال بالإنترنت.',
@@ -2335,8 +2341,9 @@ class AppLocalizations {
       'fat_pct': 'دهون %',
       'fat_slider': '🥑 دهون',
       'fat_title': 'دهون',
-      'fat_upper': 'دهون',
+      'fat_lower': 'دهون',
       'favorites': 'المفضلة',
+      'favorites_only': 'المفضلة فقط',
       'favorites_empty_desc':
           'Start exploring exercises and add them\\nto your plan.',
       'feature_coming_soon': 'هذه الميزة قادمة قريباً!',
@@ -2587,13 +2594,13 @@ class AppLocalizations {
       'not_signed_in': 'لم يتم تسجيل الدخول.',
       'notif_sample_ahmad_body':
           'جلسة رائعة اليوم! زد البنش إلى 87.5 كغ الأسبوع القادم',
-      'notif_sample_ahmad_title': 'أحمد -> جلسة رائعة!',
+      'notif_sample_ahmad_title': 'أحمد — تمرين رائع!',
       'notif_sample_all_body':
           'أكمل 200 تكرار هذا الأسبوع! أعلى لاعب يحصل على مكافأة',
-      'notif_sample_all_title': 'كل اللاعبين -> تحدي نهاية الأسبوع!',
+      'notif_sample_all_title': 'كل اللاعبين — تحدي نهاية الأسبوع!',
       'notif_sample_sara_body':
           'لا تنسى تسجيل وجبة ما بعد التمرين. راجع التغذية!',
-      'notif_sample_sara_title': 'سارا -> تذكير',
+      'notif_sample_sara_title': 'سارا — تذكير',
       'notifications': 'الإشعارات',
       'nutrition': 'التغذية',
       'oats_protein_powder': 'شوفان + بروتين بودرة',
@@ -2762,7 +2769,7 @@ class AppLocalizations {
       'player_not_found': 'اللاعب غير موجود.',
       'player_progress_report': 'تقرير التقدم',
       'players_cannot_create_accounts':
-          'لا يمكن للاعبين إنشاء حساباتهم. الإداريون والمدربون فقط من يضيفون اللاعبين هنا.',
+          'لا يمكن للاعبين إنشاء حسابات بأنفسهم. الإداريون والمدربون فقط من يضيفون اللاعبين هنا.',
       'please_add_meals_diff':
           'يرجى إضافة وجبات. السعرات المسجلة يجب أن تكون ضمن +/- 100 من هدفك.',
       'please_turn_on_bluetooth': 'يرجى تشغيل البلوتوث أولاً.',
@@ -2843,6 +2850,7 @@ class AppLocalizations {
       'rem_sleep': 'نوم REM',
       'remaining': 'المتبقي',
       'remaining_text': ' متبقي',
+      'removed_from_favorites': 'تمت الإزالة من المفضلة',
       'remind_pay': 'تذكير بالدفع',
       'remove_meal': 'إزالة الوجبة',
       'removed': 'تمت الإزالة',

@@ -975,8 +975,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     bool isRestDay,
   ) {
     return Container(
-      width: 12.w,
-      height: 17.w,
+      width: 11.w,
+      height: 15.5.w,
       decoration: BoxDecoration(
         color: isToday
             ? Colors.white

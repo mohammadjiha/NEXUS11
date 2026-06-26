@@ -275,6 +275,35 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
 
   Widget _buildNutritionalTable(String title, Map<String, dynamic>? macros, BuildContext context) {
     if (macros == null) return const SizedBox();
+
+    final calories = macros['calories']?.toString() ?? '0';
+    final protein = macros['protein_g']?.toString() ?? '0';
+    final carbs = macros['carbs_g']?.toString() ?? '0';
+    final fat = macros['fat_g']?.toString() ?? '0';
+
+    Widget buildMacro(String label, String value, Color color) {
+      return Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          SizedBox(height: 0.5.h),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.sp,
+              color: const Color(0xFF8E8E93),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Container(
       padding: EdgeInsets.all(4.w),
       margin: EdgeInsets.only(bottom: 2.h),
@@ -290,35 +319,20 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
             title,
             style: TextStyle(
               fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: const Color(0xFF1C1C1E),
             ),
           ),
-          SizedBox(height: 1.h),
-          ...macros.entries.map((e) {
-            final key = e.key.toString().replaceAll('_', ' ');
-            final val = e.value;
-            return Padding(
-              padding: EdgeInsets.symmetric(vertical: 0.4.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    key,
-                    style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
-                  ),
-                  Text(
-                    val.toString(),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1C1C1E),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
+          SizedBox(height: 2.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              buildMacro('Calories', calories, const Color(0xFFFF9500)),
+              buildMacro('Protein', '${protein}g', const Color(0xFFFF3B30)),
+              buildMacro('Carbs', '${carbs}g', const Color(0xFF007AFF)),
+              buildMacro('Fat', '${fat}g', const Color(0xFF34C759)),
+            ],
+          ),
         ],
       ),
     );

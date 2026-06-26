@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../data/food_repository.dart';
+import '../../data/favorite_foods_provider.dart';
 import '../../domain/models/food_model.dart';
 import 'ai_food_scanner_screen.dart';
 
@@ -22,9 +23,26 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   List<FoodModel> _searchResults = [];
+  bool _showFavoritesOnly = false;
   SortOption _sortOption = SortOption.none;
 
   List<FoodModel> get _sortedResults {
+    if (_showFavoritesOnly) {
+       final favs = ref.watch(favoriteFoodsProvider);
+       final list = List<FoodModel>.from(favs);
+       final query = _searchController.text.toLowerCase().trim();
+       if (query.isNotEmpty) {
+           list.removeWhere((f) => !f.name.toLowerCase().contains(query) && 
+                                   !(f.nameAr?.toLowerCase().contains(query) ?? false));
+       }
+       if (_sortOption == SortOption.caloriesLowToHigh) {
+         list.sort((a, b) => a.calories.compareTo(b.calories));
+       } else if (_sortOption == SortOption.caloriesHighToLow) {
+         list.sort((a, b) => b.calories.compareTo(a.calories));
+       }
+       return list;
+    }
+
     if (_sortOption == SortOption.none) return _searchResults;
     final list = List<FoodModel>.from(_searchResults);
     if (_sortOption == SortOption.caloriesLowToHigh) {
@@ -235,8 +253,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       ),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSearchBox(context),
+            _buildFilters(context),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -274,9 +294,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                           return Padding(
                             padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
                             child: Text(
-                              _searchController.text.isEmpty
-                                  ? 'high_gym_score_top_picks'.tr(context)
-                                  : 'search_results'.tr(context),
+                              _showFavoritesOnly
+                                  ? 'favorites'.tr(context)
+                                  : _searchController.text.isEmpty
+                                      ? 'high_gym_score_top_picks'.tr(context)
+                                      : 'search_results'.tr(context),
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w800,
@@ -304,6 +326,51 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFilters(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.h),
+      child: Row(
+        children: [
+          FilterChip(
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.star_rounded,
+                  size: 14.sp,
+                  color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFF8E8E93),
+                ),
+                SizedBox(width: 1.w),
+                Text('favorites_only'.tr(context)),
+              ],
+            ),
+            selected: _showFavoritesOnly,
+            onSelected: (val) {
+              setState(() {
+                _showFavoritesOnly = val;
+              });
+            },
+            selectedColor: const Color(0xFFFFCC00).withValues(alpha: 0.15),
+            checkmarkColor: const Color(0xFFFF9500),
+            showCheckmark: false,
+            labelStyle: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w700,
+              color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFF8E8E93),
+            ),
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(2.w),
+              side: BorderSide(
+                color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFFE5E5EA),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

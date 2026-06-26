@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../data/favorite_foods_provider.dart';
 import '../../domain/models/food_model.dart';
 
 class FoodDetailScreen extends StatelessWidget {
@@ -41,13 +43,35 @@ class FoodDetailScreen extends StatelessWidget {
         ),
         centerTitle: true,
         actions: [
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: 4.w),
-            child: Icon(
-              Icons.star_border_rounded,
-              color: const Color(0xFF1C1C1E),
-              size: 18.sp,
-            ),
+          Consumer(
+            builder: (context, ref, child) {
+              final favorites = ref.watch(favoriteFoodsProvider);
+              final isFav = favorites.any((f) => f.id == food.id);
+              
+              return GestureDetector(
+                onTap: () {
+                  ref.read(favoriteFoodsProvider.notifier).toggleFavorite(food);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isFav 
+                          ? 'removed_from_favorites'.tr(context) 
+                          : 'added_to_favorites'.tr(context),
+                      ),
+                      duration: const Duration(seconds: 1),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(end: 4.w),
+                  child: Icon(
+                    isFav ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: isFav ? const Color(0xFFFFCC00) : const Color(0xFF1C1C1E),
+                    size: 22.sp,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
