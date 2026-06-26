@@ -22,6 +22,7 @@ import '../../features/coach/presentation/screens/members_management_screen.dart
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
 import '../../features/onboarding/views/onboarding_view.dart';
+import '../../features/onboarding/views/splash_screen.dart';
 import '../../features/onboarding/views/user_goal_onboarding_screen.dart';
 import '../../features/payment/presentation/screens/payment_screen.dart';
 import '../../features/plan/presentation/screens/favorites_screen.dart';
@@ -256,7 +257,7 @@ String? getAuthRole() => _authNotifier.role;
 const _protectedPaths = {'/dashboard', '/coach_dashboard'};
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
-const _authPaths = {'/onboarding', '/onboarding_gym', '/login', '/signup'};
+const _authPaths = {'/splash', '/onboarding', '/onboarding_gym', '/login', '/signup'};
 
 CustomTransitionPage<T> _buildPageWithFastFade<T>(
   GoRouterState state,
@@ -273,7 +274,7 @@ CustomTransitionPage<T> _buildPageWithFastFade<T>(
 }
 
 final appRouter = GoRouter(
-  initialLocation: '/onboarding',
+  initialLocation: '/splash',
   refreshListenable: _authNotifier,
   redirect: (context, state) {
     final isAuthenticated = _authNotifier.isAuthenticated;
@@ -360,6 +361,11 @@ final appRouter = GoRouter(
     return null; // no redirect needed
   },
   routes: [
+    GoRoute(
+      path: '/splash',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const SplashScreen()),
+    ),
     GoRoute(
       path: '/onboarding',
       pageBuilder: (context, state) =>

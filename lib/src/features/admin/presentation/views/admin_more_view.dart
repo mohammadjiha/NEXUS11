@@ -703,16 +703,17 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               return ListTile(
                 leading: CircleAvatar(
                   backgroundColor: Colors.white12,
+                  radius: 3.h,
                   child: Text(
                     pName.isNotEmpty ? pName[0].toUpperCase() : '?',
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w700),
                   ),
                 ),
                 title: Text(pName.isEmpty ? p.email : pName,
-                    style: const TextStyle(color: Colors.white)),
+                    style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w600)),
                 subtitle: Text(p.subscriptionPlan ?? 'No plan',
                     style:
-                        TextStyle(color: Colors.white54, fontSize: 9.sp)),
+                        TextStyle(color: Colors.white54, fontSize: 11.sp)),
                 onTap: () => Navigator.pop(ctx, p),
               );
             },
@@ -919,7 +920,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         ),
         SizedBox(width: 2.w),
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
           decoration: BoxDecoration(
             color: widget.coach.isActive
                 ? Colors.green.withOpacity(0.15)
@@ -929,7 +930,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           child: Text(
             widget.coach.isActive ? 'Active' : 'Suspended',
             style: TextStyle(
-              fontSize: 9.sp,
+              fontSize: 12.sp,
               fontWeight: FontWeight.w700,
               color: widget.coach.isActive
                   ? Colors.greenAccent
@@ -1160,7 +1161,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 child: Text(
                   pName.isNotEmpty ? pName[0].toUpperCase() : '?',
                   style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 18.sp,
                       fontWeight: FontWeight.w700,
                       color: Colors.white),
                 ),
@@ -1173,7 +1174,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                     Text(pName.isEmpty ? p.email : pName,
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 10.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w700)),
                     SizedBox(height: 0.3.h),
                     Text(
@@ -1181,7 +1182,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                           ? '🔴 Expired'
                           : (p.isActive ? '🟢 Active' : '🔴 Suspended'),
                       style: TextStyle(
-                          fontSize: 8.sp,
+                          fontSize: 11.sp,
                           color: Colors.white.withOpacity(0.4)),
                     ),
                   ],
@@ -1193,7 +1194,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                   Text(
                     '${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD',
                     style: TextStyle(
-                      fontSize: 10.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
                       color: (p.amountRemaining ?? 0) > 0
                           ? const Color(0xFFFF9500)
@@ -1202,7 +1203,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                   ),
                   Text('remaining',
                       style: TextStyle(
-                          fontSize: 7.sp,
+                          fontSize: 10.sp,
                           color: Colors.white.withOpacity(0.3))),
                 ],
               ),
