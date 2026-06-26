@@ -91,15 +91,15 @@ flutter_launcher_icons:
 
 # ── Native Splash Screen ──────────────────────────────────────────────────────
 flutter_native_splash:
-  color: "#1C1C1E"
+  color: "#FFFFFF"
   image: assets/images/nexus_logo.png
   image_dark: assets/images/nexus_logo.png
-  color_dark: "#1C1C1E"
+  color_dark: "#FFFFFF"
   android_12:
     image: assets/images/nexus_logo.png
-    icon_background_color: "#1C1C1E"
+    icon_background_color: "#FFFFFF"
     image_dark: assets/images/nexus_logo.png
-    icon_background_color_dark: "#1C1C1E"
+    icon_background_color_dark: "#FFFFFF"
   fullscreen: false
   android: true
   ios: true

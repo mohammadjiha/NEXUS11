@@ -56,7 +56,7 @@ class _OnboardingViewState extends State<OnboardingView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Background Glow effect
@@ -70,7 +70,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFFF3B30).withOpacity(0.15),
+                    color: const Color(0xFF1C1C1E).withOpacity(0.05),
                     blurRadius: 120,
                     spreadRadius: 60,
                   ),
@@ -89,7 +89,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                     'assets/images/nexus_logo.png',
                     width: 15.w,
                     height: 15.w,
-                    color: Colors.white,
+                    color: const Color(0xFF1C1C1E),
                   ),
                 ),
                 
@@ -112,17 +112,17 @@ class _OnboardingViewState extends State<OnboardingView> {
                             Container(
                               padding: EdgeInsets.all(8.w),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.05),
+                                color: const Color(0xFFF5F5F7),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Colors.white.withOpacity(0.1),
+                                  color: const Color(0xFFD1D1D6),
                                   width: 1,
                                 ),
                               ),
                               child: Icon(
                                 _getIcon(_onboardingData[index]['icon']!),
                                 size: 24.w,
-                                color: const Color(0xFFFF3B30),
+                                color: const Color(0xFF1C1C1E),
                               ),
                             ),
                             SizedBox(height: 8.h),
@@ -131,7 +131,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                               style: TextStyle(
                                 fontSize: 24.sp,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: const Color(0xFF1C1C1E),
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -140,7 +140,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                               _onboardingData[index]['subtitle']!,
                               style: TextStyle(
                                 fontSize: 14.sp,
-                                color: const Color(0xFFA1A1AA), // Zinc 400
+                                color: const Color(0xFF6E6E73), // Grey
                                 height: 1.5,
                               ),
                               textAlign: TextAlign.center,
@@ -169,8 +169,8 @@ class _OnboardingViewState extends State<OnboardingView> {
                             height: 1.h,
                             decoration: BoxDecoration(
                               color: _currentPage == index
-                                  ? const Color(0xFFFF3B30)
-                                  : Colors.white.withOpacity(0.2),
+                                  ? const Color(0xFF1C1C1E)
+                                  : const Color(0xFFD1D1D6),
                               borderRadius: BorderRadius.circular(1.h),
                             ),
                           ),
@@ -184,7 +184,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         height: 7.h,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF3B30),
+                            backgroundColor: const Color(0xFF1C1C1E),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4.w),

@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Colors.white,
       body: SizedBox.expand(
         child: Stack(
           alignment: Alignment.center,
@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF3B30).withOpacity(0.3),
+                          color: const Color(0xFF1C1C1E).withOpacity(0.08),
                           blurRadius: 100,
                           spreadRadius: 40,
                         ),
@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen>
                         'assets/images/nexus_logo.png',
                         width: 40.w,
                         height: 40.w,
-                        color: const Color(0xFFFF3B30), // App primary color
+                        color: const Color(0xFF1C1C1E), // Black logo
                       ),
                       SizedBox(height: 2.h),
                       Text(
@@ -103,7 +103,7 @@ class _SplashScreenState extends State<SplashScreen>
                         style: TextStyle(
                           fontSize: 32.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFFF3B30),
+                          color: const Color(0xFF1C1C1E),
                           letterSpacing: 8,
                         ),
                       ),
