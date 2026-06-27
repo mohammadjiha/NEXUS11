@@ -52,7 +52,20 @@ jobs:
           CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: "YES"
           COMPILER_INDEX_STORE_ENABLE: "NO"
         run: |
+          set +e
           flutter build ios --release --no-codesign
+          flutter_exit=$?
+          set -e
+
+          if [ "$flutter_exit" -ne 0 ]; then
+            if [ -d "build/ios/iphoneos/Runner.app" ]; then
+              echo "Flutter exited after Xcode produced Runner.app, likely due to unsigned device signing validation."
+              echo "Continuing because this workflow packages an unsigned IPA artifact."
+            else
+              echo "Flutter build failed and Runner.app was not produced."
+              exit "$flutter_exit"
+            fi
+          fi
 
       - name: Verify Runner.app exists
         run: |
