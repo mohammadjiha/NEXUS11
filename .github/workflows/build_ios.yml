@@ -52,20 +52,36 @@ jobs:
           CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: "YES"
           COMPILER_INDEX_STORE_ENABLE: "NO"
         run: |
-          set +e
-          flutter build ios --release --no-codesign
-          flutter_exit=$?
-          set -e
+          cd ios
+          pod install
 
-          if [ "$flutter_exit" -ne 0 ]; then
-            if [ -d "build/ios/iphoneos/Runner.app" ]; then
-              echo "Flutter exited after Xcode produced Runner.app, likely due to unsigned device signing validation."
-              echo "Continuing because this workflow packages an unsigned IPA artifact."
-            else
-              echo "Flutter build failed and Runner.app was not produced."
-              exit "$flutter_exit"
-            fi
+          xcodebuild build \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../build/ios_derived_data \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+          app_path="../build/ios_derived_data/Build/Products/Release-iphoneos/Runner.app"
+          if [ ! -d "$app_path" ]; then
+            echo "Runner.app not found at $app_path"
+            find ../build -name Runner.app -type d -print
+            exit 1
           fi
+
+          rm -rf ../build/ios/iphoneos
+          mkdir -p ../build/ios/iphoneos
+          cp -R "$app_path" ../build/ios/iphoneos/Runner.app
 
       - name: Verify Runner.app exists
         run: |
