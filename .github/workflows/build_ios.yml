@@ -56,7 +56,8 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             EXPANDED_CODE_SIGN_IDENTITY="" \
             PROVISIONING_PROFILE_SPECIFIER="" \
-            DEVELOPMENT_TEAM="" || \
+            DEVELOPMENT_TEAM="" \
+            CONFIGURATION_BUILD_DIR="../build/ios/iphoneos" || \
           xcodebuild build \
             -workspace Runner.xcworkspace \
             -scheme Runner \
@@ -68,7 +69,8 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             EXPANDED_CODE_SIGN_IDENTITY="" \
             PROVISIONING_PROFILE_SPECIFIER="" \
-            DEVELOPMENT_TEAM=""
+            DEVELOPMENT_TEAM="" \
+            CONFIGURATION_BUILD_DIR="../build/ios/iphoneos"
 
       - name: Verify Runner.app exists
         run: |
