@@ -39,7 +39,17 @@ jobs:
           done
 
       - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign || flutter build ios --release --no-codesign
+        run: |
+          # Force disable code signing in the Xcode project
+          sed -i '' 's/CODE_SIGNING_REQUIRED = YES/CODE_SIGNING_REQUIRED = NO/g' ios/Runner.xcodeproj/project.pbxproj || true
+          sed -i '' 's/CODE_SIGNING_ALLOWED = YES/CODE_SIGNING_ALLOWED = NO/g' ios/Runner.xcodeproj/project.pbxproj || true
+          # Remove Development Team constraints
+          sed -i '' '/DEVELOPMENT_TEAM/d' ios/Runner.xcodeproj/project.pbxproj || true
+          
+          # Build using Flutter with no-codesign
+          export CODE_SIGNING_ALLOWED=NO
+          export CODE_SIGNING_REQUIRED=NO
+          flutter build ios --release --no-codesign || flutter build ios --release --no-codesign
 
       - name: Verify Runner.app exists
         run: |
