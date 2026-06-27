@@ -92,9 +92,9 @@ post_install do |installer|
     content = File.read(swift_file)
     patched = content
       .gsub('AVCaptureSession.wasInterruptedNotification',
-            'NSNotification.Name.AVCaptureSessionWasInterrupted')
+            'NSNotification.Name("AVCaptureSessionWasInterruptedNotification")')
       .gsub('AVCaptureSession.runtimeErrorNotification',
-            'NSNotification.Name.AVCaptureSessionRuntimeError')
+            'NSNotification.Name("AVCaptureSessionRuntimeErrorNotification")')
     if content != patched
       File.write(swift_file, patched)
       puts "✅ Patched camera_avfoundation DefaultCamera.swift"
