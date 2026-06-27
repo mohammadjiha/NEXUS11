@@ -20,7 +20,9 @@ jobs:
           cache: true
 
       - name: Disable Swift Package Manager
-        run: flutter config --no-enable-swift-package-manager
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter config --no-enable-native-assets
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -39,44 +41,18 @@ jobs:
           done
 
       - name: Build iOS (unsigned)
+        env:
+          CODE_SIGNING_ALLOWED: "NO"
+          CODE_SIGNING_REQUIRED: "NO"
+          CODE_SIGN_IDENTITY: ""
+          EXPANDED_CODE_SIGN_IDENTITY: ""
+          DEVELOPMENT_TEAM: ""
+          PROVISIONING_PROFILE_SPECIFIER: ""
+          ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+          CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: "YES"
+          COMPILER_INDEX_STORE_ENABLE: "NO"
         run: |
-          # 1. Let Flutter prepare the iOS project (this runs pod install and generates configs)
-          flutter build ios --release --no-codesign --config-only || true
-          
-          # 2. Run xcodebuild manually to force NO code signing for physical device
-          cd ios
-          xcodebuild build -quiet \
-            -workspace Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            ENABLE_USER_SCRIPT_SANDBOXING=NO \
-            CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            EXPANDED_CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
-            CONFIGURATION_BUILD_DIR="../build/ios/iphoneos" || \
-          xcodebuild build -quiet \
-            -workspace Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            ENABLE_USER_SCRIPT_SANDBOXING=NO \
-            CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            EXPANDED_CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
-            CONFIGURATION_BUILD_DIR="../build/ios/iphoneos"
+          flutter build ios --release --no-codesign
 
       - name: Verify Runner.app exists
         run: |
