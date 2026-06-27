@@ -2,15 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/models/food_model.dart';
 
-final favoriteFoodsProvider = StateNotifierProvider<FavoriteFoodsNotifier, List<FoodModel>>((ref) {
-  return FavoriteFoodsNotifier();
-});
-
-class FavoriteFoodsNotifier extends StateNotifier<List<FoodModel>> {
+class FavoriteFoodsNotifier extends Notifier<List<FoodModel>> {
   static const _key = 'favorite_foods';
 
-  FavoriteFoodsNotifier() : super([]) {
+  @override
+  List<FoodModel> build() {
     _loadFavorites();
+    return [];
   }
 
   Future<void> _loadFavorites() async {
@@ -56,3 +54,7 @@ class FavoriteFoodsNotifier extends StateNotifier<List<FoodModel>> {
     await _saveFavorites();
   }
 }
+
+final favoriteFoodsProvider = NotifierProvider<FavoriteFoodsNotifier, List<FoodModel>>(() {
+  return FavoriteFoodsNotifier();
+});
