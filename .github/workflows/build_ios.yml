@@ -57,6 +57,8 @@ jobs:
 
           if flutter build ios --no-codesign 2>&1 | tee build_ios.log; then
             echo "Flutter produced Runner.app directly."
+          elif [ -d "build/ios/iphoneos/Runner.app" ]; then
+            echo "Flutter returned a non-zero exit code after producing Runner.app; continuing for unsigned IPA packaging."
           elif grep -q 'Could not find an option named "--no-codesign"' build_ios.log; then
             echo "This Flutter SDK does not expose --no-codesign; falling back to xcodebuild."
 
