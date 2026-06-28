@@ -19,10 +19,13 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Disable Swift Package Manager
+      - name: Configure Flutter features
         run: |
           flutter config --no-enable-swift-package-manager
-          flutter config --no-enable-native-assets
+          # objective_c (transitive dep) requires the dart/native code-assets
+          # feature; it must be ENABLED or `flutter build ios` fails in the
+          # PhaseScriptExecution (dart_build) step.
+          flutter config --enable-native-assets
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -127,6 +130,14 @@ jobs:
             find build/ios/iphoneos/Runner.app -maxdepth 3 -print 2>/dev/null || true
             exit 1
           fi
+
+      - name: Show real build errors on failure
+        if: failure()
+        run: |
+          echo "================ ERROR LINES ================"
+          grep -nE "error:|fatal error|ld: |Undefined symbol|clang:|The following build commands failed|Swift Compiler Error" build_ios.log || echo "No explicit 'error:' lines found."
+          echo "================ LAST 120 LINES ============="
+          tail -n 120 build_ios.log
 
       - name: Upload iOS build log on failure
         if: failure()
