@@ -1,2 +1,10 @@
-# This workflow is DEPRECATED — use build_ios.yml instead
-# Kept as empty placeholder to avoid breaking existing references
+name: Deprecated iOS IPA workflow
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deprecated:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Use .github/workflows/build_ios.yml instead."

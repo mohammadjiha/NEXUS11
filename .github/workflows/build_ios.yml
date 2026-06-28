@@ -2,7 +2,7 @@ name: Build iOS IPA
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   workflow_dispatch:
 
 jobs:
@@ -13,10 +13,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Flutter (stable)
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
           cache: true
 
       - name: Disable Swift Package Manager
@@ -27,7 +27,7 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Patch camera_avfoundation (fix AVCaptureSession API)
+      - name: Patch camera_avfoundation
         run: |
           find "$HOME/.pub-cache" -path "*/camera_avfoundation*/DefaultCamera.swift" | while read f; do
             echo "Patching: $f"
@@ -37,10 +37,10 @@ jobs:
             sed -i '' \
               's/AVCaptureSession\.runtimeErrorNotification/NSNotification.Name("AVCaptureSessionRuntimeErrorNotification")/g' \
               "$f"
-            echo "✅ Patched"
+            echo "Patched"
           done
 
-      - name: Build iOS (unsigned)
+      - name: Build iOS app unsigned
         env:
           CODE_SIGNING_ALLOWED: "NO"
           CODE_SIGNING_REQUIRED: "NO"
@@ -52,52 +52,80 @@ jobs:
           CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: "YES"
           COMPILER_INDEX_STORE_ENABLE: "NO"
         run: |
-          cd ios
-          pod install
+          set -o pipefail
+          flutter --version
 
-          xcodebuild build \
-            -workspace Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath ../build/ios_derived_data \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            EXPANDED_CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
-            ENABLE_USER_SCRIPT_SANDBOXING=NO \
-            CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO
+          if flutter build ios --no-codesign 2>&1 | tee build_ios.log; then
+            echo "Flutter produced Runner.app directly."
+          elif grep -q 'Could not find an option named "--no-codesign"' build_ios.log; then
+            echo "This Flutter SDK does not expose --no-codesign; falling back to xcodebuild."
 
-          app_path="../build/ios_derived_data/Build/Products/Release-iphoneos/Runner.app"
-          if [ ! -d "$app_path" ]; then
-            echo "Runner.app not found at $app_path"
-            find ../build -name Runner.app -type d -print
+            cd ios
+            pod install
+
+            xcodebuild build \
+              -workspace Runner.xcworkspace \
+              -scheme Runner \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath ../build/ios_derived_data \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              EXPANDED_CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM="" \
+              PROVISIONING_PROFILE_SPECIFIER="" \
+              ENABLE_USER_SCRIPT_SANDBOXING=NO \
+              CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
+              COMPILER_INDEX_STORE_ENABLE=NO \
+              2>&1 | tee -a ../build_ios.log
+
+            app_path="../build/ios_derived_data/Build/Products/Release-iphoneos/Runner.app"
+            if [ ! -d "$app_path" ]; then
+              echo "Runner.app not found at $app_path"
+              find ../build -name Runner.app -type d -print
+              exit 1
+            fi
+
+            rm -rf ../build/ios/iphoneos
+            mkdir -p ../build/ios/iphoneos
+            cp -R "$app_path" ../build/ios/iphoneos/Runner.app
+            cd ..
+          else
             exit 1
           fi
 
-          rm -rf ../build/ios/iphoneos
-          mkdir -p ../build/ios/iphoneos
-          cp -R "$app_path" ../build/ios/iphoneos/Runner.app
+          app_path="build/ios/iphoneos/Runner.app"
+          if [ ! -d "$app_path" ]; then
+            echo "Runner.app not found at $app_path"
+            find build -name Runner.app -type d -print
+            exit 1
+          fi
+
+      - name: Upload iOS build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: build_ios.log
 
       - name: Verify Runner.app exists
         run: |
           if [ ! -d "build/ios/iphoneos/Runner.app" ]; then
-            echo "❌ Runner.app not found"
+            echo "Runner.app not found"
             exit 1
           fi
-          echo "✅ Runner.app: $(du -sh build/ios/iphoneos/Runner.app | cut -f1)"
+          echo "Runner.app: $(du -sh build/ios/iphoneos/Runner.app | cut -f1)"
 
       - name: Package into IPA
         run: |
           cd build/ios/iphoneos
+          rm -rf Payload NEXUS.ipa
           mkdir Payload
           cp -r Runner.app Payload/
           zip -qr NEXUS.ipa Payload
-          echo "✅ IPA: $(du -sh NEXUS.ipa | cut -f1)"
+          echo "IPA: $(du -sh NEXUS.ipa | cut -f1)"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
