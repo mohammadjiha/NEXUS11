@@ -55,16 +55,25 @@ jobs:
           set -o pipefail
           flutter --version
 
-          if flutter build ios --no-codesign 2>&1 | tee build_ios.log; then
-            echo "Flutter produced Runner.app directly."
-          elif [ -d "build/ios/iphoneos/Runner.app" ]; then
-            echo "Flutter returned a non-zero exit code after producing Runner.app; continuing for unsigned IPA packaging."
-          elif grep -q 'Could not find an option named "--no-codesign"' build_ios.log; then
-            echo "This Flutter SDK does not expose --no-codesign; falling back to xcodebuild."
+          set +e
+          flutter build ios --no-codesign 2>&1 | tee build_ios.log
+          flutter_status=${PIPESTATUS[0]}
+          set -e
 
+          if [ "$flutter_status" -eq 0 ]; then
+            echo "Flutter build completed successfully."
+          else
+            echo "Flutter exited with status $flutter_status; looking for a built Runner.app before failing."
+          fi
+
+          runner_app="$(find build -name Runner.app -type d -print -quit 2>/dev/null || true)"
+
+          if [ -z "$runner_app" ]; then
+            echo "Runner.app was not found after flutter build; running unsigned xcodebuild fallback."
             cd ios
             pod install
 
+            set +e
             xcodebuild build \
               -workspace Runner.xcworkspace \
               -scheme Runner \
@@ -82,27 +91,28 @@ jobs:
               CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
               COMPILER_INDEX_STORE_ENABLE=NO \
               2>&1 | tee -a ../build_ios.log
+            xcode_status=${PIPESTATUS[0]}
+            set -e
+            cd ..
 
-            app_path="../build/ios_derived_data/Build/Products/Release-iphoneos/Runner.app"
-            if [ ! -d "$app_path" ]; then
-              echo "Runner.app not found at $app_path"
-              find ../build -name Runner.app -type d -print
-              exit 1
+            if [ "$xcode_status" -ne 0 ]; then
+              echo "xcodebuild exited with status $xcode_status; checking whether Runner.app was still produced."
             fi
 
-            rm -rf ../build/ios/iphoneos
-            mkdir -p ../build/ios/iphoneos
-            cp -R "$app_path" ../build/ios/iphoneos/Runner.app
-            cd ..
-          else
+            runner_app="$(find build -name Runner.app -type d -print -quit 2>/dev/null || true)"
+          fi
+
+          if [ -z "$runner_app" ]; then
+            echo "Runner.app not found. Build outputs:"
+            find build -maxdepth 6 -type d -print 2>/dev/null || true
             exit 1
           fi
 
-          app_path="build/ios/iphoneos/Runner.app"
-          if [ ! -d "$app_path" ]; then
-            echo "Runner.app not found at $app_path"
-            find build -name Runner.app -type d -print
-            exit 1
+          echo "Using Runner.app at $runner_app"
+          if [ "$runner_app" != "build/ios/iphoneos/Runner.app" ]; then
+            rm -rf build/ios/iphoneos/Runner.app
+            mkdir -p build/ios/iphoneos
+            cp -R "$runner_app" build/ios/iphoneos/Runner.app
           fi
 
       - name: Upload iOS build log on failure
