@@ -66,7 +66,11 @@ jobs:
             echo "Flutter exited with status $flutter_status; looking for a built Runner.app before failing."
           fi
 
-          runner_app="$(find build -name Runner.app -type d -print -quit 2>/dev/null || true)"
+          runner_info="$(find build -path '*/Runner.app/Info.plist' -type f -print -quit 2>/dev/null || true)"
+          runner_app=""
+          if [ -n "$runner_info" ]; then
+            runner_app="$(dirname "$runner_info")"
+          fi
 
           if [ -z "$runner_app" ]; then
             echo "Runner.app was not found after flutter build; running unsigned xcodebuild fallback."
@@ -99,11 +103,14 @@ jobs:
               echo "xcodebuild exited with status $xcode_status; checking whether Runner.app was still produced."
             fi
 
-            runner_app="$(find build -name Runner.app -type d -print -quit 2>/dev/null || true)"
+            runner_info="$(find build -path '*/Runner.app/Info.plist' -type f -print -quit 2>/dev/null || true)"
+            if [ -n "$runner_info" ]; then
+              runner_app="$(dirname "$runner_info")"
+            fi
           fi
 
           if [ -z "$runner_app" ]; then
-            echo "Runner.app not found. Build outputs:"
+            echo "Valid Runner.app with Info.plist not found. Build outputs:"
             find build -maxdepth 6 -type d -print 2>/dev/null || true
             exit 1
           fi
@@ -112,7 +119,13 @@ jobs:
           if [ "$runner_app" != "build/ios/iphoneos/Runner.app" ]; then
             rm -rf build/ios/iphoneos/Runner.app
             mkdir -p build/ios/iphoneos
-            cp -R "$runner_app" build/ios/iphoneos/Runner.app
+            ditto "$runner_app" build/ios/iphoneos/Runner.app
+          fi
+
+          if [ ! -f "build/ios/iphoneos/Runner.app/Info.plist" ]; then
+            echo "Normalized Runner.app is missing Info.plist"
+            find build/ios/iphoneos/Runner.app -maxdepth 3 -print 2>/dev/null || true
+            exit 1
           fi
 
       - name: Upload iOS build log on failure
@@ -128,20 +141,31 @@ jobs:
             echo "Runner.app not found"
             exit 1
           fi
+          if [ ! -f "build/ios/iphoneos/Runner.app/Info.plist" ]; then
+            echo "Runner.app/Info.plist not found"
+            exit 1
+          fi
           echo "Runner.app: $(du -sh build/ios/iphoneos/Runner.app | cut -f1)"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/ios/iphoneos/Runner.app/Info.plist
 
       - name: Package into IPA
         run: |
-          cd build/ios/iphoneos
-          rm -rf Payload NEXUS.ipa
-          mkdir Payload
-          cp -r Runner.app Payload/
-          zip -qr NEXUS.ipa Payload
-          echo "IPA: $(du -sh NEXUS.ipa | cut -f1)"
+          rm -rf build/ios/ipa_payload build/ios/iphoneos/NEXUS-fixed.ipa
+          mkdir -p build/ios/ipa_payload/Payload
+          ditto build/ios/iphoneos/Runner.app build/ios/ipa_payload/Payload/Runner.app
+
+          test -f build/ios/ipa_payload/Payload/Runner.app/Info.plist
+
+          cd build/ios/ipa_payload
+          zip -qry ../iphoneos/NEXUS-fixed.ipa Payload
+          cd -
+
+          unzip -l build/ios/iphoneos/NEXUS-fixed.ipa | grep -q "Payload/Runner.app/Info.plist"
+          echo "IPA: $(du -sh build/ios/iphoneos/NEXUS-fixed.ipa | cut -f1)"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-iOS
-          path: build/ios/iphoneos/NEXUS.ipa
+          path: build/ios/iphoneos/NEXUS-fixed.ipa
           retention-days: 7
