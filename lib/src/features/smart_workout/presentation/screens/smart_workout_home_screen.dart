@@ -35,7 +35,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
     final routinesAsync = ref.watch(msRoutinesProvider);
     final generatedPlan = ref.watch(generatedPlanProvider);
-    
+    final generatedRoutines = ref.watch(generatedRoutinesProvider);
+
     final setupData = ref.watch(splitSetupDataProvider).value;
     final planStartDate = setupData?.planStartDate ?? DateTime.now();
     final now = DateTime.now();
@@ -49,8 +50,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     
     // Find the current routine to pass its category to the provider
     final routine = routinesAsync.maybeWhen(
-      data: (routines) => routineId != null 
-          ? routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first)
+      data: (routines) => routineId != null
+          ? (generatedRoutines[routineId] ??
+              routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first))
           : null,
       orElse: () => null,
     );
@@ -179,13 +181,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     return _buildRestDayCard(context);
                   }
 
-                  final setupData = ref.read(splitSetupDataProvider).value;
-                  if (setupData?.splitType == 'custom') {
-                    final restrictedCat = today.categories.isNotEmpty ? today.categories.first : 'Chest';
-                    return _buildCustomSplitQuickLog(restrictedCat, context);
+                  // Custom: the player logs the day's chosen muscles through a
+                  // restricted Quick Log (must train exactly those muscles).
+                  final customSetup = ref.read(splitSetupDataProvider).value;
+                  if (customSetup?.splitType == 'custom') {
+                    return _buildCustomDayCard(context, today.categories);
                   }
 
-                  final routine = routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first);
+                  final routine = generatedRoutines[routineId] ??
+                      routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first);
                   return _buildTodayCard(context, ref, routine, recoveryScore);
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -369,12 +373,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: GestureDetector(
                         onTap: () {
                           runIfSubscriptionActive(ref, context, () {
-                            final setupData = ref.read(splitSetupDataProvider).value;
-                            if (setupData?.splitType == 'custom') {
-                              context.push('/quick-log', extra: routine.category);
-                            } else {
-                              context.push('/active-session', extra: routine);
-                            }
+                            context.push('/active-session', extra: routine);
                           });
                         },
                         child: Container(
@@ -426,36 +425,62 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCustomSplitQuickLog(String restrictedCategory, BuildContext context) {
+
+  Widget _buildCustomDayCard(BuildContext context, List<String> dayMuscles) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final label = dayMuscles.isEmpty
+        ? (isArabic ? 'يوم تمرين' : 'Workout')
+        : dayMuscles.join(' + ');
     return GestureDetector(
-      onTap: () => context.push('/quick-log', extra: restrictedCategory),
+      onTap: () => context.push('/quick-log', extra: dayMuscles),
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.2.h),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFFD1D1D6), strokeAlign: BorderSide.strokeAlignOutside),
+          border: Border.all(
+            color: const Color(0xFFD1D1D6),
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
         ),
         child: Row(
           children: [
             Container(
-              width: 11.w, height: 11.w,
-              decoration: BoxDecoration(color: const Color(0xFFF5F5F7), borderRadius: BorderRadius.circular(2.5.w)),
-              child: Icon(Icons.add_rounded, color: const Color(0xFF007AFF), size: 20.sp),
+              width: 11.w,
+              height: 11.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F7),
+                borderRadius: BorderRadius.circular(2.5.w),
+              ),
+              child: Icon(Icons.add_rounded,
+                  color: const Color(0xFF007AFF), size: 20.sp),
             ),
             SizedBox(width: 3.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${'quick_log_dash'.tr(context)} $restrictedCategory', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w600, color: const Color(0xFF1C1C1E))),
+                  Text(
+                    '${isArabic ? 'تسجيل تمرين' : 'Log workout'} — $label',
+                    style: TextStyle(
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1C1C1E)),
+                  ),
                   SizedBox(height: 0.3.h),
-                  Text('choose_routine_today'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
+                  Text(
+                    isArabic
+                        ? 'لازم تختار كل عضلات اليوم'
+                        : 'Train all of today\'s muscles',
+                    style: TextStyle(
+                        fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, color: const Color(0xFFD1D1D6), size: 14.sp),
+            Icon(Icons.arrow_forward_ios_rounded,
+                color: const Color(0xFFD1D1D6), size: 14.sp),
           ],
         ),
       ),
@@ -589,7 +614,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   Widget _buildUpcomingStrip(WidgetRef ref, BuildContext context) {
     final generatedPlan = ref.watch(generatedPlanProvider);
     final routinesAsync = ref.watch(msRoutinesProvider);
-    
+    final generatedRoutines = ref.watch(generatedRoutinesProvider);
+
     // Get future training days (exclude today and rest days)
     final futureDays = generatedPlan.skip(1).where((d) => !d.isRest && d.assignedRoutineId != null).toList();
 
@@ -615,11 +641,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               final day = futureDays[index];
               return routinesAsync.when(
                 data: (routines) {
-                  final routine = routines.firstWhere(
-                    (r) => r.id == day.assignedRoutineId,
-                    orElse: () => routines.first
-                  );
-                  
+                  final routine = generatedRoutines[day.assignedRoutineId] ??
+                      routines.firstWhere(
+                        (r) => r.id == day.assignedRoutineId,
+                        orElse: () => routines.first,
+                      );
+
                   int totalSets = routine.exercises.fold(0, (sum, ex) => sum + ex.sets);
                   int estTime = totalSets * 3;
                   

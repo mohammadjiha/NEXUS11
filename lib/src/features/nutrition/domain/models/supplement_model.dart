@@ -1,4 +1,4 @@
-﻿
+
 
 enum SupplementTiming {
   morning,
@@ -30,6 +30,7 @@ class SupplementItem {
   final SupplementTiming timing;
   final String emoji;
   final int iconBgColor;
+  final String? reminderTime; // Format: "HH:mm"
 
   SupplementItem({
     required this.id,
@@ -38,6 +39,7 @@ class SupplementItem {
     required this.timing,
     required this.emoji,
     required this.iconBgColor,
+    this.reminderTime,
   });
 
   factory SupplementItem.fromMap(Map<String, dynamic> map, String id) {
@@ -51,6 +53,7 @@ class SupplementItem {
       ),
       emoji: map['emoji'] ?? '💊',
       iconBgColor: map['iconBgColor'] ?? 0xFFE5E5EA,
+      reminderTime: map['reminderTime'],
     );
   }
 
@@ -61,6 +64,7 @@ class SupplementItem {
       'timing': timing.name,
       'emoji': emoji,
       'iconBgColor': iconBgColor,
+      if (reminderTime != null) 'reminderTime': reminderTime,
     };
   }
 
@@ -71,6 +75,8 @@ class SupplementItem {
     SupplementTiming? timing,
     String? emoji,
     int? iconBgColor,
+    String? reminderTime,
+    bool clearReminderTime = false,
   }) {
     return SupplementItem(
       id: id ?? this.id,
@@ -79,6 +85,7 @@ class SupplementItem {
       timing: timing ?? this.timing,
       emoji: emoji ?? this.emoji,
       iconBgColor: iconBgColor ?? this.iconBgColor,
+      reminderTime: clearReminderTime ? null : (reminderTime ?? this.reminderTime),
     );
   }
 }

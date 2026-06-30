@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -218,6 +218,28 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                   Text(item.name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E))),
                   SizedBox(height: 0.2.h),
                   Text(item.details, style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                  if (item.reminderTime != null && item.reminderTime!.isNotEmpty) ...[
+                    SizedBox(height: 0.8.h),
+                    Row(
+                      children: [
+                        Icon(Icons.notifications_active_rounded, size: 12.sp, color: const Color(0xFF007AFF)),
+                        SizedBox(width: 1.w),
+                        Text(
+                          (() {
+                            final parts = item.reminderTime!.split(':');
+                            if (parts.length == 2) {
+                              final h = int.tryParse(parts[0]) ?? 0;
+                              final m = int.tryParse(parts[1]) ?? 0;
+                              final timeOfDay = TimeOfDay(hour: h, minute: m);
+                              return timeOfDay.format(context);
+                            }
+                            return item.reminderTime!;
+                          })(),
+                          style: TextStyle(fontSize: 11.sp, color: const Color(0xFF007AFF), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -255,6 +277,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
   final _detailsCtrl = TextEditingController();
   final _emojiCtrl = TextEditingController();
   SupplementTiming _timing = SupplementTiming.morning;
+  TimeOfDay? _reminderTime;
 
   final List<String> _presetEmojis = ['💊', '🌅', '🟡', '⚡', '☕', '🥛', '🌙', '💤', '🍃', '🥑', '💪', '🔥'];
 
@@ -266,6 +289,17 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
       _detailsCtrl.text = widget.initialItem!.details;
       _emojiCtrl.text = widget.initialItem!.emoji;
       _timing = widget.initialItem!.timing;
+      
+      if (widget.initialItem!.reminderTime != null && widget.initialItem!.reminderTime!.isNotEmpty) {
+        final parts = widget.initialItem!.reminderTime!.split(':');
+        if (parts.length == 2) {
+          final h = int.tryParse(parts[0]);
+          final m = int.tryParse(parts[1]);
+          if (h != null && m != null) {
+            _reminderTime = TimeOfDay(hour: h, minute: m);
+          }
+        }
+      }
     } else {
       _emojiCtrl.text = '💊';
     }
@@ -274,6 +308,10 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
   void _save() {
     if (_nameCtrl.text.trim().isEmpty) return;
     
+    final formattedTime = _reminderTime != null 
+        ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}' 
+        : null;
+
     final item = SupplementItem(
       id: widget.initialItem?.id ?? const Uuid().v4(),
       name: _nameCtrl.text.trim(),
@@ -281,6 +319,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
       timing: _timing,
       emoji: _emojiCtrl.text.trim().isEmpty ? '💊' : _emojiCtrl.text.trim(),
       iconBgColor: widget.initialItem?.iconBgColor ?? 0xFFE8F5FF,
+      reminderTime: formattedTime,
     );
     
     widget.onSave(item);
@@ -350,6 +389,55 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 if (val != null) setState(() => _timing = val);
               },
             ),
+            SizedBox(height: 2.h),
+
+            // Reminder Time Section
+            Text('reminder_time'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+            SizedBox(height: 1.h),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFE5E5EA)),
+                      borderRadius: BorderRadius.circular(2.w),
+                      color: const Color(0xFFF5F5F7),
+                    ),
+                    child: Text(
+                      _reminderTime == null ? '-- : --' : _reminderTime!.format(context),
+                      style: TextStyle(fontSize: 14.sp, color: _reminderTime == null ? const Color(0xFF8E8E93) : const Color(0xFF1C1C1E)),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                ElevatedButton(
+                  onPressed: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: _reminderTime ?? TimeOfDay.now(),
+                    );
+                    if (time != null) {
+                      setState(() => _reminderTime = time);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF007AFF),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                  ),
+                  child: Text('set_time'.tr(context), style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                ),
+                if (_reminderTime != null) ...[
+                  SizedBox(width: 2.w),
+                  IconButton(
+                    onPressed: () => setState(() => _reminderTime = null),
+                    icon: Icon(Icons.clear_rounded, color: const Color(0xFFE53935), size: 20.sp),
+                    tooltip: 'clear'.tr(context),
+                  ),
+                ]
+              ],
+            ),
             SizedBox(height: 3.h),
 
             Text('select_or_type_emoji'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
@@ -383,7 +471,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
               ),
               onChanged: (val) => setState(() {}),
             ),
-            SizedBox(height: 4.h),
+            SizedBox(height: 2.h),
 
             SizedBox(
               width: double.infinity,
@@ -397,7 +485,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 child: Text('save'.tr(context), style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold)),
               ),
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 4.h),
           ],
         ),
       ),

@@ -8,7 +8,7 @@ import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
-import '../../smart_workout/services/plan_generator.dart';
+import '../../smart_workout/services/workout_plan_engine.dart';
 
 // 1. Workout History Provider for a specific player
 final playerWorkoutHistoryProvider = StreamProvider.family<List<CompletedSession>, String>((ref, playerId) {
@@ -38,6 +38,30 @@ final playerBodyMetricsProvider = StreamProvider.family<BodyMetrics, String>((re
       return BodyMetrics();
     }
     return BodyMetrics.fromJson(snapshot.data()!);
+  });
+});
+
+// 2b. Player lifting history (exercise name -> best weight) for progressive
+// overload in the coach's view of the player's plan.
+final playerExerciseHistoryProvider =
+    StreamProvider.family<Map<String, double>, String>((ref, playerId) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(playerId)
+      .collection('exerciseHistory')
+      .doc('personal_records')
+      .snapshots()
+      .map((snapshot) {
+    final records = snapshot.data()?['records'];
+    final out = <String, double>{};
+    if (records is Map<String, dynamic>) {
+      records.forEach((name, value) {
+        if (value is Map<String, dynamic>) {
+          out[name] = (value['weight'] as num?)?.toDouble() ?? 0.0;
+        }
+      });
+    }
+    return out;
   });
 });
 
@@ -97,51 +121,110 @@ final playerSplitSetupProvider = StreamProvider.family<SplitSetupData, String>((
   });
 });
 
-// Helper: Player Generated Plan — rebuilds whenever routines or split setup change
-final playerGeneratedPlanProvider = StreamProvider.family<List<WorkoutDay>, String>((ref, playerId) {
-  // Watch both streams — any change triggers a new plan
-  final routinesAsync = ref.watch(playerRoutinesProvider(playerId));
+// Helper: Player Generated Plan Result — level-aware, built from the real
+// Firebase exercise database. Rebuilds whenever the player's split setup or the
+// exercise catalog changes. This is the SAME engine the player sees.
+final playerWorkoutPlanResultProvider =
+    StreamProvider.family<WorkoutPlanResult, String>((ref, playerId) {
   final splitAsync = ref.watch(playerSplitSetupProvider(playerId));
+  final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? {};
 
-  final routines = routinesAsync.value ?? [];
-  final splitSetupData = splitAsync.value ?? SplitSetupData(planStartDate: DateTime.now());
+  final splitSetupData =
+      splitAsync.value ?? SplitSetupData(planStartDate: DateTime.now());
 
-  final catalog = <String, List<RoutineModel>>{};
-  for (var routine in routines) {
-    catalog.putIfAbsent(routine.category, () => []).add(routine);
-  }
+  if (catalog.isEmpty) return Stream.value(WorkoutPlanResult.empty);
 
-  final plan = PlanGenerator.generatePlan(
+  // Same personalization the player sees: profile from their InBody metrics +
+  // lifting history (progressive overload), seeded by the player id so the
+  // coach's view matches the player's plan exactly.
+  final metrics = ref.watch(playerBodyMetricsProvider(playerId)).value;
+  final history =
+      ref.watch(playerExerciseHistoryProvider(playerId)).value ?? const {};
+  final profile = metrics != null
+      ? TrainingProfile.fromMetrics(metrics,
+          seed: playerId.hashCode, history: history)
+      : TrainingProfile(seed: playerId.hashCode, history: history);
+
+  final result = WorkoutPlanEngine.generate(
+    experienceLevel: splitSetupData.experienceLevel,
     daysPerWeek: splitSetupData.daysPerWeek,
     splitType: splitSetupData.splitType,
     trainingDays: splitSetupData.trainingDays,
-    catalog: catalog,
+    exerciseCatalog: catalog,
     startDate: splitSetupData.planStartDate ?? DateTime.now(),
     swaps: splitSetupData.swappedDates,
+    customDayMuscles: splitSetupData.customDayMuscles,
+    profile: profile,
   );
 
-  return Stream.value(plan);
+  return Stream.value(result);
+});
+
+final playerGeneratedPlanProvider =
+    StreamProvider.family<List<WorkoutDay>, String>((ref, playerId) {
+  final result =
+      ref.watch(playerWorkoutPlanResultProvider(playerId)).value ??
+          WorkoutPlanResult.empty;
+  return Stream.value(result.days);
+});
+
+/// Real-time stream of THIS player's saved routine modifications
+/// (id -> modified RoutineModel), read from their own Firestore doc.
+final playerRoutineModificationsProvider =
+    StreamProvider.family<Map<String, RoutineModel>, String>((ref, playerId) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(playerId)
+      .collection('appData')
+      .doc('modified_routines')
+      .snapshots()
+      .map((doc) {
+    final decoded = doc.data()?['routines'];
+    final out = <String, RoutineModel>{};
+    if (decoded is Map<String, dynamic>) {
+      decoded.forEach((id, value) {
+        if (value is Map<String, dynamic>) {
+          out[id] = RoutineModel.fromJson(value);
+        }
+      });
+    }
+    return out;
+  });
+});
+
+/// Generated routines (id -> RoutineModel) for the player's current plan, with
+/// the player's live modifications overlaid — so the coach follows every edit
+/// the player makes (intensity, edits, quick-30…) in real time.
+final playerGeneratedRoutinesProvider =
+    Provider.family<Map<String, RoutineModel>, String>((ref, playerId) {
+  final base =
+      ref.watch(playerWorkoutPlanResultProvider(playerId)).value?.routines ??
+          const <String, RoutineModel>{};
+  final mods =
+      ref.watch(playerRoutineModificationsProvider(playerId)).value ??
+          const <String, RoutineModel>{};
+  if (mods.isEmpty) return Map<String, RoutineModel>.from(base);
+  final out = <String, RoutineModel>{...base};
+  for (final id in base.keys) {
+    final modified = mods[id];
+    if (modified != null) out[id] = modified;
+  }
+  return out;
 });
 
 // 3. Routine Provider — today's routine, updates in real-time
-final playerRoutineProvider = StreamProvider.family<List<RoutineModel>, String>((ref, playerId) {
-  final planAsync = ref.watch(playerGeneratedPlanProvider(playerId));
-  final routinesAsync = ref.watch(playerRoutinesProvider(playerId));
-
-  final plan = planAsync.value ?? [];
-  final routines = routinesAsync.value ?? [];
+final playerRoutineProvider =
+    StreamProvider.family<List<RoutineModel>, String>((ref, playerId) {
+  final plan = ref.watch(playerGeneratedPlanProvider(playerId)).value ?? [];
+  final generated = ref.watch(playerGeneratedRoutinesProvider(playerId));
 
   if (plan.isEmpty) return Stream.value([]);
 
   final today = plan.first;
   if (today.isRest || today.assignedRoutineId == null) return Stream.value([]);
 
-  try {
-    final match = routines.firstWhere((r) => r.id == today.assignedRoutineId);
-    return Stream.value([match]);
-  } catch (_) {
-    return Stream.value(routines.isNotEmpty ? [routines.first] : []);
-  }
+  final match = generated[today.assignedRoutineId];
+  return Stream.value(match != null ? [match] : []);
 });
 
 // 4. Daily Nutrition Provider for a specific player

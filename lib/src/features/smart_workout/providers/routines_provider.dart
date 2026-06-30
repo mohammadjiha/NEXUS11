@@ -1,5 +1,5 @@
 import 'dart:convert';
-
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../models/routine_model.dart';
+import 'split_setup_provider.dart';
 
 class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
   List<RoutineModel>? _originalRoutines;
@@ -26,6 +27,10 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
       final routines = jsonData
           .map((e) => RoutineModel.fromJson(e as Map<String, dynamic>))
           .toList();
+          
+      // Dynamically generate compound routines
+      routines.addAll(_generateCompoundRoutines(routines));
+      
       _originalRoutines = routines.toList();
 
       return await _loadModifiedRoutines(routines);
@@ -67,6 +72,19 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
     }
   }
 
+  /// The pristine (pre-modification) version of a routine, whether it is a
+  /// static catalog routine or a dynamically generated, level-aware one.
+  RoutineModel? _pristineRoutine(String id) {
+    final orig = _originalRoutines;
+    if (orig != null) {
+      for (final r in orig) {
+        if (r.id == id) return r;
+      }
+    }
+    // Generated plan routines (gen_*) live in the plan engine result.
+    return ref.read(workoutPlanResultProvider).routines[id];
+  }
+
   void updateRoutine(String id, RoutineModel newRoutine) {
     state.whenData((routines) {
       final index = routines.indexWhere((r) => r.id == id);
@@ -74,9 +92,11 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
         final newRoutines = [...routines];
         newRoutines[index] = newRoutine;
         state = AsyncData(newRoutines);
-        _saveModifiedRoutine(newRoutine);
       }
     });
+    // Persist for BOTH static and generated routines. Generated routines are
+    // not in `state`, so the modified_routines overlay is what surfaces them.
+    _saveModifiedRoutine(newRoutine);
   }
 
   Future<void> _saveModifiedRoutine(RoutineModel routine) async {
@@ -98,6 +118,7 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
                 'weight': e.weight,
                 'restTime': e.restTime,
                 'note': e.note,
+                'muscleGroup': e.muscleGroup,
               },
             )
             .toList(),
@@ -118,47 +139,32 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
   }
 
   void quick30Routine(String id) {
-    if (_originalRoutines == null) return;
-    state.whenData((routines) {
-      final index = routines.indexWhere((r) => r.id == id);
-      if (index != -1) {
-        final routine = _originalRoutines!.firstWhere((r) => r.id == id);
-        // Keep only first 3 exercises
-        final newExercises = routine.exercises.take(3).toList();
-        final newRoutine = routine.copyWith(
-          exercises: newExercises,
-          description: 'Quick 30: Core movements only.',
-        );
-        updateRoutine(id, newRoutine);
-      }
-    });
+    final routine = _pristineRoutine(id);
+    if (routine == null) return;
+    // Keep only first 3 exercises
+    final newExercises = routine.exercises.take(3).toList();
+    final newRoutine = routine.copyWith(
+      exercises: newExercises,
+      description: 'Quick 30: Core movements only.',
+    );
+    updateRoutine(id, newRoutine);
   }
 
   void focused45Routine(String id) {
-    if (_originalRoutines == null) return;
-    state.whenData((routines) {
-      final index = routines.indexWhere((r) => r.id == id);
-      if (index != -1) {
-        final routine = _originalRoutines!.firstWhere((r) => r.id == id);
-        final newRoutine = routine.copyWith(
-          description: 'Focused 45: Keep all exercises, cut rest time.',
-        );
-        updateRoutine(id, newRoutine);
-      }
-    });
+    final routine = _pristineRoutine(id);
+    if (routine == null) return;
+    final newRoutine = routine.copyWith(
+      description: 'Focused 45: Keep all exercises, cut rest time.',
+    );
+    updateRoutine(id, newRoutine);
   }
 
   void adjustIntensityLevel(String id, String level) {
-    if (_originalRoutines == null) return;
-    state.whenData((routines) {
-      final index = routines.indexWhere((r) => r.id == id);
-      if (index != -1) {
-        final originalRoutine = _originalRoutines!.firstWhere(
-          (r) => r.id == id,
-        );
+    final originalRoutine = _pristineRoutine(id);
+    if (originalRoutine == null) return;
 
-        var newExercises = [...originalRoutine.exercises];
-        String newDescription = originalRoutine.description;
+    var newExercises = [...originalRoutine.exercises];
+    String newDescription = originalRoutine.description;
 
         if (level == 'easy') {
           if (newExercises.isNotEmpty) newExercises.removeLast();
@@ -230,13 +236,11 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
               'Beast Mode: More sets, heavier weight, very short rest, Drop Sets & Supersets! 💀';
         }
 
-        final newRoutine = originalRoutine.copyWith(
-          exercises: newExercises,
-          description: newDescription,
-        );
-        updateRoutine(id, newRoutine);
-      }
-    });
+    final newRoutine = originalRoutine.copyWith(
+      exercises: newExercises,
+      description: newDescription,
+    );
+    updateRoutine(id, newRoutine);
   }
 
   double _roundWeight(double weight) {
@@ -293,6 +297,131 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
       exercises: newExercises,
     );
   }
+
+  List<RoutineModel> _generateCompoundRoutines(List<RoutineModel> baseRoutines) {
+    final List<RoutineModel> compoundRoutines = [];
+    final random = Random(42); // fixed seed for consistency
+
+    // Group existing exercises by category
+    final Map<String, List<RoutineExercise>> exercisesByCategory = {};
+    for (var r in baseRoutines) {
+      exercisesByCategory.putIfAbsent(r.category, () => []).addAll(r.exercises);
+    }
+    
+    // Deduplicate exercises by name within each category
+    for (var key in exercisesByCategory.keys) {
+      final unique = <String, RoutineExercise>{};
+      for (var ex in exercisesByCategory[key]!) {
+        if (!unique.containsKey(ex.name)) {
+          unique[ex.name] = ex;
+        }
+      }
+      exercisesByCategory[key] = unique.values.toList();
+    }
+
+    List<RoutineExercise> pickRandom(String category, int count) {
+      final list = exercisesByCategory[category] ?? [];
+      if (list.isEmpty) return [];
+      final shuffled = List<RoutineExercise>.from(list)..shuffle(random);
+      return shuffled.take(count).toList();
+    }
+
+    // 1. Push
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_push_1',
+      category: 'Push',
+      routineName: 'Push Day Blast',
+      description: 'Dynamic routine targeting Chest, Shoulders, and Triceps.',
+      exercises: [
+        ...pickRandom('Chest', 2),
+        ...pickRandom('Shoulders', 2),
+        ...pickRandom('Triceps', 2),
+      ],
+    ));
+
+    // 2. Pull
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_pull_1',
+      category: 'Pull',
+      routineName: 'Pull Day Blast',
+      description: 'Dynamic routine targeting Back and Biceps.',
+      exercises: [
+        ...pickRandom('Back', 3),
+        ...pickRandom('Biceps', 3),
+      ],
+    ));
+
+    // 3. Upper Body
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_upper_1',
+      category: 'Upper Body',
+      routineName: 'Complete Upper Body',
+      description: 'Dynamic routine targeting all upper body muscles.',
+      exercises: [
+        ...pickRandom('Chest', 2),
+        ...pickRandom('Back', 2),
+        ...pickRandom('Shoulders', 1),
+        ...pickRandom('Biceps', 1),
+        ...pickRandom('Triceps', 1),
+      ],
+    ));
+
+    // 4. Lower Body
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_lower_1',
+      category: 'Lower Body',
+      routineName: 'Complete Lower Body',
+      description: 'Dynamic routine targeting Legs, Glutes, and Core.',
+      exercises: [
+        ...pickRandom('Legs', 4),
+        ...pickRandom('Glutes', 1),
+        ...pickRandom('Abs', 1),
+      ],
+    ));
+
+    // 5. Full Body
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_fullbody_1',
+      category: 'Full Body',
+      routineName: 'Full Body Sweep',
+      description: 'Dynamic routine targeting the entire body.',
+      exercises: [
+        ...pickRandom('Legs', 2),
+        ...pickRandom('Chest', 1),
+        ...pickRandom('Back', 1),
+        ...pickRandom('Shoulders', 1),
+        ...pickRandom('Biceps', 1),
+        ...pickRandom('Triceps', 1),
+      ],
+    ));
+
+    // 6. Arms
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_arms_1',
+      category: 'Arms',
+      routineName: 'Arm Destroyer',
+      description: 'Dynamic routine targeting Biceps and Triceps.',
+      exercises: [
+        ...pickRandom('Biceps', 3),
+        ...pickRandom('Triceps', 3),
+      ],
+    ));
+
+    // 7. Shoulders & Arms
+    compoundRoutines.add(RoutineModel(
+      id: 'dynamic_shoulders_arms_1',
+      category: 'Shoulders & Arms',
+      routineName: 'Shoulders & Arms Blast',
+      description: 'Dynamic routine targeting Shoulders, Biceps, and Triceps.',
+      exercises: [
+        ...pickRandom('Shoulders', 3),
+        ...pickRandom('Biceps', 2),
+        ...pickRandom('Triceps', 2),
+      ],
+    ));
+
+    return compoundRoutines;
+  }
 }
 
 final msRoutinesProvider =
@@ -309,4 +438,33 @@ final routineCatalogProvider = FutureProvider<Map<String, List<RoutineModel>>>((
     map.putIfAbsent(routine.category, () => []).add(routine);
   }
   return map;
+});
+
+/// Real-time stream of the player's saved routine modifications
+/// (id -> modified RoutineModel). Used to overlay edits onto generated,
+/// level-aware plan routines (which are not part of [msRoutinesProvider]).
+final routineModificationsProvider =
+    StreamProvider<Map<String, RoutineModel>>((ref) {
+  final user = ref.watch(authStateProvider).asData?.value;
+  if (user == null) {
+    return Stream.value(const <String, RoutineModel>{});
+  }
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(user.uid)
+      .collection('appData')
+      .doc('modified_routines')
+      .snapshots()
+      .map((doc) {
+    final decoded = doc.data()?['routines'];
+    final out = <String, RoutineModel>{};
+    if (decoded is Map<String, dynamic>) {
+      decoded.forEach((id, value) {
+        if (value is Map<String, dynamic>) {
+          out[id] = RoutineModel.fromJson(value);
+        }
+      });
+    }
+    return out;
+  });
 });

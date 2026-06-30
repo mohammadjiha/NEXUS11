@@ -6,6 +6,10 @@ class RoutineExercise {
   final int restTime;
   final String? note;
 
+  /// The muscle group this exercise targets (e.g. "Chest"). Populated for
+  /// generated routines so the UI can label each exercise by muscle.
+  final String? muscleGroup;
+
   RoutineExercise({
     required this.name,
     required this.sets,
@@ -13,6 +17,7 @@ class RoutineExercise {
     this.weight = 60.0,
     this.restTime = 60,
     this.note,
+    this.muscleGroup,
   });
 
   factory RoutineExercise.fromJson(Map<String, dynamic> json) {
@@ -23,6 +28,7 @@ class RoutineExercise {
       weight: (json['weight'] as num?)?.toDouble() ?? 60.0,
       restTime: json['restTime'] as int? ?? 60,
       note: json['note'] as String?,
+      muscleGroup: json['muscleGroup'] as String?,
     );
   }
 
@@ -33,6 +39,7 @@ class RoutineExercise {
     double? weight,
     int? restTime,
     String? note,
+    String? muscleGroup,
   }) {
     return RoutineExercise(
       name: name ?? this.name,
@@ -41,6 +48,7 @@ class RoutineExercise {
       weight: weight ?? this.weight,
       restTime: restTime ?? this.restTime,
       note: note ?? this.note,
+      muscleGroup: muscleGroup ?? this.muscleGroup,
     );
   }
 }

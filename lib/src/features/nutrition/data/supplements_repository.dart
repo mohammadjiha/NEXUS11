@@ -1,7 +1,9 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/data/auth_repository.dart';
 import '../domain/models/supplement_model.dart';
+import '../services/alarm_service.dart';
 import 'package:uuid/uuid.dart';
 
 final supplementsRepositoryProvider = Provider<SupplementsRepository>((ref) {
@@ -35,11 +37,28 @@ class SupplementsRepository {
   Future<void> saveSupplement(SupplementItem item) async {
     if (_routineRef == null) return;
     await _routineRef!.doc(item.id).set(item.toMap());
+
+    if (item.reminderTime != null && item.reminderTime!.isNotEmpty) {
+      final parts = item.reminderTime!.split(':');
+      if (parts.length == 2) {
+        final hour = int.tryParse(parts[0]) ?? 0;
+        final minute = int.tryParse(parts[1]) ?? 0;
+        await AlarmService().scheduleMealAlarm(
+          id: item.id.hashCode,
+          title: item.name,
+          body: item.details.isNotEmpty ? item.details : 'Time to take your supplement!',
+          time: TimeOfDay(hour: hour, minute: minute),
+        );
+      }
+    } else {
+      await AlarmService().cancelAlarm(item.id.hashCode);
+    }
   }
 
   Future<void> deleteSupplement(String id) async {
     if (_routineRef == null) return;
     await _routineRef!.doc(id).delete();
+    await AlarmService().cancelAlarm(id.hashCode);
   }
 
   Stream<SupplementDailyLog> watchDailyLog(String date) {

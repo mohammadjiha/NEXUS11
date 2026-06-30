@@ -4,7 +4,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
-import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 
 class SplitSetupWizardScreen extends ConsumerStatefulWidget {
@@ -26,7 +25,7 @@ class _SplitSetupWizardScreenState
       _isAr ? TextDirection.rtl : TextDirection.ltr;
 
   String _stepTag(int step) =>
-      _isAr ? 'الإعداد · الخطوة $step من 4' : 'SETUP · STEP $step OF 4';
+      _isAr ? 'الإعداد · الخطوة $step من 5' : 'SETUP · STEP $step OF 5';
 
   String _dayName(String value) {
     const ar = {
@@ -75,6 +74,12 @@ class _SplitSetupWizardScreenState
       'Core': 'بطن',
       'Arms': 'ذراعين',
       'Recovery': 'استشفاء',
+      'Push': 'دفع',
+      'Pull': 'سحب',
+      'Upper Body': 'علوي',
+      'Lower Body': 'سفلي',
+      'Full Body': 'شامل',
+      'Shoulders & Arms': 'أكتاف وذراعين',
     };
     var result = value;
     for (final entry in map.entries) {
@@ -89,6 +94,8 @@ class _SplitSetupWizardScreenState
       'Upper Body': 'الجزء العلوي',
       'Lower Body': 'الجزء السفلي',
       'Leg Day': 'يوم الأرجل',
+      'Arms Day': 'يوم الذراعين',
+      'Shoulders & Arms Day': 'أكتاف وذراعين',
       'Push Day': 'يوم الدفع',
       'Pull Day': 'يوم السحب',
       'Full Body': 'تمرين كامل الجسم',
@@ -134,7 +141,7 @@ class _SplitSetupWizardScreenState
   }
 
   void _nextPage() {
-    if (_currentPage < 3) {
+    if (_currentPage < 4) {
       _pageController.animateToPage(
         _currentPage + 1,
         duration: const Duration(milliseconds: 300),
@@ -226,6 +233,7 @@ class _SplitSetupWizardScreenState
                   setState(() => _currentPage = index);
                 },
                 children: [
+                  _buildStepLevel(context),
                   _buildStep1(context),
                   _buildStep2(),
                   _buildStep3(context),
@@ -267,7 +275,7 @@ class _SplitSetupWizardScreenState
             ),
           ),
           Row(
-            children: List.generate(4, (index) {
+            children: List.generate(5, (index) {
               return Container(
                 width: 1.5.w,
                 height: 1.5.w,
@@ -301,7 +309,7 @@ class _SplitSetupWizardScreenState
   }
 
   Widget _buildProgressBar() {
-    double progress = (_currentPage + 1) * 0.25;
+    double progress = (_currentPage + 1) * 0.2;
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.5.h),
       height: 0.4.h,
@@ -369,6 +377,149 @@ class _SplitSetupWizardScreenState
     );
   }
 
+  // ─── STEP: EXPERIENCE LEVEL ──────────────────────────────────────────────────
+
+  Widget _buildStepLevel(BuildContext context) {
+    final setupData =
+        ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(
+            _stepTag(1),
+            _isAr ? 'وين مستواك بالتمرين؟' : 'What is your training level?',
+            _isAr
+                ? 'حسب مستواك بنختار لك التمارين والحجم المناسب — ما بنعطي مبتدئ تمارين متقدمة.'
+                : 'We pick exercises and volume that match your level — no advanced moves for a beginner.',
+          ),
+          _buildLevelCard(
+            id: 'beginner',
+            selected: setupData.experienceLevel == 'beginner',
+            icon: Icons.eco_rounded,
+            iconBg: const Color(0xFFE8FFF0),
+            iconColor: const Color(0xFF1A7A30),
+            title: _isAr ? 'مبتدئ' : 'Beginner',
+            desc: _isAr
+                ? 'جديد على التمرين أو راجع بعد انقطاع. تمارين أساسية وحجم أخف.'
+                : 'New to training or returning after a break. Foundational moves, lighter volume.',
+          ),
+          _buildLevelCard(
+            id: 'intermediate',
+            selected: setupData.experienceLevel == 'intermediate',
+            icon: Icons.bolt_rounded,
+            iconBg: const Color(0xFFE8F5FF),
+            iconColor: const Color(0xFF0A64B0),
+            title: _isAr ? 'متوسط' : 'Intermediate',
+            desc: _isAr
+                ? 'تتمرن بانتظام من 6 شهور لسنة. حجم أعلى وتمارين أكثر تنوّعاً.'
+                : 'Training consistently for 6–12 months. More volume and variety.',
+          ),
+          _buildLevelCard(
+            id: 'advanced',
+            selected: setupData.experienceLevel == 'advanced',
+            icon: Icons.local_fire_department_rounded,
+            iconBg: const Color(0xFFFFEEEE),
+            iconColor: const Color(0xFFC0392B),
+            title: _isAr ? 'متقدم' : 'Advanced',
+            desc: _isAr
+                ? 'خبرة سنة فأكثر بأداء سليم. أعلى حجم وتمارين متقدمة.'
+                : 'A year+ of solid training with good form. Highest volume, advanced movements.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLevelCard({
+    required String id,
+    required bool selected,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String desc,
+  }) {
+    return GestureDetector(
+      onTap: () =>
+          ref.read(splitSetupDataProvider.notifier).setExperienceLevel(id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.5.h),
+        padding: EdgeInsets.all(3.5.w),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFAFAFA) : Colors.white,
+          borderRadius: BorderRadius.circular(4.w),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFF1C1C1E)
+                : const Color(0xFFE5E5EA),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Icon(icon, size: 18.sp, color: iconColor),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1C1C1E),
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  Text(
+                    desc,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: const Color(0xFF6E6E73),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 5.w,
+              height: 5.w,
+              margin: EdgeInsets.only(top: 0.5.h),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF1C1C1E) : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? const Color(0xFF1C1C1E)
+                      : const Color(0xFFD1D1D6),
+                  width: 1.5,
+                ),
+              ),
+              child: selected
+                  ? Icon(Icons.check, size: 12.sp, color: Colors.white)
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ─── STEP 1 ─────────────────────────────────────────────────────────────────
 
   Widget _buildStep1(BuildContext context) {
@@ -379,7 +530,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            'SETUP · STEP 1 OF 4',
+            _stepTag(2),
             _isAr
                 ? 'كم يوم تتمرن في الأسبوع؟'
                 : 'How many days do you train per week?',
@@ -586,7 +737,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            'SETUP · STEP 2 OF 4',
+            _stepTag(3),
             _isAr ? 'اختر تقسيمك' : 'Choose your split',
             _isAr
                 ? 'اختر قالبًا جاهزًا أو ابنِ خطتك بنفسك. يمكنك تغييره لاحقًا.'
@@ -764,7 +915,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            'SETUP · STEP 3 OF 4',
+            _stepTag(4),
             _isAr ? 'ما هي أيام تمرينك؟' : 'Which days do you train?',
             // FIX: clarified hint — days of the week, not specific dates
             _isAr
@@ -835,23 +986,28 @@ class _SplitSetupWizardScreenState
               ),
             ),
           ),
-          ...generatedPlan.where((d) => !d.isRest).map((day) {
-            return _buildAssignedDayRow(
-              day.dayName,
-              day.title,
-              day.categories
-                  .map(
-                    (c) => {
-                      'name': c,
-                      'bg': _getCategoryBgColor(c),
-                      'c': _getCategoryTextColor(c),
-                    },
-                  )
-                  .toList(),
-              day.assignedRoutineName,
-              day.assignedRoutineId,
-            );
-          }),
+          if (setupData.splitType == 'custom')
+            ...generatedPlan
+                .where((d) => !d.isRest)
+                .map((day) => _buildCustomDayEditor(day.dayName, setupData))
+          else
+            ...generatedPlan.where((d) => !d.isRest).map((day) {
+              return _buildAssignedDayRow(
+                day.dayName,
+                day.title,
+                day.categories
+                    .map(
+                      (c) => {
+                        'name': c,
+                        'bg': _getCategoryBgColor(c),
+                        'c': _getCategoryTextColor(c),
+                      },
+                    )
+                    .toList(),
+                day.assignedRoutineName,
+                day.assignedRoutineId,
+              );
+            }),
         ],
       ),
     );
@@ -935,6 +1091,146 @@ class _SplitSetupWizardScreenState
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  // Muscle groups the player can assign to a custom day (Firebase groups).
+  static const List<String> _customMuscleOptions = [
+    'Chest',
+    'Back',
+    'Shoulders',
+    'Legs',
+    'Biceps',
+    'Triceps',
+    'Abs',
+    'Traps',
+    'Forearms',
+  ];
+
+  String _muscleLabel(String mg) {
+    if (!_isAr) return mg;
+    const ar = {
+      'Chest': 'صدر',
+      'Back': 'ظهر',
+      'Shoulders': 'أكتاف',
+      'Legs': 'أرجل',
+      'Biceps': 'بايسبس',
+      'Triceps': 'ترايسبس',
+      'Abs': 'بطن',
+      'Traps': 'ترابس',
+      'Forearms': 'سواعد',
+    };
+    return ar[mg] ?? mg;
+  }
+
+  /// Recommended maximum muscle groups to train in a single custom day — keeps
+  /// the session focused and recoverable. Selecting more triggers a warning.
+  static const int _maxMusclesPerDay = 4;
+
+  void _onCustomMuscleTap(
+    String dayLabel,
+    String mg,
+    bool isSelected,
+    List<String> selected,
+  ) {
+    // Adding a new muscle while already at the cap → warn and block.
+    if (!isSelected && selected.length >= _maxMusclesPerDay) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isAr
+                ? 'الأفضل ما تتجاوز $_maxMusclesPerDay عضلات باليوم الواحد عشان تمرين مركّز واستشفاء أفضل.'
+                : 'Best to keep it to $_maxMusclesPerDay muscles per day for a focused, recoverable session.',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          backgroundColor: const Color(0xFF1C1C1E),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+      return;
+    }
+    // Toggle never duplicates a muscle (add/remove on the same chip).
+    ref.read(splitSetupDataProvider.notifier).toggleCustomMuscle(dayLabel, mg);
+  }
+
+  Widget _buildCustomDayEditor(String dayLabel, SplitSetupData setupData) {
+    final selected = setupData.customDayMuscles[dayLabel] ?? const <String>[];
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.5.h),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAFAFA),
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                _dayName(dayLabel),
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1C1C1E),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                selected.isEmpty
+                    ? (_isAr ? 'اختر العضلات' : 'Pick muscles')
+                    : '${selected.length} ${_isAr ? 'عضلة' : 'selected'}',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF8E8E93),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.h,
+            children: _customMuscleOptions.map((mg) {
+              final isSel = selected.contains(mg);
+              return GestureDetector(
+                onTap: () => _onCustomMuscleTap(dayLabel, mg, isSel, selected),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 3.w,
+                    vertical: 0.8.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSel ? const Color(0xFF1C1C1E) : Colors.white,
+                    borderRadius: BorderRadius.circular(5.w),
+                    border: Border.all(
+                      color: isSel
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFFD1D1D6),
+                    ),
+                  ),
+                  child: Text(
+                    _muscleLabel(mg),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                      color: isSel ? Colors.white : const Color(0xFF3A3A3C),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -1049,15 +1345,15 @@ class _SplitSetupWizardScreenState
 
   Widget _buildStep4(BuildContext context) {
     final generatedPlan = ref.watch(generatedPlanProvider);
-    // FIX: calculate total time from actual routines instead of hardcoded "~45 min"
-    final routines = ref.watch(msRoutinesProvider).value ?? [];
+    // Includes the generated, level-aware routines so id lookups resolve.
+    final routines = ref.watch(resolvedRoutinesProvider);
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            'SETUP · STEP 4 OF 4',
+            _stepTag(5),
             _isAr ? 'خطتك جاهزة!' : 'Your plan is ready!',
             _isAr
                 ? 'المدرب الذكي بنى جدولك. هذا شكل أسبوعك التدريبي.'
@@ -1273,16 +1569,21 @@ class _SplitSetupWizardScreenState
 
   Widget _buildBottomCTA() {
     String btnText = _isAr ? 'متابعة' : 'Continue';
-    if (_currentPage == 0) btnText = 'Continue → Choose Split';
-    if (_currentPage == 1) btnText = 'Continue → Pick Days';
-    if (_currentPage == 2) btnText = 'Continue → AI Confirmation';
-    if (_currentPage == 3) btnText = "Let's Go — Open Dashboard";
+    if (_currentPage == 0) btnText = 'Continue → Choose Days';
+    if (_currentPage == 1) btnText = 'Continue → Choose Split';
+    if (_currentPage == 2) btnText = 'Continue → Pick Days';
+    if (_currentPage == 3) btnText = 'Continue → AI Confirmation';
+    if (_currentPage == 4) btnText = "Let's Go — Open Dashboard";
 
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
     bool canContinue = true;
 
-    if (_currentPage == 1) {
+    if (_currentPage == 0) {
+      if (setupData.experienceLevel.isEmpty) {
+        canContinue = false;
+      }
+    } else if (_currentPage == 2) {
       final validSplits = _getSplitsForDays(
         setupData.daysPerWeek,
       ).map((s) => s['id'] as String).toList();
@@ -1290,7 +1591,7 @@ class _SplitSetupWizardScreenState
       if (!validSplits.contains(setupData.splitType)) {
         canContinue = false;
       }
-    } else if (_currentPage == 2) {
+    } else if (_currentPage == 3) {
       if (setupData.trainingDays.length != setupData.daysPerWeek) {
         canContinue = false;
       }
@@ -1311,7 +1612,7 @@ class _SplitSetupWizardScreenState
         style: ElevatedButton.styleFrom(
           backgroundColor: !canContinue
               ? const Color(0xFFE5E5EA)
-              : (_currentPage == 3
+              : (_currentPage == 4
                     ? const Color(0xFF34C759)
                     : const Color(0xFF1C1C1E)),
           padding: EdgeInsets.symmetric(vertical: 2.8.h),
@@ -1323,7 +1624,7 @@ class _SplitSetupWizardScreenState
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (_currentPage == 3)
+            if (_currentPage == 4)
               Padding(
                 padding: EdgeInsetsDirectional.only(end: 2.w),
                 child: Icon(
@@ -1349,7 +1650,7 @@ class _SplitSetupWizardScreenState
   // ─── Routine details sheet ──────────────────────────────────────────────────
 
   void _showRoutineDetails(String routineId, BuildContext context) {
-    final routines = ref.read(msRoutinesProvider).value ?? [];
+    final routines = ref.read(resolvedRoutinesProvider);
     // FIX: show SnackBar instead of silently swallowing the error
     final matches = routines.where((r) => r.id == routineId).toList();
     if (matches.isEmpty) {
@@ -1472,7 +1773,14 @@ class _SplitSetupWizardScreenState
                             ),
                             SizedBox(height: 0.3.h),
                             Text(
-                              '${ex.sets} Sets × ${ex.reps}',
+                              [
+                                '${ex.sets} Sets × ${ex.reps}',
+                                if (ex.muscleGroup != null &&
+                                    ex.muscleGroup!.isNotEmpty)
+                                  _muscleLabel(ex.muscleGroup!),
+                                if (ex.weight > 0)
+                                  '${ex.weight % 1 == 0 ? ex.weight.toStringAsFixed(0) : ex.weight.toStringAsFixed(1)} kg',
+                              ].join('  ·  '),
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 color: const Color(0xFF8E8E93),

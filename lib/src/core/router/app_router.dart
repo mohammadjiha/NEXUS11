@@ -254,7 +254,17 @@ void completeRequiredPasswordChange() => _authNotifier.markPasswordChangeDone();
 String? getAuthRole() => _authNotifier.role;
 
 /// المسارات المحمية — تتطلب تسجيل الدخول
-const _protectedPaths = {'/dashboard', '/coach_dashboard'};
+const _protectedPaths = {
+  '/dashboard',
+  '/coach_dashboard',
+  '/super_admin',
+  '/admin',
+  '/subscription_expired',
+  '/account_suspended',
+  '/account_frozen',
+  '/gym_inactive',
+  '/change_password',
+};
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
 const _authPaths = {'/splash', '/onboarding', '/onboarding_gym', '/login', '/signup'};
@@ -282,24 +292,24 @@ final appRouter = GoRouter(
     final mustChangePassword = _authNotifier.mustChangePassword;
 
     // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
-    if (isAuthenticated && _authNotifier.gymInactive && loc != '/gym_inactive') {
+    if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
       return '/gym_inactive';
     }
 
     // ── 0a. Player suspended ────────────────────────────────────────────────────
-    if (isAuthenticated && _authNotifier.userSuspended &&
+    if (isAuthenticated && !mustChangePassword && _authNotifier.userSuspended &&
         loc != '/account_suspended') {
       return '/account_suspended';
     }
 
     // ── 0b. Player frozen ──────────────────────────────────────────────────────
-    if (isAuthenticated && _authNotifier.userFrozen &&
+    if (isAuthenticated && !mustChangePassword && _authNotifier.userFrozen &&
         loc != '/account_frozen') {
       return '/account_frozen';
     }
 
     // ── 0b2. Subscription expired ──────────────────────────────────────────────
-    if (isAuthenticated && _authNotifier.subscriptionExpired &&
+    if (isAuthenticated && !mustChangePassword && _authNotifier.subscriptionExpired &&
         !_authNotifier.userSuspended &&
         !_authNotifier.userFrozen &&
         loc != '/subscription_expired') {
@@ -308,6 +318,7 @@ final appRouter = GoRouter(
 
     // ── 0c. Player was unfrozen/unsuspended/renewed — leave the block screen ───
     if (isAuthenticated &&
+        !mustChangePassword &&
         !_authNotifier.userFrozen &&
         !_authNotifier.userSuspended &&
         !_authNotifier.subscriptionExpired &&
@@ -467,10 +478,17 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/quick-log',
-      pageBuilder: (context, state) => _buildPageWithFastFade(
-        state,
-        QuickLogScreen(restrictedCategory: state.extra as String?),
-      ),
+      pageBuilder: (context, state) {
+        // extra may be a single muscle (String) or a day's muscle list (List).
+        final extra = state.extra;
+        final List<String>? restricted = extra is List
+            ? extra.map((e) => e.toString()).toList()
+            : (extra is String ? [extra] : null);
+        return _buildPageWithFastFade(
+          state,
+          QuickLogScreen(restrictedMuscles: restricted),
+        );
+      },
     ),
     GoRoute(
       path: '/exercise_details',

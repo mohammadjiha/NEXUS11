@@ -132,10 +132,13 @@ class PlanGenerator {
   }
 
   static String _getTitleForCategories(List<String> categories) {
-    if (categories.contains('Chest') && categories.contains('Triceps')) return 'Push Day';
-    if (categories.contains('Back') && categories.contains('Biceps')) return 'Pull Day';
+    if (categories.contains('Push')) return 'Push Day';
+    if (categories.contains('Pull')) return 'Pull Day';
+    if (categories.contains('Upper Body')) return 'Upper Body';
+    if (categories.contains('Lower Body')) return 'Lower Body';
+    if (categories.contains('Full Body')) return 'Full Body';
+    if (categories.contains('Arms')) return 'Arms Day';
     if (categories.contains('Legs')) return 'Leg Day';
-    if (categories.contains('Chest') || categories.contains('Back')) return 'Upper Body';
     return '${categories.first} Day';
   }
 
@@ -149,32 +152,35 @@ class PlanGenerator {
     }
 
     if (splitType == 'ppl') {
-      return [
-        ['Chest', 'Shoulders', 'Triceps'],
-        ['Back', 'Biceps'],
-        ['Legs', 'Glutes'],
-      ];
+      if (days >= 3) {
+        return [['Push'], ['Pull'], ['Lower Body']];
+      } else if (days == 2) {
+        return [['Upper Body'], ['Lower Body']];
+      } else {
+        return [['Full Body']];
+      }
     } else if (splitType == 'upper_lower' || splitType == 'ul') {
-      return [
-        ['Chest', 'Back'],
-        ['Legs', 'Glutes'],
-      ];
+      if (days >= 2) {
+        return [['Upper Body'], ['Lower Body']];
+      } else {
+        return [['Full Body']];
+      }
     } else if (splitType == 'full_body' || splitType == 'fb') {
-      return [
-        ['Chest', 'Back', 'Legs'],
-        ['Chest', 'Back', 'Legs'],
-        ['Chest', 'Back', 'Legs'],
-      ];
+      return [['Full Body'], ['Full Body'], ['Full Body']];
     } else if (splitType == 'bro_split') {
-      return [
-        ['Chest'],
-        ['Back'],
-        ['Shoulders'],
-        ['Legs'],
-        ['Biceps', 'Triceps'],
-      ];
+      if (days >= 5) {
+        return [['Chest'], ['Back'], ['Shoulders'], ['Lower Body'], ['Arms']];
+      } else if (days == 4) {
+        return [['Chest'], ['Back'], ['Shoulders & Arms'], ['Lower Body']];
+      } else if (days == 3) {
+        return [['Push'], ['Pull'], ['Lower Body']];
+      } else if (days == 2) {
+        return [['Upper Body'], ['Lower Body']];
+      } else {
+        return [['Full Body']];
+      }
     }
     // Default fallback
-    return [['Chest'], ['Back'], ['Legs']];
+    return [['Full Body']];
   }
 }

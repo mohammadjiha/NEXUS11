@@ -134,18 +134,11 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
     String routineId,
     String dayTitle,
   ) {
-    // Use player-specific routines (includes their modified weights) — real-time stream
-    final routinesAsync = ref.watch(playerRoutinesProvider(player.uid));
-    return routinesAsync.when(
-      data: (routines) {
-        RoutineModel? routine;
-        try {
-          routine = routines.firstWhere((r) => r.id == routineId);
-        } catch (_) {
-          routine = routines.isNotEmpty ? routines.first : null;
-        }
-
-        if (routine == null) return const SizedBox();
+    // Resolve the level-aware generated routine for this plan day.
+    final generated = ref.watch(playerGeneratedRoutinesProvider(player.uid));
+    final RoutineModel? routine = generated[routineId];
+    if (routine == null) return const SizedBox();
+    {
 
         int totalSets = routine.exercises.fold(0, (sum, ex) => sum + ex.sets);
         int estTime = totalSets * 3;
@@ -280,10 +273,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
             ],
           ),
         );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, s) => const SizedBox(),
-    );
+    }
   }
 
   Widget _buildStatItem(IconData icon, String label) {

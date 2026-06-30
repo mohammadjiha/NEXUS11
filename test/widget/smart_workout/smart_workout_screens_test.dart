@@ -222,7 +222,7 @@ void main() {
       _setPhone(tester);
       final overrides = await _workoutOverrides();
       await tester.pumpWidget(
-        _wrap(const QuickLogScreen(restrictedCategory: 'Chest'), overrides),
+        _wrap(const QuickLogScreen(restrictedMuscles: ['Chest']), overrides),
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
@@ -242,7 +242,7 @@ void main() {
       _setPhone(tester);
       final overrides = await _workoutOverrides();
       await tester.pumpWidget(
-        _wrap(const QuickLogScreen(restrictedCategory: 'Back'), overrides),
+        _wrap(const QuickLogScreen(restrictedMuscles: ['Back']), overrides),
       );
       await tester.pump();
       expect(tester.takeException(), isNull);

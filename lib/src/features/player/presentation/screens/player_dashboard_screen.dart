@@ -86,6 +86,10 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
     return null;
   }
 
+  final generatedRoutines = ref.watch(generatedRoutinesProvider);
+  final generated = generatedRoutines[routineId];
+  if (generated != null) return generated;
+
   final routinesAsync = ref.watch(msRoutinesProvider);
   return routinesAsync.maybeWhen(
     data: (routines) {

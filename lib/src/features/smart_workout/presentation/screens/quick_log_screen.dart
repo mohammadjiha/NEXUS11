@@ -6,28 +6,47 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../features/auth/data/auth_repository.dart';
+import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/routine_model.dart';
+import '../../providers/exercise_history_provider.dart';
 import '../../providers/routines_provider.dart';
+import '../../providers/split_setup_provider.dart';
+import '../../services/workout_plan_engine.dart';
 
 class QuickLogScreen extends ConsumerStatefulWidget {
-  final String? restrictedCategory;
-  const QuickLogScreen({super.key, this.restrictedCategory});
+  /// When non-null, the player may only train these muscle groups (e.g. the
+  /// muscles assigned to a custom day) and must select ALL of them to proceed.
+  final List<String>? restrictedMuscles;
+  const QuickLogScreen({super.key, this.restrictedMuscles});
 
   @override
   ConsumerState<QuickLogScreen> createState() => _QuickLogScreenState();
 }
 
 class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
-  late final List<String> _selectedMuscles;
+  late List<String> _selectedMuscles;
+
+  /// Whether this session is locked to a specific set of muscles (custom day).
+  bool get _isRestricted =>
+      widget.restrictedMuscles != null && widget.restrictedMuscles!.isNotEmpty;
+
+  /// Restricted muscles the player still hasn't selected.
+  List<String> get _remainingMuscles => _isRestricted
+      ? widget.restrictedMuscles!
+          .where((m) => !_selectedMuscles.contains(m))
+          .toList()
+      : const [];
+
+  /// The CTA is enabled only when a routine is selected and — in a restricted
+  /// session — ALL of the day's muscles have been chosen.
+  bool get _canStart =>
+      _selectedRoutine != null && (!_isRestricted || _remainingMuscles.isEmpty);
 
   @override
   void initState() {
     super.initState();
-    if (widget.restrictedCategory != null) {
-      _selectedMuscles = [widget.restrictedCategory!];
-    } else {
-      _selectedMuscles = ['Chest'];
-    }
+    // Restricted: start empty so the player actively picks the day's muscles.
+    _selectedMuscles = _isRestricted ? <String>[] : <String>['Chest'];
   }
 
   RoutineModel? _selectedRoutine;
@@ -110,15 +129,23 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       'color': const Color(0xFFC05A0A),
       'bg': const Color(0xFFFFF0E8),
     },
+    {
+      'name': 'Forearms',
+      'count': 0,
+      'icon': Icons.back_hand_rounded,
+      'color': const Color(0xFF0A64B0),
+      'bg': const Color(0xFFE8F5FF),
+    },
   ];
 
   void _toggleMuscle(String name, BuildContext context) {
-    if (widget.restrictedCategory != null &&
-        name != widget.restrictedCategory) {
+    // In a restricted (custom-day) session, only the day's muscles are allowed.
+    if (_isRestricted && !widget.restrictedMuscles!.contains(name)) {
+      final allowed = widget.restrictedMuscles!.join(' + ');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${'restricted_training_message_prefix'.tr(context)} ${widget.restrictedCategory} ${'restricted_training_message_suffix'.tr(context)}',
+            '${'restricted_training_message_prefix'.tr(context)} $allowed ${'restricted_training_message_suffix'.tr(context)}',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w600,
@@ -134,9 +161,6 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       return;
     }
     setState(() {
-      if (widget.restrictedCategory != null) {
-        return; // Cannot toggle off if restricted
-      }
       if (_selectedMuscles.contains(name)) {
         _selectedMuscles.remove(name);
       } else {
@@ -148,7 +172,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
 
   void _selectRoutine(RoutineModel routine) {
     setState(() {
-      if (_selectedRoutine == routine) {
+      if (_selectedRoutine?.id == routine.id) {
         _selectedRoutine = null;
       } else {
         _selectedRoutine = routine;
@@ -158,8 +182,6 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final routinesAsync = ref.watch(msRoutinesProvider);
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -193,6 +215,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                           ),
                         ),
                         _buildMuscleGrid(context),
+                        if (_isRestricted) _buildRestrictionHint(context),
                         Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: 4.4.w,
@@ -208,7 +231,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                             ),
                           ),
                         ),
-                        _buildRoutinesList(routinesAsync, context),
+                        _buildRoutinesList(context),
                         SizedBox(height: 3.h),
                         _buildSaveTemplate(context),
                       ],
@@ -238,7 +261,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 ),
               ),
               child: ElevatedButton(
-                onPressed: _selectedRoutine == null
+                onPressed: !_canStart
                     ? null
                     : () {
                         context.push(
@@ -247,7 +270,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                         );
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _selectedRoutine == null
+                  backgroundColor: !_canStart
                       ? const Color(0xFFE5E5EA)
                       : const Color(0xFF1C1C1E),
                   padding: EdgeInsets.symmetric(vertical: 1.8.h),
@@ -384,8 +407,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
         bool isSel = _selectedMuscles.contains(m['name']);
 
         bool isRestrictedOut =
-            widget.restrictedCategory != null &&
-            m['name'] as String != widget.restrictedCategory;
+            _isRestricted &&
+            !widget.restrictedMuscles!.contains(m['name'] as String);
 
         return GestureDetector(
           onTap: () => _toggleMuscle(m['name'] as String, context),
@@ -478,134 +501,220 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     );
   }
 
-  Widget _buildRoutinesList(AsyncValue<List<RoutineModel>> routinesAsync, BuildContext context) {
-    return routinesAsync.when(
-      data: (routines) {
-        final filtered = routines
-            .where((r) => _selectedMuscles.contains(r.category))
-            .toList();
-
-        if (filtered.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 4.h),
-            child: Center(
-              child: Text(
-                _selectedMuscles.isEmpty
-                    ? 'select_muscle_first'.tr(context)
-                    : 'no_routines_found'.tr(context),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        }
-
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          child: Column(
-            children: filtered.map((routine) {
-              bool isSelected = _selectedRoutine == routine;
-              return GestureDetector(
-                onTap: () => _selectRoutine(routine),
-                child: Container(
-                  margin: EdgeInsets.only(bottom: 1.5.h),
-                  padding: EdgeInsets.all(4.w),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFF4F9FF) : Colors.white,
-                    borderRadius: BorderRadius.circular(3.5.w),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF007AFF)
-                          : const Color(0xFFE5E5EA),
-                      width: isSelected ? 2.0 : 0.5,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 12.w,
-                        height: 12.w,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFF007AFF)
-                              : const Color(0xFFF5F5F7),
-                          borderRadius: BorderRadius.circular(3.w),
-                        ),
-                        child: Icon(
-                          Icons.fitness_center_rounded,
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF8E8E93),
-                          size: 18.sp,
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              routine.routineName,
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1C1C1E),
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            SizedBox(height: 0.5.h),
-                            Text(
-                              '${routine.exercises.length} ${'exercises_label'.tr(context)} · ${routine.category}',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF8E8E93),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (isSelected)
-                        Container(
-                          width: 6.w,
-                          height: 6.w,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF007AFF),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.check_rounded,
-                            color: Colors.white,
-                            size: 12.sp,
-                          ),
-                        )
-                      else
-                        Icon(
-                          Icons.circle_outlined,
-                          color: const Color(0xFFD1D1D6),
-                          size: 18.sp,
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      },
-      loading: () => Center(
-        child: Padding(
-          padding: EdgeInsets.all(4.h),
-          child: const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+  Widget _buildRestrictionHint(BuildContext context) {
+    final remaining = _remainingMuscles;
+    final bool done = remaining.isEmpty;
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.4.h),
+      decoration: BoxDecoration(
+        color: done ? const Color(0xFFE8FFF0) : const Color(0xFFFFF6E5),
+        borderRadius: BorderRadius.circular(3.w),
+        border: Border.all(
+          color: done ? const Color(0xFF34C759) : const Color(0xFFFFB020),
+          width: 1,
         ),
       ),
-      error: (err, stack) => Center(
-        child: Text(
-          'error_loading_routines'.tr(context),
-          style: TextStyle(color: Colors.red, fontSize: 13.sp),
+      child: Row(
+        children: [
+          Icon(
+            done ? Icons.check_circle_rounded : Icons.info_rounded,
+            size: 16.sp,
+            color: done ? const Color(0xFF1A7A30) : const Color(0xFFB37400),
+          ),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(
+              done
+                  ? (_isAr
+                      ? 'تمام، اخترت كل عضلات اليوم.'
+                      : 'Great — all of today\'s muscles are selected.')
+                  : (_isAr
+                      ? 'لسا لازم تختار: ${remaining.map(_muscleLabelAr).join(' و ')}'
+                      : 'Still need to select: ${remaining.join(', ')}'),
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool get _isAr =>
+      Localizations.localeOf(context).languageCode == 'ar';
+
+  String _muscleLabelAr(String mg) {
+    const ar = {
+      'Chest': 'صدر',
+      'Back': 'ظهر',
+      'Shoulders': 'أكتاف',
+      'Legs': 'أرجل',
+      'Biceps': 'بايسبس',
+      'Triceps': 'ترايسبس',
+      'Abs': 'بطن',
+      'Traps': 'ترابس',
+      'Forearms': 'سواعد',
+    };
+    return ar[mg] ?? mg;
+  }
+
+  Widget _buildRoutinesList(BuildContext context) {
+    final level =
+        ref.watch(splitSetupDataProvider).value?.experienceLevel ?? '';
+    final catalogAsync = ref.watch(firebaseExerciseCatalogProvider);
+    final msRoutines = ref.watch(msRoutinesProvider).value ?? const [];
+    final catalog = catalogAsync.value;
+
+    // Personalize options by the player's InBody metrics + seed + lifting
+    // history (progressive overload).
+    final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final metrics = ref.watch(bodyMetricsProvider).asData?.value;
+    final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
+    final history = {
+      for (final e in records.entries) e.key: e.value.weight,
+    };
+    final profile = metrics != null
+        ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
+        : TrainingProfile(seed: uid.hashCode, history: history);
+
+    final options = <RoutineModel>[];
+    for (final mg in _selectedMuscles) {
+      // Personalized options for every category — including Glutes (from Legs),
+      // Cardio (conditioning/plyo) and Full Body Fat Loss.
+      final opts = catalog != null
+          ? WorkoutPlanEngine.buildCategoryOptions(
+              mg,
+              level,
+              catalog,
+              profile: profile,
+            )
+          : const <RoutineModel>[];
+      if (opts.isNotEmpty) {
+        options.addAll(opts);
+      } else {
+        // Last-resort fallback to the static catalog.
+        options.addAll(msRoutines.where((r) => r.category == mg));
+      }
+    }
+
+    if (options.isEmpty) {
+      if (catalogAsync.isLoading && _selectedMuscles.isNotEmpty) {
+        return Center(
+          child: Padding(
+            padding: EdgeInsets.all(4.h),
+            child: const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+          ),
+        );
+      }
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 4.h),
+        child: Center(
+          child: Text(
+            _selectedMuscles.isEmpty
+                ? 'select_muscle_first'.tr(context)
+                : 'no_routines_found'.tr(context),
+            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+      child: Column(
+        children:
+            options.map((routine) => _routineCard(routine, context)).toList(),
+      ),
+    );
+  }
+
+  Widget _routineCard(RoutineModel routine, BuildContext context) {
+    // Compare by id: generated options are fresh instances on every rebuild.
+    final bool isSelected = _selectedRoutine?.id == routine.id;
+    return GestureDetector(
+      onTap: () => _selectRoutine(routine),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.5.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF4F9FF) : Colors.white,
+          borderRadius: BorderRadius.circular(3.5.w),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF007AFF)
+                : const Color(0xFFE5E5EA),
+            width: isSelected ? 2.0 : 0.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 12.w,
+              height: 12.w,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFF007AFF)
+                    : const Color(0xFFF5F5F7),
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Icon(
+                Icons.fitness_center_rounded,
+                color: isSelected ? Colors.white : const Color(0xFF8E8E93),
+                size: 18.sp,
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    routine.routineName,
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1C1C1E),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  Text(
+                    '${routine.exercises.length} ${'exercises_label'.tr(context)} · ${routine.category}',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8E8E93),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected)
+              Container(
+                width: 6.w,
+                height: 6.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF007AFF),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 12.sp,
+                ),
+              )
+            else
+              Icon(
+                Icons.circle_outlined,
+                color: const Color(0xFFD1D1D6),
+                size: 18.sp,
+              ),
+          ],
         ),
       ),
     );

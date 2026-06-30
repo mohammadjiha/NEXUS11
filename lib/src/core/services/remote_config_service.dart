@@ -43,8 +43,9 @@ class RemoteConfigService {
       await _remoteConfig!.fetchAndActivate();
       debugPrint('Remote Config initialized successfully');
     } catch (e) {
-      debugPrint('Remote Config init failed — using defaults: $e');
-      _remoteConfig = null;
+      debugPrint('Remote Config init failed: $e');
+      // We do NOT set _remoteConfig to null here, so the app can still read
+      // locally cached values from previous successful fetches, or default values.
     }
   }
 

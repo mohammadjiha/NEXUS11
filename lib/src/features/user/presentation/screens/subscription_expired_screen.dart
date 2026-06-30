@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -39,7 +40,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 'subscription_expired_title'.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 22.sp,
+                  fontSize: 26.sp,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                 ),
@@ -51,7 +52,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 'subscription_expired_desc'.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 16.sp,
                   color: Colors.white54,
                   height: 1.6,
                 ),
@@ -71,13 +72,13 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     Icon(Icons.info_outline_rounded,
-                        color: const Color(0xFFFF9500), size: 14.sp),
+                        color: const Color(0xFFFF9500), size: 18.sp),
                     SizedBox(width: 3.w),
                     Expanded(
                       child: Text(
                         'renew_contact_gym'.tr(context),
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 14.sp,
                           color: const Color(0xFFFF9500).withOpacity(0.8),
                           height: 1.5,
                         ),
@@ -93,7 +94,11 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: () {
-                    ref.read(authControllerProvider.notifier).signOut();
+                    ref.read(authControllerProvider.notifier).signOut().then((_) {
+                      if (context.mounted) {
+                        context.go('/onboarding_gym');
+                      }
+                    });
                   },
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
