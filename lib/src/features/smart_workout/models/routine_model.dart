@@ -51,6 +51,18 @@ class RoutineExercise {
       muscleGroup: muscleGroup ?? this.muscleGroup,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'sets': sets,
+      'reps': reps,
+      'weight': weight,
+      'restTime': restTime,
+      'note': note,
+      'muscleGroup': muscleGroup,
+    };
+  }
 }
 
 class RoutineModel {
@@ -96,5 +108,15 @@ class RoutineModel {
       description: description ?? this.description,
       exercises: exercises ?? this.exercises,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'category': category,
+      'routineName': routineName,
+      'description': description,
+      'exercises': exercises.map((e) => e.toJson()).toList(),
+    };
   }
 }

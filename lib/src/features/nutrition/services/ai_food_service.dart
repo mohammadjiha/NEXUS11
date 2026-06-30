@@ -1,36 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
-import '../../../core/services/remote_config_service.dart';
+
+import '../../../core/services/gemini_proxy_service.dart';
 
 final aiFoodServiceProvider = Provider<AIFoodService>((ref) {
-  final remoteConfig = ref.watch(remoteConfigProvider);
-  return AIFoodService(remoteConfig);
+  return AIFoodService();
 });
 
-// API key is fetched exclusively from Firebase Remote Config (gemini_api_key).
-const _kFallbackGeminiKey = '';
-
+/// Analyzes food images via the secure server-side Gemini proxy. The API key
+/// never reaches the client.
 class AIFoodService {
-  final RemoteConfigService _remoteConfig;
-
-  AIFoodService(this._remoteConfig);
-
   Future<Map<String, dynamic>?> analyzeFoodImage(Uint8List imageBytes) async {
-    final _raw = _remoteConfig.getString('gemini_api_key');
-    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
-
-    final modelName = _remoteConfig.getString('gemini_model');
-    // For vision, if gemini-2.5-flash is not available, we fallback to gemini-1.5-flash
-    final model = GenerativeModel(
-      model: modelName.isNotEmpty ? modelName : 'gemini-1.5-flash',
-      apiKey: apiKey,
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-      ),
-    );
-
     const prompt = '''
 You are an expert nutritionist. Analyze this image of food.
 Identify the food and estimate its nutritional values.
@@ -55,19 +36,17 @@ Provide the output strictly in the following JSON format without markdown wrappi
 If it is not food, return an error JSON: {"error": "No food detected"}
 ''';
 
-    final content = [
-      Content.multi([
-        TextPart(prompt),
-        DataPart('image/jpeg', imageBytes),
-      ])
-    ];
-
     try {
-      final response = await model.generateContent(content);
-      final text = response.text;
-      if (text != null && text.isNotEmpty) {
-        // Parse JSON
-        return jsonDecode(text);
+      final text = await GeminiProxy.generate(
+        prompt: prompt,
+        fileBytes: imageBytes,
+        mimeType: 'image/jpeg',
+        jsonOnly: true,
+      );
+      if (text.isNotEmpty) {
+        final cleaned =
+            text.replaceAll('```json', '').replaceAll('```', '').trim();
+        return jsonDecode(cleaned) as Map<String, dynamic>;
       }
     } catch (e) {
       throw Exception('Failed to analyze image: $e');

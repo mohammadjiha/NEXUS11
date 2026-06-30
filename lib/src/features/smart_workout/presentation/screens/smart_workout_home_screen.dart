@@ -8,9 +8,11 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/subscription_action.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../models/routine_model.dart';
+import '../../providers/coach_plan_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
@@ -162,6 +164,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 ),
               ),
 
+              // Plan source: choose / switch between coach plan and own plan.
+              const PlanSourceBanner(),
+
               // Today Card
               routinesAsync.when(
                 data: (routines) {
@@ -176,7 +181,21 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       .inDays;
                   final indexData = diffData >= 0 ? (diffData % 7) : 0;
                   final today = generatedPlan.isNotEmpty ? generatedPlan[indexData] : null;
-                  
+
+                  // Coach plan override: when the player follows their coach and
+                  // the coach set a workout for today, show that instead.
+                  final planPrefs =
+                      ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+                  if (planPrefs.isCoach && today != null) {
+                    final coachRoutine =
+                        ref.watch(coachPlanProvider).asData?.value?.routineFor(today.dayName);
+                    if (coachRoutine != null) {
+                      return _buildTodayCard(
+                          context, ref, coachRoutine, recoveryScore,
+                          fromCoach: true);
+                    }
+                  }
+
                   if (today == null || today.isRest || today.assignedRoutineId == null) {
                     return _buildRestDayCard(context);
                   }
@@ -245,9 +264,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTodayCard(BuildContext context, WidgetRef ref, RoutineModel routine, int recoveryScore) {
+  Widget _buildTodayCard(BuildContext context, WidgetRef ref, RoutineModel routine, int recoveryScore, {bool fromCoach = false}) {
     int totalSets = routine.exercises.fold(0, (sum, ex) => sum + ex.sets);
     int estTime = totalSets * 3; // Approx 3 mins per set including rest
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
@@ -277,7 +297,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('today_ai_coach_plan'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
+                          Text(fromCoach ? (isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫") : 'today_ai_coach_plan'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
                           SizedBox(height: 1.h),
                           Text(routine.routineName, style: TextStyle(fontSize: 21.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
                           SizedBox(height: 0.5.h),
@@ -615,6 +635,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final generatedPlan = ref.watch(generatedPlanProvider);
     final routinesAsync = ref.watch(msRoutinesProvider);
     final generatedRoutines = ref.watch(generatedRoutinesProvider);
+    // Coach mode: preview the coach's workouts for the upcoming days too.
+    final planPrefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+    final coachPlan = ref.watch(coachPlanProvider).asData?.value;
 
     // Get future training days (exclude today and rest days)
     final futureDays = generatedPlan.skip(1).where((d) => !d.isRest && d.assignedRoutineId != null).toList();
@@ -641,7 +665,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               final day = futureDays[index];
               return routinesAsync.when(
                 data: (routines) {
-                  final routine = generatedRoutines[day.assignedRoutineId] ??
+                  final coachRoutine = planPrefs.isCoach
+                      ? coachPlan?.routineFor(day.dayName)
+                      : null;
+                  final routine = coachRoutine ??
+                      generatedRoutines[day.assignedRoutineId] ??
                       routines.firstWhere(
                         (r) => r.id == day.assignedRoutineId,
                         orElse: () => routines.first,

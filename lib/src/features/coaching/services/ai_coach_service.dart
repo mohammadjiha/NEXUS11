@@ -3,39 +3,25 @@ import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 
-import '../../../core/services/remote_config_service.dart';
+import '../../../core/services/gemini_proxy_service.dart';
 import '../../smart_workout/services/exercise_substitution_service.dart';
 import '../domain/models/ai_coach_plan.dart';
 import '../domain/models/ai_coach_report.dart';
 
 final aiCoachServiceProvider = Provider<AICoachService>((ref) {
-  final remoteConfig = ref.watch(remoteConfigProvider);
-  return AICoachService(remoteConfig);
+  return AICoachService();
 });
 
-// API key is fetched exclusively from Firebase Remote Config (gemini_api_key).
-const _kFallbackGeminiKey = '';
-
+/// All AI coach calls go through the secure server-side Gemini proxy. The API
+/// key never reaches the client.
 class AICoachService {
-  final RemoteConfigService _remoteConfig;
-
-  AICoachService(this._remoteConfig);
-
-  Future<AICoachReport?> analyzeVideo(Uint8List videoBytes, String mimeType, {String? exerciseName, String? experienceLevel}) async {
-    final _raw = _remoteConfig.getString('gemini_api_key');
-    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
-
-    final modelName = _remoteConfig.getString('gemini_model');
-    final model = GenerativeModel(
-      model: modelName.isNotEmpty ? modelName : 'gemini-1.5-flash',
-      apiKey: apiKey,
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-      ),
-    );
-
+  Future<AICoachReport?> analyzeVideo(
+    Uint8List videoBytes,
+    String mimeType, {
+    String? exerciseName,
+    String? experienceLevel,
+  }) async {
     String prompt = '''
   You are an elite, highly critical AI personal trainer. Analyze the attached video (or image) of the user performing an exercise.
   Wait, the user's experience level is: ${experienceLevel ?? 'Unknown'}. Keep this in mind when providing feedback and recommending alternatives.
@@ -68,7 +54,7 @@ class AICoachService {
   "recommendedAlternative": "Optional: Only include if formScore < 70. Must be EXACTLY one of the provided database alternatives."
 }
 
-  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Do not return any error messages outside of the JSON. 
+  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Do not return any error messages outside of the JSON.
   If you cannot clearly see an exercise being performed (for example, if the user is just sitting, talking, or the camera is pointing at nothing), DO NOT invent an exercise. Instead:
   - Set "exerciseName" to "No Exercise Detected"
   - Set "formScore" to 0
@@ -78,30 +64,32 @@ class AICoachService {
   - Leave "issues" and "goodPoints" empty.
   ''';
 
-    if (exerciseName != null && exerciseName.isNotEmpty && exerciseName != 'Standing') {
+    if (exerciseName != null &&
+        exerciseName.isNotEmpty &&
+        exerciseName != 'Standing') {
       final info = ExerciseSubstitutionService.getAlternatives(exerciseName);
       if (info != null && info.alternatives.isNotEmpty) {
         final altNames = info.alternatives.map((a) => a.name).join(', ');
-        prompt += '\n\nAvailable alternative exercises in our database for ${info.targetPortion}: [$altNames]. If the user\'s formScore is less than 70, you MUST select one of these EXACT alternatives that best fits their experience level ($experienceLevel) and include it in the "recommendedAlternative" field. DO NOT invent or suggest any other exercise outside this list.';
+        prompt +=
+            '\n\nAvailable alternative exercises in our database for ${info.targetPortion}: [$altNames]. If the user\'s formScore is less than 70, you MUST select one of these EXACT alternatives that best fits their experience level ($experienceLevel) and include it in the "recommendedAlternative" field. DO NOT invent or suggest any other exercise outside this list.';
       } else {
-        prompt += '\n\nWe do not have specific alternatives for $exerciseName. You MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
+        prompt +=
+            '\n\nWe do not have specific alternatives for $exerciseName. You MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
       }
     } else {
-        prompt += '\n\nYou MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
+      prompt +=
+          '\n\nYou MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
     }
 
     try {
-      final response = await model.generateContent([
-        Content.multi([
-          TextPart(prompt),
-          DataPart(mimeType, videoBytes),
-        ])
-      ]);
+      final text = await GeminiProxy.generate(
+        prompt: prompt,
+        fileBytes: videoBytes,
+        mimeType: mimeType,
+        jsonOnly: true,
+      );
+      if (text.isEmpty) return null;
 
-      final text = response.text;
-      if (text == null || text.isEmpty) return null;
-
-      // Extract JSON if it's wrapped in markdown
       String jsonStr = text;
       if (jsonStr.contains('```json')) {
         jsonStr = jsonStr.split('```json')[1].split('```')[0].trim();
@@ -111,7 +99,7 @@ class AICoachService {
 
       final jsonMap = jsonDecode(jsonStr);
       final report = AICoachReport.fromJson(jsonMap);
-      
+
       if (report.exerciseName == 'No Exercise Detected') {
         throw Exception('No Exercise Detected');
       }
@@ -123,46 +111,37 @@ class AICoachService {
     }
   }
 
-  ChatSession startChatSession(String userContext) {
-    final _raw = _remoteConfig.getString('gemini_api_key');
-    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
-
-    final modelName = _remoteConfig.getString('gemini_model');
-    final model = GenerativeModel(
-      model: modelName.isNotEmpty ? modelName : 'gemini-1.5-flash',
-      apiKey: apiKey,
-      systemInstruction: Content.system('''
+  // System instruction shared by every AI-coach chat turn.
+  static const String _chatSystemBase = '''
 You are NEXUS AI, a friendly, highly knowledgeable, and human-like fitness and nutrition coach.
 You converse naturally like a real human trainer. If the user asks about ANY detail related to the gym, exercises, anatomy, diet, or fitness science, you explain it clearly, patiently, and conversationally.
 
-CRITICAL RULE: If the user asks you about ANY topic that is NOT directly related to fitness, gym, anatomy, sports, or nutrition (for example: physics theories like the butterfly effect, history, politics, coding, math, general trivia), you MUST absolutely refuse to answer it. 
-DO NOT explain the unrelated topic at all. DO NOT try to be helpful about the unrelated topic. 
+CRITICAL RULE: If the user asks you about ANY topic that is NOT directly related to fitness, gym, anatomy, sports, or nutrition (for example: physics theories like the butterfly effect, history, politics, coding, math, general trivia), you MUST absolutely refuse to answer it.
+DO NOT explain the unrelated topic at all. DO NOT try to be helpful about the unrelated topic.
 Immediately and politely apologize, state that you are strictly a fitness and nutrition coach, and ask how you can help them with their health goals today.
 
-Be encouraging, empathetic, and use emojis naturally like a human texting.
+Be encouraging, empathetic, and use emojis naturally like a human texting.''';
 
-Here is the user's current data:
-$userContext
-'''),
+  /// Sends one chat turn. [history] entries are
+  /// `{'role': 'user' | 'model', 'text': '...'}`. Stateless — the full context
+  /// and history are sent each turn (the server holds the API key).
+  Future<String> sendChatMessage({
+    required String userContext,
+    required List<Map<String, String>> history,
+    required String message,
+  }) async {
+    final system =
+        '$_chatSystemBase\n\nHere is the user\'s current data:\n$userContext';
+    return GeminiProxy.chat(
+      systemInstruction: system,
+      history: history,
+      message: message,
     );
-
-    return model.startChat();
   }
 
-  Future<AICoachPlan?> generateNutritionPlan(Map<String, dynamic> userData) async {
-    final _raw = _remoteConfig.getString('gemini_api_key');
-    final apiKey = _raw.isNotEmpty ? _raw : _kFallbackGeminiKey;
-
-    final modelName = _remoteConfig.getString('gemini_model');
-    final model = GenerativeModel(
-      model: modelName.isNotEmpty ? modelName : 'gemini-1.5-flash',
-      apiKey: apiKey,
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-      ),
-    );
-
-    String prompt = '''
+  Future<AICoachPlan?> generateNutritionPlan(
+      Map<String, dynamic> userData) async {
+    final String prompt = '''
   You are an elite, highly critical AI personal trainer and nutritionist. Create a personalized daily nutrition and workout plan based on the following detailed user data:
   User Data:
   Age: ${userData['age']} years
@@ -216,15 +195,12 @@ $userContext
   ''';
 
     try {
-      final response = await model.generateContent([
-        Content.multi([TextPart(prompt)]),
-      ]);
-      final text = response.text;
-      if (text == null) return null;
+      final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
+      if (text.isEmpty) return null;
 
-      final cleanedText = text.replaceAll('```json', '').replaceAll('```', '').trim();
+      final cleanedText =
+          text.replaceAll('```json', '').replaceAll('```', '').trim();
       final decoded = jsonDecode(cleanedText) as Map<String, dynamic>;
-      
       return AICoachPlan.fromJson(decoded);
     } catch (e) {
       throw Exception('Error generating plan: $e');

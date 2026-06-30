@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../models/user_model.dart';
 
 final firestoreProvider = Provider<FirebaseFirestore>((ref) {
@@ -166,14 +168,32 @@ class UserRepository {
 
   Future<void> updateLastLogin(String uid) async {
     try {
+      final device = await _readDeviceModel();
       await _users.doc(uid).set({
         'lastLogin': FieldValue.serverTimestamp(),
-        'deviceInfo': kIsWeb ? 'Web Browser' : defaultTargetPlatform.name,
+        'deviceInfo': device,
+        'appVersion': kAppVersion,
       }, SetOptions(merge: true));
       debugPrint('Updated last login for user: $uid');
     } catch (e) {
       debugPrint('Error updating last login: $e');
     }
+  }
+
+  /// Best-effort real device model. Falls back to the platform name.
+  Future<String> _readDeviceModel() async {
+    if (kIsWeb) return 'Web Browser';
+    try {
+      final info = DeviceInfoPlugin();
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final ios = await info.iosInfo;
+        return ios.utsname.machine; // e.g. "iPhone16,1"
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        final a = await info.androidInfo;
+        return '${a.manufacturer} ${a.model}'.trim(); // e.g. "samsung SM-S911B"
+      }
+    } catch (_) {}
+    return defaultTargetPlatform.name;
   }
 
   Future<void> updateFcmToken(String uid, String? token) async {

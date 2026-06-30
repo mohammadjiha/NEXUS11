@@ -3,6 +3,10 @@
 // Single source of truth for magic numbers used across the Nexus app.
 // Import this file instead of scattering literal durations / limits everywhere.
 
+/// The app's display version — single source of truth. Bump this on each release
+/// (keep it in sync with the `version:` in pubspec.yaml).
+const String kAppVersion = '1.0.0';
+
 /// Animation and transition durations.
 abstract final class AppDurations {
   /// Standard page / widget transition — 300 ms.

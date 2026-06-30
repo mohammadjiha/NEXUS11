@@ -357,6 +357,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       category: widget.routine.category,
       timestampIso: now.toIso8601String(),
       exercisesLog: exercisesLog.isNotEmpty ? exercisesLog : null,
+      // Coach-assigned routines use the id prefix 'coach_'.
+      source: widget.routine.id.startsWith('coach_') ? 'coach' : 'self',
     );
     ref.read(workoutHistoryProvider.notifier).addSession(session);
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
@@ -22,7 +21,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  ChatSession? _chatSession;
+  String? _userContext;
   bool _isInitializing = true;
   bool _isTyping = false;
   String _error = '';
@@ -73,8 +72,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         contextStr += 'Today\'s Workout: Rest day / No workout scheduled.\n';
       }
 
-      final aiService = ref.read(aiCoachServiceProvider);
-      _chatSession = aiService.startChatSession(contextStr);
+      _userContext = contextStr;
 
       setState(() {
         _isInitializing = false;
@@ -95,9 +93,23 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   }
 
   Future<void> _sendMessage(String text) async {
-    if (text.trim().isEmpty || _chatSession == null || _isTyping) return;
+    if (text.trim().isEmpty || _userContext == null || _isTyping) return;
 
     final userMsg = text.trim();
+
+    // Build the prior conversation history (excludes the new message, which is
+    // sent separately). user -> 'user', bot -> 'model'.
+    final history = <Map<String, String>>[];
+    for (final m in _messages) {
+      final type = m['type'];
+      if (type == 'user' || type == 'bot') {
+        history.add({
+          'role': type == 'user' ? 'user' : 'model',
+          'text': (m['text'] ?? '').toString(),
+        });
+      }
+    }
+
     setState(() {
       _messages.add({
         'type': 'user',
@@ -110,13 +122,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     _scrollToBottom();
 
     try {
-      final response = await _chatSession!.sendMessage(Content.text(userMsg));
+      final aiService = ref.read(aiCoachServiceProvider);
+      final reply = await aiService.sendChatMessage(
+        userContext: _userContext!,
+        history: history,
+        message: userMsg,
+      );
       if (mounted) {
         setState(() {
           _isTyping = false;
           _messages.add({
             'type': 'bot',
-            'text': response.text ?? 'sorry_could_not_process'.tr(context),
+            'text': reply.isNotEmpty
+                ? reply
+                : 'sorry_could_not_process'.tr(context),
             'time': DateFormat('h:mm a').format(DateTime.now()),
           });
         });

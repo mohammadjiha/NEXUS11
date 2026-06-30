@@ -14,6 +14,9 @@ class CompletedSession {
   final String? timestampIso;
   final List<dynamic>? exercisesLog;
 
+  /// Where this workout came from: 'coach' (coach-assigned plan) or 'self'.
+  final String source;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -24,7 +27,10 @@ class CompletedSession {
     required this.category,
     this.timestampIso,
     this.exercisesLog,
+    this.source = 'self',
   });
+
+  bool get isFromCoach => source == 'coach';
 
   Map<String, dynamic> toJson() {
     return {
@@ -37,6 +43,7 @@ class CompletedSession {
       'category': category,
       'timestampIso': timestampIso ?? DateTime.now().toIso8601String(),
       if (exercisesLog != null) 'exercisesLog': exercisesLog,
+      'source': source,
     };
   }
 
@@ -51,6 +58,7 @@ class CompletedSession {
       category: json['category'] as String,
       timestampIso: json['timestampIso'] as String?,
       exercisesLog: json['exercisesLog'] as List<dynamic>?,
+      source: json['source'] as String? ?? 'self',
     );
   }
 }

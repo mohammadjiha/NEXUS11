@@ -1125,39 +1125,187 @@ class _SplitSetupWizardScreenState
   }
 
   /// Recommended maximum muscle groups to train in a single custom day — keeps
-  /// the session focused and recoverable. Selecting more triggers a warning.
+  /// the session focused and recoverable.
   static const int _maxMusclesPerDay = 4;
+
+  /// Large muscles need ~48h recovery: max 2x/week and never on back-to-back
+  /// days. Everything else recovers faster: up to 3x/week, consecutive allowed.
+  static const Set<String> _largeMuscles = {'Chest', 'Back', 'Legs'};
+
+  /// Core muscle groups a balanced week must cover. With 5+ training days each
+  /// of these should be hit at least twice (optimal frequency).
+  static const Set<String> _majorMuscles = {
+    'Chest',
+    'Back',
+    'Legs',
+    'Shoulders',
+  };
+
+  static const List<String> _weekOrder = [
+    'MON',
+    'TUE',
+    'WED',
+    'THU',
+    'FRI',
+    'SAT',
+    'SUN',
+  ];
+
+  bool _isLargeMuscle(String mg) => _largeMuscles.contains(mg);
+  int _weeklyCap(String mg) => _isLargeMuscle(mg) ? 2 : 3;
+
+  /// True if two weekdays are calendar-adjacent (incl. SUN↔MON wrap).
+  bool _daysAdjacent(String a, String b) {
+    final i = _weekOrder.indexOf(a);
+    final j = _weekOrder.indexOf(b);
+    if (i < 0 || j < 0) return false;
+    final diff = (i - j).abs();
+    return diff == 1 || diff == 6;
+  }
+
+  void _coachWarn(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: const Color(0xFF1C1C1E),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
 
   void _onCustomMuscleTap(
     String dayLabel,
     String mg,
     bool isSelected,
-    List<String> selected,
+    SplitSetupData setupData,
   ) {
-    // Adding a new muscle while already at the cap → warn and block.
-    if (!isSelected && selected.length >= _maxMusclesPerDay) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isAr
-                ? 'الأفضل ما تتجاوز $_maxMusclesPerDay عضلات باليوم الواحد عشان تمرين مركّز واستشفاء أفضل.'
-                : 'Best to keep it to $_maxMusclesPerDay muscles per day for a focused, recoverable session.',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          backgroundColor: const Color(0xFF1C1C1E),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
+    // Removing a muscle is always allowed.
+    if (isSelected) {
+      ref.read(splitSetupDataProvider.notifier).toggleCustomMuscle(dayLabel, mg);
       return;
     }
-    // Toggle never duplicates a muscle (add/remove on the same chip).
+
+    final selected = setupData.customDayMuscles[dayLabel] ?? const <String>[];
+
+    // 1) Per-day cap.
+    if (selected.length >= _maxMusclesPerDay) {
+      _coachWarn(_isAr
+          ? 'الأفضل ما تتجاوز $_maxMusclesPerDay عضلات باليوم الواحد عشان تمرين مركّز واستشفاء أفضل.'
+          : 'Best to keep it to $_maxMusclesPerDay muscles per day for a focused, recoverable session.');
+      return;
+    }
+
+    // Other training days that already include this muscle.
+    final otherDays = <String>[];
+    setupData.customDayMuscles.forEach((d, list) {
+      if (d != dayLabel &&
+          setupData.trainingDays.contains(d) &&
+          list.contains(mg)) {
+        otherDays.add(d);
+      }
+    });
+
+    // 2) Weekly frequency cap (2x large / 3x small).
+    final cap = _weeklyCap(mg);
+    if (otherDays.length + 1 > cap) {
+      _coachWarn(_isAr
+          ? '${_muscleLabel(mg)} $cap مرات بالأسبوع تكفي — أكثر من هيك يضرّ التعافي. اختر عضلة ثانية لهذا اليوم.'
+          : '${_muscleLabel(mg)} $cap×/week is enough — more than that hurts recovery. Pick a different muscle for this day.');
+      return;
+    }
+
+    // 3) Recovery spacing for large muscles: no consecutive days.
+    if (_isLargeMuscle(mg)) {
+      for (final d in otherDays) {
+        if (_daysAdjacent(dayLabel, d)) {
+          _coachWarn(_isAr
+              ? 'ما تتمرّن ${_muscleLabel(mg)} بيومين متتاليين — العضلات الكبيرة بدها ~٤٨ ساعة تعافي. خلّي يوم فاصل.'
+              : 'Don\'t train ${_muscleLabel(mg)} on back-to-back days — big muscles need ~48h to recover. Leave a day between.');
+          return;
+        }
+      }
+    }
+
     ref.read(splitSetupDataProvider.notifier).toggleCustomMuscle(dayLabel, mg);
+  }
+
+  /// Returns a warning message for the first recovery/frequency rule the custom
+  /// plan violates, or null if it's valid. Used to block progression.
+  String? _firstCustomViolation(SplitSetupData s) {
+    final muscleDays = <String, List<String>>{};
+    s.customDayMuscles.forEach((day, list) {
+      if (!s.trainingDays.contains(day)) return;
+      for (final mg in list) {
+        muscleDays.putIfAbsent(mg, () => []).add(day);
+      }
+    });
+
+    // Recovery: per-muscle frequency cap + no consecutive days for large muscles.
+    for (final entry in muscleDays.entries) {
+      final mg = entry.key;
+      final days = entry.value;
+      if (days.length > _weeklyCap(mg)) {
+        return _isAr
+            ? '${_muscleLabel(mg)} متكررة أكثر من ${_weeklyCap(mg)} مرات بالأسبوع — قلّلها عشان التعافي.'
+            : '${_muscleLabel(mg)} appears more than ${_weeklyCap(mg)}×/week — reduce it for recovery.';
+      }
+      if (_isLargeMuscle(mg)) {
+        for (int a = 0; a < days.length; a++) {
+          for (int b = a + 1; b < days.length; b++) {
+            if (_daysAdjacent(days[a], days[b])) {
+              return _isAr
+                  ? '${_muscleLabel(mg)} في يومين متتاليين — خلّي يوم فاصل بينهن.'
+                  : '${_muscleLabel(mg)} is on back-to-back days — leave a rest day between them.';
+            }
+          }
+        }
+      }
+    }
+
+    // Balance: every major muscle must be trained at least once this week.
+    for (final mg in _majorMuscles) {
+      if ((muscleDays[mg]?.length ?? 0) == 0) {
+        return _isAr
+            ? 'ما تتمرّن ${_muscleLabel(mg)} هالأسبوع — العضلات الأساسية لازم تتغطّى. أضِفها ليوم.'
+            : 'You\'re not training ${_muscleLabel(mg)} this week — core muscles must be covered. Add it to a day.';
+      }
+    }
+
+    // With 5+ training days, each major muscle should be hit at least twice.
+    if (s.trainingDays.length > 4) {
+      for (final mg in _majorMuscles) {
+        if ((muscleDays[mg]?.length ?? 0) < 2) {
+          return _isAr
+              ? 'عندك ${s.trainingDays.length} أيام تمرين — درّب ${_muscleLabel(mg)} مرتين بالأسبوع على الأقل لأفضل نتيجة.'
+              : 'You train ${s.trainingDays.length} days — hit ${_muscleLabel(mg)} at least twice a week for best results.';
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /// Continue handler: blocks progression (with a message) if the custom plan
+  /// breaks a recovery/frequency rule.
+  void _onContinuePressed() {
+    if (_currentPage == 3) {
+      final setup = ref.read(splitSetupDataProvider).value;
+      if (setup != null && setup.splitType == 'custom') {
+        final violation = _firstCustomViolation(setup);
+        if (violation != null) {
+          _coachWarn(violation);
+          return;
+        }
+      }
+    }
+    _nextPage();
   }
 
   Widget _buildCustomDayEditor(String dayLabel, SplitSetupData setupData) {
@@ -1203,7 +1351,7 @@ class _SplitSetupWizardScreenState
             children: _customMuscleOptions.map((mg) {
               final isSel = selected.contains(mg);
               return GestureDetector(
-                onTap: () => _onCustomMuscleTap(dayLabel, mg, isSel, selected),
+                onTap: () => _onCustomMuscleTap(dayLabel, mg, isSel, setupData),
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 3.w,
@@ -1608,7 +1756,7 @@ class _SplitSetupWizardScreenState
         ),
       ),
       child: ElevatedButton(
-        onPressed: canContinue ? _nextPage : null,
+        onPressed: canContinue ? _onContinuePressed : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: !canContinue
               ? const Color(0xFFE5E5EA)

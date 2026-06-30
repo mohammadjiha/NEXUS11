@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/controllers/firebase_storage_service.dart';
@@ -38,7 +39,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     _buildSettingsList(context, ref),
                     SizedBox(height: 4.h),
                     Text(
-                      'NEXUS v1.0.0',
+                      'NEXUS v$kAppVersion',
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: const Color(0xFFC7C7CC),

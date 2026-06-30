@@ -10,6 +10,11 @@ class RemoteConfigService {
   // Lazily initialized — not called until init() runs
   FirebaseRemoteConfig? _remoteConfig;
 
+  /// Always returns a usable instance: falls back to the Firebase singleton even
+  /// if [init] was never called on THIS object, so reads never silently no-op.
+  FirebaseRemoteConfig get _rc =>
+      _remoteConfig ??= FirebaseRemoteConfig.instance;
+
   Future<void> init() async {
     try {
       _remoteConfig = FirebaseRemoteConfig.instance;
@@ -41,6 +46,24 @@ class RemoteConfigService {
       });
 
       await _remoteConfig!.fetchAndActivate();
+
+      // Safety net: if a critical value (the AI key) is still empty after the
+      // first fetch — e.g. it was just published, or the first fetch was stale —
+      // force one immediate retry that bypasses the minimum fetch interval.
+      if (_remoteConfig!.getString('gemini_api_key').trim().isEmpty) {
+        try {
+          await _remoteConfig!.setConfigSettings(
+            RemoteConfigSettings(
+              fetchTimeout: const Duration(seconds: 12),
+              minimumFetchInterval: Duration.zero,
+            ),
+          );
+          await _remoteConfig!.fetchAndActivate();
+        } catch (e) {
+          debugPrint('Remote Config forced retry failed: $e');
+        }
+      }
+
       debugPrint('Remote Config initialized successfully');
     } catch (e) {
       debugPrint('Remote Config init failed: $e');
@@ -49,9 +72,58 @@ class RemoteConfigService {
     }
   }
 
-  // Safe getters — return empty/false/0 if Remote Config unavailable
-  String getString(String key) => _remoteConfig?.getString(key) ?? '';
-  bool getBool(String key) => _remoteConfig?.getBool(key) ?? false;
-  double getDouble(String key) => _remoteConfig?.getDouble(key) ?? 0.0;
-  int getInt(String key) => _remoteConfig?.getInt(key) ?? 0;
+  // Safe getters — read from the live singleton; never silently no-op.
+  String getString(String key) {
+    try {
+      return _rc.getString(key);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  bool getBool(String key) {
+    try {
+      return _rc.getBool(key);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  double getDouble(String key) {
+    try {
+      return _rc.getDouble(key);
+    } catch (_) {
+      return 0.0;
+    }
+  }
+
+  int getInt(String key) {
+    try {
+      return _rc.getInt(key);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Forces a fresh fetch from the server (bypassing the cache/minimum interval)
+  /// and returns the value. Use this for critical values (like API keys) so a
+  /// failed/stale startup fetch never permanently breaks a feature.
+  Future<String> getStringForceFetch(String key) async {
+    try {
+      final rc = _rc;
+      // Temporarily allow an immediate fetch regardless of the interval.
+      await rc.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(seconds: 12),
+          minimumFetchInterval: Duration.zero,
+        ),
+      );
+      await rc.fetchAndActivate();
+      return rc.getString(key);
+    } catch (e) {
+      debugPrint('Remote Config force fetch failed for "$key": $e');
+      // Fall back to whatever is cached/activated.
+      return getString(key);
+    }
+  }
 }

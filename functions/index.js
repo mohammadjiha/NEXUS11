@@ -35,7 +35,7 @@ function calcCommission(monthlyPrice, months) {
 // ─── createCommissionPayment ──────────────────────────────────────────────────
 // Checks user credit first, charges only the remainder via Stripe.
 exports.createCommissionPayment = functions
-  .runWith({ timeoutSeconds: 30 })
+  .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
   .https.onCall(async (data, context) => {
     const { monthlyPrice, months, gymId, playerName, operationType, userUid } = data;
 
@@ -110,7 +110,7 @@ exports.createCommissionPayment = functions
 // ─── verifyCommissionPayment ──────────────────────────────────────────────────
 // Verifies Stripe payment, deducts credit, and saves invoice to Firestore.
 exports.verifyCommissionPayment = functions
-  .runWith({ timeoutSeconds: 30 })
+  .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
   .https.onCall(async (data, context) => {
     const {
       paymentIntentId, userUid, creditUsed,
@@ -321,7 +321,7 @@ exports.addCommissionCredit = functions
 // ─── createBulkCommissionPayment ─────────────────────────────────────────────
 // For bulk player import — calculates total commission for all players.
 exports.createBulkCommissionPayment = functions
-  .runWith({ timeoutSeconds: 60 })
+  .runWith({ timeoutSeconds: 60, secrets: ["STRIPE_SECRET_KEY"] })
   .https.onCall(async (data, context) => {
     const { players, gymId, userUid } = data;
     // players: [{monthlyPrice, months, playerName}]
@@ -443,6 +443,16 @@ exports.updatePlayerPassword = functions
     console.log(`[updatePlayerPassword] Updating auth for uid=${targetUid}, pwLen=${newPassword.length}`);
     try {
       await admin.auth().updateUser(targetUid, { password: newPassword });
+
+      // While resetting, also repair a bad login email (Arabic/@gym-/uXXXX@…)
+      // so the login email matches the clean displayed one. No-op if good.
+      try {
+        const td = (await db.collection("users").doc(targetUid).get()).data() || {};
+        await _repairOnePlayer(db, targetUid, td);
+      } catch (e) {
+        console.warn("[updatePlayerPassword] email repair skipped:", e.message);
+      }
+
       const updatedUser = await admin.auth().getUser(targetUid);
       console.log(`[updatePlayerPassword] ✅ Auth updated for uid=${targetUid}, email=${updatedUser.email}`);
 
@@ -450,6 +460,7 @@ exports.updatePlayerPassword = functions
       await db.collection("users").doc(targetUid).update({
         temporaryPassword: newPassword,
         temporaryPasswordSet: true,
+        email: updatedUser.email,
         authEmail: updatedUser.email,   // the real Firebase Auth login email
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -779,4 +790,397 @@ exports.onCommunityLike = functions.firestore
     });
 
     return null;
+  });
+
+// ════════════════════════════════════════════════════════════════════════════
+// Gemini AI proxy — keeps the API key server-side. Clients NEVER receive it.
+// The key is read from the GEMINI_API_KEY environment variable (functions/.env
+// locally, or Secret Manager / `firebase functions:config`/env in production).
+// ════════════════════════════════════════════════════════════════════════════
+
+const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+
+function _geminiKey() {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || !key.trim()) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "AI is not configured on the server (missing GEMINI_API_KEY)."
+    );
+  }
+  return key.trim();
+}
+
+// Calls the Gemini generateContent REST endpoint and returns the plain text.
+async function _callGemini(model, body) {
+  const url =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model || GEMINI_DEFAULT_MODEL) +
+    ":generateContent?key=" +
+    _geminiKey();
+
+  let resp;
+  try {
+    resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new functions.https.HttpsError("unavailable", "AI request failed: " + e.message);
+  }
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    // 400/403 here usually means the API key value itself is invalid.
+    throw new functions.https.HttpsError(
+      "internal",
+      "AI error " + resp.status + ": " + errText.slice(0, 400)
+    );
+  }
+
+  const json = await resp.json();
+  const parts = json &&
+    json.candidates &&
+    json.candidates[0] &&
+    json.candidates[0].content &&
+    json.candidates[0].content.parts;
+  const text = Array.isArray(parts)
+    ? parts.map((p) => (p && p.text ? p.text : "")).join("")
+    : "";
+  return text;
+}
+
+// ─── geminiGenerate ───────────────────────────────────────────────────────────
+// One-shot generation. Input: { model?, prompt, fileBase64?, mimeType?, jsonOnly? }
+exports.geminiGenerate = functions
+  .runWith({
+    timeoutSeconds: 120,
+    memory: "1GB",
+    secrets: ["GEMINI_API_KEY"],
+    // App Check: kept false because the app intentionally skips App Check in
+    // debug builds. Set to true for production once you register an App Check
+    // debug token in the Firebase console (otherwise debug calls are rejected).
+    enforceAppCheck: false,
+  })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+
+    const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
+    const prompt = data && data.prompt ? String(data.prompt) : "";
+    const fileBase64 = data && data.fileBase64 ? String(data.fileBase64) : "";
+    const mimeType = data && data.mimeType ? String(data.mimeType) : "";
+
+    const parts = [];
+    if (prompt) parts.push({ text: prompt });
+    if (fileBase64 && mimeType) {
+      parts.push({ inline_data: { mime_type: mimeType, data: fileBase64 } });
+    }
+    if (parts.length === 0) {
+      throw new functions.https.HttpsError("invalid-argument", "Nothing to generate.");
+    }
+
+    const body = { contents: [{ role: "user", parts }] };
+    if (data && data.jsonOnly) {
+      body.generationConfig = { responseMimeType: "application/json" };
+    }
+
+    const text = await _callGemini(model, body);
+    return { text };
+  });
+
+// ─── geminiChat ───────────────────────────────────────────────────────────────
+// Multi-turn chat. Input: { model?, systemInstruction?, history?: [{role,text}], message }
+// role must be "user" or "model".
+exports.geminiChat = functions
+  .runWith({
+    timeoutSeconds: 60,
+    memory: "512MB",
+    secrets: ["GEMINI_API_KEY"],
+    // See note above — enable in production after registering a debug token.
+    enforceAppCheck: false,
+  })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+
+    const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
+    const message = data && data.message ? String(data.message) : "";
+    if (!message) {
+      throw new functions.https.HttpsError("invalid-argument", "Empty message.");
+    }
+
+    const history = Array.isArray(data && data.history) ? data.history : [];
+    const contents = [];
+    for (const h of history) {
+      if (!h) continue;
+      const role = h.role === "model" ? "model" : "user";
+      const text = h.text ? String(h.text) : "";
+      if (text) contents.push({ role, parts: [{ text }] });
+    }
+    contents.push({ role: "user", parts: [{ text: message }] });
+
+    const body = { contents };
+    const sys = data && data.systemInstruction ? String(data.systemInstruction) : "";
+    if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+
+    const text = await _callGemini(model, body);
+    return { text };
+  });
+
+// ════════════════════════════════════════════════════════════════════════════
+// Player email repair — fixes old/bad auto-generated emails (Arabic, .nexus,
+// uXXXX@, @gym-…) by changing the real Firebase Auth login email to a clean
+// transliterated firstname.lastname.xxxx@gmail.com, and syncing Firestore.
+// Only the Admin SDK can change an Auth email, so this lives server-side.
+// ════════════════════════════════════════════════════════════════════════════
+
+const _ARABIC_MAP = {
+  "ا": "a", "أ": "a", "إ": "a", "آ": "a", "ب": "b", "ت": "t", "ث": "th",
+  "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z",
+  "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a",
+  "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n",
+  "ه": "h", "و": "w", "ي": "y", "ى": "a", "ة": "h", "ئ": "y", "ء": "", "ؤ": "w",
+};
+
+function _transliterate(input) {
+  const stripped = (input || "").replace(
+    /[ؐ-ًؚ-ْٰـ]/g, "");
+  let out = "";
+  for (let i = 0; i < stripped.length; i++) {
+    const two = stripped.substr(i, 2);
+    if (two === "لا") { out += "la"; i++; continue; }
+    if (two === "ال") { out += "al"; i++; continue; }
+    const ch = stripped[i];
+    if (Object.prototype.hasOwnProperty.call(_ARABIC_MAP, ch)) {
+      out += _ARABIC_MAP[ch];
+    } else if (/[a-zA-Z]/.test(ch)) {
+      out += ch.toLowerCase();
+    }
+  }
+  out = out.replace(/[^a-z]/g, "");
+  return out || "player";
+}
+
+function _genEmail(first, last) {
+  const f = _transliterate(first);
+  const l = _transliterate(last);
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let rand = "";
+  for (let i = 0; i < 6; i++) {
+    rand += chars[Math.floor(Math.random() * chars.length)];
+  }
+  const local = [f, l, rand].filter((s) => s).join(".");
+  return `${local}@gmail.com`;
+}
+
+function _isBadEmail(email) {
+  const e = (email || "").trim().toLowerCase();
+  if (!e) return true;
+  if (/[؀-ۿ]/.test(e)) return true;   // Arabic characters
+  if (e.includes(".nexus")) return true;
+  if (/^u\d{10,}@/.test(e)) return true;
+  if (/^p09\d+@/.test(e)) return true;
+  if (/@gym-/.test(e)) return true;
+  return false;
+}
+
+// Returns an email guaranteed not to collide with an existing Auth user.
+async function _uniqueEmail(seedEmail) {
+  let candidate = seedEmail;
+  for (let i = 0; i < 6; i++) {
+    try {
+      await admin.auth().getUserByEmail(candidate);
+      // Exists → add a numeric suffix and retry.
+      const at = candidate.indexOf("@");
+      const local = candidate.slice(0, at);
+      const domain = candidate.slice(at + 1);
+      candidate = `${local}.${Math.floor(1000 + Math.random() * 9000)}@${domain}`;
+    } catch (e) {
+      return candidate; // not found → available
+    }
+  }
+  return candidate;
+}
+
+// Repairs ONE player's email (Auth + Firestore + memberEmails). Returns the
+// final email, or null if nothing changed.
+async function _repairOnePlayer(db, uid, data) {
+  let authUser;
+  try {
+    authUser = await admin.auth().getUser(uid);
+  } catch (e) {
+    return null; // no auth account
+  }
+  const currentEmail = authUser.email || "";
+  if (!_isBadEmail(currentEmail)) return null; // already good
+
+  const newEmail = await _uniqueEmail(
+    _genEmail(data.firstName || "", data.lastName || ""));
+
+  await admin.auth().updateUser(uid, { email: newEmail });
+
+  const gymId = data.gymId;
+  const userUpdate = {
+    email: newEmail,
+    authEmail: newEmail,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await db.collection("users").doc(uid).update(userUpdate);
+
+  if (gymId) {
+    const gymRef = db.collection("gyms").doc(gymId);
+    try {
+      if (currentEmail) {
+        await gymRef.collection("memberEmails")
+          .doc(currentEmail.toLowerCase()).delete();
+      }
+      await gymRef.collection("memberEmails")
+        .doc(newEmail.toLowerCase()).set({
+          role: "player",
+          status: "active",
+          firstName: data.firstName || "",
+          lastName: data.lastName || "",
+          phone: data.phone || "",
+          addedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      await gymRef.collection("members").doc(uid)
+        .set({ email: newEmail }, { merge: true });
+    } catch (e) { /* best-effort */ }
+  }
+  return newEmail;
+}
+
+async function _assertCanManageGym(db, callerUid, gymId) {
+  const callerDoc = await db.collection("users").doc(callerUid).get();
+  if (!callerDoc.exists) {
+    throw new functions.https.HttpsError("permission-denied", "Caller not found");
+  }
+  const c = callerDoc.data();
+  const role = (c.role || "").toLowerCase();
+  if (role === "player") {
+    throw new functions.https.HttpsError("permission-denied", "Not allowed");
+  }
+  if (role !== "super_admin" && c.gymId !== gymId) {
+    throw new functions.https.HttpsError("permission-denied", "Different gym");
+  }
+}
+
+// ─── fixGymPlayerEmails ───────────────────────────────────────────────────────
+// Bulk-repairs every player in a gym whose Auth email is bad. Owner-triggered.
+exports.fixGymPlayerEmails = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const gymId = data && data.gymId ? String(data.gymId) : "";
+    if (!gymId) {
+      throw new functions.https.HttpsError("invalid-argument", "gymId required");
+    }
+
+    const db = getFirestore();
+    await _assertCanManageGym(db, context.auth.uid, gymId);
+
+    const snap = await db.collection("users")
+      .where("gymId", "==", gymId)
+      .where("role", "==", "player")
+      .get();
+
+    let fixed = 0, skipped = 0, failed = 0;
+    for (const doc of snap.docs) {
+      try {
+        const res = await _repairOnePlayer(db, doc.id, doc.data() || {});
+        if (res) fixed++; else skipped++;
+      } catch (e) {
+        failed++;
+      }
+    }
+    return { fixed, skipped, failed, total: snap.size };
+  });
+
+// ─── auditPlayerAccounts ──────────────────────────────────────────────────────
+// Classifies every Firebase Auth account and (optionally) deletes ONLY the
+// confirmed-junk ones. An account is deleted only when ALL of these hold:
+//   1. its email matches a junk pattern (Arabic / .nexus / uXXXX@ / @gym-…),
+//   2. there is NO users/{uid} Firestore doc (zero player data),
+//   3. NO user doc references that email (so it isn't a mis-linked login).
+// Accounts that hold player data are never touched. Run with deleteOrphans=false
+// first to preview, then deleteOrphans=true to clean.
+exports.auditPlayerAccounts = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const db = getFirestore();
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const role = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
+    if (!role || role === "player") {
+      throw new functions.https.HttpsError("permission-denied", "Not allowed");
+    }
+
+    const doDelete = !!(data && data.deleteOrphans === true);
+
+    let linked = 0, mislinked = 0, orphans = 0, deleted = 0, deleteFailed = 0;
+    const mislinkedSample = [];
+    const orphanSample = [];
+
+    let pageToken = undefined;
+    do {
+      const res = await admin.auth().listUsers(1000, pageToken);
+      for (const u of res.users) {
+        const email = (u.email || "").toLowerCase();
+        if (!email) continue;          // phone-only / no-email accounts: skip
+        if (!_isBadEmail(email)) continue; // clean emails: never touch
+
+        // 1) Does this uid have a player document?
+        const docSnap = await db.collection("users").doc(u.uid).get();
+        if (docSnap.exists) { linked++; continue; }
+
+        // 2) Is this email referenced by any user doc (mis-linked login)?
+        let referenced = false;
+        const q1 = await db.collection("users")
+          .where("email", "==", email).limit(1).get();
+        if (!q1.empty) {
+          referenced = true;
+        } else {
+          const q2 = await db.collection("users")
+            .where("authEmail", "==", email).limit(1).get();
+          referenced = !q2.empty;
+        }
+        if (referenced) {
+          mislinked++;
+          if (mislinkedSample.length < 50) mislinkedSample.push(email);
+          continue;
+        }
+
+        // 3) Confirmed orphan (junk email, no doc, no reference).
+        orphans++;
+        if (orphanSample.length < 100) orphanSample.push(email);
+        if (doDelete) {
+          try {
+            await admin.auth().deleteUser(u.uid);
+            deleted++;
+          } catch (e) {
+            deleteFailed++;
+          }
+        }
+      }
+      pageToken = res.pageToken;
+    } while (pageToken);
+
+    return {
+      linked,
+      mislinked,
+      orphans,
+      deleted,
+      deleteFailed,
+      didDelete: doDelete,
+      mislinkedSample,
+      orphanSample,
+    };
   });

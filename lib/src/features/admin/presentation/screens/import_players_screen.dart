@@ -225,6 +225,70 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     }
   }
 
+  // ── Clean junk Auth accounts (preview → confirm → delete orphans) ─────────
+  Future<void> _cleanupAccounts() async {
+    setState(() => _isMigrating = true);
+    try {
+      final report = await ref
+          .read(adminRepositoryProvider)
+          .auditPlayerAccounts(deleteOrphans: false);
+      final linked = (report['linked'] ?? 0);
+      final orphans = (report['orphans'] ?? 0);
+      final mislinked = (report['mislinked'] ?? 0);
+      if (!mounted) return;
+      setState(() => _isMigrating = false);
+
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          backgroundColor: const Color(0xFF1C1C1E),
+          title: const Text('تنظيف الحسابات',
+              style: TextStyle(color: Colors.white)),
+          content: Text(
+            'مربوطة صح: $linked\nيتيمة (بلا قيمة): $orphans\nربط غلط (للمراجعة): $mislinked\n\nرح يُحذف فقط الحسابات اليتيمة (بلا أي بيانات لاعب). الباقي ما بنلمسه.',
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('إلغاء',
+                    style: TextStyle(color: Colors.white38))),
+            if (orphans is num && orphans > 0)
+              TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text('احذف اليتيمة ($orphans)',
+                      style: const TextStyle(color: Color(0xFFFF453A)))),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+
+      setState(() => _isMigrating = true);
+      final result = await ref
+          .read(adminRepositoryProvider)
+          .auditPlayerAccounts(deleteOrphans: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            '✅ حُذف ${result['deleted']} حساب يتيم · فشل ${result['deleteFailed']} · ربط غلط ${result['mislinked']}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFF34C759),
+          duration: const Duration(seconds: 6),
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('خطأ: $e'),
+          backgroundColor: const Color(0xFFFF3B30),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isMigrating = false);
+    }
+  }
+
   // ── Merge duplicates ────────────────────────────────────────────────────
   Future<void> _showMergePreview() async {
     final user  = ref.read(currentUserModelProvider).asData?.value;
@@ -795,6 +859,28 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                             SizedBox(width: 1.5.w),
                             Text('دمج نسخ', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: const Color(0xFFFF9500))),
                           ]),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                // Clean junk accounts button
+                GestureDetector(
+                  onTap: _isMigrating ? null : _cleanupAccounts,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF453A).withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: Row(children: [
+                      Icon(Icons.cleaning_services_rounded,
+                          color: const Color(0xFFFF453A), size: 18.sp),
+                      SizedBox(width: 1.5.w),
+                      Text('تنظيف',
+                          style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFFF453A))),
+                    ]),
                   ),
                 ),
                 SizedBox(width: 2.w),

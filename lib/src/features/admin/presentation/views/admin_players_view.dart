@@ -2005,6 +2005,44 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     }
   }
 
+  // ── Reset an existing player's password (and repair a bad login email) ───────
+  Future<void> _resetPlayerPassword(BuildContext context, UserModel p) async {
+    setState(() => _savingPw = true);
+    // Fresh 8-char password.
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    final seed = DateTime.now().microsecondsSinceEpoch;
+    final newPw =
+        List.generate(8, (i) => chars[(seed + i * 7919) % chars.length]).join();
+    try {
+      final result =
+          await FirebaseFunctions.instanceFor(region: 'us-central1')
+              .httpsCallable('updatePlayerPassword')
+              .call({'targetUid': p.uid, 'newPassword': newPw});
+      final authEmail =
+          (result.data as Map?)?['authEmail'] as String? ?? p.email;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'تم إعادة التعيين ✅\nكلمة المرور: $newPw\nالإيميل: $authEmail',
+              style: TextStyle(fontSize: 11.sp)),
+          duration: const Duration(seconds: 8),
+          backgroundColor: const Color(0xFF34C759),
+        ));
+      }
+      widget.onRefresh();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('فشل إعادة التعيين: $e',
+              style: TextStyle(fontSize: 11.sp)),
+          backgroundColor: const Color(0xFFFF3B30),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingPw = false);
+    }
+  }
+
   // ── Password card (has temporaryPassword) ────────────────────────────────────
   Widget _buildPasswordCard(BuildContext context, UserModel p) {
     final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
@@ -2160,6 +2198,35 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             style: TextStyle(
                                 color: const Color(0xFF25D366),
                                 fontSize: 15.sp,
+                                fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 3.w),
+              // Reset password again (regenerates + repairs a bad login email).
+              Expanded(
+                child: GestureDetector(
+                  onTap: _savingPw ? null : () => _resetPlayerPassword(context, p),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 1.2.h),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF9500).withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(2.w),
+                      border: Border.all(
+                          color: const Color(0xFFFF9500).withOpacity(0.4)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_reset_rounded,
+                            color: const Color(0xFFFF9500), size: 16.sp),
+                        SizedBox(width: 1.5.w),
+                        Text('إعادة تعيين',
+                            style: TextStyle(
+                                color: const Color(0xFFFF9500),
+                                fontSize: 14.sp,
                                 fontWeight: FontWeight.w700)),
                       ],
                     ),

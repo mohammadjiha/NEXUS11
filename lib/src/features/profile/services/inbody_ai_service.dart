@@ -1,31 +1,20 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
-import '../../../core/services/remote_config_service.dart';
 
-const String _geminiApiKeyOverride = String.fromEnvironment('GEMINI_API_KEY');
+import '../../../core/services/gemini_proxy_service.dart';
 
+/// Parses InBody / body-composition scans via the secure server-side Gemini
+/// proxy. The API key never reaches the client.
 class InBodyAiService {
-  final RemoteConfigService _remoteConfig;
-
-  InBodyAiService(this._remoteConfig);
-
   Future<Map<String, dynamic>> parseInBodyFile({
     required Uint8List fileBytes,
     required String mimeType,
   }) async {
     try {
-      final apiKey = _apiKey(_remoteConfig);
-      if (apiKey.isEmpty) {
-        throw Exception(
-          'Gemini API key is missing. Please add it to Firebase Remote Config or as an environment variable.',
-        );
-      }
-
-      final prompt = TextPart('''
+      const prompt = '''
         Analyze this body composition (InBody/TANITA) scan from an image, PDF, or document file.
-        Extract the following data points exactly as numbers (no text, no units). 
+        Extract the following data points exactly as numbers (no text, no units).
         If a data point is missing, return 0.0.
         Respond ONLY with a valid JSON object matching this exact format:
         {
@@ -39,40 +28,25 @@ class InBodyAiService {
           "visceralFat": 0.0,
           "metabolicAge": 0.0
         }
-      ''');
+      ''';
 
-      final filePart = DataPart(mimeType, fileBytes);
-      final model = GenerativeModel(model: _modelName, apiKey: apiKey);
+      final text = await GeminiProxy.generate(
+        prompt: prompt,
+        fileBytes: fileBytes,
+        mimeType: mimeType,
+        jsonOnly: true,
+      );
 
-      final response = await model.generateContent([
-        Content.multi([prompt, filePart]),
-      ]);
-
-      final text = response.text;
-      if (text == null || text.isEmpty) {
+      if (text.isEmpty) {
         throw Exception('AI returned empty response');
       }
 
-      String cleanedText = text
-          .replaceAll('```json', '')
-          .replaceAll('```', '')
-          .trim();
-
-      final Map<String, dynamic> data = jsonDecode(cleanedText);
-      return data;
+      final cleaned =
+          text.replaceAll('```json', '').replaceAll('```', '').trim();
+      return jsonDecode(cleaned) as Map<String, dynamic>;
     } catch (e) {
       throw Exception('Failed to parse InBody scan: $e');
     }
-  }
-
-  static String _apiKey(RemoteConfigService remoteConfig) {
-    if (_geminiApiKeyOverride.isNotEmpty) return _geminiApiKeyOverride;
-    return remoteConfig.getString('gemini_api_key').trim();
-  }
-
-  String get _modelName {
-    final configured = _remoteConfig.getString('gemini_model').trim();
-    return configured.isEmpty ? 'gemini-2.5-flash' : configured;
   }
 
   String mimeTypeFor(String fileName) {
@@ -98,5 +72,5 @@ class InBodyAiService {
 }
 
 final inbodyAiServiceProvider = Provider<InBodyAiService>((ref) {
-  return InBodyAiService(ref.watch(remoteConfigProvider));
+  return InBodyAiService();
 });

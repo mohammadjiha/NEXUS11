@@ -193,6 +193,16 @@ class SuperAdminService {
     return snap.size;
   }
 
+  /// Toggles platform commission for a gym. ON (true, default) = the gym must
+  /// pay commission via Stripe on player add/subscription; OFF = free. The gym
+  /// list streams this field, so the change is reflected instantly.
+  Future<void> setGymCommission(String gymId, bool enabled) async {
+    await _db.collection('gyms').doc(gymId).set({
+      'commissionEnabled': enabled,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   /// All messages ever sent by Super Admin across all gyms (collectionGroup).
   Stream<List<Map<String, dynamic>>> getSentMessagesStream() {
     return _db

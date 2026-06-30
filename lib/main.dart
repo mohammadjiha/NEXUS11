@@ -75,6 +75,8 @@ void main() async {
     // App Attest normally.
     if (!kDebugMode) {
       await FirebaseAppCheck.instance.activate(
+        // Android was previously not protected — Play Integrity closes that gap.
+        androidProvider: AndroidProvider.playIntegrity,
         appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
       );
     }

@@ -43,6 +43,7 @@ class UserModel {
   final String? registeredBy;
   final DateTime? lastLogin;
   final String? deviceInfo;
+  final String? appVersion;
   final bool isActive;
   final int trophies;
   
@@ -111,6 +112,7 @@ class UserModel {
     this.registeredBy,
     this.lastLogin,
     this.deviceInfo,
+    this.appVersion,
     this.isActive = true,
     this.trophies = 0,
     this.trophyLevel = 'none',
@@ -175,6 +177,7 @@ class UserModel {
     'registeredBy': registeredBy,
     'lastLogin': lastLogin == null ? null : Timestamp.fromDate(lastLogin!),
     'deviceInfo': deviceInfo,
+    'appVersion': appVersion,
     'isActive': isActive,
     'trophies': trophies,
     'cups': trophies,
@@ -236,6 +239,7 @@ class UserModel {
         registeredBy: map['registeredBy'] as String?,
         lastLogin: _parseDate(map['lastLogin']),
         deviceInfo: map['deviceInfo'] as String?,
+        appVersion: map['appVersion'] as String?,
         isActive: map['isActive'] as bool? ?? true,
         trophies:
             _parseInt(map['trophies']) ??
@@ -324,6 +328,7 @@ class UserModel {
     String? registeredBy,
     DateTime? lastLogin,
     String? deviceInfo,
+    String? appVersion,
     bool? isActive,
     int? trophies,
     String? trophyLevel,
@@ -380,6 +385,7 @@ class UserModel {
       registeredBy: registeredBy ?? this.registeredBy,
       lastLogin: lastLogin ?? this.lastLogin,
       deviceInfo: deviceInfo ?? this.deviceInfo,
+      appVersion: appVersion ?? this.appVersion,
       isActive: isActive ?? this.isActive,
       trophies: trophies ?? this.trophies,
       trophyLevel: trophyLevel ?? this.trophyLevel,

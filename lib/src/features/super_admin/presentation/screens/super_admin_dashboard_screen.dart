@@ -294,6 +294,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
     final id       = gym['id'] as String? ?? '';
     final city     = gym['city'] as String? ?? '';
     final isActive = gym['isActive'] as bool? ?? true;
+    final commissionOn = gym['commissionEnabled'] != false; // default ON
 
     return GestureDetector(
       onTap: () => Navigator.push(
@@ -347,6 +348,37 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Commission toggle (ON/OFF) — super admin decides if the gym pays.
+          GestureDetector(
+            onTap: () => ref
+                .read(superAdminServiceProvider)
+                .setGymCommission(id, !commissionOn),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+              decoration: BoxDecoration(
+                color: commissionOn
+                    ? const Color(0xFF5BA8FF).withOpacity(0.18)
+                    : Colors.white.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: commissionOn
+                      ? const Color(0xFF5BA8FF).withOpacity(0.5)
+                      : Colors.white24,
+                ),
+              ),
+              child: Text(
+                commissionOn ? 'عمولة ON' : 'عمولة OFF',
+                style: TextStyle(
+                  fontSize: 8.sp,
+                  fontWeight: FontWeight.w800,
+                  color: commissionOn
+                      ? const Color(0xFF5BA8FF)
+                      : Colors.white38,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 2.w),
           // Status badge
           Container(
             padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),

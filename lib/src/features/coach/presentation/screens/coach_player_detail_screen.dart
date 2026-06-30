@@ -11,6 +11,8 @@ import '../../../../core/utils/intl_formatter.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
+import '../../../smart_workout/providers/coach_plan_provider.dart';
+import 'coach_workout_builder_screen.dart';
 import 'coach_set_nutrition_screen.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import '../../../user/models/user_model.dart';
@@ -482,8 +484,6 @@ class _CoachPlayerDetailScreenState
             }
           }),
           SizedBox(width: 2.w),
-          _buildQaItem('🤖', 'AI Track', () => _showAiTrackingSheet(player, context)),
-          SizedBox(width: 2.w),
           _buildQaItem('💰', 'Payment', () => setState(() => _currentTab = 4)),
           SizedBox(width: 2.w),
           _buildQaItem('📅', 'Renew', () => _showRenewSheet(player)),
@@ -808,9 +808,19 @@ class _CoachPlayerDetailScreenState
           _formatLastLogin(player.lastLogin),
         ),
         _buildDivider(),
-        _buildInfoRow('device'.tr(context), 'iPhone 15 Pro'),
+        _buildInfoRow(
+          'device'.tr(context),
+          (player.deviceInfo == null || player.deviceInfo!.isEmpty)
+              ? '—'
+              : player.deviceInfo!,
+        ),
         _buildDivider(),
-        _buildInfoRow('app_version'.tr(context), 'NEXUS v2.4.1'),
+        _buildInfoRow(
+          'app_version'.tr(context),
+          (player.appVersion == null || player.appVersion!.isEmpty)
+              ? '—'
+              : 'NEXUS v${player.appVersion}',
+        ),
         _buildDivider(),
         _buildResetPasswordRow(context),
       ],
@@ -2266,10 +2276,98 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               ),
               error: (_, __) => const SizedBox(),
             ),
+
+            SizedBox(height: 3.h),
+
+            // ── Coach Workouts (assign exercises per day) ───────────────────
+            Text(
+              'Coach Workouts',
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
+            SizedBox(height: 0.5.h),
+            Text(
+              'Assign the exact exercises this player trains each day.',
+              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+            ),
+            SizedBox(height: 1.5.h),
+            ...setup.trainingDays.map((day) => _coachDayRow(context, day)),
           ],
 
           SizedBox(height: 6.h),
         ],
+      ),
+    );
+  }
+
+  Widget _coachDayRow(BuildContext context, String day) {
+    final coachPlan =
+        ref.watch(playerCoachPlanProvider(widget.player.uid)).asData?.value;
+    final routine = coachPlan?.routineFor(day);
+    final hasWorkout = routine != null;
+    final count = routine?.exercises.length ?? 0;
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CoachWorkoutBuilderScreen(
+            player: widget.player,
+            dayName: day,
+          ),
+        ),
+      ),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.2.h),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(3.w),
+          border: Border.all(color: const Color(0xFFE5E5EA)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 12.w,
+              alignment: Alignment.center,
+              padding: EdgeInsets.symmetric(vertical: 0.6.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F7),
+                borderRadius: BorderRadius.circular(2.w),
+              ),
+              child: Text(
+                day,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1C1C1E),
+                ),
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                hasWorkout
+                    ? '$count exercises assigned'
+                    : 'No coach workout — tap to add',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  color: hasWorkout
+                      ? const Color(0xFF1C1C1E)
+                      : const Color(0xFF8E8E93),
+                ),
+              ),
+            ),
+            Icon(
+              hasWorkout ? Icons.edit_rounded : Icons.add_rounded,
+              size: 18.sp,
+              color: const Color(0xFF1C1C1E),
+            ),
+          ],
+        ),
       ),
     );
   }
