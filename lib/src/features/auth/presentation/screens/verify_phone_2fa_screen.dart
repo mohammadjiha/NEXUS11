@@ -8,8 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
+import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart' show currentUserModelProvider;
@@ -112,6 +114,16 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   Future<void> _sendOtp({bool isResend = false}) async {
     final phone = _phone;
     if (phone == null) return;
+
+    if (!OtpRateLimiter.canSend(phone)) {
+      final mins = (OtpRateLimiter.secondsUntilReset(phone) / 60).ceil().clamp(1, 999);
+      setState(() {
+        _isLoading = false;
+        _error = 'otp_rate_limited'.trP(context, {'minutes': mins});
+      });
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _error = null;
@@ -140,6 +152,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               });
             },
             codeSent: (verificationId, resendToken) {
+              OtpRateLimiter.recordSend(phone);
               if (!mounted) return;
               setState(() {
                 _verificationId = verificationId;

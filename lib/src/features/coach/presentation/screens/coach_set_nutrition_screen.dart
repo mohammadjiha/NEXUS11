@@ -944,4 +944,14 @@ class _MealDraft {
       if (!isPm && hour == 12) hour = 0;
       return TimeOfDay(hour: hour, minute: minute);
     } catch (_) {
-      retur
+      return null;
+    }
+  }
+
+  void dispose() {
+    nameCtrl.dispose();
+    for (final f in foods) {
+      f.dispose();
+    }
+  }
+}

@@ -592,4 +592,49 @@ service cloud.firestore {
         // Sender must be a participant, must be the author, AND must not exceed
         // 1 message per second (rate-limited via chatDoc.lastMessageAt).
         allow create: if signedIn() &&
-          request.auth.uid == request.resource.data.
+          request.auth.uid == request.resource.data.senderId &&
+          chatParticipantAfter(chatId) &&
+          chatMessageAllowed(chatId, 1) &&
+          withinSizeLimit(5000);
+
+        // Messages are immutable once sent.
+        allow update, delete: if false;
+      }
+    }
+
+    // Gym-scoped collections — any document that carries a gymId field is
+    // restricted to members of that gym only. Explicit collection rules above
+    // take precedence over this wildcard; this acts as a safe default for any
+    // future collections (workouts, sessions, plans, etc.) that store gymId.
+    // If a collection should NOT be gym-scoped, add an explicit rule above.
+    match /coachNotifications/{notificationId} {
+      allow read, write: if isSuperAdmin();
+      allow read: if canManageGym() &&
+        resource.data.senderId == request.auth.uid;
+      allow create: if canManageGym() &&
+        canCreateInOwnGym(request.resource.data.gymId) &&
+        request.resource.data.senderId == request.auth.uid;
+    }
+
+    match /{collection}/{document} {
+      allow read, write: if isSuperAdmin();
+      allow read, update, delete: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(resource.data.gymId);
+      allow create: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(request.resource.data.gymId);
+    }
+
+    // Nested gym-scoped documents (e.g. workouts/{id}/sets/{setId}).
+    match /{collection}/{document}/{rest=**} {
+      allow read, write: if isSuperAdmin();
+      allow read, update, delete: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(resource.data.gymId);
+      allow create: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(request.resource.data.gymId);
+    }
+  }
+}

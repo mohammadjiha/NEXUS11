@@ -1735,4 +1735,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(
+        borderSide: const BorderSide(color: Color(0xFFFF3B30)),
+      ),
+    );
+  }
+}

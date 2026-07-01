@@ -508,4 +508,16 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           foregroundColor: Colors.white,
           disabledBackgroundColor: const Color(0xFF1C1C1E).withAlpha(100),
           padding: EdgeInsets.symmetric(vertical: 2.h),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.cir
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: _isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              )
+            : Text(label, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+      ),
+    );
+  }
+}

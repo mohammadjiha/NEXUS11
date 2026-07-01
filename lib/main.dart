@@ -136,4 +136,21 @@ class NexusApp extends ConsumerWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) {
-            retu
+            return GestureDetector(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              behavior: HitTestBehavior.translucent,
+              child: Directionality(
+                textDirection: appLocale.languageCode == 'ar'
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: AppErrorBoundary(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}

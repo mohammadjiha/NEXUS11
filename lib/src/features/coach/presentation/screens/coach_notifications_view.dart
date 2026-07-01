@@ -704,4 +704,14 @@ class _CoachNotificationsViewState
             ],
           ),
         ],
-  
+      ),
+    );
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}

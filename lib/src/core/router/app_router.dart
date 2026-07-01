@@ -572,4 +572,45 @@ final appRouter = GoRouter(
         );
       },
     ),
-    Go
+    GoRoute(
+      path: '/profile',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const ProfileScreen()),
+    ),
+    GoRoute(
+      path: '/favorites',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const FavoritesScreen()),
+    ),
+    GoRoute(
+      path: '/profile_settings',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const ProfileSettingsScreen()),
+    ),
+    GoRoute(
+      path: '/payment',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const PaymentScreen()),
+    ),
+    GoRoute(
+      path: '/members_management',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const MembersManagementScreen()),
+    ),
+    GoRoute(
+      path: '/coach_notifications',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const CoachNotificationsView()),
+    ),
+    GoRoute(
+      path: '/coach_monitoring',
+      pageBuilder: (context, state) {
+        final player = state.extra as UserModel?;
+        return _buildPageWithFastFade(
+          state,
+          CoachMonitoringScreen(player: player),
+        );
+      },
+    ),
+  ],
+);

@@ -1822,4 +1822,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           size: 22.sp,
           color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFF8E8E93),
         ),
-      
+      ),
+    );
+  }
+}

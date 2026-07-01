@@ -217,4 +217,17 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
         'summary': plan.summary,
         'totalCalories': plan.totalCalories,
         'caloriesBurned': plan.caloriesBurned,
-        'calorieDeficit': p
+        'calorieDeficit': plan.calorieDeficit,
+        'waterLiters': plan.waterLiters,
+        'workoutFocus': plan.workoutFocus,
+        'macros': {
+          'protein': {'target': plan.protein.target, 'current': plan.protein.current},
+          'carbs': {'target': plan.carbs.target, 'current': plan.carbs.current},
+          'fat': {'target': plan.fat.target, 'current': plan.fat.current},
+        },
+        'meals': plan.meals.map((m) => m.toJson()).toList(),
+      };
+      await prefs.setString(_cacheKey(lang), jsonEncode(jsonPlan));
+    } catch (_) {}
+  }
+}

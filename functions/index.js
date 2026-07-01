@@ -453,6 +453,11 @@ exports.updatePlayerPassword = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
     const { targetUid, newPassword, callerUid } = data;
+    // Default true to preserve old behavior for existing callers that don't
+    // pass this — the "quick random-generate" reset flow SHOULD still force
+    // the player to pick their own password on next login. Only the "admin
+    // types a specific final password" flow passes temporary:false.
+    const isTemporary = data && data.temporary === false ? false : true;
 
     if (!targetUid || !newPassword || newPassword.length < 6) {
       throw new functions.https.HttpsError(
@@ -507,10 +512,15 @@ exports.updatePlayerPassword = functions
       const updatedUser = await admin.auth().getUser(targetUid);
       console.log(`[updatePlayerPassword] ✅ Auth updated for uid=${targetUid}, email=${updatedUser.email}`);
 
-      // Save auth email + new password to Firestore so Flutter shows the correct login email
+      // Save auth email + new password to Firestore so Flutter shows the correct login email.
+      // temporaryPasswordSet controls whether the router forces the player into
+      // /change_password on next login — only true for the "quick random
+      // password" reset flow. When the admin deliberately types a specific
+      // password (temporary:false), it should just work at login, no forced
+      // follow-up change that would silently overwrite what the admin set.
       await db.collection("users").doc(targetUid).update({
         temporaryPassword: newPassword,
-        temporaryPasswordSet: true,
+        temporaryPasswordSet: isTemporary,
         email: updatedUser.email,
         authEmail: updatedUser.email,   // the real Firebase Auth login email
         updatedAt: FieldValue.serverTimestamp(),
@@ -1168,4 +1178,428 @@ exports.auditPlayerAccounts = functions
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
     const db = getFirestore();
-    const callerDoc = await db.collection("users").doc(context.
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const role = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
+    if (!role || role === "player") {
+      throw new functions.https.HttpsError("permission-denied", "Not allowed");
+    }
+
+    const doDelete = !!(data && data.deleteOrphans === true);
+
+    let linked = 0, mislinked = 0, orphans = 0, deleted = 0, deleteFailed = 0;
+    const mislinkedSample = [];
+    const orphanSample = [];
+
+    let pageToken = undefined;
+    do {
+      const res = await admin.auth().listUsers(1000, pageToken);
+      for (const u of res.users) {
+        const email = (u.email || "").toLowerCase();
+        if (!email) continue;          // phone-only / no-email accounts: skip
+        if (!_isBadEmail(email)) continue; // clean emails: never touch
+
+        // 1) Does this uid have a player document?
+        const docSnap = await db.collection("users").doc(u.uid).get();
+        if (docSnap.exists) { linked++; continue; }
+
+        // 2) Is this email referenced by any user doc (mis-linked login)?
+        let referenced = false;
+        const q1 = await db.collection("users")
+          .where("email", "==", email).limit(1).get();
+        if (!q1.empty) {
+          referenced = true;
+        } else {
+          const q2 = await db.collection("users")
+            .where("authEmail", "==", email).limit(1).get();
+          referenced = !q2.empty;
+        }
+        if (referenced) {
+          mislinked++;
+          if (mislinkedSample.length < 50) mislinkedSample.push(email);
+          continue;
+        }
+
+        // 3) Confirmed orphan (junk email, no doc, no reference).
+        orphans++;
+        if (orphanSample.length < 100) orphanSample.push(email);
+        if (doDelete) {
+          try {
+            await admin.auth().deleteUser(u.uid);
+            deleted++;
+          } catch (e) {
+            deleteFailed++;
+          }
+        }
+      }
+      pageToken = res.pageToken;
+    } while (pageToken);
+
+    return {
+      linked,
+      mislinked,
+      orphans,
+      deleted,
+      deleteFailed,
+      didDelete: doDelete,
+      mislinkedSample,
+      orphanSample,
+    };
+  });
+
+// ─── Login brute-force lockout ────────────────────────────────────────────────
+// Tracks failed email/password sign-in attempts per email in
+// /loginAttempts/{email} (Firestore rules deny ALL client access to this
+// collection — only these Cloud Functions, via the Admin SDK, ever touch it).
+//
+// Both functions are intentionally callable WITHOUT context.auth: the whole
+// point is to gate an attempt BEFORE the user has successfully signed in, so
+// there is no auth token to check yet. This is safe because the functions
+// only ever read/increment a per-email counter — they never expose or modify
+// any other user data.
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+function normalizeEmailKey(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+// Called by the client right before attempting sign-in.
+exports.checkLoginLock = functions
+  .runWith({ timeoutSeconds: 10 })
+  .https.onCall(async (data) => {
+    const email = normalizeEmailKey(data && data.email);
+    if (!email) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing email");
+    }
+
+    const db = getFirestore();
+    const doc = await db.collection("loginAttempts").doc(email).get();
+    if (!doc.exists) {
+      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS, lockedUntilMs: null };
+    }
+
+    const d = doc.data();
+    const lockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
+    if (lockedUntilMs > Date.now()) {
+      return { locked: true, attemptsRemaining: 0, lockedUntilMs };
+    }
+
+    const count = d.count || 0;
+    return {
+      locked: false,
+      attemptsRemaining: Math.max(0, MAX_LOGIN_ATTEMPTS - count),
+      lockedUntilMs: null,
+    };
+  });
+
+// Called by the client right after every sign-in attempt (success or failure).
+exports.recordLoginResult = functions
+  .runWith({ timeoutSeconds: 10 })
+  .https.onCall(async (data) => {
+    const email = normalizeEmailKey(data && data.email);
+    const success = data && data.success === true;
+    if (!email) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing email");
+    }
+
+    const db = getFirestore();
+    const ref = db.collection("loginAttempts").doc(email);
+
+    if (success) {
+      await ref.set(
+        { count: 0, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS, lockedUntilMs: null };
+    }
+
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const d = snap.exists ? snap.data() : {};
+      const existingLockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
+
+      // Already locked — don't extend the lock further, just report it.
+      if (existingLockedUntilMs > Date.now()) {
+        return { locked: true, attemptsRemaining: 0, lockedUntilMs: existingLockedUntilMs };
+      }
+
+      const newCount = (d.count || 0) + 1;
+      if (newCount >= MAX_LOGIN_ATTEMPTS) {
+        const lockedUntilMs = Date.now() + LOGIN_LOCKOUT_MS;
+        tx.set(
+          ref,
+          {
+            count: 0, // fresh window once the lock expires
+            lockedUntil: new Date(lockedUntilMs),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+        return { locked: true, attemptsRemaining: 0, lockedUntilMs };
+      }
+
+      tx.set(
+        ref,
+        { count: newCount, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS - newCount, lockedUntilMs: null };
+    });
+  });
+
+// ─── resetPasswordViaPhone ────────────────────────────────────────────────────
+// Called by ForgotPhoneScreen after the user has already completed real
+// Firebase Phone Auth (signInWithCredential with a verified SMS code). We
+// NEVER trust a client-supplied phone number — we only trust
+// context.auth.token.phone_number, which Firebase Auth itself stamps onto the
+// caller's ID token, so this cannot be spoofed by sending an arbitrary phone
+// string in the request body.
+//
+// accountRecovery/{phoneKey} (phoneKey = digits-only phone) is maintained by
+// admin/coach flows whenever a player's phone is set (see
+// admin_repository.dart / coach_repository.dart) and maps a phone number to
+// the Firebase Auth uid + email it belongs to.
+exports.resetPasswordViaPhone = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Phone OTP required.");
+    }
+
+    const verifiedPhone = context.auth.token.phone_number;
+    if (!verifiedPhone) {
+      throw new functions.https.HttpsError("failed-precondition", "No verified phone number.");
+    }
+
+    const newPassword = String((data && data.newPassword) || "").trim();
+    if (newPassword.length < 6) {
+      throw new functions.https.HttpsError("invalid-argument", "Password must be at least 6 characters.");
+    }
+
+    const db = getFirestore();
+    const phoneKey = verifiedPhone.replace(/\D/g, "");
+    const recoverySnap = await db.collection("accountRecovery").doc(phoneKey).get();
+
+    if (!recoverySnap.exists) {
+      throw new functions.https.HttpsError("not-found", "No account linked to this phone number.");
+    }
+
+    const recoveryData = recoverySnap.data();
+    const uid = recoveryData.uid;
+    if (!uid) {
+      throw new functions.https.HttpsError("internal", "Incomplete account data.");
+    }
+
+    await admin.auth().updateUser(uid, { password: newPassword });
+    console.log(`[resetPasswordViaPhone] Password reset: uid=${uid} phone=${verifiedPhone}`);
+
+    // The player just set their own password — any admin-visible
+    // temporaryPassword on file is now stale (wrong) and must never be shown
+    // again. Clear it so the admin panel correctly falls back to "no
+    // password on file" instead of silently displaying an outdated value.
+    try {
+      await db.collection("users").doc(uid).update({
+        temporaryPassword: FieldValue.delete(),
+        temporaryPasswordSet: false,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      console.warn("[resetPasswordViaPhone] stale temp-password cleanup skipped:", e.message);
+    }
+
+    const email = recoveryData.email || "";
+    return { success: true, email };
+  });
+
+// ─── broadcastToAllUsers ──────────────────────────────────────────────────────
+// Called from the Super Admin dashboard's broadcast dialog. Fans a
+// notification out to every non-deleted user and logs it to sa_broadcasts.
+// Ported over from the old functions/src/index.ts codebase — that file was
+// never actually wired into the deployed functions/index.js, so this callable
+// did not exist in production until now (found while cleaning up the orphaned
+// TypeScript source).
+exports.broadcastToAllUsers = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
+    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+
+    const title = String((data && data.title) || "").trim();
+    const body = String((data && data.body) || "").trim();
+    const type = String((data && data.type) || "broadcast").trim();
+    const route = String((data && data.route) || "/dashboard").trim();
+
+    if (!title || !body) {
+      throw new functions.https.HttpsError("invalid-argument", "title and body required.");
+    }
+
+    const usersSnap = await db.collection("users").where("isDeleted", "!=", true).get();
+
+    const BATCH_LIMIT = 400;
+    let batch = db.batch();
+    let opCount = 0;
+    let sentTo = 0;
+
+    const flushBroadcast = async () => {
+      if (opCount > 0) {
+        await batch.commit();
+        batch = db.batch();
+        opCount = 0;
+      }
+    };
+
+    for (const doc of usersSnap.docs) {
+      const uid = doc.id;
+      const notifRef = db.collection("users").doc(uid).collection("notifications").doc();
+
+      batch.set(notifRef, {
+        title,
+        body,
+        type,
+        route,
+        read: false,
+        senderId: context.auth.uid,
+        sentBy: context.auth.uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      opCount++;
+      sentTo++;
+
+      if (opCount >= BATCH_LIMIT) await flushBroadcast();
+    }
+
+    await flushBroadcast();
+
+    await db.collection("sa_broadcasts").add({
+      title,
+      body,
+      type,
+      route,
+      sentBy: context.auth.uid,
+      sentCount: sentTo,
+      sentAt: FieldValue.serverTimestamp(),
+    });
+
+    console.log(`[broadcastToAllUsers] sent by ${context.auth.uid}, recipients=${sentTo}`);
+
+    return { success: true, sentCount: sentTo };
+  });
+
+// ─── sendSubscriptionReminders ────────────────────────────────────────────────
+// Scheduled daily at 08:00 Asia/Amman. Sends expiry warnings at 3d / 2d / 1d /
+// 0d before subscriptionEnd, plus a payment-due reminder when a balance is
+// outstanding. Also ported over from the orphaned functions/src/index.ts —
+// this scheduled job was never actually running in production before now.
+function _buildExpiryMessage(daysLeft, name) {
+  switch (daysLeft) {
+    case 3:
+      return {
+        title: "⚠️ اشتراكك ينتهي بعد 3 أيام",
+        body: `${name}، اشتراكك ينتهي بعد 3 أيام. تواصل مع المدرب لتجديده قبل فوات الأوان.`,
+      };
+    case 2:
+      return {
+        title: "⚠️ اشتراكك ينتهي بعد يومين",
+        body: `${name}، تبقّى يومان فقط على انتهاء اشتراكك. جدّد الآن!`,
+      };
+    case 1:
+      return {
+        title: "🔔 اشتراكك ينتهي غداً!",
+        body: `${name}، اشتراكك ينتهي غداً. تواصل مع المدرب فوراً لتجديده.`,
+      };
+    case 0:
+      return {
+        title: "❌ انتهى اشتراكك اليوم",
+        body: `${name}، انتهى اشتراكك اليوم. تواصل مع المدرب لتجديده والاستمرار في تدريبك.`,
+      };
+    default:
+      return { title: "تذكير الاشتراك", body: "" };
+  }
+}
+
+exports.sendSubscriptionReminders = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .pubsub.schedule("0 8 * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+
+    const snap = await db.collection("users").where("role", "==", "player").get();
+
+    const REMINDER_DAYS = [3, 2, 1, 0];
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    const BATCH_LIMIT = 400;
+    let batch = db.batch();
+    let opCount = 0;
+
+    const flush = async () => {
+      if (opCount > 0) {
+        await batch.commit();
+        batch = db.batch();
+        opCount = 0;
+      }
+    };
+
+    const enqueue = async (ref, data) => {
+      batch.set(ref, data);
+      opCount++;
+      if (opCount >= BATCH_LIMIT) await flush();
+    };
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data.isDeleted === true) continue;
+
+      const subEndTs = data.subscriptionEnd;
+      if (!subEndTs || typeof subEndTs.toDate !== "function") continue;
+
+      const subEnd = subEndTs.toDate();
+      const subEndDay = new Date(Date.UTC(subEnd.getUTCFullYear(), subEnd.getUTCMonth(), subEnd.getUTCDate()));
+      const daysLeft = Math.round((subEndDay.getTime() - today.getTime()) / MS_PER_DAY);
+
+      if (!REMINDER_DAYS.includes(daysLeft)) continue;
+
+      const uid = doc.id;
+      const endDateStr = subEnd.toISOString().split("T")[0];
+      const notifCol = db.collection("users").doc(uid).collection("notifications");
+
+      const firstName = data.firstName || "";
+      const lastName = data.lastName || "";
+      const name = [firstName, lastName].filter(Boolean).join(" ") || "عزيزي اللاعب";
+
+      const { title: exTitle, body: exBody } = _buildExpiryMessage(daysLeft, name);
+
+      await enqueue(notifCol.doc(`expiry_${daysLeft}d_${endDateStr}`), {
+        title: exTitle,
+        body: exBody,
+        type: "subscription_reminder",
+        route: "/dashboard",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+      const amountRemaining = Number(data.amountRemaining || 0);
+      if (amountRemaining > 0) {
+        await enqueue(notifCol.doc(`payment_reminder_${daysLeft}d_${endDateStr}`), {
+          title: "💰 تذكير بالمدفوعات",
+          body: `${name}، لديك مبلغ ${amountRemaining} JD غير مدفوع. يرجى التواصل مع المدرب لإتمام الدفع.`,
+          type: "payment_reminder",
+          route: "/dashboard",
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    await flush();
+    console.log(`[sendSubscriptionReminders] processed ${snap.size} players, today=${today.toISOString()}`);
+  });

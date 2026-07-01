@@ -78,4 +78,12 @@ class AICoachNotifier extends Notifier<AICoachState> {
       } else {
         state = state.copyWith(status: AICoachStateStatus.error, errorMessage: 'Could not generate report.');
       }
-    } catch (e
+    } catch (e) {
+      state = state.copyWith(status: AICoachStateStatus.error, errorMessage: e.toString());
+    }
+  }
+
+  void reset() {
+    state = AICoachState();
+  }
+}

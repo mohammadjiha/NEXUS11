@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +14,35 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
+
+// ── Login brute-force lockout ────────────────────────────────────────────────
+//
+// Thrown by [AuthRepository.signInWithEmail] instead of the raw
+// FirebaseAuthException once the account is temporarily locked out after too
+// many wrong-password attempts (enforced server-side by the checkLoginLock /
+// recordLoginResult Cloud Functions — see functions/index.js).
+class AccountLockedException implements Exception {
+  final Duration remaining;
+  AccountLockedException(this.remaining);
+}
+
+/// Thrown alongside a wrong-password/user-not-found failure so the UI can
+/// show "N attempts left" before the account gets locked.
+class WrongCredentialsException implements Exception {
+  final int attemptsRemaining;
+  WrongCredentialsException(this.attemptsRemaining);
+}
+
+class _LoginLockStatus {
+  final bool locked;
+  final int attemptsRemaining;
+  final int? lockedUntilMs;
+  const _LoginLockStatus({
+    required this.locked,
+    required this.attemptsRemaining,
+    this.lockedUntilMs,
+  });
+}
 
 // Google Web Client ID — move to --dart-define or Remote Config before public release.
 // Run: flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=<your_id>
@@ -168,17 +199,100 @@ class AuthRepository {
     String password, {
     String? requiredGymId,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-    await _ensureCurrentUserBelongsToGym(
-      credential.user,
-      requiredGymId: requiredGymId,
-    );
-    await _ensureGymIsActive(credential.user);
-    await _syncFirebaseUser(credential.user, authProvider: 'password');
-    return credential;
+    final normalizedEmail = email.trim().toLowerCase();
+
+    // ── 1. Pre-flight lockout check — never even try Firebase Auth if this
+    // email is currently locked out from too many recent wrong attempts.
+    final lockStatus = await _checkLoginLock(normalizedEmail);
+    if (lockStatus.locked) {
+      final remainingMs =
+          (lockStatus.lockedUntilMs ?? 0) - DateTime.now().millisecondsSinceEpoch;
+      throw AccountLockedException(
+        Duration(milliseconds: remainingMs > 0 ? remainingMs : 0),
+      );
+    }
+
+    try {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // Success — reset the counter. Fire-and-forget: never block a
+      // successful login on this bookkeeping call.
+      unawaited(_recordLoginResult(normalizedEmail, success: true));
+
+      await _ensureCurrentUserBelongsToGym(
+        credential.user,
+        requiredGymId: requiredGymId,
+      );
+      await _ensureGymIsActive(credential.user);
+      await _syncFirebaseUser(credential.user, authProvider: 'password');
+      return credential;
+    } on FirebaseAuthException catch (e) {
+      // Only count genuine wrong-credential failures — not network errors,
+      // gym-status errors, etc. (those aren't password-guessing attempts).
+      const wrongCredCodes = {
+        'wrong-password',
+        'user-not-found',
+        'invalid-credential',
+        'INVALID_LOGIN_CREDENTIALS',
+      };
+      if (wrongCredCodes.contains(e.code)) {
+        final result = await _recordLoginResult(normalizedEmail, success: false);
+        if (result.locked) {
+          final remainingMs = (result.lockedUntilMs ?? 0) -
+              DateTime.now().millisecondsSinceEpoch;
+          throw AccountLockedException(
+            Duration(milliseconds: remainingMs > 0 ? remainingMs : 0),
+          );
+        }
+        throw WrongCredentialsException(result.attemptsRemaining);
+      }
+      rethrow;
+    }
+  }
+
+  /// Calls the checkLoginLock Cloud Function. Fails OPEN (never blocks a
+  /// legitimate login attempt) if the function call itself errors out —
+  /// e.g. a cold start or transient network hiccup should never lock anyone
+  /// out of their own account.
+  Future<_LoginLockStatus> _checkLoginLock(String email) async {
+    try {
+      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('checkLoginLock');
+      final result = await callable.call({'email': email});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      return _LoginLockStatus(
+        locked: data['locked'] == true,
+        attemptsRemaining: (data['attemptsRemaining'] as num?)?.toInt() ?? 5,
+        lockedUntilMs: (data['lockedUntilMs'] as num?)?.toInt(),
+      );
+    } catch (e) {
+      debugPrint('checkLoginLock failed (failing open): $e');
+      return const _LoginLockStatus(locked: false, attemptsRemaining: 5);
+    }
+  }
+
+  /// Calls the recordLoginResult Cloud Function after every sign-in attempt.
+  Future<_LoginLockStatus> _recordLoginResult(
+    String email, {
+    required bool success,
+  }) async {
+    try {
+      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('recordLoginResult');
+      final result = await callable.call({'email': email, 'success': success});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      return _LoginLockStatus(
+        locked: data['locked'] == true,
+        attemptsRemaining: (data['attemptsRemaining'] as num?)?.toInt() ?? 5,
+        lockedUntilMs: (data['lockedUntilMs'] as num?)?.toInt(),
+      );
+    } catch (e) {
+      debugPrint('recordLoginResult failed (failing open): $e');
+      return const _LoginLockStatus(locked: false, attemptsRemaining: 5);
+    }
   }
 
   Future<UserCredential> signUpWithEmail(

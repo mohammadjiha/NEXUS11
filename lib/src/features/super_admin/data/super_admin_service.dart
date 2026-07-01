@@ -99,19 +99,29 @@ class SuperAdminService {
     );
 
     // 2. Gym document
+    // NOTE: this doc is publicly readable (get/list — see firestore.rules) so
+    // the pre-login onboarding screen can look up a gym by code. Never add
+    // owner PII (email, phone, etc.) to it — see step 2b below.
     await _db.collection('gyms').doc(gymId).set({
       'id': gymId,
       'gymCode': gymId,
       'name': gymName.trim(),
       'city': gymCity.trim(),
       'ownerId': uid,
-      'ownerEmail': normalizedEmail,
       'createdBy': superAdminUid,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
       'isActive': true,
       'plan': 'standard',
     });
+
+    // 2b. Owner PII — private subcollection, super-admin-only (see rules).
+    await _db
+        .collection('gyms')
+        .doc(gymId)
+        .collection('private')
+        .doc('owner')
+        .set({'ownerEmail': normalizedEmail});
 
     // 3. Admin Firestore user doc
     // emailVerified:true in Firestore so login bypass works (isPrelinkedVerifiedUser)

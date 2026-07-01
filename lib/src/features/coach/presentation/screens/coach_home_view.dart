@@ -1445,4 +1445,17 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
         borderSide: const BorderSide(color: Color(0xFFE5E5EA), width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
-   
+        borderRadius: BorderRadius.circular(3.w),
+        borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
+      ),
+    );
+  }
+}
+
+class _HomePlayerStatus {
+  final String label;
+  final Color color;
+  final Color bg;
+
+  const _HomePlayerStatus(this.label, this.color, this.bg);
+}

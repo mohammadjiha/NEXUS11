@@ -2032,7 +2032,13 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       final result =
           await FirebaseFunctions.instanceFor(region: 'us-central1')
               .httpsCallable('updatePlayerPassword')
-              .call({'targetUid': p.uid, 'newPassword': newPw});
+              .call({
+        'targetUid': p.uid,
+        'newPassword': newPw,
+        // Auto-generated placeholder — player must still set their own on
+        // first login.
+        'temporary': true,
+      });
       final authEmail =
           (result.data as Map?)?['authEmail'] as String? ?? p.email;
       if (context.mounted) {
@@ -2393,6 +2399,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             .call({
                           'targetUid': p.uid,
                           'newPassword': newPw,
+                          // Admin deliberately chose this exact password — it
+                          // should just work at login, no forced follow-up
+                          // change that would silently overwrite it.
+                          'temporary': false,
                         });
 
                         // authEmail returned from function = the real login email

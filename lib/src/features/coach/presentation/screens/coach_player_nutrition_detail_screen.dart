@@ -406,4 +406,22 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF1C1C1E)),
                         ),
-                        SizedBox(height: 0.2
+                        SizedBox(height: 0.2.h),
+                        Text(
+                          'kcal_items_count'.trP(context, {'kcal': meal.totalCalories, 'count': meal.foods.length}),
+                          style: TextStyle(
+                              fontSize: 12.sp,
+                              color: const Color(0xFF8E8E93)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}

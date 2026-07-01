@@ -697,4 +697,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: Icon(Icons.send_rounded, color: Colors.white, size: 21.sp),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

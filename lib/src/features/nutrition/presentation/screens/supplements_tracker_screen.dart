@@ -487,4 +487,9 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
             ),
             SizedBox(height: MediaQuery.of(context).padding.bottom + 4.h),
           ],
-        )
+        ),
+      ),
+    );
+  }
+}
+
