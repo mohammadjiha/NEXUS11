@@ -178,7 +178,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
+              error: (err, stack) => Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
             ),
             PositionedDirectional(
               start: 0, end: 0, bottom: 0,

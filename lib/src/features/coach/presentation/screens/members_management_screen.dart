@@ -59,12 +59,12 @@ class _MembersManagementScreenState
           IconButton(
             icon: const Icon(Icons.receipt_long,
                 color: Color(0xFF34C759)),
-            tooltip: 'Invoice History',
+            tooltip: 'invoice_history_title'.tr(context),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const CommissionHistoryScreen(
-                  title: 'Invoice History',
+                builder: (_) => CommissionHistoryScreen(
+                  title: 'invoice_history_title'.tr(context),
                 ),
               ),
             ),
@@ -824,7 +824,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                         color: _useCustomPlan ? Colors.white : Colors.grey,
                         size: 15.sp),
                     SizedBox(width: 1.w),
-                    Text('مخصص',
+                    Text('custom_label'.tr(context),
                         style: TextStyle(
                             color: _useCustomPlan ? Colors.white : Colors.grey,
                             fontSize: 15.sp,
@@ -869,7 +869,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('تاريخ انتهاء الاشتراك',
+                    Text('subscription_end_date'.tr(context),
                         style: TextStyle(fontSize: 13.sp, color: Colors.grey)),
                     Text(
                       DateFormat('dd MMM yyyy').format(_endDate!),
@@ -881,7 +881,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   ],
                 ),
                 const Spacer(),
-                Text('تلقائي',
+                Text('automatic_label'.tr(context),
                     style: TextStyle(fontSize: 13.sp, color: Colors.grey)),
               ],
             ),
@@ -919,12 +919,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('تاريخ انتهاء الاشتراك *',
+                      Text('subscription_end_date_required'.tr(context),
                           style: TextStyle(fontSize: 13.sp, color: Colors.grey)),
                       Text(
                         _endDate != null
                             ? DateFormat('dd MMM yyyy').format(_endDate!)
-                            : 'اختر تاريخ الانتهاء',
+                            : 'choose_subscription_end_date'.tr(context),
                         style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -961,7 +961,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 Expanded(
                   child: Text(
                     '${_selectedPlan!['name']} · '
-                    '${_selectedPlan!['durationDays']} يوم · '
+                    '${_selectedPlan!['durationDays']} ${'day_unit'.tr(context)} · '
                     '${(_selectedPlan!['price'] as num?)?.toStringAsFixed(0) ?? '0'} JD',
                     style: TextStyle(
                         color: const Color(0xFF007AFF),
@@ -969,7 +969,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                         fontWeight: FontWeight.w600),
                   ),
                 ),
-                Text('تعبئة تلقائية ✓',
+                Text('auto_fill_checked'.tr(context),
                     style: TextStyle(color: Colors.green, fontSize: 13.sp)),
               ],
             ),
@@ -991,14 +991,14 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
 
     if (_selectedPlan == null && !_useCustomPlan) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اختر خطة اشتراك أو اختر "مخصص"')),
+        SnackBar(content: Text('choose_plan_or_custom'.tr(context))),
       );
       return;
     }
 
     if (_useCustomPlan && _endDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اختر تاريخ انتهاء الاشتراك')),
+        SnackBar(content: Text('choose_subscription_end_date'.tr(context))),
       );
       return;
     }

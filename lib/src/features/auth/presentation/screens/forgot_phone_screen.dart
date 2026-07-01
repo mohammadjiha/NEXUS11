@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
+
 enum _Step { phone, otp, newPassword }
 
 class ForgotPhoneScreen extends StatefulWidget {
@@ -206,7 +208,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم تغيير كلمة المرور بنجاح. يمكنك الدخول الآن.'),
+          content: Text('password_changed_can_login'.tr(context)),
           backgroundColor: Color(0xFF34C759),
           behavior: SnackBarBehavior.floating,
         ),

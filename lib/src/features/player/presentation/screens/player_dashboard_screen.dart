@@ -127,7 +127,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             SpinningDumbbell(size: 48, boxSize: 64),
             SizedBox(height: 16),
             Text(
-              'جار تسجيل الخروج...',
+              'logging_out'.tr(context),
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 14,
@@ -571,7 +571,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                       MaterialPageRoute(
                         builder: (_) => HumanCoachChatScreen(
                           chatId: chatId,
-                          participantName: liveName ?? 'Coach',
+                          participantName: liveName ?? 'coach_label'.tr(context),
                         ),
                       ),
                     );

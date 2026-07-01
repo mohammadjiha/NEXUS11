@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../../core/providers/locale_provider.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../player/presentation/screens/player_dashboard_screen.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
@@ -127,6 +128,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         userContext: _userContext!,
         history: history,
         message: userMsg,
+        languageCode: ref.read(localeProvider).languageCode,
       );
       if (mounted) {
         setState(() {

@@ -102,11 +102,11 @@ class _CoachSetNutritionScreenState
     final coachModel = ref.read(currentUserModelProvider).value;
     final coachName =
         '${coachModel?.firstName ?? ''} ${coachModel?.lastName ?? ''}'.trim();
-    final coachDesc = 'Certified Nutrition Coach';
+    final coachDesc = 'certified_nutrition_coach'.tr(context);
 
     final plan = CoachNutritionPlan(
       coachUid: coachModel?.uid ?? '',
-      coachName: coachName.isEmpty ? 'Coach' : coachName,
+      coachName: coachName.isEmpty ? 'coach_label'.tr(context) : coachName,
       coachDesc: coachDesc,
       coachNote: _noteCtrl.text.trim(),
       totalCalories: _totalCal,
@@ -158,7 +158,7 @@ class _CoachSetNutritionScreenState
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text('error_with_detail'.trP(context, {'e': e}))),
         );
       }
     }
@@ -348,15 +348,15 @@ class _CoachSetNutritionScreenState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _macroTile('$_totalCal', 'KCAL', Colors.white),
+          _macroTile('$_totalCal', 'kcal_upper'.tr(context), Colors.white),
           _macroDivider(),
-          _macroTile('${_totalProtein.toStringAsFixed(0)}g', 'PROTEIN',
+          _macroTile('${_totalProtein.toStringAsFixed(0)}g', 'protein_upper'.tr(context),
               const Color(0xFF4DA6FF)),
           _macroDivider(),
-          _macroTile('${_totalCarbs.toStringAsFixed(0)}g', 'CARBS',
+          _macroTile('${_totalCarbs.toStringAsFixed(0)}g', 'carbs_upper'.tr(context),
               const Color(0xFFFFAA44)),
           _macroDivider(),
-          _macroTile('${_totalFat.toStringAsFixed(0)}g', 'FAT',
+          _macroTile('${_totalFat.toStringAsFixed(0)}g', 'fat_upper'.tr(context),
               const Color(0xFFFF6B6B)),
         ],
       ),

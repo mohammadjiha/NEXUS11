@@ -110,7 +110,7 @@ class CoachMessagesView extends ConsumerWidget {
       (uid) => uid != coachUid,
       orElse: () => '',
     );
-    final name = chat.participantNames[playerUid] ?? 'Player';
+    final name = chat.participantNames[playerUid] ?? 'player_label'.tr(context);
     final initials = name.isNotEmpty ? name[0].toUpperCase() : 'P';
     final unreadCount = chat.unreadCounts[coachUid] ?? 0;
 
@@ -210,7 +210,7 @@ class CoachMessagesView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          chat.lastMessage ?? 'Started a chat',
+                          chat.lastMessage ?? 'started_a_chat'.tr(context),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

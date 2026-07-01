@@ -504,22 +504,24 @@ class _CoachNotificationsViewState
           _selectedType = 'coach_feedback';
         });
       }
-      _showSnack('Notification sent.');
+      _showSnack('notification_sent'.tr(context));
     } catch (e) {
-      _showSnack('Error: $e');
+      _showSnack('error_with_detail'.trP(context, {'e': e}));
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
   }
 
   String _sendButtonText(List<UserModel> players) {
-    if (_isSending) return 'Sending...';
-    if (players.isEmpty) return 'No Players';
-    if (_selectedPlayerUid == 'all') return 'Send to All ${players.length}';
+    if (_isSending) return 'sending_ellipsis'.tr(context);
+    if (players.isEmpty) return 'no_players_label'.tr(context);
+    if (_selectedPlayerUid == 'all') {
+      return 'send_to_all_count'.trP(context, {'count': players.length});
+    }
 
     final selected = players.where((p) => p.uid == _selectedPlayerUid).toList();
-    if (selected.isEmpty) return 'Select a Player';
-    return 'Send to ${_playerName(selected.first)}';
+    if (selected.isEmpty) return 'select_a_player_title'.tr(context);
+    return 'send_to_name'.trP(context, {'name': _playerName(selected.first)});
   }
 
   String _playerName(UserModel player) {
@@ -529,7 +531,7 @@ class _CoachNotificationsViewState
         .join(' ');
     if (name.isNotEmpty) return name;
     if (player.email.trim().isNotEmpty) return player.email.split('@').first;
-    return 'Player';
+    return 'player_label'.tr(context);
   }
 
   InputDecoration _inputDecoration(String hint) {

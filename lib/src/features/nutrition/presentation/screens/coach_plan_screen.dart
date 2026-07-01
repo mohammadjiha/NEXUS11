@@ -161,7 +161,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
       body: planAsync.when(
         loading: () =>
             const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) {
           if (plan == null) return _buildEmptyState(context);
           return _buildPlan(context, plan);

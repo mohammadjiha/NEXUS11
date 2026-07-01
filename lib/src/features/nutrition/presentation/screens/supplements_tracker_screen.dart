@@ -85,7 +85,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
       ),
       body: routineAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
         data: (routine) {
           if (routine.isEmpty) {
             return Center(

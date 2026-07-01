@@ -125,7 +125,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 })
               else
                 _circleButton(Icons.refresh_rounded, () {
-                  _showToast('Refreshing data...');
+                  _showToast('refreshing_data'.tr(context));
                   // Riverpod streams will auto update if firebase changes
                 }),
             ],
@@ -162,10 +162,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       ),
       child: Row(
         children: [
-          _tabButton(0, 'Today'),
-          _tabButton(1, 'Workout'),
-          _tabButton(2, 'Nutrition'),
-          _tabButton(3, 'Progress'),
+          _tabButton(0, 'today_label'.tr(context)),
+          _tabButton(1, 'workout_label'.tr(context)),
+          _tabButton(2, 'nutrition_label'.tr(context)),
+          _tabButton(3, 'progress_label'.tr(context)),
         ],
       ),
     );
@@ -268,7 +268,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
         _buildFeedbackForm(
           player,
           'fb-types',
-          '📝 Send Feedback',
+          '📝 ${'send_feedback_title'.tr(context)}',
           _feedbackController,
           _fbTypeSelected,
           (val) => setState(() => _fbTypeSelected = val),
@@ -399,8 +399,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           SizedBox(height: 0.5.h),
           Text(
             hasSessionToday
-                ? '${sessionToday?.durationMinutes ?? 0} min elapsed · Sets: ${sessionToday?.completedSets ?? 0}'
-                : 'Player has not completed a workout today',
+                ? 'min_elapsed_sets'.trP(context, {
+                    'min': sessionToday?.durationMinutes ?? 0,
+                    'sets': sessionToday?.completedSets ?? 0,
+                  })
+                : 'player_not_completed_workout_today'.tr(context),
             style: TextStyle(
               fontSize: 15.sp,
               color: Colors.white.withValues(alpha: 0.6),
@@ -413,16 +416,16 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 hasSessionToday
                     ? '${sessionToday?.completedSets ?? 0}/${sessionToday?.totalSets ?? 0}'
                     : '0/0',
-                'SETS DONE',
+                'sets_done_upper'.tr(context),
               ),
               _buildHeroStat(
                 '142',
-                'AVG HR',
+                'avg_hr_upper'.tr(context),
                 valColor: const Color(0xFFFF3B30),
               ), // Fixed HR as requested
               _buildHeroStat(
                 hasSessionToday ? '84%' : '100%',
-                'RECOVERY',
+                'recovery_upper'.tr(context),
                 valColor: const Color(0xFF34C759),
               ),
             ],
@@ -549,7 +552,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           _buildAdherenceDay(
             dayName,
             '💪',
-            'Done',
+            'done_label'.tr(context),
             const Color(0xFF34C759),
             const Color(0xFFE8FFF0),
             hasBorder: isToday,
@@ -560,7 +563,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           _buildAdherenceDay(
             dayName,
             '😴',
-            'Rest',
+            'rest_day_short_label'.tr(context),
             const Color(0xFF8E8E93),
             const Color(0xFFF5F5F7),
             hasBorder: isToday,
@@ -698,7 +701,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
         _buildFeedbackForm(
           player,
           'wf-types',
-          '💬 Workout Feedback',
+          '💬 ${'workout_feedback_title'.tr(context)}',
           _workoutFeedbackController,
           _wfTypeSelected,
           (val) => setState(() => _wfTypeSelected = val),
@@ -727,8 +730,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               DateFormat('yyyy-MM-dd').format(_selectedWorkoutDate);
           final isToday = DateFormat('yyyy-MM-dd').format(date) ==
               DateFormat('yyyy-MM-dd').format(today);
-          final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-          final dayName = dayNames[date.weekday - 1];
+          final dayName = AppIntl.weekday(context, date);
 
           return GestureDetector(
             onTap: () => setState(() => _selectedWorkoutDate = date),
@@ -791,7 +793,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           Text('😴', style: TextStyle(fontSize: 40.sp)),
           SizedBox(height: 1.h),
           Text(
-            'Rest Day',
+            'rest_day'.tr(context),
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.w800,
@@ -800,7 +802,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ),
           SizedBox(height: 0.5.h),
           Text(
-            'Recovery is part of training 💪',
+            '${'recovery_is_part_of_training'.tr(context)} 💪',
             style: TextStyle(
               fontSize: 13.sp,
               color: const Color(0xFF8E8E93),
@@ -838,7 +840,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   ),
                   SizedBox(width: 2.w),
                   Text(
-                    'COMPLETED ✅',
+                    '${'completed_upper'.tr(context)} ✅',
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
@@ -875,7 +877,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                'EXERCISES PERFORMED',
+                'exercises_performed_upper'.tr(context),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
@@ -888,7 +890,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ...exercisesLog.asMap().entries.map((entry) {
             final index = entry.key + 1;
             final ex = entry.value as Map<dynamic, dynamic>;
-            final name = ex['name'] as String? ?? 'Exercise $index';
+            final name = ex['name'] as String? ??
+                'exercise_num'.trP(context, {'n': index});
             final sets = (ex['sets'] as List<dynamic>?) ?? [];
 
             final doneCount = sets.where((s) => (s as Map)['skipped'] != true).length;
@@ -897,20 +900,20 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             final String statusLabel;
             final _EtState headerState;
             if (doneCount == 0) {
-              statusLabel = 'Skipped ✗';
+              statusLabel = '${'skipped_label'.tr(context)} ✗';
               headerState = _EtState.skip;
             } else if (doneCount == totalCount) {
-              statusLabel = 'Done ✅';
+              statusLabel = '${'done_label'.tr(context)} ✅';
               headerState = _EtState.active;
             } else {
-              statusLabel = '$doneCount/$totalCount sets';
+              statusLabel = 'count_of_count_sets'.trP(context, {'done': doneCount, 'total': totalCount});
               headerState = _EtState.active;
             }
 
             return _buildExerciseTrack(
               index.toString(),
               name,
-              '$doneCount/$totalCount sets completed',
+              'sets_completed_count'.trP(context, {'done': doneCount, 'total': totalCount}),
               statusLabel,
               headerState,
               sets.map((s) {
@@ -935,7 +938,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               borderRadius: BorderRadius.circular(4.w),
             ),
             child: Text(
-              'Session logged but exercise details not recorded.',
+              'session_logged_no_details'.tr(context),
               style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
             ),
           ),
@@ -949,7 +952,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     WorkoutDay? planDay,
     UserModel player,
   ) {
-    final routineName = planDay?.assignedRoutineName ?? routine?.routineName ?? 'Workout';
+    final routineName = planDay?.assignedRoutineName ?? routine?.routineName ?? 'workout_label'.tr(context);
 
     return Column(
       children: [
@@ -975,7 +978,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   ),
                   SizedBox(width: 2.w),
                   Text(
-                    'PENDING / NOT LOGGED',
+                    'pending_not_logged'.tr(context),
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
@@ -997,7 +1000,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               if (routine != null) ...[
                 SizedBox(height: 0.5.h),
                 Text(
-                  '${routine.exercises.length} exercises planned',
+                  'exercises_planned_count'.trP(context, {'count': routine.exercises.length}),
                   style: TextStyle(
                     fontSize: 12.sp,
                     color: Colors.white.withOpacity(0.4),
@@ -1013,7 +1016,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                'PLANNED EXERCISES',
+                'planned_exercises_upper'.tr(context),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
@@ -1029,8 +1032,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             return _buildExerciseTrack(
               index.toString(),
               exercise.name,
-              'Target: ${exercise.sets} sets × ${exercise.reps} reps',
-              'Pending',
+              'target_sets_reps'.trP(context, {'sets': exercise.sets, 'reps': exercise.reps}),
+              'pending_label'.tr(context),
               _EtState.wait,
               List.generate(
                 exercise.sets,
@@ -1051,7 +1054,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               borderRadius: BorderRadius.circular(4.w),
             ),
             child: Text(
-              'Workout scheduled but no routine assigned yet.',
+              'workout_scheduled_no_routine'.tr(context),
               style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
             ),
           ),
@@ -1130,14 +1133,14 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               children: [
                 _buildHeroStat(
                   hasSession ? '${sessionToday.completedSets}' : '0',
-                  'SETS DONE',
+                  'sets_done_upper'.tr(context),
                 ),
                 _buildHeroStatDivider(),
-                _buildHeroStat(hasSession ? '--' : '0', 'VOLUME KG'),
+                _buildHeroStat(hasSession ? '--' : '0', 'volume_kg_upper'.tr(context)),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
                   hasSession ? '--' : '0',
-                  'AVG HR',
+                  'avg_hr_upper'.tr(context),
                   valColor: const Color(0xFFFF3B30),
                 ),
               ],
@@ -1281,7 +1284,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       child: Column(
         children: [
           Text(
-            s.state == _EtState.skip ? 'Skip' : s.w,
+            s.state == _EtState.skip ? 'skip_label'.tr(context) : s.w,
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
@@ -1376,7 +1379,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             _buildFeedbackForm(
               player,
               'nf-types',
-              '🍗 Nutrition Feedback',
+              '🍗 ${'nutrition_feedback_title'.tr(context)}',
               _nutritionFeedbackController,
               _nfTypeSelected,
               (val) => setState(() => _nfTypeSelected = val),
@@ -1487,25 +1490,25 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               children: [
                 _buildHeroStat(
                   '${cP}g',
-                  'PROTEIN',
+                  'protein_upper'.tr(context),
                   valColor: const Color(0xFF5BA8FF),
                 ),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
                   '${cC}g',
-                  'CARBS',
+                  'carbs_upper'.tr(context),
                   valColor: const Color(0xFFFFB347),
                 ),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
                   '${cF}g',
-                  'FAT',
+                  'fat_upper'.tr(context),
                   valColor: const Color(0xFFFF6B6B),
                 ),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
                   '0L',
-                  'WATER',
+                  'water_upper'.tr(context),
                   valColor: const Color(0xFF5BA8FF),
                 ),
               ],
@@ -1536,17 +1539,17 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               iconBg: const Color(0xFFE8F5FF),
               children: [
                 _buildInfoRow(
-                  'Weight',
+                  'weight_label'.tr(context),
                   '${metrics.weight} kg',
                   color: const Color(0xFF34C759),
                 ),
                 _buildInfoRow(
-                  'Body Fat',
+                  'body_fat_label'.tr(context),
                   '${metrics.bodyFat}%',
                   color: const Color(0xFF34C759),
                 ),
                 _buildInfoRow(
-                  'Muscle Mass',
+                  'muscle_mass_label'.tr(context),
                   '${metrics.muscleMass} kg',
                   color: const Color(0xFF34C759),
                 ),
@@ -1559,7 +1562,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               children: [
                 _buildProgressBarRow(
                   '✅',
-                  'Total Sessions Completed',
+                  'total_sessions_completed'.tr(context),
                   100,
                   const Color(0xFF34C759),
                   valText: '${history.length}',
@@ -1636,11 +1639,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             children: [
               _buildHeroStat(
                 '${isLoss ? weightDiff.toStringAsFixed(1) : "+${weightDiff.toStringAsFixed(1)}"} kg',
-                'WEIGHT CHANGE',
+                'weight_change_upper'.tr(context),
               ),
-              _buildHeroStat('${metrics.bodyFat}%', 'BODY FAT'),
-              _buildHeroStat('${metrics.muscleMass} kg', 'MUSCLE MASS'),
-              _buildHeroStat('${history.length}', 'SESSIONS'),
+              _buildHeroStat('${metrics.bodyFat}%', 'body_fat_upper'.tr(context)),
+              _buildHeroStat('${metrics.muscleMass} kg', 'muscle_mass_upper'.tr(context)),
+              _buildHeroStat('${history.length}', 'sessions_upper'.tr(context)),
             ],
           ),
         ],
@@ -1654,7 +1657,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     BodyMetrics metrics,
     List<CompletedSession> history,
   ) async {
-    _showToast('Generating PDF...');
+    _showToast('generating_pdf'.tr(context));
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -1806,7 +1809,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             controller: controller,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: 'Write feedback to ${_displayName(player)}...',
+              hintText: 'write_feedback_to'.trP(context, {'name': _displayName(player)}),
               hintStyle: TextStyle(
                 color: const Color(0xFFC7C7CC),
                 fontSize: 14.sp,
@@ -1827,10 +1830,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           GestureDetector(
             onTap: () {
               if (controller.text.isEmpty) {
-                _showToast('Please write a message first');
+                _showToast('please_write_message_first'.tr(context));
                 return;
               }
-              _showToast('Feedback sent to ${_displayName(player)} ✓ 📲');
+              _showToast('${'feedback_sent_to'.trP(context, {'name': _displayName(player)})} ✓ 📲');
               controller.clear();
             },
             child: Container(
@@ -2027,12 +2030,12 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   }
 
   String _displayName(UserModel? player) {
-    if (player == null) return 'Player';
+    if (player == null) return 'player_label'.tr(context);
     final name = [
       player.firstName,
       player.lastName,
     ].where((p) => p != null && p.trim().isNotEmpty).join(' ');
-    return name.isEmpty ? 'Player' : name;
+    return name.isEmpty ? 'player_label'.tr(context) : name;
   }
 }
 

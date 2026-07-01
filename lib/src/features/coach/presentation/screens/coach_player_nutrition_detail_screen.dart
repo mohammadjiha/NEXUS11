@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../nutrition/domain/models/daily_meal_tracking.dart';
 
 import '../../../nutrition/data/coach_nutrition_repository.dart';
@@ -36,7 +37,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
         ),
         title: Column(
           children: [
-            Text('Nutrition Plan',
+            Text('nutrition_plan_header'.tr(context),
                 style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
@@ -62,7 +63,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                 color: const Color(0xFF007AFF),
                 borderRadius: BorderRadius.circular(6.w),
               ),
-              child: Text('Edit',
+              child: Text('edit_label'.tr(context),
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
@@ -73,7 +74,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
       ),
       body: planAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) => SingleChildScrollView(
           padding: EdgeInsets.all(4.w),
           child: Column(
@@ -81,11 +82,11 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
               if (plan == null)
                 _buildNoPlan(context)
               else ...[
-                _buildMacroCard(plan),
+                _buildMacroCard(context, plan),
                 SizedBox(height: 2.h),
-                _buildComplianceCard(trackingAsync),
+                _buildComplianceCard(context, trackingAsync),
                 SizedBox(height: 2.h),
-                _buildMealsList(plan),
+                _buildMealsList(context, plan),
               ],
             ],
           ),
@@ -103,13 +104,13 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           children: [
             Text('🍽️', style: TextStyle(fontSize: 50.sp)),
             SizedBox(height: 2.h),
-            Text('No plan set yet',
+            Text('no_plan_set_yet'.tr(context),
                 style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF1C1C1E))),
             SizedBox(height: 1.h),
-            Text('Press Edit to create a nutrition plan',
+            Text('press_edit_create_plan'.tr(context),
                 style: TextStyle(
                     fontSize: 13.sp, color: const Color(0xFF8E8E93))),
           ],
@@ -119,7 +120,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
   }
 
   // ── Macro summary card ─────────────────────────────────────────────────────
-  Widget _buildMacroCard(CoachNutritionPlan plan) {
+  Widget _buildMacroCard(BuildContext context, CoachNutritionPlan plan) {
     return Container(
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
@@ -129,7 +130,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Daily Target',
+          Text('daily_target_label'.tr(context),
               style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
@@ -139,12 +140,12 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _macroStat('${plan.computedCalories}', 'KCAL', Colors.white),
+              _macroStat('${plan.computedCalories}', 'kcal_upper'.tr(context), Colors.white),
               _macroStat('${plan.computedProtein.toStringAsFixed(0)}g',
-                  'PROTEIN', const Color(0xFF007AFF)),
+                  'protein_upper'.tr(context), const Color(0xFF007AFF)),
               _macroStat('${plan.computedCarbs.toStringAsFixed(0)}g',
-                  'CARBS', const Color(0xFFFF9500)),
-              _macroStat('${plan.computedFat.toStringAsFixed(0)}g', 'FAT',
+                  'carbs_upper'.tr(context), const Color(0xFFFF9500)),
+              _macroStat('${plan.computedFat.toStringAsFixed(0)}g', 'fat_upper'.tr(context),
                   const Color(0xFFFF3B30)),
             ],
           ),
@@ -168,7 +169,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           ],
           SizedBox(height: 1.5.h),
           Text(
-            'Updated ${DateFormat('MMM d').format(plan.updatedAt)}',
+            'updated_on_date'.trP(context, {'date': DateFormat('MMM d').format(plan.updatedAt)}),
             style: TextStyle(
                 fontSize: 10.sp,
                 color: Colors.white.withValues(alpha: 0.3)),
@@ -195,7 +196,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
       );
 
   // ── 7-day compliance ───────────────────────────────────────────────────────
-  Widget _buildComplianceCard(AsyncValue<List<DailyMealTracking>> trackingAsync) {
+  Widget _buildComplianceCard(BuildContext context, AsyncValue<List<DailyMealTracking>> trackingAsync) {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
@@ -208,12 +209,12 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Player Compliance',
+              Text('player_compliance_label'.tr(context),
                   style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF1C1C1E))),
-              Text('Last 7 days',
+              Text('last_7_days_label'.tr(context),
                   style: TextStyle(
                       fontSize: 13.sp, color: const Color(0xFF8E8E93))),
             ],
@@ -228,7 +229,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                 return Center(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 2.h),
-                    child: Text('No tracking data yet',
+                    child: Text('no_tracking_data_yet'.tr(context),
                         style: TextStyle(
                             fontSize: 13.sp,
                             color: const Color(0xFF8E8E93))),
@@ -257,7 +258,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4.w),
                         ),
                         child: Text(
-                          '${(overallRate * 100).round()}% this week',
+                          'pct_this_week'.trP(context, {'pct': (overallRate * 100).round()}),
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
@@ -271,7 +272,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: days.reversed.map((d) {
-                      final label = _shortDay(d.date);
+                      final label = _shortDay(context, d.date);
                       final rate = d.complianceRate;
                       final color = d.totalCount == 0
                           ? const Color(0xFFE5E5EA)
@@ -338,13 +339,13 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           ? const Color(0xFFFF9500)
           : const Color(0xFFFF3B30);
 
-  String _shortDay(String dateStr) {
+  String _shortDay(BuildContext context, String dateStr) {
     try {
       final p = dateStr.split('-');
       final d =
           DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
       final now = DateTime.now();
-      if (d.day == now.day && d.month == now.month) return 'Today';
+      if (d.day == now.day && d.month == now.month) return 'today'.tr(context);
       return DateFormat('EEE').format(d);
     } catch (_) {
       return '';
@@ -352,7 +353,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
   }
 
   // ── Meals list ─────────────────────────────────────────────────────────────
-  Widget _buildMealsList(CoachNutritionPlan plan) {
+  Widget _buildMealsList(BuildContext context, CoachNutritionPlan plan) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -363,7 +364,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(4.w, 2.5.h, 4.w, 1.h),
-            child: Text("Meal Plan",
+            child: Text('meal_plan_title'.tr(context),
                 style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
@@ -407,7 +408,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                         ),
                         SizedBox(height: 0.2.h),
                         Text(
-                          '${meal.totalCalories} kcal · ${meal.foods.length} items',
+                          'kcal_items_count'.trP(context, {'kcal': meal.totalCalories, 'count': meal.foods.length}),
                           style: TextStyle(
                               fontSize: 12.sp,
                               color: const Color(0xFF8E8E93)),

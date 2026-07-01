@@ -37,8 +37,8 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
   @override
   Widget build(BuildContext context) {
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final firstName = userModel?.firstName ?? 'Coach';
-    final gymId = userModel?.gymId ?? 'Your Gym';
+    final firstName = userModel?.firstName ?? 'coach_label'.tr(context);
+    final gymId = userModel?.gymId ?? 'your_gym_label'.tr(context);
 
     return SafeArea(
       child: Column(
@@ -53,7 +53,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                   _buildHero(firstName, context),
                   _buildCheckinCard(context, userModel),
                   _buildSectionHeader(
-                    '⚠ Needs Attention',
+                    '⚠ ${'needs_attention_label'.tr(context)}',
                     color: const Color(0xFFFF3B30),
                   ),
                   _buildFirebaseNeedsAttention(context),
@@ -1274,11 +1274,11 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
     final title = _notificationTitleCtrl.text.trim();
     final body = _notificationBodyCtrl.text.trim();
     if (players.isEmpty) {
-      _showSnack('Add players first.');
+      _showSnack('add_players_first'.tr(context));
       return;
     }
     if (title.isEmpty || body.isEmpty) {
-      _showSnack('Write a title and message.');
+      _showSnack('write_title_and_message'.tr(context));
       return;
     }
 
@@ -1291,7 +1291,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
               )
               .toList();
     if (targets.isEmpty) {
-      _showSnack('Select a player.');
+      _showSnack('select_a_player'.tr(context));
       return;
     }
 
@@ -1307,23 +1307,25 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
           );
       _notificationTitleCtrl.clear();
       _notificationBodyCtrl.clear();
-      _showSnack('Notification sent.');
+      _showSnack('notification_sent'.tr(context));
     } catch (e) {
-      _showSnack('Error: $e');
+      _showSnack('error_with_detail'.trP(context, {'e': e}));
     } finally {
       if (mounted) setState(() => _isSendingNotification = false);
     }
   }
 
   String _sendButtonText(List<UserModel> players) {
-    if (_isSendingNotification) return 'Sending...';
-    if (players.isEmpty) return 'No Players';
-    if (_selectedPlayerUid == 'all') return 'Send to All ${players.length}';
+    if (_isSendingNotification) return 'sending_ellipsis'.tr(context);
+    if (players.isEmpty) return 'no_players_label'.tr(context);
+    if (_selectedPlayerUid == 'all') {
+      return 'send_to_all_count'.trP(context, {'count': players.length});
+    }
     final selected = players.firstWhere(
       (player) => player.uid == (_selectedPlayerUid ?? players.first.uid),
       orElse: () => players.first,
     );
-    return 'Send to ${_playerName(selected)}';
+    return 'send_to_name'.trP(context, {'name': _playerName(selected)});
   }
 
   String _playerName(UserModel player) {
@@ -1397,24 +1399,24 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
     final remaining = player.amountRemaining ?? 0;
     final end = player.subscriptionEnd;
     if (remaining > 0) {
-      return const _HomePlayerStatus(
-        'Payment',
-        Color(0xFFE53935),
-        Color(0xFFFFF0F0),
+      return _HomePlayerStatus(
+        'payment_label'.tr(context),
+        const Color(0xFFE53935),
+        const Color(0xFFFFF0F0),
       );
     }
     if (end != null && end.isBefore(DateTime.now())) {
-      return const _HomePlayerStatus(
-        'Expired',
-        Color(0xFFE53935),
-        Color(0xFFFFF0F0),
+      return _HomePlayerStatus(
+        'expired_label'.tr(context),
+        const Color(0xFFE53935),
+        const Color(0xFFFFF0F0),
       );
     }
     if (end != null && end.difference(DateTime.now()).inDays <= 7) {
-      return const _HomePlayerStatus(
-        'Expiring',
-        Color(0xFFFF9500),
-        Color(0xFFFFF8E8),
+      return _HomePlayerStatus(
+        'expiring_label'.tr(context),
+        const Color(0xFFFF9500),
+        const Color(0xFFFFF8E8),
       );
     }
     return _HomePlayerStatus(

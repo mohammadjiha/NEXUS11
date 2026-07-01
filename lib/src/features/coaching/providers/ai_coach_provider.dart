@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../domain/models/ai_coach_report.dart';
 import '../services/ai_coach_service.dart';
@@ -59,12 +60,14 @@ class AICoachNotifier extends Notifier<AICoachState> {
       
       final aiService = ref.read(aiCoachServiceProvider);
       final bodyMetrics = await ref.read(bodyMetricsProvider.future);
+      final languageCode = ref.read(localeProvider).languageCode;
       String mimeType = videoPath.toLowerCase().endsWith('.mp4') ? 'video/mp4' : 'image/jpeg';
       final report = await aiService.analyzeVideo(
-        bytes, 
-        mimeType, 
+        bytes,
+        mimeType,
         exerciseName: exerciseName,
         experienceLevel: bodyMetrics.experienceLevel,
+        languageCode: languageCode,
       );
 
       state = state.copyWith(progress: 1.0);

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/providers/locale_provider.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../domain/models/ai_coach_plan.dart';
@@ -19,12 +20,20 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
     return _loadOrGeneratePlan();
   }
 
+  // Cache key includes the language so switching the app's language always
+  // triggers a fresh (correctly-worded) plan instead of showing yesterday's
+  // plan in the other language.
+  String _cacheKey(String languageCode) {
+    final dateStr = DateTime.now().toIso8601String().split('T').first;
+    return 'ai_coach_plan_${dateStr}_$languageCode';
+  }
+
   Future<AICoachPlan?> _loadOrGeneratePlan() async {
     // 1. Check local cache first
     try {
+      final languageCode = ref.read(localeProvider).languageCode;
       final prefs = await SharedPreferences.getInstance();
-      final dateStr = DateTime.now().toIso8601String().split('T').first;
-      final cachedStr = prefs.getString('ai_coach_plan_$dateStr');
+      final cachedStr = prefs.getString(_cacheKey(languageCode));
       if (cachedStr != null) {
         return AICoachPlan.fromJson(jsonDecode(cachedStr));
       }
@@ -43,7 +52,8 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
     }
 
     final service = ref.read(aiCoachServiceProvider);
-    
+    final languageCode = ref.read(localeProvider).languageCode;
+
     final userData = {
       'weight': metrics.weight > 0 ? metrics.weight : player.weight,
       'height': metrics.height > 0 ? metrics.height : player.height,
@@ -60,10 +70,13 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       'trainingMode': player.trainingMode,
     };
 
-    final plan = await service.generateNutritionPlan(userData);
-    
+    final plan = await service.generateNutritionPlan(
+      userData,
+      languageCode: languageCode,
+    );
+
     if (plan != null) {
-      await _saveToCache(plan);
+      await _saveToCache(plan, languageCode);
     }
     return plan;
   }
@@ -196,10 +209,10 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
     }
   }
 
-  Future<void> _saveToCache(AICoachPlan plan) async {
+  Future<void> _saveToCache(AICoachPlan plan, [String? languageCode]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final dateStr = DateTime.now().toIso8601String().split('T').first;
+      final lang = languageCode ?? ref.read(localeProvider).languageCode;
       final jsonPlan = {
         'summary': plan.summary,
         'totalCalories': plan.totalCalories,
@@ -214,7 +227,7 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
         },
         'meals': plan.meals.map((m) => m.toJson()).toList(),
       };
-      await prefs.setString('ai_coach_plan_$dateStr', jsonEncode(jsonPlan));
+      await prefs.setString(_cacheKey(lang), jsonEncode(jsonPlan));
     } catch (_) {}
   }
 }

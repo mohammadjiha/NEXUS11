@@ -16,11 +16,28 @@ final aiCoachServiceProvider = Provider<AICoachService>((ref) {
 /// All AI coach calls go through the secure server-side Gemini proxy. The API
 /// key never reaches the client.
 class AICoachService {
+  /// Appended to every prompt so Gemini answers in the player's chosen
+  /// in-app language instead of always defaulting to English. [languageCode]
+  /// is the app's current `Locale.languageCode` (e.g. 'ar' or 'en').
+  static String _languageDirective(String languageCode) {
+    if (languageCode == 'ar') {
+      return '\n\nLANGUAGE INSTRUCTION: The user\'s app is set to Arabic. '
+          'You MUST write ALL human-readable text values (feedback, descriptions, '
+          'fixes, summaries, meal/food names, titles, chat replies, etc.) entirely '
+          'in Arabic (العربية), using natural, conversational Arabic a Jordanian '
+          'gym-goer would use. Keep JSON field/key names exactly as specified in '
+          'English, and keep numbers/units as-is — only the string VALUES meant '
+          'for the user to read must be in Arabic.';
+    }
+    return '';
+  }
+
   Future<AICoachReport?> analyzeVideo(
     Uint8List videoBytes,
     String mimeType, {
     String? exerciseName,
     String? experienceLevel,
+    String languageCode = 'en',
   }) async {
     String prompt = '''
   You are an elite, highly critical AI personal trainer. Analyze the attached video (or image) of the user performing an exercise.
@@ -81,6 +98,8 @@ class AICoachService {
           '\n\nYou MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
     }
 
+    prompt += _languageDirective(languageCode);
+
     try {
       final text = await GeminiProxy.generate(
         prompt: prompt,
@@ -129,9 +148,11 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
     required String userContext,
     required List<Map<String, String>> history,
     required String message,
+    String languageCode = 'en',
   }) async {
     final system =
-        '$_chatSystemBase\n\nHere is the user\'s current data:\n$userContext';
+        '$_chatSystemBase\n\nHere is the user\'s current data:\n$userContext'
+        '${_languageDirective(languageCode)}';
     return GeminiProxy.chat(
       systemInstruction: system,
       history: history,
@@ -140,7 +161,9 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   }
 
   Future<AICoachPlan?> generateNutritionPlan(
-      Map<String, dynamic> userData) async {
+      Map<String, dynamic> userData, {
+      String languageCode = 'en',
+      }) async {
     final String prompt = '''
   You are an elite, highly critical AI personal trainer and nutritionist. Create a personalized daily nutrition and workout plan based on the following detailed user data:
   User Data:
@@ -192,7 +215,7 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   }
 
   IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Be extremely creative with the foods and emojis!
-  ''';
+  ''' + _languageDirective(languageCode);
 
     try {
       final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);

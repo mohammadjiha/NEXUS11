@@ -132,7 +132,7 @@ class NutritionSettingsSheet {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text('✅ Request sent to your coach!'),
+                          content: Text('request_sent_to_coach'.tr(context)),
                           backgroundColor: const Color(0xFF34C759),
                           behavior: SnackBarBehavior.floating,
                         ),
