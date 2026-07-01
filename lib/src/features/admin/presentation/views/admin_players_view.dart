@@ -1593,6 +1593,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final realTotal = (p.totalAmount ?? 0.0) > 0 ? p.totalAmount! : realPaid;
     final realRemaining = (realTotal - realPaid).clamp(0.0, double.infinity);
 
+    // Keyboard-aware sizing: this sheet is wrapped in a real Scaffold (added
+    // for SnackBar z-order), and Scaffold already resizes its body to avoid
+    // the keyboard on its own (resizeToAvoidBottomInset defaults to true).
+    // The Container below used to ALSO manually add viewInsets.bottom as
+    // extra bottom padding on top of that — double-compensating for the same
+    // keyboard, which starved the visible content area down to nothing
+    // (empty-looking sheet) once the keyboard was tall enough. Removing the
+    // manual duplicate here; the Scaffold alone is enough.
     return ScaffoldMessenger(
       key: _sheetMessengerKey,
       child: Scaffold(
@@ -1600,8 +1608,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         body: Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w,
-          MediaQuery.of(context).viewInsets.bottom + 4.h),
+      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius:
@@ -2357,7 +2364,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
               controller: _resetPwCtrl,
               style: TextStyle(color: Colors.white, fontSize: 14.sp),
               decoration: InputDecoration(
-                hintText: 'اكتب كلمة مرور مؤقتة جديدة',
+                hintText: 'اكتب كلمة مرور جديدة (تصير كلمة المرور الفعلية)',
                 hintStyle:
                     TextStyle(color: Colors.white30, fontSize: 13.sp),
                 filled: true,
@@ -3115,11 +3122,15 @@ class _UpdateSubscriptionSheetState
     final effectiveEnd = _endDate ??
         DateTime(DateTime.now().year, DateTime.now().month + 1, DateTime.now().day);
 
+    // showModalBottomSheet's own route already shifts this whole sheet up by
+    // the keyboard height (MediaQuery.viewInsets.bottom) automatically — that
+    // happens once, outside this widget. Also subtracting/adding it here
+    // double-compensates and was starving the content area to nothing when
+    // the keyboard was open. Plain fixed sizing/padding is correct.
     return Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w,
-          MediaQuery.of(context).viewInsets.bottom + 4.h),
+      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
@@ -4171,11 +4182,13 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // showModalBottomSheet's own route already shifts this whole sheet up by
+    // the keyboard height automatically — no manual viewInsets compensation
+    // needed here (that was double-counting and collapsing the content area
+    // to nothing when the keyboard opened).
     return Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.95),
-      padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom),
       decoration: const BoxDecoration(
         color: Color(0xFF1C1C1E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
