@@ -415,8 +415,4 @@ class _NewChatSheet extends ConsumerWidget {
               },
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
+        

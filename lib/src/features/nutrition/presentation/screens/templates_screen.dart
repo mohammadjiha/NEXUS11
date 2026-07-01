@@ -511,8 +511,4 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
               ),
             );
           },
-        );
-      },
-    );
-  }
-}
+       

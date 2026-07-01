@@ -38,8 +38,10 @@ import '../../features/super_admin/presentation/screens/super_admin_dashboard_sc
 import '../../features/user/models/user_model.dart';
 import '../../features/user/presentation/screens/account_frozen_screen.dart';
 import '../../features/user/presentation/screens/account_suspended_screen.dart';
+import '../../features/user/presentation/screens/force_update_screen.dart';
 import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
+import '../services/force_update_service.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -69,6 +71,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
               final newRole       = data?['role'] as String?;
               final newTempFlag   = data?['temporaryPasswordSet'] as bool? ?? false;
               final newGymId      = (data?['gymId'] as String?)?.trim();
+              final newPhone      = (data?['phone'] as String?)?.trim();
               final newSuspended  = data?['isActive'] == false;
               final newFrozen     = data?['isFrozen'] as bool? ?? false;
               // Subscription expiry — only relevant for player role
@@ -114,10 +117,16 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 changed = true;
               }
 
-              // ── 2FA disabled for all roles ─────────────────────────────────
+              // ── Login 2FA — require phone OTP after password login, but only
+              // for accounts that actually have a phone number on file. Users
+              // without one are left alone (VerifyPhone2FAScreen would skip
+              // them anyway, this just avoids the redirect flash).
               if (_freshLoginPending) {
                 _freshLoginPending = false;
-                // OTP verification removed — skip 2FA for players and coaches
+                if (newPhone != null && newPhone.isNotEmpty) {
+                  _needsPhone2FA = true;
+                }
+                changed = true;
               }
 
               // ── Suspend / Freeze / Expiry — only apply to player role ─────
@@ -291,6 +300,14 @@ final appRouter = GoRouter(
     final loc = state.matchedLocation;
     final mustChangePassword = _authNotifier.mustChangePassword;
 
+    // ── -1. Mandatory app update — overrides everything, even auth state ──────
+    // Checked once at startup (main.dart) against 'min_supported_version' in
+    // Remote Config. No route (including login/onboarding) is reachable while
+    // this is true; the user's only path out is /force_update.
+    if (ForceUpdateGate.required && loc != '/force_update') {
+      return '/force_update';
+    }
+
     // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
     if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
       return '/gym_inactive';
@@ -339,7 +356,12 @@ final appRouter = GoRouter(
       return '/change_password';
     }
 
-    // ── 1.5. 2FA disabled — all roles go directly to dashboard after login ──────
+    // ── 1.5. Login 2FA — phone OTP required post-login for accounts with a
+    // phone number on file (see VerifyPhone2FAScreen; it self-skips otherwise).
+    if (isAuthenticated && !mustChangePassword &&
+        _authNotifier.needsPhone2FA && loc != '/phone_2fa') {
+      return '/phone_2fa';
+    }
 
     // ── 2. Unauthenticated trying to access a protected path ─────────────────
     if (!isAuthenticated && _protectedPaths.contains(loc)) {
@@ -396,6 +418,11 @@ final appRouter = GoRouter(
       path: '/gym_inactive',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const GymInactiveScreen()),
+    ),
+    GoRoute(
+      path: '/force_update',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const ForceUpdateScreen()),
     ),
     GoRoute(
       path: '/subscription_expired',
@@ -545,45 +572,4 @@ final appRouter = GoRouter(
         );
       },
     ),
-    GoRoute(
-      path: '/profile',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const ProfileScreen()),
-    ),
-    GoRoute(
-      path: '/favorites',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const FavoritesScreen()),
-    ),
-    GoRoute(
-      path: '/profile_settings',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const ProfileSettingsScreen()),
-    ),
-    GoRoute(
-      path: '/payment',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const PaymentScreen()),
-    ),
-    GoRoute(
-      path: '/members_management',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const MembersManagementScreen()),
-    ),
-    GoRoute(
-      path: '/coach_notifications',
-      pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const CoachNotificationsView()),
-    ),
-    GoRoute(
-      path: '/coach_monitoring',
-      pageBuilder: (context, state) {
-        final player = state.extra as UserModel?;
-        return _buildPageWithFastFade(
-          state,
-          CoachMonitoringScreen(player: player),
-        );
-      },
-    ),
-  ],
-);
+    Go

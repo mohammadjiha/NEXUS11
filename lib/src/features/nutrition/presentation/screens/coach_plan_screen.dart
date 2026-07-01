@@ -637,8 +637,4 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1C1C1E))),
-        ],
-      ),
-    );
-  }
-}
+       

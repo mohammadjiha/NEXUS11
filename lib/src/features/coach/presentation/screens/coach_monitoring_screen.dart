@@ -2007,44 +2007,4 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ),
           SizedBox(width: 3.w),
           SizedBox(
-            width: 10.w,
-            child: Text(
-              valText ?? '$percentage%',
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showToast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
-    );
-  }
-
-  String _displayName(UserModel? player) {
-    if (player == null) return 'player_label'.tr(context);
-    final name = [
-      player.firstName,
-      player.lastName,
-    ].where((p) => p != null && p.trim().isNotEmpty).join(' ');
-    return name.isEmpty ? 'player_label'.tr(context) : name;
-  }
-}
-
-enum _EtState { active, wait, skip }
-
-class _EtSet {
-  final String w;
-  final String r;
-  final _EtState state;
-
-  _EtSet(this.w, this.r, this.state);
-}
+            width: 10

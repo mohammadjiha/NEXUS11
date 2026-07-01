@@ -324,8 +324,4 @@ class _MealTrackCard extends ConsumerWidget {
                     .toList(),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
+       

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/otp_rate_limiter.dart';
 
 enum _Step { phone, otp, newPassword }
 
@@ -116,6 +117,13 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       setState(() => _error = 'أدخل رقم هاتف صحيح.');
       return;
     }
+
+    if (!OtpRateLimiter.canSend(phone)) {
+      final mins = (OtpRateLimiter.secondsUntilReset(phone) / 60).ceil().clamp(1, 999);
+      setState(() => _error = 'otp_rate_limited'.trP(context, {'minutes': mins}));
+      return;
+    }
+
     setState(() { _isLoading = true; _error = null; });
 
     await FirebaseAuth.instance.verifyPhoneNumber(
@@ -131,6 +139,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         setState(() { _isLoading = false; _error = _authError(e); });
       },
       codeSent: (verificationId, resendToken) {
+        OtpRateLimiter.recordSend(phone);
         if (!mounted) return;
         setState(() {
           _verificationId = verificationId;
@@ -207,9 +216,9 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('password_changed_can_login'.tr(context)),
-          backgroundColor: Color(0xFF34C759),
+          backgroundColor: const Color(0xFF34C759),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -499,16 +508,4 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           foregroundColor: Colors.white,
           disabledBackgroundColor: const Color(0xFF1C1C1E).withAlpha(100),
           padding: EdgeInsets.symmetric(vertical: 2.h),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-              )
-            : Text(label, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
-      ),
-    );
-  }
-}
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.cir

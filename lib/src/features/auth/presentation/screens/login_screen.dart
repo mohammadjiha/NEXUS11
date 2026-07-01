@@ -11,6 +11,8 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
+import '../../data/auth_repository.dart'
+    show AccountLockedException, WrongCredentialsException;
 import '../controllers/auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -292,11 +294,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (state.hasError && !state.isLoading) {
         if (!context.mounted) return;
 
+        final error = state.error!;
+        final String message;
+        if (error is AccountLockedException) {
+          final minutes = (error.remaining.inSeconds / 60).ceil().clamp(1, 999);
+          message = 'account_locked_message'.trP(context, {'minutes': minutes});
+        } else if (error is WrongCredentialsException) {
+          message = error.attemptsRemaining > 0
+              ? 'wrong_creds_attempts_left'
+                  .trP(context, {'n': error.attemptsRemaining})
+              : FirebaseAuthErrorMapper.toMessage(context, error);
+        } else {
+          message = FirebaseAuthErrorMapper.toMessage(context, error);
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              FirebaseAuthErrorMapper.toMessage(context, state.error!),
-            ),
+            content: Text(message),
             backgroundColor: const Color(0xFFE53935),
             behavior: SnackBarBehavior.floating,
           ),
@@ -495,28 +509,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : Text(
-                              'auth_sign_in'.tr(context),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-
-                const Spacer(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+                                color: Co

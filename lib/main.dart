@@ -18,6 +18,7 @@ import 'firebase_options.dart';
 import 'src/core/providers/shared_preferences_provider.dart';
 import 'src/core/router/app_router.dart';
 import 'src/core/security/certificate_pinning.dart';
+import 'src/core/services/force_update_service.dart';
 import 'src/core/services/notification_service.dart';
 import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
@@ -83,6 +84,12 @@ void main() async {
 
     initializedRemoteConfig = RemoteConfigService();
     await initializedRemoteConfig.init();
+
+    // ── Mandatory update check ──────────────────────────────────────────────
+    // Compares the installed version against 'min_supported_version' (Remote
+    // Config) and — if it's too old — flips ForceUpdateGate.required so the
+    // router sends every route to /force_update instead of the app itself.
+    await ForceUpdateGate.check(initializedRemoteConfig);
   } catch (e) {
     debugPrint('Firebase init failed: $e');
   }
@@ -129,21 +136,4 @@ class NexusApp extends ConsumerWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) {
-            return GestureDetector(
-              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              behavior: HitTestBehavior.translucent,
-              child: Directionality(
-                textDirection: appLocale.languageCode == 'ar'
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-                child: AppErrorBoundary(
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
+            retu

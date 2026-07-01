@@ -120,15 +120,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.7),
-      builder: (_) => const Center(
+      builder: (_) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SpinningDumbbell(size: 48, boxSize: 64),
-            SizedBox(height: 16),
+            const SpinningDumbbell(size: 48, boxSize: 64),
+            const SizedBox(height: 16),
             Text(
               'logging_out'.tr(context),
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -1822,7 +1822,4 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           size: 22.sp,
           color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFF8E8E93),
         ),
-      ),
-    );
-  }
-}
+      

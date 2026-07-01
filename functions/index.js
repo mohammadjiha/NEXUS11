@@ -32,6 +32,25 @@ function calcCommission(monthlyPrice, months) {
   return { rate, subscriptionTotal, commissionJod, commissionUsdCents };
 }
 
+// ─── Commission / credit auth guard ───────────────────────────────────────────
+// SECURITY: every commission/credit function below moves money or grants
+// credit, so each one must (1) require a real signed-in caller, and
+// (2) only ever act on the CALLER'S OWN uid — never an arbitrary userUid
+// supplied in the request body. The Dart client already always sends its own
+// uid (see commission_service.dart), so this is a pure tightening with zero
+// effect on legitimate use.
+function _assertOwnUid(context, userUid) {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+  }
+  if (!userUid || userUid !== context.auth.uid) {
+    throw new functions.https.HttpsError(
+      "permission-denied",
+      "You may only act on your own account."
+    );
+  }
+}
+
 // ─── createCommissionPayment ──────────────────────────────────────────────────
 // Checks user credit first, charges only the remainder via Stripe.
 exports.createCommissionPayment = functions
@@ -42,6 +61,9 @@ exports.createCommissionPayment = functions
     if (!monthlyPrice || !months || !gymId || !userUid) {
       throw new functions.https.HttpsError("invalid-argument", "Missing required fields");
     }
+
+    _assertOwnUid(context, userUid);
+    await _assertCanManageGym(getFirestore(), context.auth.uid, gymId);
 
     const { rate, subscriptionTotal, commissionJod, commissionUsdCents } =
       calcCommission(Number(monthlyPrice), Number(months));
@@ -122,6 +144,15 @@ exports.verifyCommissionPayment = functions
     if (!paymentIntentId) {
       throw new functions.https.HttpsError("invalid-argument", "Missing paymentIntentId");
     }
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    if (userUid && userUid !== context.auth.uid) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "You may only act on your own account."
+      );
+    }
 
     const paymentIntent = await getStripe().paymentIntents.retrieve(paymentIntentId);
 
@@ -157,6 +188,9 @@ exports.verifyCommissionPayment = functions
 
     // Auto-fetch gym name
     const resolvedGymId = gymId || (paymentIntent.metadata && paymentIntent.metadata.gymId) || '';
+    if (resolvedGymId) {
+      await _assertCanManageGym(db, context.auth.uid, resolvedGymId);
+    }
     let gymName = gymNameArg || '';
     if (!gymName && resolvedGymId) {
       try {
@@ -226,7 +260,11 @@ exports.saveCreditInvoice = functions
       months, monthlyPrice, rate, commissionJod, creditUsed,
     } = data;
 
+    _assertOwnUid(context, userUid);
     const db = getFirestore();
+    if (gymId) {
+      await _assertCanManageGym(db, context.auth.uid, gymId);
+    }
 
     // Auto-fetch user info
     let paidByRole = 'admin';
@@ -301,8 +339,18 @@ exports.addCommissionCredit = functions
     if (!userUid || !creditAmount) {
       throw new functions.https.HttpsError("invalid-argument", "Missing required fields");
     }
+    if (Number(creditAmount) <= 0) {
+      throw new functions.https.HttpsError("invalid-argument", "creditAmount must be positive");
+    }
+    _assertOwnUid(context, userUid);
 
     const db = getFirestore();
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
+    if (!callerRole || callerRole === "player") {
+      throw new functions.https.HttpsError("permission-denied", "Not allowed");
+    }
+
     await db.collection("users").doc(userUid).update({
       commissionCredit: FieldValue.increment(Number(creditAmount)),
     });
@@ -329,6 +377,9 @@ exports.createBulkCommissionPayment = functions
     if (!players || !players.length || !gymId || !userUid) {
       throw new functions.https.HttpsError("invalid-argument", "Missing required fields");
     }
+
+    _assertOwnUid(context, userUid);
+    await _assertCanManageGym(getFirestore(), context.auth.uid, gymId);
 
     // Calculate total commission
     let totalCommissionJod = 0;
@@ -1117,70 +1168,4 @@ exports.auditPlayerAccounts = functions
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
     const db = getFirestore();
-    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
-    const role = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
-    if (!role || role === "player") {
-      throw new functions.https.HttpsError("permission-denied", "Not allowed");
-    }
-
-    const doDelete = !!(data && data.deleteOrphans === true);
-
-    let linked = 0, mislinked = 0, orphans = 0, deleted = 0, deleteFailed = 0;
-    const mislinkedSample = [];
-    const orphanSample = [];
-
-    let pageToken = undefined;
-    do {
-      const res = await admin.auth().listUsers(1000, pageToken);
-      for (const u of res.users) {
-        const email = (u.email || "").toLowerCase();
-        if (!email) continue;          // phone-only / no-email accounts: skip
-        if (!_isBadEmail(email)) continue; // clean emails: never touch
-
-        // 1) Does this uid have a player document?
-        const docSnap = await db.collection("users").doc(u.uid).get();
-        if (docSnap.exists) { linked++; continue; }
-
-        // 2) Is this email referenced by any user doc (mis-linked login)?
-        let referenced = false;
-        const q1 = await db.collection("users")
-          .where("email", "==", email).limit(1).get();
-        if (!q1.empty) {
-          referenced = true;
-        } else {
-          const q2 = await db.collection("users")
-            .where("authEmail", "==", email).limit(1).get();
-          referenced = !q2.empty;
-        }
-        if (referenced) {
-          mislinked++;
-          if (mislinkedSample.length < 50) mislinkedSample.push(email);
-          continue;
-        }
-
-        // 3) Confirmed orphan (junk email, no doc, no reference).
-        orphans++;
-        if (orphanSample.length < 100) orphanSample.push(email);
-        if (doDelete) {
-          try {
-            await admin.auth().deleteUser(u.uid);
-            deleted++;
-          } catch (e) {
-            deleteFailed++;
-          }
-        }
-      }
-      pageToken = res.pageToken;
-    } while (pageToken);
-
-    return {
-      linked,
-      mislinked,
-      orphans,
-      deleted,
-      deleteFailed,
-      didDelete: doDelete,
-      mislinkedSample,
-      orphanSample,
-    };
-  });
+    const callerDoc = await db.collection("users").doc(context.

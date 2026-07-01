@@ -199,34 +199,4 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
     },
     "meals": [
       {
-        "name": "Breakfast",
-        "icon": "🌅",
-        "time": "08:00 AM",
-        "totalCalories": 450,
-        "protein": 35,
-        "carbs": 60,
-        "fat": 10,
-        "foods": [
-          {"emoji": "🥣", "name": "Oats with Berries", "amount": "80g", "protein": 12, "carbs": 54, "fat": 6, "calories": 302}
-        ]
-      },
-      // ADD AT LEAST 3 TO 5 MORE MEALS HERE (Lunch, Dinner, Snacks, etc.)
-    ]
-  }
-
-  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Be extremely creative with the foods and emojis!
-  ''' + _languageDirective(languageCode);
-
-    try {
-      final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
-      if (text.isEmpty) return null;
-
-      final cleanedText =
-          text.replaceAll('```json', '').replaceAll('```', '').trim();
-      final decoded = jsonDecode(cleanedText) as Map<String, dynamic>;
-      return AICoachPlan.fromJson(decoded);
-    } catch (e) {
-      throw Exception('Error generating plan: $e');
-    }
-  }
-}
+        "name": 

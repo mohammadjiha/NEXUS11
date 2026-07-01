@@ -172,14 +172,21 @@ service cloud.firestore {
     }
 
     match /accountRecovery/{phoneKey} {
-      allow read: if signedIn();
+      // Only coaches/admins doing player management need this (phone-uniqueness
+      // checks) — NOT every signed-in user, which would let anyone (including a
+      // caller who just authenticated via the phone-recovery OTP flow) look up
+      // which email/uid is linked to an arbitrary phone number.
+      allow read: if canManageGym();
       allow write: if canManageGym();
     }
 
-    // Gyms: the onboarding flow looks up a gym by gymCode — the user must be
-    // signed in (even anonymously) before the app reaches that screen, so
-    // requiring signedIn() here is safe and doesn't break registration.
-    // Sensitive sub-collections (memberEmails, members) have their own rules.
+    // Gyms: the onboarding flow looks up a gym by gymCode BEFORE the user has
+    // an account or a session at all, so get/list truly must stay public here.
+    // Firestore rules cannot hide individual fields within a public document,
+    // so nothing sensitive may ever be written onto this top-level doc — see
+    // the /private subcollection below for the owner's email and any other
+    // owner PII. Sensitive sub-collections (memberEmails, members) have their
+    // own rules.
     match /gyms/{gymId} {
       // Public read: needed so the onboarding screen can look up a gym by gymCode
       // before the user creates an account. Only non-sensitive fields are exposed.
@@ -188,6 +195,13 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
       // Only owner / admin can edit gym settings — coach excluded.
       allow write: if canAdminGym() && gymId == currentUserGymId();
+
+      // Owner PII (email, etc.) — NEVER put these on the parent /gyms doc,
+      // which is publicly listable above. Super admin only; nothing in the
+      // app currently reads this back, it exists for support/audit purposes.
+      match /private/{docId} {
+        allow read, write: if isSuperAdmin();
+      }
 
       // Private allow-list: an email must exist here before it can join this gym.
       // Doc id is the normalized email, for example player@example.com.
@@ -285,12 +299,23 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == userId;
 
       // Self-registration on sign-up (email verified + gym invite check).
+      //
+      // SECURITY: the no-gymId branch below is the ONLY way to self-register
+      // without an invite record, and it is hard-locked to role == 'player'.
+      // Never widen this to allow any other role through the no-gymId path —
+      // doing so previously let anyone create their own /users/{uid} doc with
+      // role: 'SuperAdmin' (or 'admin'/'owner'/'coach') by simply omitting
+      // gymId, since roleMatchesInvite() was skipped entirely in that case.
       allow create: if signedIn() &&
         request.auth.uid == userId &&
         hasVerifiedEmail() &&
         request.resource.data.email.lower() == authEmailKey() &&
-        (!('gymId' in request.resource.data) ||
-          roleMatchesInvite(request.resource.data.gymId, request.resource.data.role));
+        (
+          (!('gymId' in request.resource.data) &&
+            request.resource.data.role == 'player') ||
+          ('gymId' in request.resource.data &&
+            roleMatchesInvite(request.resource.data.gymId, request.resource.data.role))
+        );
 
       // Super Admin bootstrap account (one-time).
       allow create: if signedIn() &&
@@ -477,6 +502,15 @@ service cloud.firestore {
       }
     }
 
+    // Login brute-force counters — written only by the checkLoginLock /
+    // recordLoginResult Cloud Functions via the Admin SDK, which bypasses
+    // security rules entirely. No client (signed in or not) may read or
+    // write this collection directly — not even Super Admin, since exposing
+    // it client-side would let an attacker probe/clear their own lockout.
+    match /loginAttempts/{email} {
+      allow read, write: if false;
+    }
+
     match /communityPosts/{postId} {
       allow read, write: if isSuperAdmin();
       allow read: if isSameGym(resource.data.gymId);
@@ -558,49 +592,4 @@ service cloud.firestore {
         // Sender must be a participant, must be the author, AND must not exceed
         // 1 message per second (rate-limited via chatDoc.lastMessageAt).
         allow create: if signedIn() &&
-          request.auth.uid == request.resource.data.senderId &&
-          chatParticipantAfter(chatId) &&
-          chatMessageAllowed(chatId, 1) &&
-          withinSizeLimit(5000);
-
-        // Messages are immutable once sent.
-        allow update, delete: if false;
-      }
-    }
-
-    // Gym-scoped collections — any document that carries a gymId field is
-    // restricted to members of that gym only. Explicit collection rules above
-    // take precedence over this wildcard; this acts as a safe default for any
-    // future collections (workouts, sessions, plans, etc.) that store gymId.
-    // If a collection should NOT be gym-scoped, add an explicit rule above.
-    match /coachNotifications/{notificationId} {
-      allow read, write: if isSuperAdmin();
-      allow read: if canManageGym() &&
-        resource.data.senderId == request.auth.uid;
-      allow create: if canManageGym() &&
-        canCreateInOwnGym(request.resource.data.gymId) &&
-        request.resource.data.senderId == request.auth.uid;
-    }
-
-    match /{collection}/{document} {
-      allow read, write: if isSuperAdmin();
-      allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(resource.data.gymId);
-      allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymId);
-    }
-
-    // Nested gym-scoped documents (e.g. workouts/{id}/sets/{setId}).
-    match /{collection}/{document}/{rest=**} {
-      allow read, write: if isSuperAdmin();
-      allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(resource.data.gymId);
-      allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymId);
-    }
-  }
-}
+          request.auth.uid == request.resource.data.
