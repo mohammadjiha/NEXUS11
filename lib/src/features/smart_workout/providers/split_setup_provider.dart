@@ -200,12 +200,27 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final user = ref.watch(authStateProvider).asData?.value;
     if (user == null) return SplitSetupData(planStartDate: DateTime.now());
 
-    final doc = await FirebaseFirestore.instance
+    final docRef = FirebaseFirestore.instance
         .collection('users')
         .doc(user.uid)
         .collection('appData')
-        .doc('split_setup')
-        .get();
+        .doc('split_setup');
+
+    // Stay live: a coach can edit this same doc from their side (Set/Edit
+    // Plan), so we listen for remote changes instead of a one-time get() —
+    // otherwise the player would need to restart the app to see updates.
+    final sub = docRef.snapshots().listen((snap) {
+      final data = snap.data()?['setupData'];
+      if (data is Map<String, dynamic>) {
+        final setupData = SplitSetupData.fromJson(data);
+        state = AsyncData(setupData.planStartDate == null
+            ? setupData.copyWith(planStartDate: DateTime.now())
+            : setupData);
+      }
+    });
+    ref.onDispose(sub.cancel);
+
+    final doc = await docRef.get();
     final data = doc.data()?['setupData'];
     if (data is Map<String, dynamic>) {
       final setupData = SplitSetupData.fromJson(data);

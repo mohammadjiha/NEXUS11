@@ -86,6 +86,27 @@ final planSourceProvider = StreamProvider<PlanPrefs>((ref) {
   });
 });
 
+/// A specific player's plan-source preference — used by the coach (e.g. on
+/// the Monitor screen) so it reflects whichever plan the player actually
+/// follows (coach vs self), instead of assuming the coach plan is active.
+final playerPlanSourceProvider =
+    StreamProvider.family<PlanPrefs, String>((ref, playerId) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(playerId)
+      .collection('appData')
+      .doc('plan_prefs')
+      .snapshots()
+      .map((d) {
+    final data = d.data();
+    if (data == null) return const PlanPrefs();
+    return PlanPrefs(
+      source: (data['source'] as String?) ?? 'self',
+      chosen: (data['chosen'] as bool?) ?? false,
+    );
+  });
+});
+
 /// Reads/writes the coach plan + the player's plan-source preference.
 class CoachPlanRepository {
   final FirebaseFirestore _fs;

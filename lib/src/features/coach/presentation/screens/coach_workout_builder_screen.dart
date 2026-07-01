@@ -31,9 +31,16 @@ class CoachWorkoutBuilderScreen extends ConsumerStatefulWidget {
 class _CoachWorkoutBuilderScreenState
     extends ConsumerState<CoachWorkoutBuilderScreen> {
   List<RoutineExercise>? _exercises; // null until seeded
+  final _nameCtrl = TextEditingController();
   bool _saving = false;
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
 
   // Seed the editable list once, from the coach plan (if any) else the auto
   // plan. Waits for the streams to emit before seeding (so it never seeds an
@@ -46,6 +53,12 @@ class _CoachWorkoutBuilderScreenState
     final coachRoutine = coachAsync.value?.routineFor(widget.dayName);
     if (coachRoutine != null) {
       _exercises = List<RoutineExercise>.from(coachRoutine.exercises);
+      // Don't prefill with the generic fallback name — leave the field
+      // empty so the placeholder shows, unless the coach set a real name.
+      const genericNames = {'خطة المدرّب', "Coach's Workout"};
+      if (!genericNames.contains(coachRoutine.routineName)) {
+        _nameCtrl.text = coachRoutine.routineName;
+      }
       return;
     }
 
@@ -74,10 +87,13 @@ class _CoachWorkoutBuilderScreenState
     }
     setState(() => _saving = true);
     final coachId = ref.read(authStateProvider).asData?.value?.uid;
+    final customName = _nameCtrl.text.trim();
     final routine = RoutineModel(
       id: 'coach_${widget.dayName.toLowerCase()}',
       category: list.first.muscleGroup ?? 'Coach',
-      routineName: _isAr ? 'خطة المدرّب' : "Coach's Workout",
+      routineName: customName.isNotEmpty
+          ? customName
+          : (_isAr ? 'خطة المدرّب' : "Coach's Workout"),
       description: _isAr ? 'من مدرّبك' : 'Assigned by your coach',
       exercises: list,
     );
@@ -216,6 +232,36 @@ class _CoachWorkoutBuilderScreenState
       body: ListView(
         padding: EdgeInsets.all(4.w),
         children: [
+          Text(
+            _isAr ? 'اسم التمرين (يشوفه اللاعب)' : 'Workout name (player sees this)',
+            style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF3A3A3C)),
+          ),
+          SizedBox(height: 1.h),
+          TextField(
+            controller: _nameCtrl,
+            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              hintText: _isAr ? 'مثال: Push Day A' : 'e.g. Push Day A',
+              hintStyle: TextStyle(
+                  fontSize: 14.sp, color: const Color(0xFFAEAEB2)),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(3.w),
+                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(3.w),
+                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+              ),
+            ),
+          ),
+          SizedBox(height: 2.h),
           ...list.asMap().entries.map((e) => _exerciseRow(e.key, e.value)),
           SizedBox(height: 1.h),
           GestureDetector(
@@ -305,6 +351,19 @@ class _CoachWorkoutBuilderScreenState
                 ),
               ),
               GestureDetector(
+                onTap: () => _editRepsWeight(i),
+                child: Container(
+                  padding: EdgeInsets.all(1.5.w),
+                  margin: EdgeInsets.only(right: 1.5.w),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F7),
+                    borderRadius: BorderRadius.circular(1.5.w),
+                  ),
+                  child: Icon(Icons.edit_rounded,
+                      color: const Color(0xFF1C1C1E), size: 16.sp),
+                ),
+              ),
+              GestureDetector(
                 onTap: () => _removeAt(i),
                 child: Icon(Icons.delete_outline_rounded,
                     color: const Color(0xFFFF3B30), size: 20.sp),
@@ -364,6 +423,10 @@ class _ExercisePickerSheet extends StatefulWidget {
 class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   late String _muscle;
   String _query = '';
+  // Same filter dimensions as the player's Exercises screen (equipment +
+  // experience level), so coaches search the exact same way players do.
+  String _equipment = 'All';
+  String _level = 'All';
 
   @override
   void initState() {
@@ -371,13 +434,48 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
     _muscle = widget.catalog.keys.first;
   }
 
+  bool get _hasActiveFilters => _equipment != 'All' || _level != 'All';
+
+  Future<void> _showFilterSheet() async {
+    final result = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => _ExerciseFilterSheet(
+        isAr: widget.isAr,
+        initialEquipment: _equipment,
+        initialLevel: _level,
+      ),
+    );
+    if (result != null) {
+      setState(() {
+        _equipment = result['equipment'] ?? 'All';
+        _level = result['level'] ?? 'All';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final muscles = widget.catalog.keys.toList();
     final all = widget.catalog[_muscle] ?? const <ExerciseModel>[];
-    final exercises = _query.isEmpty
+    var exercises = _query.isEmpty
         ? all
         : all.where((e) => e.matchesSearch(_query)).toList();
+    if (_equipment != 'All') {
+      exercises = exercises
+          .where((e) =>
+              e.equipmentRequired.toLowerCase() == _equipment.toLowerCase())
+          .toList();
+    }
+    if (_level != 'All') {
+      exercises = exercises
+          .where((e) => e.experienceLevel.toLowerCase() == _level.toLowerCase())
+          .toList();
+    }
 
     return DraggableScrollableSheet(
       expand: false,
@@ -420,14 +518,39 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
               ),
             ),
             SizedBox(height: 1.h),
-            TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: widget.isAr ? 'بحث...' : 'Search…',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(3.w)),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: widget.isAr ? 'بحث...' : 'Search…',
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(3.w)),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                GestureDetector(
+                  onTap: _showFilterSheet,
+                  child: Container(
+                    padding: EdgeInsets.all(3.2.w),
+                    decoration: BoxDecoration(
+                      color: _hasActiveFilters
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFFF5F5F7),
+                      borderRadius: BorderRadius.circular(3.w),
+                      border: Border.all(color: const Color(0xFFE5E5EA)),
+                    ),
+                    child: Icon(Icons.tune_rounded,
+                        size: 20.sp,
+                        color: _hasActiveFilters
+                            ? Colors.white
+                            : const Color(0xFF1C1C1E)),
+                  ),
+                ),
+              ],
             ),
             SizedBox(height: 1.h),
             Expanded(
@@ -439,10 +562,11 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                   return ListTile(
                     title: Text(ex.name,
                         style: TextStyle(
-                            fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                            fontSize: 16.sp, fontWeight: FontWeight.w700)),
                     subtitle: Text(
                         '${ex.targetMuscleGroup} · ${ex.experienceLevel}',
-                        style: TextStyle(fontSize: 11.sp)),
+                        style: TextStyle(
+                            fontSize: 13.sp, color: const Color(0xFF8E8E93))),
                     trailing: const Icon(Icons.add_circle_outline_rounded),
                     onTap: () => Navigator.pop(context, ex),
                   );
@@ -451,6 +575,175 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Equipment + experience-level filter — mirrors the player's Exercises
+/// screen filter sheet, so the coach filters exercises the exact same way.
+class _ExerciseFilterSheet extends StatefulWidget {
+  final bool isAr;
+  final String initialEquipment;
+  final String initialLevel;
+
+  const _ExerciseFilterSheet({
+    required this.isAr,
+    required this.initialEquipment,
+    required this.initialLevel,
+  });
+
+  @override
+  State<_ExerciseFilterSheet> createState() => _ExerciseFilterSheetState();
+}
+
+class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
+  late String _equipment;
+  late String _level;
+
+  @override
+  void initState() {
+    super.initState();
+    _equipment = widget.initialEquipment;
+    _level = widget.initialLevel;
+  }
+
+  static const _equipmentOptions = [
+    'All', 'Dumbbell', 'Barbell', 'Cable', 'Machine', 'Bodyweight',
+  ];
+  static const _levelOptions = ['All', 'Beginner', 'Intermediate', 'Advanced'];
+
+  String _label(String value) {
+    if (!widget.isAr) return value;
+    const ar = {
+      'All': 'الكل',
+      'Dumbbell': 'دمبل',
+      'Barbell': 'بار',
+      'Cable': 'كيبل',
+      'Machine': 'جهاز',
+      'Bodyweight': 'وزن الجسم',
+      'Beginner': 'مبتدئ',
+      'Intermediate': 'متوسط',
+      'Advanced': 'متقدم',
+    };
+    return ar[value] ?? value;
+  }
+
+  Widget _chip(String value, String selected, ValueChanged<String> onTap) {
+    final sel = selected.toLowerCase() == value.toLowerCase();
+    return GestureDetector(
+      onTap: () => onTap(value),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+        decoration: BoxDecoration(
+          color: sel ? const Color(0xFF1C1C1E) : const Color(0xFFF0F0F5),
+          borderRadius: BorderRadius.circular(4.w),
+        ),
+        child: Text(
+          _label(value),
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w600,
+            color: sel ? Colors.white : const Color(0xFF8E8E93),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsetsDirectional.only(
+        start: 5.w,
+        end: 5.w,
+        bottom: MediaQuery.of(context).padding.bottom + 3.h,
+        top: 2.h,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 12.w,
+              height: 0.6.h,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5E5EA),
+                borderRadius: BorderRadius.circular(1.w),
+              ),
+            ),
+          ),
+          SizedBox(height: 3.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(widget.isAr ? 'الفلاتر' : 'Filters',
+                  style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1C1C1E))),
+              TextButton(
+                onPressed: () =>
+                    setState(() => _equipment = _level = 'All'),
+                child: Text(widget.isAr ? 'إعادة تعيين' : 'Reset',
+                    style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF007AFF))),
+              ),
+            ],
+          ),
+          SizedBox(height: 3.h),
+          Text(widget.isAr ? 'المعدات' : 'Equipment',
+              style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF3A3A3C))),
+          SizedBox(height: 1.5.h),
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.5.h,
+            children: _equipmentOptions
+                .map((v) => _chip(
+                    v, _equipment, (val) => setState(() => _equipment = val)))
+                .toList(),
+          ),
+          SizedBox(height: 3.h),
+          Text(widget.isAr ? 'مستوى الخبرة' : 'Experience level',
+              style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF3A3A3C))),
+          SizedBox(height: 1.5.h),
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.5.h,
+            children: _levelOptions
+                .map((v) =>
+                    _chip(v, _level, (val) => setState(() => _level = val)))
+                .toList(),
+          ),
+          SizedBox(height: 4.h),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(
+                  context, {'equipment': _equipment, 'level': _level}),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1C1C1E),
+                padding: EdgeInsets.symmetric(vertical: 2.h),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(3.w)),
+              ),
+              child: Text(widget.isAr ? 'تطبيق الفلاتر' : 'Apply filters',
+                  style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white)),
+            ),
+          ),
+        ],
       ),
     );
   }

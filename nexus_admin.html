@@ -3238,6 +3238,38 @@ document.querySelectorAll('.modal-overlay').forEach(el=>{
 });
 genId();
 document.getElementById('auth-screen').dataset.ready='1';
+
+// ── Expose remaining inline onclick="..." handlers to global scope ──────────
+// This is a <script type="module">, so plain top-level function declarations
+// are module-scoped, NOT attached to `window`. Inline onclick="foo(...)"
+// attributes look foo up on `window`, so every handler called that way needs
+// an explicit window.foo = foo — only a subset had this before, which is why
+// buttons like the commission toggle threw "toggleCommission is not defined".
+window.showPage            = showPage;
+window.toggleGym           = toggleGym;
+window.toggleCommission    = toggleCommission;
+window.toggleUser          = toggleUser;
+window.confirmDelete       = confirmDelete;
+window.doConfirm           = doConfirm;
+window.closeModal          = closeModal;
+window.copyCredentials     = copyCredentials;
+window.genId                = genId;
+window.showToast           = showToast;
+window.doLogout            = doLogout;
+window.openGymMembers      = openGymMembers;
+window.openEditGym         = openEditGym;
+window.openCreateModal     = openCreateModal;
+window.createGym           = createGym;
+window.saveGym              = saveGym;
+window.openUserDetail      = openUserDetail;
+window.openAddUser         = openAddUser;
+window.addUser              = addUser;
+window.saveUser             = saveUser;
+window.openAddPayment      = openAddPayment;
+window.addPayment          = addPayment;
+window.loadInvoicesPage    = loadInvoicesPage;
+window.loadMessagesPage    = loadMessagesPage;
+window.loadPaymentsPage    = loadPaymentsPage;
 </script>
 
 <script>

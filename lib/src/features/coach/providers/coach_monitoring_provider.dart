@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/models/routine_model.dart';
+import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
 import '../../smart_workout/services/workout_plan_engine.dart';
@@ -216,13 +217,25 @@ final playerGeneratedRoutinesProvider =
 final playerRoutineProvider =
     StreamProvider.family<List<RoutineModel>, String>((ref, playerId) {
   final plan = ref.watch(playerGeneratedPlanProvider(playerId)).value ?? [];
-  final generated = ref.watch(playerGeneratedRoutinesProvider(playerId));
-
   if (plan.isEmpty) return Stream.value([]);
 
   final today = plan.first;
-  if (today.isRest || today.assignedRoutineId == null) return Stream.value([]);
+  if (today.isRest) return Stream.value([]);
 
+  // If this player is following their coach's plan, show the coach's
+  // authored routine for today (same source of truth as the player app) —
+  // not the auto-generated one, so the Monitor screen never disagrees with
+  // what the player actually sees.
+  final planPrefs = ref.watch(playerPlanSourceProvider(playerId)).value ??
+      const PlanPrefs();
+  if (planPrefs.isCoach) {
+    final coachPlan = ref.watch(playerCoachPlanProvider(playerId)).value;
+    final coachRoutine = coachPlan?.routineFor(today.dayName);
+    return Stream.value(coachRoutine != null ? [coachRoutine] : []);
+  }
+
+  if (today.assignedRoutineId == null) return Stream.value([]);
+  final generated = ref.watch(playerGeneratedRoutinesProvider(playerId));
   final match = generated[today.assignedRoutineId];
   return Stream.value(match != null ? [match] : []);
 });

@@ -1218,6 +1218,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   bool _loading = false;
   final _resetPwCtrl = TextEditingController();
   bool _savingPw = false;
+  // Local ScaffoldMessenger so SnackBars render ON TOP of this bottom sheet
+  // instead of behind it on the page underneath.
+  final GlobalKey<ScaffoldMessengerState> _sheetMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   @override
   void dispose() {
@@ -1565,8 +1569,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+      content: Text(msg, style: TextStyle(fontSize: 15.sp)),
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   @override
@@ -1587,7 +1593,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final realTotal = (p.totalAmount ?? 0.0) > 0 ? p.totalAmount! : realPaid;
     final realRemaining = (realTotal - realPaid).clamp(0.0, double.infinity);
 
-    return Container(
+    return ScaffoldMessenger(
+      key: _sheetMessengerKey,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w,
@@ -1854,6 +1864,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
 
           ])))],  // close inner Column, SingleChildScrollView, Expanded, outer Column children
       ),
+        ),
+      ),
     );
   }
 
@@ -1999,8 +2011,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذّر فتح واتساب: $e')));
+        _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+          content:
+              Text('تعذّر فتح واتساب: $e', style: TextStyle(fontSize: 15.sp)),
+          behavior: SnackBarBehavior.floating,
+        ));
       }
     }
   }
@@ -2021,21 +2036,23 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       final authEmail =
           (result.data as Map?)?['authEmail'] as String? ?? p.email;
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
           content: Text(
               'تم إعادة التعيين ✅\nكلمة المرور: $newPw\nالإيميل: $authEmail',
-              style: TextStyle(fontSize: 11.sp)),
+              style: TextStyle(fontSize: 15.sp, height: 1.5)),
           duration: const Duration(seconds: 8),
           backgroundColor: const Color(0xFF34C759),
+          behavior: SnackBarBehavior.floating,
         ));
       }
       widget.onRefresh();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
           content: Text('فشل إعادة التعيين: $e',
-              style: TextStyle(fontSize: 11.sp)),
+              style: TextStyle(fontSize: 15.sp)),
           backgroundColor: const Color(0xFFFF3B30),
+          behavior: SnackBarBehavior.floating,
         ));
       }
     } finally {
@@ -2137,11 +2154,13 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 child: GestureDetector(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: msg));
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text('تم نسخ الرسالة',
-                            style: TextStyle(fontSize: 12.sp)),
+                    _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+                        content: Text('تم نسخ الرسالة ✅',
+                            style: TextStyle(
+                                fontSize: 15.sp, fontWeight: FontWeight.w600)),
                         duration: const Duration(seconds: 2),
-                        backgroundColor: Colors.blueGrey[800]));
+                        backgroundColor: Colors.blueGrey[800],
+                        behavior: SnackBarBehavior.floating));
                   },
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 1.2.h),
@@ -2172,10 +2191,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   onTap: () {
                     final phone = p.phone ?? '';
                     if (phone.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content:
-                                  Text('لا يوجد رقم هاتف لهذا اللاعب')));
+                      _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+                          content: Text('لا يوجد رقم هاتف لهذا اللاعب',
+                              style: TextStyle(fontSize: 15.sp)),
+                          behavior: SnackBarBehavior.floating));
                       return;
                     }
                     _sendViaWhatsApp(context, phone, msg);
@@ -2274,16 +2293,19 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   await FirebaseAuth.instance
                       .sendPasswordResetEmail(email: p.email);
                   if (ctx.mounted) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                    _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
                         content: Text(
                             'تم إرسال رابط إعادة التعيين إلى ${p.email}',
-                            style: TextStyle(fontSize: 13.sp)),
-                        backgroundColor: const Color(0xFF34C759)));
+                            style: TextStyle(fontSize: 15.sp)),
+                        backgroundColor: const Color(0xFF34C759),
+                        behavior: SnackBarBehavior.floating));
                   }
                 } catch (e) {
                   if (ctx.mounted) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text('خطأ: $e')));
+                    _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+                        content:
+                            Text('خطأ: $e', style: TextStyle(fontSize: 15.sp)),
+                        behavior: SnackBarBehavior.floating));
                   }
                 }
               },
@@ -2353,10 +2375,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   : () async {
                       final newPw = _resetPwCtrl.text.trim();
                       if (newPw.length < 6) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'كلمة المرور يجب أن تكون 6 أحرف على الأقل')));
+                        _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
+                            content: Text(
+                                'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+                                style: TextStyle(fontSize: 15.sp)),
+                            behavior: SnackBarBehavior.floating));
                         return;
                       }
                       setSt(() => _savingPw = true);
@@ -2379,22 +2402,24 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
 
                         if (ctx.mounted) {
                           final displayEmail = returnedAuthEmail ?? p.email;
-                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                          _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
                               content: Text(
                                   'تم تغيير كلمة المرور ✅\nالإيميل للدخول: $displayEmail',
-                                  style: TextStyle(fontSize: 11.sp)),
+                                  style: TextStyle(fontSize: 15.sp, height: 1.5)),
                               duration: const Duration(seconds: 6),
-                              backgroundColor: const Color(0xFF34C759)));
+                              backgroundColor: const Color(0xFF34C759),
+                              behavior: SnackBarBehavior.floating));
                         }
                         // Trigger list refresh so password card shows updated authEmail
                         widget.onRefresh();
                       } catch (e) {
                         if (ctx.mounted) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                          _sheetMessengerKey.currentState?.showSnackBar(SnackBar(
                               content: Text(
                                   'فشل تغيير كلمة المرور: $e',
-                                  style: TextStyle(fontSize: 11.sp)),
-                              backgroundColor: const Color(0xFFFF3B30)));
+                                  style: TextStyle(fontSize: 15.sp)),
+                              backgroundColor: const Color(0xFFFF3B30),
+                              behavior: SnackBarBehavior.floating));
                         }
                       } finally {
                         setSt(() => _savingPw = false);

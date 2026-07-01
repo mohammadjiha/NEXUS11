@@ -18,6 +18,20 @@ class TrainingProfile {
   final double bmi;
   final String gender;
 
+  /// Player's age in years (0 = unknown). Used alongside body composition for
+  /// the physical-safety gate: some exercise types carry meaningfully higher
+  /// injury/joint-stress risk for older players regardless of training
+  /// experience (e.g. Olympic lifts, high-impact jumping).
+  final int age;
+
+  /// Muscle mass in kg (0 = unknown) and body weight in kg (0 = unknown).
+  /// Together with [bodyFat] these let the physical-safety gate tell apart a
+  /// heavily-muscled high-BMI athlete from a high-BMI player carrying excess
+  /// fat — BMI alone can't distinguish the two, but body fat % + muscle mass
+  /// can.
+  final double muscleMass;
+  final double weight;
+
   /// Deterministic per-player seed (e.g. from the user id) used to vary which
   /// exercises are picked. Same player => same plan; different players differ.
   final int seed;
@@ -32,6 +46,9 @@ class TrainingProfile {
     this.bodyFat = 0,
     this.bmi = 0,
     this.gender = '',
+    this.age = 0,
+    this.muscleMass = 0,
+    this.weight = 0,
     this.seed = 0,
     this.history = const {},
   });
@@ -52,12 +69,40 @@ class TrainingProfile {
       bodyFat: m.bodyFat,
       bmi: m.bmi,
       gender: m.gender,
+      age: m.age,
+      muscleMass: m.muscleMass,
+      weight: m.weight,
       seed: seed,
       history: history,
     );
   }
 
   bool get _isFemale => gender.trim().toLowerCase().startsWith('f');
+
+  /// Ratio of muscle mass to total body weight (0 when unknown). A high ratio
+  /// (rule of thumb: ~45%+) signals an athletic/heavily-muscled build rather
+  /// than excess fat mass.
+  double get _muscleMassRatio => weight > 0 ? muscleMass / weight : 0;
+
+  /// True when the player's *fat mass* (not just total mass) is high enough
+  /// to carry meaningfully higher joint-loading risk, independent of training
+  /// experience. Body fat % is the direct, gender-aware measure (ACE
+  /// classification: ~25%+ for men, ~32%+ for women is the "obese" category)
+  /// — this is more accurate than BMI alone, which can't tell a muscular
+  /// heavy player from a fat-heavy one at the same body mass.
+  ///
+  /// Falls back to BMI ≥ 30 only when no body-fat scan is available, and even
+  /// then skips the flag for players with a high muscle-mass ratio (their
+  /// extra mass is muscle, not fat).
+  bool get isHighAdiposity {
+    if (bodyFat > 0) {
+      final threshold = _isFemale ? 32.0 : 25.0;
+      return bodyFat >= threshold;
+    }
+    if (bmi <= 0) return false;
+    if (_muscleMassRatio >= 0.45) return false; // heavily muscled, not fat.
+    return bmi >= 30.0;
+  }
 
   /// Normalized training intent: 'fat_loss' | 'muscle_gain' | 'recomp' | 'maintain'.
   /// Falls back to inferring from body-fat % when the goal is unknown.
@@ -199,6 +244,58 @@ class WorkoutPlanEngine {
       default:
         return const ['Beginner'];
     }
+  }
+
+  /// Exercise types that require advanced coordination/technique or carry
+  /// meaningfully higher injury risk (Olympic lifts, plyometric jumps,
+  /// max-effort powerlifting/strongman work) — reserved for Advanced players
+  /// ONLY, regardless of what the source data's ExperienceLevel field says.
+  ///
+  /// This exists because the catalog's ExperienceLevel tagging is unreliable
+  /// for these types: e.g. several Kettlebell Clean & Press / Box Jump /
+  /// Suitcase Deadlift entries are mislabeled "Beginner" in the raw data even
+  /// though they're not appropriate first exercises for a new player.
+  static const Set<String> _advancedOnlyTypes = {
+    'olympic weightlifting',
+    'plyometrics',
+    'powerlifting',
+    'strongman',
+  };
+
+  static bool _isAdvancedOnlyType(ExerciseModel e) =>
+      _advancedOnlyTypes.contains(e.exerciseType.trim().toLowerCase());
+
+  /// True when [e] is safe to surface for [level] once the advanced-only
+  /// exercise-type gate is applied on top of the normal ExperienceLevel check.
+  static bool _passesSafetyGate(ExerciseModel e, String level) =>
+      normalizeLevel(level) == 'advanced' || !_isAdvancedOnlyType(e);
+
+  /// Age (years) at/above which Olympic lifts and plyometric/jump work are
+  /// excluded for EVERY level — these need high technical coaching load
+  /// (Olympic lifts) or high joint impact (plyometrics) that general
+  /// older-adult exercise guidelines advise against regardless of how long
+  /// someone has trained.
+  static const int _highRiskAgeCeiling = 60;
+
+  /// Physical-safety gate: unlike [_passesSafetyGate] (which only relaxes as
+  /// the player's *experience level* rises), this gate is driven by the
+  /// player's *body* and cannot be unlocked by leveling up — a player with
+  /// high fat mass (see [TrainingProfile.isHighAdiposity], which uses body
+  /// fat % + muscle mass rather than raw BMI so a muscular heavy player isn't
+  /// mistaken for an overweight one) or an older player stays excluded from
+  /// these exercise types even at Advanced.
+  static bool _passesPhysicalSafetyGate(
+    ExerciseModel e, {
+    required bool highAdiposity,
+    required int age,
+  }) {
+    final type = e.exerciseType.trim().toLowerCase();
+    if (highAdiposity && type == 'plyometrics') return false;
+    if (age >= _highRiskAgeCeiling &&
+        (type == 'plyometrics' || type == 'olympic weightlifting')) {
+      return false;
+    }
+    return true;
   }
 
   // Per-level training volume.
@@ -369,11 +466,16 @@ class WorkoutPlanEngine {
     String muscle,
     String level, {
     int seed = 0,
+    bool highAdiposity = false,
+    int age = 0,
   }) {
     final allowed = _allowedExperienceLevels(level).toSet();
     final all = catalog[muscle] ?? const <ExerciseModel>[];
     final filtered = all
         .where((e) => allowed.contains(_normalizeExpLevel(e.experienceLevel)))
+        .where((e) => _passesSafetyGate(e, level))
+        .where((e) =>
+            _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .toList();
     final compound = filtered
         .where((e) => e.mechanics.toLowerCase() == 'compound')
@@ -448,7 +550,10 @@ class WorkoutPlanEngine {
   }) {
     final level = normalizeLevel(experienceLevel);
     final goal = profile.normalizedGoal;
-    final pool = _pool(catalog, muscle, level, seed: profile.seed);
+    final pool = _pool(catalog, muscle, level,
+        seed: profile.seed,
+        highAdiposity: profile.isHighAdiposity,
+        age: profile.age);
     if (pool.isEmpty) return const [];
 
     final maxVariants = (pool.length / perRoutine).floor().clamp(1, variants);
@@ -491,10 +596,15 @@ class WorkoutPlanEngine {
     String level, {
     int seed = 0,
     bool compoundFirst = true,
+    bool highAdiposity = false,
+    int age = 0,
   }) {
     final allowed = _allowedExperienceLevels(level).toSet();
     final filtered = source
         .where((e) => allowed.contains(_normalizeExpLevel(e.experienceLevel)))
+        .where((e) => _passesSafetyGate(e, level))
+        .where((e) =>
+            _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .toList();
     if (!compoundFirst) {
       if (seed != 0) filtered.shuffle(Random(seed));
@@ -587,7 +697,10 @@ class WorkoutPlanEngine {
             .where((e) => e.targetMuscleGroup.toLowerCase().contains('glute'))
             .toList();
         return _optionsFromPool(
-          _filterByLevel(glutes, level, seed: seed),
+          _filterByLevel(glutes, level,
+              seed: seed,
+              highAdiposity: profile.isHighAdiposity,
+              age: profile.age),
           label: 'Glutes',
           level: level,
           goal: goal,
@@ -605,7 +718,11 @@ class WorkoutPlanEngine {
             .where((e) => _cardioTypes.contains(e.exerciseType.toLowerCase()))
             .toList();
         return _optionsFromPool(
-          _filterByLevel(cardio, level, seed: seed, compoundFirst: false),
+          _filterByLevel(cardio, level,
+              seed: seed,
+              compoundFirst: false,
+              highAdiposity: profile.isHighAdiposity,
+              age: profile.age),
           label: 'Cardio',
           level: level,
           goal: goal,
@@ -618,7 +735,10 @@ class WorkoutPlanEngine {
         );
       case 'Full Body Fat Loss':
         return _fullBodyOptions(catalog, level, seed,
-            variants: variants, history: profile.history);
+            variants: variants,
+            history: profile.history,
+            highAdiposity: profile.isHighAdiposity,
+            age: profile.age);
       default:
         if (catalog.containsKey(category)) {
           return buildMuscleOptions(
@@ -641,6 +761,8 @@ class WorkoutPlanEngine {
     int seed, {
     int variants = 2,
     Map<String, double> history = const {},
+    bool highAdiposity = false,
+    int age = 0,
   }) {
     const groups = [
       'Legs',
@@ -656,7 +778,10 @@ class WorkoutPlanEngine {
       final used = <String>{};
       final exercises = <RoutineExercise>[];
       for (final mg in groups) {
-        final pool = _pool(catalog, mg, level, seed: seed == 0 ? 0 : seed + v);
+        final pool = _pool(catalog, mg, level,
+            seed: seed == 0 ? 0 : seed + v,
+            highAdiposity: highAdiposity,
+            age: age);
         if (pool.isEmpty) continue;
         final pick = pool.firstWhere(
           (e) => !used.contains(e.name),
@@ -773,7 +898,10 @@ class WorkoutPlanEngine {
         for (int m = 0; m < muscles.length; m++) {
           final mg = muscles[m];
           final count = (base + (m < remainder ? 1 : 0)).clamp(1, cap);
-          final pool = _pool(exerciseCatalog, mg, level, seed: seed);
+          final pool = _pool(exerciseCatalog, mg, level,
+              seed: seed,
+              highAdiposity: profile.isHighAdiposity,
+              age: profile.age);
           if (pool.isEmpty) continue;
 
           // Prefer not-yet-used exercises; fall back if a muscle is thin.
@@ -828,7 +956,10 @@ class WorkoutPlanEngine {
       int rr = 0;
       for (final mg in allMuscles) {
         if (coveredMuscles.contains(mg)) continue;
-        final pool = _pool(exerciseCatalog, mg, level, seed: seed);
+        final pool = _pool(exerciseCatalog, mg, level,
+            seed: seed,
+            highAdiposity: profile.isHighAdiposity,
+            age: profile.age);
         if (pool.isEmpty) continue;
         final pick = pool.firstWhere(
           (e) => !used.contains(e.name),

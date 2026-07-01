@@ -484,6 +484,8 @@ class _CoachPlayerDetailScreenState
             }
           }),
           SizedBox(width: 2.w),
+          _buildQaItem('🏋️', 'Training', () => setState(() => _currentTab = 1)),
+          SizedBox(width: 2.w),
           _buildQaItem('💰', 'Payment', () => setState(() => _currentTab = 4)),
           SizedBox(width: 2.w),
           _buildQaItem('📅', 'Renew', () => _showRenewSheet(player)),
@@ -2149,7 +2151,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               Text(
                 hasPlan ? 'Active Training Plan' : 'No Plan Set',
                 style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1C1C1E),
                 ),
@@ -2174,7 +2176,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                         hasPlan ? 'Edit Plan' : 'Set Plan',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 11.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -2204,7 +2206,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   Text(
                     'No training plan assigned',
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1C1C1E),
                     ),
@@ -2213,7 +2215,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   Text(
                     'Tap "Set Plan" to create a plan for $name',
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 13.sp,
                       color: Colors.grey[500],
                     ),
                     textAlign: TextAlign.center,
@@ -2262,7 +2264,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             Text(
               'Weekly Schedule',
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -2283,7 +2285,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             Text(
               'Coach Workouts',
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -2291,10 +2293,10 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             SizedBox(height: 0.5.h),
             Text(
               'Assign the exact exercises this player trains each day.',
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
             ),
             SizedBox(height: 1.5.h),
-            ...setup.trainingDays.map((day) => _coachDayRow(context, day)),
+            ...setup.trainingDays.map((day) => _coachDayRow(context, day, setup)),
           ],
 
           SizedBox(height: 6.h),
@@ -2303,27 +2305,84 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
     );
   }
 
-  Widget _coachDayRow(BuildContext context, String day) {
+  Widget _coachDayRow(BuildContext context, String day, SplitSetupData setup) {
     final coachPlan =
         ref.watch(playerCoachPlanProvider(widget.player.uid)).asData?.value;
     final routine = coachPlan?.routineFor(day);
     final hasWorkout = routine != null;
     final count = routine?.exercises.length ?? 0;
+
+    // Restriction: lock a day once its most recent scheduled occurrence has
+    // passed, or once the player has logged today's session — but occurrences
+    // are computed relative to the plan's own Start Date (not just "today"),
+    // so if the plan hasn't started yet nothing is locked at all. (Previously
+    // this used the calendar Mon-Sun week regardless of Start Date, which
+    // could mark a day "already done today" even while the plan's Start Date
+    // was still weeks in the future.)
+    const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final rawStart = setup.planStartDate ?? today;
+    final planStart = DateTime(rawStart.year, rawStart.month, rawStart.day);
+    final startIndex = planStart.weekday - 1; // 0=MON
+    final targetIndex = weekdays.indexOf(day);
+    final rawOffset = targetIndex - startIndex;
+    final dayOffset = rawOffset < 0 ? rawOffset % 7 + 7 : rawOffset % 7;
+
+    // The calendar date this row refers to: if the plan hasn't started yet,
+    // its first occurrence on/after Start Date; otherwise the occurrence
+    // within the current 7-day cycle (could be past, today, or upcoming).
+    final DateTime occurrence;
+    if (today.isBefore(planStart)) {
+      occurrence = planStart.add(Duration(days: dayOffset));
+    } else {
+      final daysSinceStart = today.difference(planStart).inDays;
+      final cycleStart =
+          planStart.add(Duration(days: (daysSinceStart ~/ 7) * 7));
+      occurrence = cycleStart.add(Duration(days: dayOffset));
+    }
+    final isPastDay = occurrence.isBefore(today);
+    final isToday = occurrence.isAtSameMomentAs(today);
+
+    final history = ref
+            .watch(playerWorkoutHistoryProvider(widget.player.uid))
+            .asData
+            ?.value ??
+        const [];
+    final completedToday = isToday &&
+        history.any((s) => s.date == DateFormat('MMM d').format(today));
+
+    final isLocked = isPastDay || completedToday;
+
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CoachWorkoutBuilderScreen(
-            player: widget.player,
-            dayName: day,
+      onTap: () {
+        if (isLocked) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+              completedToday
+                  ? 'اللاعب خلّص تمرين اليوم — ما ينعدّل هلق. رح يصير قابل للتعديل الأسبوع الجاي.'
+                  : 'هاد اليوم راح، ما بينعدّل بعد فوات وقته. رح يصير قابل للتعديل الأسبوع الجاي.',
+              style: TextStyle(fontSize: 13.sp),
+            ),
+            backgroundColor: const Color(0xFFFF9500),
+          ));
+          return;
+        }
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CoachWorkoutBuilderScreen(
+              player: widget.player,
+              dayName: day,
+            ),
           ),
-        ),
-      ),
+        );
+      },
       child: Container(
         margin: EdgeInsets.only(bottom: 1.2.h),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isLocked ? const Color(0xFFF5F5F7) : Colors.white,
           borderRadius: BorderRadius.circular(3.w),
           border: Border.all(color: const Color(0xFFE5E5EA)),
         ),
@@ -2337,34 +2396,58 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 color: const Color(0xFFF5F5F7),
                 borderRadius: BorderRadius.circular(2.w),
               ),
-              child: Text(
-                day,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    day,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: isLocked
+                          ? const Color(0xFF8E8E93)
+                          : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  SizedBox(height: 0.2.h),
+                  Text(
+                    DateFormat('MMM d').format(occurrence),
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8E8E93),
+                    ),
+                  ),
+                ],
               ),
             ),
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
-                hasWorkout
-                    ? '$count exercises assigned'
-                    : 'No coach workout — tap to add',
+                isLocked
+                    ? (completedToday
+                        ? 'تم التمرين اليوم — مقفول'
+                        : 'فات وقته — مقفول')
+                    : (hasWorkout
+                        ? '$count exercises assigned'
+                        : 'No coach workout — tap to add'),
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 15.sp,
                   fontWeight: FontWeight.w600,
-                  color: hasWorkout
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFF8E8E93),
+                  color: isLocked || !hasWorkout
+                      ? const Color(0xFF8E8E93)
+                      : const Color(0xFF1C1C1E),
                 ),
               ),
             ),
             Icon(
-              hasWorkout ? Icons.edit_rounded : Icons.add_rounded,
+              isLocked
+                  ? Icons.lock_rounded
+                  : (hasWorkout ? Icons.edit_rounded : Icons.add_rounded),
               size: 18.sp,
-              color: const Color(0xFF1C1C1E),
+              color: isLocked
+                  ? const Color(0xFF8E8E93)
+                  : const Color(0xFF1C1C1E),
             ),
           ],
         ),
@@ -2390,7 +2473,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
           label,
           style: TextStyle(
             color: Colors.white54,
-            fontSize: 11.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2399,7 +2482,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
           value,
           style: TextStyle(
             color: Colors.white,
-            fontSize: 11.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w700,
           ),
           textAlign: TextAlign.end,
@@ -2435,7 +2518,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 Text(
                   day.dayName,
                   style: TextStyle(
-                    fontSize: 9.sp,
+                    fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF8E8E93),
                   ),
@@ -2444,7 +2527,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 Text(
                   isRest ? 'Rest' : day.title,
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF1C1C1E),
                   ),
@@ -2627,7 +2710,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
           ),
           Text(
             'Plan for ${widget.player.firstName ?? ''} ${widget.player.lastName ?? ''}'.trim(),
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 14.sp, color: Colors.grey[600]),
           ),
 
           SizedBox(height: 2.h),
@@ -2680,7 +2763,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                                 Text(
                                   'days',
                                   style: TextStyle(
-                                    fontSize: 9.sp,
+                                    fontSize: 11.sp,
                                     color: sel
                                         ? Colors.white70
                                         : Colors.grey[500],
@@ -2722,7 +2805,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                           child: Text(
                             s,
                             style: TextStyle(
-                              fontSize: 11.sp,
+                              fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
                               color: sel
                                   ? Colors.white
@@ -2744,7 +2827,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                       Text(
                         '${_trainingDays.length} / $_daysPerWeek selected',
                         style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 12.sp,
                           color: _trainingDays.length == _daysPerWeek
                               ? Colors.green
                               : Colors.orange,
@@ -2754,10 +2837,29 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                     ],
                   ),
                   SizedBox(height: 1.h),
-                  Row(
+                  Builder(builder: (_) {
+                    // Show the 7 day-chips in chronological order STARTING
+                    // at the Start Date's weekday, not fixed Mon-first — so
+                    // the dates underneath always read left-to-right in
+                    // ascending order instead of jumping backwards mid-row
+                    // (e.g. Mon/Tue showing dates from the *next* week after
+                    // Wed/Thu/Fri/Sat/Sun of the start week).
+                    final normalizedStart = DateTime(
+                        _startDate.year, _startDate.month, _startDate.day);
+                    final startIndex = normalizedStart.weekday - 1; // 0=MON
+                    final orderedDays = List.generate(
+                        7, (i) => _dayOrder[(startIndex + i) % 7]);
+                    return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: _dayOrder.map((d) {
+                    children: orderedDays.map((d) {
                       final sel = _trainingDays.contains(d);
+                      // Calendar date for this weekday: the FIRST occurrence
+                      // of that weekday on or after the Plan Start Date —
+                      // never before it.
+                      final targetIndex = _dayOrder.indexOf(d);
+                      final offset = (targetIndex - startIndex) % 7;
+                      final date = normalizedStart
+                          .add(Duration(days: offset < 0 ? offset + 7 : offset));
                       return Expanded(
                         child: GestureDetector(
                           onTap: () {
@@ -2777,7 +2879,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                             margin: EdgeInsets.only(
                                 right: d != 'SUN' ? 1.w : 0),
                             padding:
-                                EdgeInsets.symmetric(vertical: 1.5.h),
+                                EdgeInsets.symmetric(vertical: 1.2.h),
                             decoration: BoxDecoration(
                               color: sel
                                   ? const Color(0xFF1C1C1E)
@@ -2785,21 +2887,38 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                               borderRadius: BorderRadius.circular(2.w),
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              d.substring(0, 1),
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w800,
-                                color: sel
-                                    ? Colors.white
-                                    : Colors.grey[400],
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  d.substring(0, 1),
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: sel
+                                        ? Colors.white
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                                SizedBox(height: 0.3.h),
+                                Text(
+                                  '${date.day}',
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: sel
+                                        ? Colors.white70
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       );
                     }).toList(),
-                  ),
+                    );
+                  }),
 
                   SizedBox(height: 3.h),
 
@@ -2828,7 +2947,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                             DateFormat('EEEE, MMMM d, yyyy')
                                 .format(_startDate),
                             style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 15.sp,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF1C1C1E),
                             ),
@@ -2861,7 +2980,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                           : Text(
                               'Save Training Plan',
                               style: TextStyle(
-                                fontSize: 14.sp,
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
@@ -2881,7 +3000,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
     return Text(
       title,
       style: TextStyle(
-        fontSize: 13.sp,
+        fontSize: 14.sp,
         fontWeight: FontWeight.w700,
         color: const Color(0xFF1C1C1E),
       ),

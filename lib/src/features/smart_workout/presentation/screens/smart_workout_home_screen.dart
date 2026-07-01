@@ -182,11 +182,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   final indexData = diffData >= 0 ? (diffData % 7) : 0;
                   final today = generatedPlan.isNotEmpty ? generatedPlan[indexData] : null;
 
-                  // Coach plan override: when the player follows their coach and
-                  // the coach set a workout for today, show that instead.
+                  // Coach plan override: when the player follows their coach,
+                  // ALWAYS show the coach's side of the day — never silently
+                  // fall back to the auto-generated plan, or the player sees
+                  // a mismatched workout while the banner says "coach".
                   final planPrefs =
                       ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
                   if (planPrefs.isCoach && today != null) {
+                    if (today.isRest) return _buildRestDayCard(context);
                     final coachRoutine =
                         ref.watch(coachPlanProvider).asData?.value?.routineFor(today.dayName);
                     if (coachRoutine != null) {
@@ -194,6 +197,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           context, ref, coachRoutine, recoveryScore,
                           fromCoach: true);
                     }
+                    // Coach's schedule says today is a training day, but the
+                    // coach hasn't authored the actual exercises yet.
+                    return _buildCoachPendingCard(context);
                   }
 
                   if (today == null || today.isRest || today.assignedRoutineId == null) {
@@ -258,6 +264,48 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.08), borderRadius: BorderRadius.circular(4.w)),
             child: Icon(Icons.nightlight_round, color: const Color(0xFF34C759), size: 24.sp),
+          )
+        ],
+      ),
+    );
+  }
+
+  // Shown when the player follows their coach's plan and today is a coach
+  // training day, but the coach hasn't added exercises for it yet — instead
+  // of silently showing the auto-generated plan under a "coach" label.
+  Widget _buildCoachPendingCard(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫", style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
+                SizedBox(height: 1.h),
+                Text(isArabic ? 'لسا ما حط تمارين' : 'Not set yet', style: TextStyle(fontSize: 21.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+                SizedBox(height: 0.5.h),
+                Text(
+                  isArabic
+                      ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
+                      : "Your coach marked today as a training day but hasn't added exercises yet.",
+                  style: TextStyle(fontSize: 13.sp, color: Colors.white.withValues(alpha:0.4)),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.08), borderRadius: BorderRadius.circular(4.w)),
+            child: Icon(Icons.hourglass_empty_rounded, color: const Color(0xFFFF9500), size: 24.sp),
           )
         ],
       ),
@@ -640,8 +688,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
     final coachPlan = ref.watch(coachPlanProvider).asData?.value;
 
-    // Get future training days (exclude today and rest days)
-    final futureDays = generatedPlan.skip(1).where((d) => !d.isRest && d.assignedRoutineId != null).toList();
+    // Get future training days (exclude today and rest days). When following
+    // the coach, only show days the coach actually authored exercises for —
+    // otherwise this strip would silently preview the auto-generated plan
+    // under the "coach" banner, same mismatch bug as the Today card.
+    final futureDays = generatedPlan.skip(1).where((d) {
+      if (d.isRest || d.assignedRoutineId == null) return false;
+      if (planPrefs.isCoach) return coachPlan?.routineFor(d.dayName) != null;
+      return true;
+    }).toList();
 
     if (futureDays.isEmpty) {
       return const SizedBox();

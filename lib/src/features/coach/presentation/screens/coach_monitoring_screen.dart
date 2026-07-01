@@ -11,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/models/routine_model.dart';
+import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../../user/models/user_model.dart';
@@ -655,17 +656,32 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     }
 
     // Determine rest vs workout day
+    const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final selectedDayName = weekdays[_selectedWorkoutDate.weekday - 1];
     bool isRestDay;
     if (planDay != null) {
       isRestDay = planDay.isRest;
     } else if (splitData != null && splitData.trainingDays.isNotEmpty) {
       // Fall back to weekday check
-      final weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-      final dayName = weekdays[_selectedWorkoutDate.weekday - 1];
-      isRestDay = !splitData.trainingDays.contains(dayName);
+      isRestDay = !splitData.trainingDays.contains(selectedDayName);
     } else {
       // If no plan and no setup, show based on whether session exists
       isRestDay = selectedSession == null;
+    }
+
+    // Resolve the routine for THIS specific day (not just "today") — respects
+    // whether the player follows their coach's plan or their own, so the
+    // 7-day scroller never shows the wrong workout for a past/other day.
+    final planPrefs =
+        ref.watch(playerPlanSourceProvider(player.uid)).value ??
+            const PlanPrefs();
+    RoutineModel? selectedRoutine;
+    if (planPrefs.isCoach) {
+      final coachPlan = ref.watch(playerCoachPlanProvider(player.uid)).value;
+      selectedRoutine = coachPlan?.routineFor(selectedDayName);
+    } else if (planDay?.assignedRoutineId != null) {
+      final generated = ref.watch(playerGeneratedRoutinesProvider(player.uid));
+      selectedRoutine = generated[planDay!.assignedRoutineId];
     }
 
     return Column(
@@ -678,7 +694,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
         else if (selectedSession != null)
           _buildCompletedWorkoutContent(selectedSession, player)
         else
-          _buildPendingWorkoutContent(routinesAsync, planDay, player),
+          _buildPendingWorkoutContent(selectedRoutine, planDay, player),
         _buildFeedbackForm(
           player,
           'wf-types',
@@ -929,12 +945,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   }
 
   Widget _buildPendingWorkoutContent(
-    AsyncValue<List<RoutineModel>> routinesAsync,
+    RoutineModel? routine,
     WorkoutDay? planDay,
     UserModel player,
   ) {
-    final routines = routinesAsync.value ?? [];
-    final routine = routines.isNotEmpty ? routines.first : null;
     final routineName = planDay?.assignedRoutineName ?? routine?.routineName ?? 'Workout';
 
     return Column(
