@@ -1593,21 +1593,19 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final realTotal = (p.totalAmount ?? 0.0) > 0 ? p.totalAmount! : realPaid;
     final realRemaining = (realTotal - realPaid).clamp(0.0, double.infinity);
 
-    // Keyboard-aware sizing: this sheet is wrapped in a real Scaffold (added
-    // for SnackBar z-order), and Scaffold already resizes its body to avoid
-    // the keyboard on its own (resizeToAvoidBottomInset defaults to true).
-    // The Container below used to ALSO manually add viewInsets.bottom as
-    // extra bottom padding on top of that — double-compensating for the same
-    // keyboard, which starved the visible content area down to nothing
-    // (empty-looking sheet) once the keyboard was tall enough. Removing the
-    // manual duplicate here; the Scaffold alone is enough.
+    // Sheet slides up to half the screen (matches the original design).
+    // It's wrapped in its own Scaffold so its SnackBars (via
+    // _sheetMessengerKey) render ON TOP of the sheet's own content instead
+    // of getting hidden behind it — that's intentional, keep it. Scaffold's
+    // default resizeToAvoidBottomInset already handles the keyboard on its
+    // own, so no manual viewInsets math is needed here.
     return ScaffoldMessenger(
       key: _sheetMessengerKey,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Container(
       constraints:
-          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
