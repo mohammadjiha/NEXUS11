@@ -1593,28 +1593,33 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final realTotal = (p.totalAmount ?? 0.0) > 0 ? p.totalAmount! : realPaid;
     final realRemaining = (realTotal - realPaid).clamp(0.0, double.infinity);
 
-    // Sheet slides up to half the screen (matches the original design).
-    // It's wrapped in its own Scaffold so its SnackBars (via
-    // _sheetMessengerKey) render ON TOP of the sheet's own content instead
-    // of getting hidden behind it — that's intentional, keep it. Scaffold's
-    // default resizeToAvoidBottomInset already handles the keyboard on its
-    // own, so no manual viewInsets math is needed here.
+    // Professional bottom-sheet pattern: DraggableScrollableSheet. It opens
+    // at a sensible default height, the user can drag the handle to expand
+    // it toward the full screen or shrink it back down, and its scroll
+    // position and available height are handled by one single mechanism
+    // (its own internal ScrollController) instead of manually-guessed fixed
+    // percentages fighting with the keyboard. Wrapped in a Scaffold so its
+    // SnackBars (via _sheetMessengerKey) render ON TOP of the sheet's own
+    // content instead of behind it — keep that part as-is.
     return ScaffoldMessenger(
       key: _sheetMessengerKey,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: Container(
-      constraints:
-          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
+        body: DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          minChildSize: 0.4,
+          maxChildSize: 0.95,
+          builder: (context, scrollController) {
+            return Container(
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(5.w)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        children: [
+      child: SingleChildScrollView(
+        controller: scrollController,
+        child: Column(children: [
           // Drag handle
           Container(
             width: 12.w,
@@ -1624,8 +1629,6 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 color: Colors.white24,
                 borderRadius: BorderRadius.circular(10)),
           ),
-
-          Expanded(child: SingleChildScrollView(child: Column(children: [
 
           // Header
           Row(
@@ -1866,9 +1869,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           SizedBox(height: 2.h),
           _buildAdminPaymentHistory(p),
           SizedBox(height: 1.h),
-
-          ])))],  // close inner Column, SingleChildScrollView, Expanded, outer Column children
+        ]),
       ),
+    );
+          },
         ),
       ),
     );
