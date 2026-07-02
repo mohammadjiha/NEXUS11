@@ -484,8 +484,12 @@ exports.updatePlayerPassword = functions
       throw new functions.https.HttpsError("permission-denied", "Players cannot change passwords");
     }
 
-    // Non-super-admins can only change passwords of users in their own gym
-    if (callerRole !== 'super_admin') {
+    // Non-super-admins can only change passwords of users in their own gym.
+    // _isSuperAdminRole() handles both 'super_admin' and 'SuperAdmin' (see
+    // its definition below) — a plain callerRole === 'super_admin' check
+    // here missed the real bootstrap super-admin account entirely, which
+    // silently forced the "same gym" restriction onto super admin calls.
+    if (!_isSuperAdminRole(callerData.role)) {
       const targetDoc = await db.collection("users").doc(targetUid).get();
       if (!targetDoc.exists) {
         throw new functions.https.HttpsError("not-found", "Target user not found");
@@ -1115,6 +1119,20 @@ async function _repairOnePlayer(db, uid, data) {
   return newEmail;
 }
 
+// Matches both role-string conventions used across this codebase for the
+// app-level super admin: the Dart client's canonical AppRole.superAdmin
+// constant is 'super_admin', but the actual bootstrap account
+// (superadmin.nexus@gmail.com, see firestore.rules) is created with role
+// 'SuperAdmin' — which .toLowerCase()'s to 'superadmin' (no underscore),
+// not 'super_admin'. Checking only 'super_admin' silently failed to
+// recognize the real super-admin account as a super admin, and every
+// Cloud Function guarded by _assertCanManageGym then wrongly enforced the
+// "same gym" restriction on someone who is supposed to bypass it.
+function _isSuperAdminRole(role) {
+  const r = (role || "").toLowerCase();
+  return r === "super_admin" || r === "superadmin";
+}
+
 async function _assertCanManageGym(db, callerUid, gymId) {
   const callerDoc = await db.collection("users").doc(callerUid).get();
   if (!callerDoc.exists) {
@@ -1125,7 +1143,7 @@ async function _assertCanManageGym(db, callerUid, gymId) {
   if (role === "player") {
     throw new functions.https.HttpsError("permission-denied", "Not allowed");
   }
-  if (role !== "super_admin" && c.gymId !== gymId) {
+  if (!_isSuperAdminRole(c.role) && c.gymId !== gymId) {
     throw new functions.https.HttpsError("permission-denied", "Different gym");
   }
 }

@@ -123,12 +123,20 @@ service cloud.firestore {
     }
 
     // Read + lightweight write (notifications, metrics, payments) — includes coach.
+    // Checks BOTH 'SuperAdmin' and 'super_admin' — the Dart client's
+    // canonical role constant (lib/src/core/utils/role_utils.dart:
+    // AppRole.superAdmin) is 'super_admin', but earlier rule functions in
+    // this file only ever checked 'SuperAdmin', so a real super-admin
+    // account (role: 'super_admin') failed canManageGym()/canAdminGym()
+    // entirely — same defensive both-forms pattern isSuperAdmin() already
+    // uses below.
     function canManageGym() {
       return signedIn() &&
         (currentUserRole() == 'owner' ||
          currentUserRole() == 'admin' ||
          currentUserRole() == 'coach' ||
-         currentUserRole() == 'SuperAdmin');
+         currentUserRole() == 'SuperAdmin' ||
+         currentUserRole() == 'super_admin');
     }
 
     // Sensitive write operations (gym settings, plans, expenses, invite list,
@@ -137,7 +145,8 @@ service cloud.firestore {
       return signedIn() &&
         (currentUserRole() == 'owner' ||
          currentUserRole() == 'admin' ||
-         currentUserRole() == 'SuperAdmin');
+         currentUserRole() == 'SuperAdmin' ||
+         currentUserRole() == 'super_admin');
     }
 
     function isSuperAdmin() {
