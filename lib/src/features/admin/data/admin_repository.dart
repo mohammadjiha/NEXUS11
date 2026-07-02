@@ -93,7 +93,7 @@ class AdminRepository {
     await _firestore.collection('gyms').doc(gymId).update({
       'gymName': gymName.trim(),
       'gymCity': gymCity.trim(),
-      'phone': phone.trim(),
+      'phone': phone.trim().isEmpty ? '' : _normalizePhone(phone.trim()),
       'address': address.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -157,7 +157,7 @@ class AdminRepository {
       'status': 'active',
       'firstName': firstName?.trim() ?? '',
       'lastName': lastName?.trim() ?? '',
-      'phone': phone?.trim() ?? '',
+      'phone': (phone == null || phone.trim().isEmpty) ? '' : _normalizePhone(phone.trim()),
       'notes': notes?.trim() ?? '',
       'addedBy': addedByUid,
       'addedAt': FieldValue.serverTimestamp(),
@@ -237,7 +237,7 @@ class AdminRepository {
     batch.update(_firestore.collection('users').doc(coachUid), {
       'firstName': firstName.trim(),
       'lastName': lastName.trim(),
-      'phone': newPhone,
+      'phone': normalizedNewPhone,
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -246,7 +246,7 @@ class AdminRepository {
       _firestore.collection('gyms').doc(gymId).collection('members').doc(coachUid),
       {
         'displayName': displayName,
-        'phone': newPhone,
+        'phone': normalizedNewPhone,
         'updatedAt': FieldValue.serverTimestamp(),
       },
     );
@@ -1014,6 +1014,7 @@ class AdminRepository {
     required String addedByUid,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
+    final normalizedPhone = phone.trim().isEmpty ? '' : _normalizePhone(phone.trim());
     final now = DateTime.now();
 
     // 1. Create Auth account via secondary app so admin stays signed in
@@ -1045,7 +1046,7 @@ class AdminRepository {
       'gymCode': gymId,
       'firstName': firstName.trim(),
       'lastName': lastName.trim(),
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'isActive': true,
       'emailVerified': true,
       'temporaryPasswordSet': true,
@@ -1064,7 +1065,7 @@ class AdminRepository {
         'gymId': gymId,
         'firstName': firstName.trim(),
         'lastName': lastName.trim(),
-        'phone': phone.trim(),
+        'phone': normalizedPhone,
         'status': 'active',
         'joinedAt': Timestamp.fromDate(now),
       },
@@ -1082,7 +1083,7 @@ class AdminRepository {
         'status': 'active',
         'firstName': firstName.trim(),
         'lastName': lastName.trim(),
-        'phone': phone.trim(),
+        'phone': normalizedPhone,
         'addedBy': addedByUid,
         'addedAt': Timestamp.fromDate(now),
       },
@@ -1095,8 +1096,7 @@ class AdminRepository {
     });
 
     // accountRecovery/{phoneKey} — enables phone-based account recovery
-    if (phone.trim().isNotEmpty) {
-      final normalizedPhone = _normalizePhone(phone.trim());
+    if (normalizedPhone.isNotEmpty) {
       final recoveryKey = _phoneKey(normalizedPhone);
       batch.set(
         _firestore.collection('accountRecovery').doc(recoveryKey),
@@ -1141,6 +1141,8 @@ class AdminRepository {
     final first = firstName.trim();
     final last  = lastName.trim();
     final now   = DateTime.now();
+    final normalizedPhone =
+        (phone == null || phone.trim().isEmpty) ? '' : _normalizePhone(phone.trim());
 
     // Generate email if missing OR if the provided one is bad (Arabic, @gym-…).
     // Format: firstname.lastname.XXXXXX@gmail.com (all ASCII, readable)
@@ -1186,7 +1188,7 @@ class AdminRepository {
       'email':            normalizedEmail,
       'firstName':        first,
       'lastName':         last,
-      'phone':            phone?.trim() ?? '',
+      'phone':            normalizedPhone,
       'role':             'player',
       'gymId':            gymId,
       'gymCode':          gymId,
@@ -1250,7 +1252,7 @@ class AdminRepository {
         'gymId':      gymId,
         'firstName':  first,
         'lastName':   last,
-        'phone':      phone?.trim() ?? '',
+        'phone':      normalizedPhone,
         'status':     'active',
         'joinedAt':   Timestamp.fromDate(now),
       });
@@ -1266,11 +1268,37 @@ class AdminRepository {
         'status':     'active',
         'firstName':  first,
         'lastName':   last,
-        'phone':      phone?.trim() ?? '',
+        'phone':      normalizedPhone,
         'addedBy':    addedByUid,
         'addedAt':    Timestamp.fromDate(now),
       }, SetOptions(merge: true));
     } catch (_) { /* non-critical */ }
+
+    // ── 4. accountRecovery/{phoneKey} — enables phone-based password
+    // recovery. Previously missing entirely for CSV-imported players, so
+    // forgot-password-via-phone silently never worked for anyone imported
+    // this way, from day one of their account (best-effort: doesn't block
+    // player creation if it fails).
+    if (normalizedPhone.isNotEmpty) {
+      try {
+        final recoveryRef = _firestore
+            .collection('accountRecovery')
+            .doc(_phoneKey(normalizedPhone));
+        final existing = await recoveryRef.get();
+        // Skip silently rather than stealing another account's mapping —
+        // consistent with updatePlayerFields()'s conflict handling.
+        if (!existing.exists || existing.data()?['uid'] == uid) {
+          await recoveryRef.set({
+            'uid': uid,
+            'email': normalizedEmail,
+            'phone': normalizedPhone,
+            'gymId': gymId,
+            'role': 'player',
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
+      } catch (_) { /* non-critical */ }
+    }
 
     return {'uid': uid, 'email': normalizedEmail, 'password': password};
   }
@@ -1575,10 +1603,14 @@ class AdminRepository {
       final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
           ? null
           : _phoneKey(_normalizePhone(oldPhone));
+      // Always store the normalized form, not whatever raw shape the CSV/UI
+      // passed in — otherwise the field itself stays inconsistent even
+      // though the recovery key below is computed correctly.
+      final patchedFields = {...fields, 'phone': normalizedNewPhone};
 
       if (newRecoveryKey != oldRecoveryKey) {
         final batch = _firestore.batch();
-        batch.update(userRef, {...fields, 'updatedAt': FieldValue.serverTimestamp()});
+        batch.update(userRef, {...patchedFields, 'updatedAt': FieldValue.serverTimestamp()});
         if (oldRecoveryKey != null) {
           batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
         }
@@ -1608,6 +1640,12 @@ class AdminRepository {
         await batch.commit();
         return;
       }
+
+      await userRef.update({
+        ...patchedFields,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return;
     }
 
     await userRef.update({

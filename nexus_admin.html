@@ -1620,7 +1620,7 @@ async function saveUser() {
   const data={
     firstName:       document.getElementById('eu-firstname').value.trim(),
     lastName:        document.getElementById('eu-lastname').value.trim(),
-    phone:           document.getElementById('eu-phone').value.trim()||null,
+    phone:           document.getElementById('eu-phone').value.trim() ? _normalizePhone(document.getElementById('eu-phone').value.trim()) : null,
     role:            document.getElementById('eu-role').value,
     gymId,gymCode:   gymId,
     isActive:        document.getElementById('eu-active').checked,
@@ -1935,7 +1935,8 @@ async function addUser() {
   const lastName  = document.getElementById('au-lastname').value.trim();
   const email     = document.getElementById('au-email').value.trim().toLowerCase();
   const password  = document.getElementById('au-password').value.trim();
-  const phone     = document.getElementById('au-phone').value.trim();
+  const phoneRaw  = document.getElementById('au-phone').value.trim();
+  const phone     = phoneRaw ? _normalizePhone(phoneRaw) : '';
   const dob       = document.getElementById('au-dob').value;
   const role      = document.getElementById('au-role').value;
   const gymId     = document.getElementById('au-gymid').value;
@@ -3054,7 +3055,8 @@ async function createGym() {
   const firstName=document.getElementById('f-first').value.trim();
   const lastName =document.getElementById('f-last').value.trim();
   const email   =document.getElementById('f-email').value.trim().toLowerCase();
-  const phone   =document.getElementById('f-phone').value.trim();
+  const phoneRaw=document.getElementById('f-phone').value.trim();
+  const phone   =phoneRaw?_normalizePhone(phoneRaw):'';
   document.getElementById('create-error').style.display='none';
   if(!gymName||!gymId||!firstName||!lastName||!email||!phone){
     document.getElementById('create-error').textContent='أكمل جميع الحقول';
