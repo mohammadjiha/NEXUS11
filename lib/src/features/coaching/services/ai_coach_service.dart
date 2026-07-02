@@ -181,8 +181,13 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   Fitness Level: ${userData['fitnessLevel']}
   Training Mode: ${userData['trainingMode']}
 
-  CRITICAL INSTRUCTION: You MUST generate a FULL DAY of eating. This means you must provide at least 4 to 6 meals (e.g., Breakfast, Snack, Lunch, Pre-Workout, Post-Workout, Dinner). DO NOT just provide one meal. Each meal must have a specific time (e.g., "08:00 AM", "01:30 PM", "08:00 PM"). Generate UNIQUE and delicious food combinations every time.
-  FOOD SELECTION: All foods MUST consist of simple, everyday, affordable ingredients commonly found in a standard Arab/Middle-Eastern household (e.g., eggs, rice, chicken breast, lentils, foul, hummus, oats, standard local vegetables/fruits). DO NOT suggest exotic, expensive, or hard-to-find ingredients like salmon, broccoli, or rare seeds.
+  CRITICAL INSTRUCTION: You MUST generate a FULL DAY of eating. This means you must provide at least 4 to 6 meals (e.g., Breakfast, Snack, Lunch, Pre-Workout, Post-Workout, Dinner). DO NOT just provide one meal. Each meal must have a specific time (e.g., "08:00 AM", "01:30 PM", "08:00 PM"). Vary the exact combinations and amounts each time so the plan doesn't feel repetitive, while staying strictly within the FOOD SELECTION rule below.
+  FOOD SELECTION (STRICT — DO NOT BREAK THIS RULE): Every single food item MUST be something an ordinary family can already find in ANY regular Arab household kitchen or the nearest neighborhood grocery store/supermarket, at low everyday cost. Build meals almost entirely from this pool of staples:
+  - Proteins: eggs, chicken breast/thigh, ground beef, lentils, foul (fava beans), hummus/chickpeas, white cheese (jibneh), labneh, tuna (canned), plain yogurt, milk.
+  - Carbs: white/brown rice, bread (khubz/pita), potatoes, oats, pasta, bulgur, freekeh.
+  - Vegetables & fruits: cucumber, tomato, onion, lettuce, zucchini, green beans, spinach, banana, apple, orange, dates — whatever is standard and cheap in a local market, NOT imported or specialty produce.
+  - Fats: olive oil, butter, tahini, nuts you'd find in any local shop (almonds, peanuts) in small amounts.
+  ABSOLUTELY DO NOT suggest imported, specialty, "superfood", or expensive items — this includes (but is not limited to) salmon, quinoa, avocado, berries (blueberries/raspberries/goji), chia seeds, protein powder/supplements, exotic nuts (macadamia, pistachio in bulk), asparagus, kale, or any ingredient that isn't a basic staple a household would already have or buy cheaply. If in doubt about an ingredient, leave it out and use a plain staple instead. You may still be creative in HOW you combine and season these staple foods (spices, cooking method, portions) — the creativity is in the preparation, not in introducing unusual ingredients.
 
   Provide a JSON report following EXACTLY this structure:
   {
@@ -207,14 +212,14 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
         "carbs": 60,
         "fat": 10,
         "foods": [
-          {"emoji": "🥣", "name": "Oats with Berries", "amount": "80g", "protein": 12, "carbs": 54, "fat": 6, "calories": 302}
+          {"emoji": "🥣", "name": "Oats with Milk and Banana", "amount": "80g", "protein": 12, "carbs": 54, "fat": 6, "calories": 302}
         ]
       },
       // ADD AT LEAST 3 TO 5 MORE MEALS HERE (Lunch, Dinner, Snacks, etc.)
     ]
   }
 
-  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Be extremely creative with the foods and emojis!
+  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Use fun, relevant emojis for each food — but remember: the food choices themselves must stay simple, cheap, and available in any ordinary Arab household, never exotic or expensive.
   ''' + _languageDirective(languageCode);
 
     try {
