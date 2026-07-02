@@ -1551,8 +1551,66 @@ class AdminRepository {
   }
 
   /// Manually update arbitrary fields on a player document.
+  /// Generic field patcher used by bulk/CSV-import flows. If [fields]
+  /// contains a 'phone' key, this also keeps /accountRecovery in sync
+  /// (delete stale old-phone entry, write/refresh the new one) — the same
+  /// sync that updateCoachInfo() and coach_repository's updatePlayer()
+  /// already do for their own call sites. Without this, a phone number
+  /// changed via CSV import would silently break phone-based password
+  /// recovery for that player, exactly like the updateCoachInfo bug.
   Future<void> updatePlayerFields(String uid, Map<String, dynamic> fields) async {
-    await _firestore.collection('users').doc(uid).update({
+    final userRef = _firestore.collection('users').doc(uid);
+
+    if (fields.containsKey('phone')) {
+      final newPhone = (fields['phone'] as String?)?.trim() ?? '';
+      final currentSnap = await userRef.get();
+      final currentData = currentSnap.data();
+      final oldPhone = (currentData?['phone'] as String?)?.trim();
+      final email = (currentData?['email'] as String?)?.trim().toLowerCase() ?? '';
+      final gymId = currentData?['gymId'] as String? ?? '';
+      final role = currentData?['role'] as String? ?? 'player';
+
+      final normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
+      final newRecoveryKey = newPhone.isEmpty ? null : _phoneKey(normalizedNewPhone);
+      final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
+          ? null
+          : _phoneKey(_normalizePhone(oldPhone));
+
+      if (newRecoveryKey != oldRecoveryKey) {
+        final batch = _firestore.batch();
+        batch.update(userRef, {...fields, 'updatedAt': FieldValue.serverTimestamp()});
+        if (oldRecoveryKey != null) {
+          batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
+        }
+        if (newRecoveryKey != null) {
+          final existing = await _firestore
+              .collection('accountRecovery')
+              .doc(newRecoveryKey)
+              .get();
+          if (!existing.exists || existing.data()?['uid'] == uid) {
+            batch.set(
+              _firestore.collection('accountRecovery').doc(newRecoveryKey),
+              {
+                'uid': uid,
+                'email': email,
+                'phone': normalizedNewPhone,
+                'gymId': gymId,
+                'role': role,
+                'updatedAt': FieldValue.serverTimestamp(),
+              },
+              SetOptions(merge: true),
+            );
+          }
+          // else: phone already claimed by a different uid — skip silently
+          // rather than throwing mid-bulk-import; the field still updates,
+          // just the recovery mapping isn't stolen from the other account.
+        }
+        await batch.commit();
+        return;
+      }
+    }
+
+    await userRef.update({
       ...fields,
       'updatedAt': FieldValue.serverTimestamp(),
     });
