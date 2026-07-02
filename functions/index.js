@@ -1411,6 +1411,105 @@ exports.resetPasswordViaPhone = functions
     return { success: true, email };
   });
 
+// ─── syncMyAccountRecovery ─────────────────────────────────────────────────────
+// Self-service phone-change sync. Profile edits (player/coach editing their
+// OWN phone from Settings) write straight to /users/{uid} from the client,
+// which always succeeds — but /accountRecovery/{phoneKey} is locked to
+// admins/coaches only (firestore.rules: canManageGym()), so a plain player
+// could never legally write their own new mapping there, leaving
+// forgot-password-via-phone broken for the number they just switched to.
+//
+// Call this (no arguments needed) right after a successful profile save that
+// touched the phone field. It trusts nothing from the client — it re-reads
+// the caller's own /users/{uid} doc (via context.auth.uid) as the source of
+// truth, deletes any accountRecovery entries that still point at this uid
+// under a stale/old phone key, and writes/refreshes the entry for the
+// current phone. Self-healing: safe to call any time, not just on change.
+exports.syncMyAccountRecovery = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    const uid = context.auth.uid;
+    const db = getFirestore();
+
+    const userSnap = await db.collection("users").doc(uid).get();
+    if (!userSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "User profile not found.");
+    }
+    const userData = userSnap.data();
+    const rawPhone = String(userData.phone || "").trim();
+    const email = String(userData.email || userData.authEmail || "")
+      .trim()
+      .toLowerCase();
+    const gymId = userData.gymId || "";
+    const role = userData.role || "";
+
+    let normalizedPhone = null;
+    let currentKey = null;
+    if (rawPhone) {
+      if (rawPhone.startsWith("+")) {
+        normalizedPhone = rawPhone;
+      } else {
+        const digits = rawPhone.replace(/\D/g, "");
+        normalizedPhone = digits.startsWith("0")
+          ? "+962" + digits.substring(1)
+          : digits.startsWith("962")
+          ? "+" + digits
+          : "+962" + digits;
+      }
+      currentKey = normalizedPhone.replace(/\D/g, "");
+    }
+
+    // Clean up any stale entries pointing at this uid under a different
+    // (old) phone key.
+    const existingForUid = await db
+      .collection("accountRecovery")
+      .where("uid", "==", uid)
+      .get();
+
+    const batch = db.batch();
+    let deleted = 0;
+    for (const doc of existingForUid.docs) {
+      if (doc.id !== currentKey) {
+        batch.delete(doc.ref);
+        deleted++;
+      }
+    }
+
+    let written = false;
+    if (currentKey) {
+      const targetRef = db.collection("accountRecovery").doc(currentKey);
+      const targetSnap = await targetRef.get();
+      if (targetSnap.exists && targetSnap.data().uid !== uid) {
+        throw new functions.https.HttpsError(
+          "already-exists",
+          "This phone number is already linked to another account."
+        );
+      }
+      batch.set(
+        targetRef,
+        {
+          uid,
+          email,
+          phone: normalizedPhone,
+          gymId,
+          role,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      written = true;
+    }
+
+    await batch.commit();
+    console.log(
+      `[syncMyAccountRecovery] uid=${uid} key=${currentKey} deleted=${deleted} written=${written}`
+    );
+    return { success: true, deleted, written };
+  });
+
 // ─── broadcastToAllUsers ──────────────────────────────────────────────────────
 // Called from the Super Admin dashboard's broadcast dialog. Fans a
 // notification out to every non-deleted user and logs it to sa_broadcasts.
