@@ -663,4 +663,18 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymId)
+        isSameGym(request.resource.data.gymId);
+    }
+
+    // Nested gym-scoped documents (e.g. workouts/{id}/sets/{setId}).
+    match /{collection}/{document}/{rest=**} {
+      allow read, write: if isSuperAdmin();
+      allow read, update, delete: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(resource.data.gymId);
+      allow create: if
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        isSameGym(request.resource.data.gymId);
+    }
+  }
+}

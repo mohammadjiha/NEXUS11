@@ -3099,4 +3099,160 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                         7, (i) => _dayOrder[(startIndex + i) % 7]);
                     return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    childr
+                    children: orderedDays.map((d) {
+                      final sel = _trainingDays.contains(d);
+                      // Calendar date for this weekday: the FIRST occurrence
+                      // of that weekday on or after the Plan Start Date —
+                      // never before it.
+                      final targetIndex = _dayOrder.indexOf(d);
+                      final offset = (targetIndex - startIndex) % 7;
+                      final date = normalizedStart
+                          .add(Duration(days: offset < 0 ? offset + 7 : offset));
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              if (sel) {
+                                _trainingDays.remove(d);
+                              } else if (_trainingDays.length <
+                                  _daysPerWeek) {
+                                _trainingDays.add(d);
+                                _trainingDays.sort((a, b) =>
+                                    _dayOrder.indexOf(a)
+                                        .compareTo(_dayOrder.indexOf(b)));
+                              }
+                            });
+                          },
+                          child: Container(
+                            margin: EdgeInsets.only(
+                                right: d != 'SUN' ? 1.w : 0),
+                            padding:
+                                EdgeInsets.symmetric(vertical: 1.2.h),
+                            decoration: BoxDecoration(
+                              color: sel
+                                  ? const Color(0xFF1C1C1E)
+                                  : const Color(0xFFF5F5F7),
+                              borderRadius: BorderRadius.circular(2.w),
+                            ),
+                            alignment: Alignment.center,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  d.substring(0, 1),
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: sel
+                                        ? Colors.white
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                                SizedBox(height: 0.3.h),
+                                Text(
+                                  '${date.day}',
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: sel
+                                        ? Colors.white70
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    );
+                  }),
+
+                  SizedBox(height: 3.h),
+
+                  // ── Start date ───────────────────────────────────────────
+                  _sectionTitle('plan_start_date_label'.tr(context)),
+                  SizedBox(height: 1.h),
+                  GestureDetector(
+                    onTap: _pickStartDate,
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 4.w, vertical: 1.8.h),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F5F7),
+                        borderRadius: BorderRadius.circular(3.w),
+                        border:
+                            Border.all(color: const Color(0xFFE5E5EA)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.calendar_today_rounded,
+                              size: 16.sp,
+                              color: const Color(0xFF1C1C1E)),
+                          SizedBox(width: 3.w),
+                          Text(
+                            DateFormat('EEEE, MMMM d, yyyy')
+                                .format(_startDate),
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF1C1C1E),
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(Icons.chevron_right_rounded,
+                              color: Colors.grey, size: 16.sp),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  SizedBox(height: 4.h),
+
+                  // ── Save ─────────────────────────────────────────────────
+                  SizedBox(
+                    width: double.infinity,
+                    height: 6.5.h,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1C1C1E),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                      ),
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const CircularProgressIndicator(
+                              color: Colors.white)
+                          : Text(
+                              'save_training_plan_label'.tr(context),
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFF1C1C1E),
+      ),
+    );
+  }
+}
+
