@@ -87,11 +87,14 @@ class ShopOrder {
   final double unitPrice;
   final int quantity;
   final double totalAmount;
-  final String status; // pending_pickup | picked_up
+  final String status; // pending_pickup | preparing | picked_up | cancelled
   final bool stockIssue;
+  final bool refunded;
+  final bool refundFailed;
   final DateTime? createdAt;
   final DateTime? pickedUpAt;
   final String? pickedUpByName;
+  final DateTime? cancelledAt;
 
   const ShopOrder({
     required this.id,
@@ -106,12 +109,17 @@ class ShopOrder {
     required this.totalAmount,
     required this.status,
     this.stockIssue = false,
+    this.refunded = false,
+    this.refundFailed = false,
     this.createdAt,
     this.pickedUpAt,
     this.pickedUpByName,
+    this.cancelledAt,
   });
 
   bool get isPickedUp => status == 'picked_up';
+  bool get isPreparing => status == 'preparing';
+  bool get isCancelled => status == 'cancelled';
 
   factory ShopOrder.fromMap(String id, Map<String, dynamic> map) {
     return ShopOrder(
@@ -127,9 +135,12 @@ class ShopOrder {
       totalAmount: (map['totalAmount'] as num?)?.toDouble() ?? 0,
       status: map['status'] as String? ?? 'pending_pickup',
       stockIssue: map['stockIssue'] as bool? ?? false,
+      refunded: map['refunded'] as bool? ?? false,
+      refundFailed: map['refundFailed'] as bool? ?? false,
       createdAt: _parseDate(map['createdAt']),
       pickedUpAt: _parseDate(map['pickedUpAt']),
       pickedUpByName: map['pickedUpByName'] as String?,
+      cancelledAt: _parseDate(map['cancelledAt']),
     );
   }
 

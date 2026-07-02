@@ -148,16 +148,20 @@ class ShopService {
     });
   }
 
-  /// Orders awaiting pickup at a given gym — for coach/admin fulfillment.
+  /// Orders awaiting pickup at a given gym (pending_pickup or preparing) —
+  /// for coach/admin fulfillment. Filters status client-side (rather than
+  /// a Firestore `whereIn`) to keep the query a single-field equality on
+  /// gymId, which needs no composite index.
   static Stream<List<ShopOrder>> pendingPickupsForGymStream(String gymId) {
     return _db
         .collection('shopOrders')
         .where('gymId', isEqualTo: gymId)
-        .where('status', isEqualTo: 'pending_pickup')
         .snapshots()
         .map((snap) {
-      final orders =
-          snap.docs.map((d) => ShopOrder.fromMap(d.id, d.data())).toList();
+      final orders = snap.docs
+          .map((d) => ShopOrder.fromMap(d.id, d.data()))
+          .where((o) => o.status == 'pending_pickup' || o.status == 'preparing')
+          .toList();
       orders.sort((a, b) =>
           (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0)));
       return orders;
@@ -166,6 +170,19 @@ class ShopService {
 
   static Future<void> markPickedUp(String orderId) async {
     final callable = _functions.httpsCallable('markShopOrderPickedUp');
+    await callable.call({'orderId': orderId});
+  }
+
+  /// Gym staff / Super Admin only — flags an order as being prepared.
+  static Future<void> markPreparing(String orderId) async {
+    final callable = _functions.httpsCallable('markShopOrderPreparing');
+    await callable.call({'orderId': orderId});
+  }
+
+  /// Super Admin only — cancels an order, restores stock, and auto-refunds
+  /// the Stripe charge.
+  static Future<void> cancelOrder(String orderId) async {
+    final callable = _functions.httpsCallable('cancelShopOrder');
     await callable.call({'orderId': orderId});
   }
 }

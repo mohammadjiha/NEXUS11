@@ -18,6 +18,7 @@ class ShopPickupsScreen extends StatefulWidget {
 
 class _ShopPickupsScreenState extends State<ShopPickupsScreen> {
   final Set<String> _confirming = {};
+  final Set<String> _preparing = {};
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +62,7 @@ class _ShopPickupsScreenState extends State<ShopPickupsScreen> {
             itemBuilder: (context, i) {
               final order = orders[i];
               final isConfirming = _confirming.contains(order.id);
+              final isStartingPrep = _preparing.contains(order.id);
               return Container(
                 padding: EdgeInsets.all(3.5.w),
                 decoration: BoxDecoration(
@@ -95,6 +97,23 @@ class _ShopPickupsScreenState extends State<ShopPickupsScreen> {
                           SizedBox(height: 0.4.h),
                           Text('${order.buyerName}  ·  ${order.quantity}× ${order.unitPrice.toStringAsFixed(2)} د.أ',
                               style: TextStyle(fontSize: 10.5.sp, color: Colors.white38)),
+                          SizedBox(height: 0.5.h),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+                            decoration: BoxDecoration(
+                              color: (order.isPreparing ? const Color(0xFF007AFF) : const Color(0xFFFF9500))
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(2.w),
+                            ),
+                            child: Text(
+                              order.isPreparing ? 'قيد التجهيز' : 'بانتظار الاستلام',
+                              style: TextStyle(
+                                fontSize: 9.sp,
+                                fontWeight: FontWeight.w700,
+                                color: order.isPreparing ? const Color(0xFF007AFF) : const Color(0xFFFF9500),
+                              ),
+                            ),
+                          ),
                           if (order.stockIssue)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
@@ -104,22 +123,49 @@ class _ShopPickupsScreenState extends State<ShopPickupsScreen> {
                         ],
                       ),
                     ),
-                    SizedBox(
-                      height: 4.5.h,
-                      child: ElevatedButton(
-                        onPressed: isConfirming ? null : () => _confirm(order.id),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF34C759),
-                          padding: EdgeInsets.symmetric(horizontal: 3.w),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.5.w)),
+                    SizedBox(width: 2.w),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!order.isPreparing)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: 1.h),
+                            child: SizedBox(
+                              height: 4.h,
+                              child: OutlinedButton(
+                                onPressed: isStartingPrep ? null : () => _startPreparing(order.id),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: Color(0xFF007AFF)),
+                                  padding: EdgeInsets.symmetric(horizontal: 3.w),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.5.w)),
+                                ),
+                                child: isStartingPrep
+                                    ? const SizedBox(
+                                        width: 12, height: 12,
+                                        child: CircularProgressIndicator(color: Color(0xFF007AFF), strokeWidth: 2))
+                                    : Text('بدء التجهيز',
+                                        style: TextStyle(fontSize: 9.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF007AFF))),
+                              ),
+                            ),
+                          ),
+                        SizedBox(
+                          height: 4.5.h,
+                          child: ElevatedButton(
+                            onPressed: isConfirming ? null : () => _confirm(order.id),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF34C759),
+                              padding: EdgeInsets.symmetric(horizontal: 3.w),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.5.w)),
+                            ),
+                            child: isConfirming
+                                ? const SizedBox(
+                                    width: 14, height: 14,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : Text('تم الاستلام',
+                                    style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ),
                         ),
-                        child: isConfirming
-                            ? const SizedBox(
-                                width: 14, height: 14,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                            : Text('تم الاستلام',
-                                style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: Colors.white)),
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -129,6 +175,21 @@ class _ShopPickupsScreenState extends State<ShopPickupsScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _startPreparing(String orderId) async {
+    setState(() => _preparing.add(orderId));
+    try {
+      await ShopService.markPreparing(orderId);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('فشل: ${e.toString().replaceAll('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _preparing.remove(orderId));
+    }
   }
 
   Future<void> _confirm(String orderId) async {

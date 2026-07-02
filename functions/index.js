@@ -621,6 +621,9 @@ exports.markShopOrderPickedUp = functions
       throw new functions.https.HttpsError("not-found", "Order not found");
     }
     const order = orderSnap.data();
+    if (order.status === "cancelled") {
+      throw new functions.https.HttpsError("failed-precondition", "Order was cancelled");
+    }
     if (order.status === "picked_up") {
       return { success: true, alreadyPickedUp: true };
     }
@@ -647,6 +650,149 @@ exports.markShopOrderPickedUp = functions
     });
 
     return { success: true };
+  });
+
+// ─── markShopOrderPreparing ────────────────────────────────────────────────
+// Gym staff (coach/admin/owner) or Super Admin flags an order as being
+// prepared for pickup. Purely a status label — no stock/payment impact.
+// Only valid from pending_pickup (can't "prepare" something already picked
+// up or cancelled).
+exports.markShopOrderPreparing = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const { orderId } = data;
+    if (!orderId) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing orderId");
+    }
+
+    const db = getFirestore();
+    const orderRef = db.collection("shopOrders").doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "Order not found");
+    }
+    const order = orderSnap.data();
+    if (order.status !== "pending_pickup") {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        `Cannot move to preparing from status: ${order.status}`
+      );
+    }
+
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerData = callerDoc.exists ? callerDoc.data() : {};
+    const callerRole = (callerData.role || "").toLowerCase();
+    if (callerRole === "player") {
+      throw new functions.https.HttpsError("permission-denied", "Not allowed");
+    }
+    if (!_isSuperAdminRole(callerData.role) && callerData.gymId !== order.gymId) {
+      throw new functions.https.HttpsError("permission-denied", "Different gym");
+    }
+
+    const callerName =
+      `${callerData.firstName || ""} ${callerData.lastName || ""}`.trim() ||
+      callerData.email || "";
+
+    await orderRef.update({
+      status: "preparing",
+      preparingAt: FieldValue.serverTimestamp(),
+      preparingByUid: context.auth.uid,
+      preparingByName: callerName,
+    });
+
+    return { success: true };
+  });
+
+// ─── cancelShopOrder ─────────────────────────────────────────────────────────
+// Super Admin only — cancels an order that hasn't been picked up yet,
+// restores the stock it held (unless the order already carried a
+// stockIssue flag, meaning stock was never actually decremented for it),
+// and refunds the Stripe charge automatically. The refund is best-effort:
+// if it fails, the order is still cancelled (the sale record must not stay
+// "active" just because Stripe hiccuped) and flagged refundFailed so a
+// human can retry it from the Stripe dashboard.
+exports.cancelShopOrder = functions
+  .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const { orderId } = data;
+    if (!orderId) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing orderId");
+    }
+
+    const db = getFirestore();
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerData = callerDoc.exists ? callerDoc.data() : {};
+    if (!_isSuperAdminRole(callerData.role)) {
+      throw new functions.https.HttpsError("permission-denied", "Super Admin only");
+    }
+
+    const orderRef = db.collection("shopOrders").doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "Order not found");
+    }
+    const order = orderSnap.data();
+    if (order.status === "cancelled") {
+      return { success: true, alreadyCancelled: true };
+    }
+    if (order.status === "picked_up") {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Cannot cancel an order that was already picked up"
+      );
+    }
+
+    const callerName =
+      `${callerData.firstName || ""} ${callerData.lastName || ""}`.trim() ||
+      callerData.email || "";
+
+    // Restore stock and flip status atomically first — the sale record must
+    // reflect the cancellation immediately regardless of what happens with
+    // the refund call next.
+    const productRef = db.collection("shopProducts").doc(order.productId);
+    await db.runTransaction(async (tx) => {
+      const productSnap = await tx.get(productRef);
+      if (productSnap.exists && !order.stockIssue) {
+        tx.update(productRef, {
+          stock: FieldValue.increment(Number(order.quantity) || 0),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      tx.update(orderRef, {
+        status: "cancelled",
+        cancelledAt: FieldValue.serverTimestamp(),
+        cancelledByUid: context.auth.uid,
+        cancelledByName: callerName,
+      });
+    });
+
+    // Refund the Stripe charge — best-effort, doesn't undo the cancellation
+    // above if it fails.
+    let refunded = false;
+    let refundFailed = false;
+    try {
+      if (order.paymentIntentId) {
+        const refund = await getStripe().refunds.create({
+          payment_intent: order.paymentIntentId,
+        });
+        refunded = refund.status === "succeeded" || refund.status === "pending";
+        await orderRef.update({ refunded, refundId: refund.id });
+      }
+    } catch (e) {
+      refundFailed = true;
+      await orderRef.update({
+        refundFailed: true,
+        refundError: String(e.message || e),
+      });
+    }
+
+    return { success: true, refunded, refundFailed };
   });
 
 // ─── updatePlayerPassword ─────────────────────────────────────────────────────

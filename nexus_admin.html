@@ -481,7 +481,9 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <select class="filter-select" id="so-status-filter" onchange="filterShopOrdersRender()">
           <option value="all">كل الحالات</option>
           <option value="pending_pickup">بانتظار الاستلام</option>
+          <option value="preparing">قيد التجهيز</option>
           <option value="picked_up">تم الاستلام</option>
+          <option value="cancelled">ملغي</option>
         </select>
         <button class="btn-add-blue" onclick="loadShopOrdersPage()">🔄 تحديث</button>
       </div>
@@ -1128,6 +1130,8 @@ import { getFirestore, collection, collectionGroup, getDocs, getDoc,
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL }
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import { getFunctions, httpsCallable }
+                              from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js';
 
 const firebaseConfig = {
   apiKey:"AIzaSyBcVcL560bl4OwjTjRPrRNUL-EEHT05Eqg",
@@ -1141,6 +1145,7 @@ const app      = initializeApp(firebaseConfig,'main');
 const auth     = getAuth(app);
 const db       = getFirestore(app);
 const storage  = getStorage(app);
+const fns      = getFunctions(app);
 const appSec   = initializeApp(firebaseConfig,'secondary');
 const authSec  = getAuth(appSec);
 
@@ -3597,8 +3602,16 @@ function filterShopOrdersRender() {
     tbody.innerHTML = `<tr><td colspan="8" class="no-data">لا توجد طلبات</td></tr>`;
     return;
   }
+  const statusInfo = (status, refunded) => ({
+    pending_pickup: ['badge-orange', 'بانتظار الاستلام'],
+    preparing:      ['badge-blue',   'قيد التجهيز'],
+    picked_up:      ['badge-green',  'تم الاستلام'],
+    cancelled:      ['badge-red',    refunded ? 'ملغي — تم الاسترجاع' : 'ملغي'],
+  }[status] || ['badge-gray', status || '—']);
+
   tbody.innerHTML = list.map(o => {
-    const isPicked = o.status === 'picked_up';
+    const [badgeCls, badgeLabel] = statusInfo(o.status, o.refunded);
+    const isDone = o.status === 'picked_up' || o.status === 'cancelled';
     return `
     <tr>
       <td><div class="td-name">${esc(o.buyerName||'—')}</div></td>
@@ -3606,11 +3619,19 @@ function filterShopOrdersRender() {
       <td>${esc(o.productName||'—')}</td>
       <td>${Number(o.quantity)||0}</td>
       <td><span class="td-mono">${(Number(o.totalAmount)||0).toFixed(2)}</span></td>
-      <td><span class="badge ${isPicked?'badge-green':'badge-orange'}">${isPicked?'تم الاستلام':'بانتظار الاستلام'}</span>
+      <td><span class="badge ${badgeCls}">${esc(badgeLabel)}</span>
         ${o.stockIssue?'<div class="td-sub" style="color:var(--red)">⚠ تعارض مخزون</div>':''}
+        ${o.refundFailed?'<div class="td-sub" style="color:var(--red)">⚠ فشل الاسترجاع — راجع Stripe</div>':''}
       </td>
       <td><span class="td-mono">${fmtDate(o.createdAt)}</span></td>
-      <td>${isPicked?'':`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPickedUp('${o.id}')">✅ تأكيد الاستلام</button>`}</td>
+      <td>
+        ${isDone ? '' : `
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${o.status==='pending_pickup'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing('${o.id}')">🛠️ تجهيز</button>`:''}
+            <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPickedUp('${o.id}')">✅ استلام</button>
+            <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="إلغاء الطلب" onclick="cancelOrderAdmin('${o.id}')">✕</button>
+          </div>`}
+      </td>
     </tr>`;
   }).join('');
 }
@@ -3627,6 +3648,26 @@ function markOrderPickedUp(orderId) {
     if (o) o.status = 'picked_up';
     filterShopOrdersRender();
   }).catch(e=>showToast('❌ '+e.message,'error'));
+}
+
+function markOrderPreparing(orderId) {
+  httpsCallable(fns,'markShopOrderPreparing')({orderId}).then(()=>{
+    showToast('🛠️ صار الطلب قيد التجهيز','success');
+    const o = _allShopOrders.find(x=>x.id===orderId);
+    if (o) o.status = 'preparing';
+    filterShopOrdersRender();
+  }).catch(e=>showToast('❌ '+(e.message||e),'error'));
+}
+
+function cancelOrderAdmin(orderId) {
+  const o = _allShopOrders.find(x=>x.id===orderId);
+  if (!confirm(`إلغاء طلب "${o?.productName||orderId}"؟ سيتم استرجاع المخزون وإرجاع المبلغ للاعب تلقائياً عبر سترايب.`)) return;
+  httpsCallable(fns,'cancelShopOrder')({orderId}).then((res)=>{
+    const refunded = res?.data?.refunded;
+    showToast(refunded ? '✅ تم الإلغاء واسترجاع المبلغ' : '⚠️ تم الإلغاء — لكن الاسترجاع فشل، راجع Stripe','success');
+    if (o) { o.status = 'cancelled'; o.refunded = !!refunded; }
+    filterShopOrdersRender();
+  }).catch(e=>showToast('❌ '+(e.message||e),'error'));
 }
 
 document.getElementById('login-email').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('login-pass').focus();});
@@ -3677,6 +3718,8 @@ window.removePeImage          = removePeImage;
 window.loadShopOrdersPage     = loadShopOrdersPage;
 window.filterShopOrdersRender = filterShopOrdersRender;
 window.markOrderPickedUp      = markOrderPickedUp;
+window.markOrderPreparing     = markOrderPreparing;
+window.cancelOrderAdmin       = cancelOrderAdmin;
 </script>
 
 <script>

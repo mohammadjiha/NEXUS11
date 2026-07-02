@@ -102,9 +102,17 @@ class _OrderCard extends StatelessWidget {
   final ShopOrder order;
   const _OrderCard({required this.order});
 
+  (String, Color) get _statusInfo {
+    if (order.isCancelled) {
+      return (order.refunded ? 'ملغي — تم الاسترجاع' : 'ملغي', const Color(0xFFFF3B30));
+    }
+    if (order.isPickedUp) return ('تم الاستلام', const Color(0xFF34C759));
+    if (order.isPreparing) return ('قيد التجهيز', const Color(0xFF007AFF));
+    return ('جاهز للاستلام', const Color(0xFFFF9500));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isPicked = order.isPickedUp;
     return Container(
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
@@ -162,23 +170,24 @@ class _OrderCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
-            decoration: BoxDecoration(
-              color: isPicked
-                  ? const Color(0xFF34C759).withValues(alpha: 0.12)
-                  : const Color(0xFFFF9500).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(2.5.w),
-            ),
-            child: Text(
-              isPicked ? 'تم الاستلام' : 'جاهز للاستلام',
-              style: TextStyle(
-                fontSize: 10.5.sp,
-                fontWeight: FontWeight.w700,
-                color: isPicked ? const Color(0xFF34C759) : const Color(0xFFFF9500),
+          Builder(builder: (context) {
+            final (label, color) = _statusInfo;
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(2.5.w),
               ),
-            ),
-          ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
