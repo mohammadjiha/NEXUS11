@@ -98,11 +98,19 @@ class MyShopOrdersScreen extends StatelessWidget {
   }
 }
 
-class _OrderCard extends StatelessWidget {
+class _OrderCard extends StatefulWidget {
   final ShopOrder order;
   const _OrderCard({required this.order});
 
+  @override
+  State<_OrderCard> createState() => _OrderCardState();
+}
+
+class _OrderCardState extends State<_OrderCard> {
+  bool _requesting = false;
+
   (String, Color) get _statusInfo {
+    final order = widget.order;
     if (order.isCancelled) {
       return (order.refunded ? 'ملغي — تم الاسترجاع' : 'ملغي', const Color(0xFFFF3B30));
     }
@@ -113,6 +121,7 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final order = widget.order;
     return Container(
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
@@ -126,70 +135,135 @@ class _OrderCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2.5.w),
-            child: Container(
-              width: 15.w,
-              height: 15.w,
-              color: const Color(0xFFF5F5F7),
-              child: order.productImage.isNotEmpty
-                  ? Image.network(order.productImage, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
-                          Icons.shopping_bag_rounded,
-                          color: const Color(0xFFC7C7CC)))
-                  : Icon(Icons.shopping_bag_rounded,
-                      color: const Color(0xFFC7C7CC)),
-            ),
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2.5.w),
+                child: Container(
+                  width: 15.w,
+                  height: 15.w,
+                  color: const Color(0xFFF5F5F7),
+                  child: order.productImage.isNotEmpty
+                      ? Image.network(order.productImage, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Icon(
+                              Icons.shopping_bag_rounded,
+                              color: const Color(0xFFC7C7CC)))
+                      : Icon(Icons.shopping_bag_rounded,
+                          color: const Color(0xFFC7C7CC)),
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      order.productName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1C1C1E),
+                      ),
+                    ),
+                    SizedBox(height: 0.5.h),
+                    Text(
+                      '${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} د.أ  —  ${order.totalAmount.toStringAsFixed(2)} د.أ',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: const Color(0xFF8E8E93),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Builder(builder: (context) {
+                final (label, color) = _statusInfo;
+                return Container(
+                  padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(2.5.w),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                );
+              }),
+            ],
           ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (order.cancelRequested) ...[
+            SizedBox(height: 1.2.h),
+            Row(
               children: [
-                Text(
-                  order.productName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1C1C1E),
-                  ),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  '${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} د.أ  —  ${order.totalAmount.toStringAsFixed(2)} د.أ',
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    color: const Color(0xFF8E8E93),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                Icon(Icons.hourglass_top_rounded, size: 13.sp, color: const Color(0xFF8E8E93)),
+                SizedBox(width: 1.w),
+                Text('طلب الإلغاء قيد مراجعة الإدارة',
+                    style: TextStyle(fontSize: 10.5.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w600)),
               ],
             ),
-          ),
-          Builder(builder: (context) {
-            final (label, color) = _statusInfo;
-            return Container(
-              padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(2.5.w),
-              ),
+          ] else if (order.canRequestCancellation) ...[
+            SizedBox(height: 1.2.h),
+            GestureDetector(
+              onTap: _requesting ? null : _confirmAndRequestCancellation,
               child: Text(
-                label,
+                _requesting ? 'جارٍ الإرسال…' : 'طلب إلغاء الطلب',
                 style: TextStyle(
-                  fontSize: 10.5.sp,
+                  fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
-                  color: color,
+                  color: const Color(0xFFFF3B30),
+                  decoration: TextDecoration.underline,
                 ),
               ),
-            );
-          }),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _confirmAndRequestCancellation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('طلب إلغاء الطلب'),
+        content: Text(
+          'راح يوصل طلبك للإدارة للموافقة عليه. الإلغاء والاسترجاع ما بيصير إلا بعد موافقتهم. متأكد؟',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('تراجع')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إرسال الطلب')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _requesting = true);
+    try {
+      await ShopService.requestCancellation(widget.order.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إرسال طلب الإلغاء — بانتظار موافقة الإدارة')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('فشل: ${e.toString().replaceAll('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _requesting = false);
+    }
   }
 }

@@ -179,10 +179,23 @@ class ShopService {
     await callable.call({'orderId': orderId});
   }
 
-  /// Super Admin only — cancels an order, restores stock, and auto-refunds
-  /// the Stripe charge.
+  /// Super Admin only — cancels an order directly (no player request
+  /// needed), restores stock, and auto-refunds the Stripe charge.
   static Future<void> cancelOrder(String orderId) async {
     final callable = _functions.httpsCallable('cancelShopOrder');
     await callable.call({'orderId': orderId});
+  }
+
+  /// Player only — asks to cancel their own order. Doesn't cancel or refund
+  /// anything by itself; a Super Admin must approve it first.
+  static Future<void> requestCancellation(String orderId) async {
+    final callable = _functions.httpsCallable('requestShopOrderCancellation');
+    await callable.call({'orderId': orderId});
+  }
+
+  /// Super Admin only — approves or rejects a pending cancellation request.
+  static Future<void> respondToCancellation(String orderId, bool approve) async {
+    final callable = _functions.httpsCallable('respondShopOrderCancellation');
+    await callable.call({'orderId': orderId, 'approve': approve});
   }
 }

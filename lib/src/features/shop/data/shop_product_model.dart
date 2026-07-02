@@ -95,6 +95,9 @@ class ShopOrder {
   final DateTime? pickedUpAt;
   final String? pickedUpByName;
   final DateTime? cancelledAt;
+  final bool cancelRequested;
+  final DateTime? cancelRequestedAt;
+  final DateTime? cancelRejectedAt;
 
   const ShopOrder({
     required this.id,
@@ -115,11 +118,19 @@ class ShopOrder {
     this.pickedUpAt,
     this.pickedUpByName,
     this.cancelledAt,
+    this.cancelRequested = false,
+    this.cancelRequestedAt,
+    this.cancelRejectedAt,
   });
 
   bool get isPickedUp => status == 'picked_up';
   bool get isPreparing => status == 'preparing';
   bool get isCancelled => status == 'cancelled';
+
+  /// Player can still ask to cancel — not yet handed over, and no
+  /// cancellation request already sitting with the Super Admin.
+  bool get canRequestCancellation =>
+      !isPickedUp && !isCancelled && !cancelRequested;
 
   factory ShopOrder.fromMap(String id, Map<String, dynamic> map) {
     return ShopOrder(
@@ -141,6 +152,9 @@ class ShopOrder {
       pickedUpAt: _parseDate(map['pickedUpAt']),
       pickedUpByName: map['pickedUpByName'] as String?,
       cancelledAt: _parseDate(map['cancelledAt']),
+      cancelRequested: map['cancelRequested'] as bool? ?? false,
+      cancelRequestedAt: _parseDate(map['cancelRequestedAt']),
+      cancelRejectedAt: _parseDate(map['cancelRejectedAt']),
     );
   }
 

@@ -706,14 +706,60 @@ exports.markShopOrderPreparing = functions
     return { success: true };
   });
 
-// ─── cancelShopOrder ─────────────────────────────────────────────────────────
-// Super Admin only — cancels an order that hasn't been picked up yet,
-// restores the stock it held (unless the order already carried a
-// stockIssue flag, meaning stock was never actually decremented for it),
-// and refunds the Stripe charge automatically. The refund is best-effort:
-// if it fails, the order is still cancelled (the sale record must not stay
-// "active" just because Stripe hiccuped) and flagged refundFailed so a
+// ─── _cancelOrderAndRefund ───────────────────────────────────────────────────
+// Shared by cancelShopOrder (direct admin action) and
+// respondShopOrderCancellation (approving a player's request): restores
+// stock in a transaction (unless the order already carried a stockIssue
+// flag, meaning stock was never actually decremented for it) and flips the
+// order to cancelled, then refunds the Stripe charge best-effort. A refund
+// failure doesn't undo the cancellation — the sale record must not stay
+// "active" just because Stripe hiccuped — it's flagged refundFailed so a
 // human can retry it from the Stripe dashboard.
+async function _cancelOrderAndRefund(db, orderRef, order, callerUid, callerName) {
+  const productRef = db.collection("shopProducts").doc(order.productId);
+  await db.runTransaction(async (tx) => {
+    const productSnap = await tx.get(productRef);
+    if (productSnap.exists && !order.stockIssue) {
+      tx.update(productRef, {
+        stock: FieldValue.increment(Number(order.quantity) || 0),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    tx.update(orderRef, {
+      status: "cancelled",
+      cancelledAt: FieldValue.serverTimestamp(),
+      cancelledByUid: callerUid,
+      cancelledByName: callerName,
+      cancelRequested: false,
+    });
+  });
+
+  let refunded = false;
+  let refundFailed = false;
+  try {
+    if (order.paymentIntentId) {
+      const refund = await getStripe().refunds.create({
+        payment_intent: order.paymentIntentId,
+      });
+      refunded = refund.status === "succeeded" || refund.status === "pending";
+      await orderRef.update({ refunded, refundId: refund.id });
+    }
+  } catch (e) {
+    refundFailed = true;
+    await orderRef.update({
+      refundFailed: true,
+      refundError: String(e.message || e),
+    });
+  }
+
+  return { refunded, refundFailed };
+}
+
+// ─── cancelShopOrder ─────────────────────────────────────────────────────────
+// Super Admin only, direct/unilateral cancellation (no player request
+// needed — e.g. a product recall). Blocked once the order is picked_up.
+// Notifies the buyer either way so they're never surprised by a silent
+// cancellation.
 exports.cancelShopOrder = functions
   .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
   .https.onCall(async (data, context) => {
@@ -752,47 +798,190 @@ exports.cancelShopOrder = functions
       `${callerData.firstName || ""} ${callerData.lastName || ""}`.trim() ||
       callerData.email || "";
 
-    // Restore stock and flip status atomically first — the sale record must
-    // reflect the cancellation immediately regardless of what happens with
-    // the refund call next.
-    const productRef = db.collection("shopProducts").doc(order.productId);
-    await db.runTransaction(async (tx) => {
-      const productSnap = await tx.get(productRef);
-      if (productSnap.exists && !order.stockIssue) {
-        tx.update(productRef, {
-          stock: FieldValue.increment(Number(order.quantity) || 0),
-          updatedAt: FieldValue.serverTimestamp(),
-        });
-      }
-      tx.update(orderRef, {
-        status: "cancelled",
-        cancelledAt: FieldValue.serverTimestamp(),
-        cancelledByUid: context.auth.uid,
-        cancelledByName: callerName,
-      });
-    });
+    const { refunded, refundFailed } =
+      await _cancelOrderAndRefund(db, orderRef, order, context.auth.uid, callerName);
 
-    // Refund the Stripe charge — best-effort, doesn't undo the cancellation
-    // above if it fails.
-    let refunded = false;
-    let refundFailed = false;
-    try {
-      if (order.paymentIntentId) {
-        const refund = await getStripe().refunds.create({
-          payment_intent: order.paymentIntentId,
+    if (order.uid) {
+      try {
+        await db.collection("users").doc(order.uid).collection("notifications").add({
+          title: "تم إلغاء طلبك",
+          body: refunded
+            ? `تم إلغاء طلب "${order.productName || ""}" من قبل الإدارة واسترجاع المبلغ.`
+            : `تم إلغاء طلب "${order.productName || ""}" من قبل الإدارة — قد يتأخر استرجاع المبلغ، سيتم المتابعة يدوياً.`,
+          type: "shop_cancel_approved",
+          route: "/dashboard",
+          read: false,
+          orderId,
+          createdAt: FieldValue.serverTimestamp(),
         });
-        refunded = refund.status === "succeeded" || refund.status === "pending";
-        await orderRef.update({ refunded, refundId: refund.id });
+      } catch (e) {
+        // Non-critical — the cancellation itself already succeeded.
       }
-    } catch (e) {
-      refundFailed = true;
-      await orderRef.update({
-        refundFailed: true,
-        refundError: String(e.message || e),
-      });
     }
 
     return { success: true, refunded, refundFailed };
+  });
+
+// ─── requestShopOrderCancellation ────────────────────────────────────────────
+// The buyer (player) asks to cancel their own order. This never cancels or
+// refunds anything by itself — it only flags the order and notifies every
+// Super Admin, who must explicitly approve or reject it via
+// respondShopOrderCancellation. Blocked once the order is picked_up (final
+// — no take-backs on a completed handoff).
+exports.requestShopOrderCancellation = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const { orderId } = data;
+    if (!orderId) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing orderId");
+    }
+
+    const db = getFirestore();
+    const orderRef = db.collection("shopOrders").doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "Order not found");
+    }
+    const order = orderSnap.data();
+    if (order.uid !== context.auth.uid) {
+      throw new functions.https.HttpsError("permission-denied", "This is not your order");
+    }
+    if (order.status === "picked_up") {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Order was already picked up — it can no longer be cancelled"
+      );
+    }
+    if (order.status === "cancelled") {
+      throw new functions.https.HttpsError("failed-precondition", "Order is already cancelled");
+    }
+    if (order.cancelRequested === true) {
+      return { success: true, alreadyRequested: true };
+    }
+
+    await orderRef.update({
+      cancelRequested: true,
+      cancelRequestedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Notify every Super Admin — there may be more than one account.
+    try {
+      const admins = await db.collection("users")
+        .where("role", "in", ["SuperAdmin", "super_admin"]).get();
+      const batch = db.batch();
+      admins.docs.forEach((d) => {
+        const ref = db.collection("users").doc(d.id).collection("notifications").doc();
+        batch.set(ref, {
+          title: "طلب إلغاء من المتجر",
+          body: `${order.buyerName || "لاعب"} يطلب إلغاء طلب "${order.productName || ""}"`,
+          type: "shop_cancel_request",
+          route: "/dashboard",
+          read: false,
+          orderId,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    } catch (e) {
+      // Non-critical — the request itself is already recorded either way.
+    }
+
+    return { success: true };
+  });
+
+// ─── respondShopOrderCancellation ───────────────────────────────────────────
+// Super Admin only — approves or rejects a pending player cancellation
+// request. Nothing is ever refunded without this explicit approval step.
+exports.respondShopOrderCancellation = functions
+  .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const { orderId, approve } = data;
+    if (!orderId || typeof approve !== "boolean") {
+      throw new functions.https.HttpsError("invalid-argument", "Missing orderId or approve");
+    }
+
+    const db = getFirestore();
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerData = callerDoc.exists ? callerDoc.data() : {};
+    if (!_isSuperAdminRole(callerData.role)) {
+      throw new functions.https.HttpsError("permission-denied", "Super Admin only");
+    }
+
+    const orderRef = db.collection("shopOrders").doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "Order not found");
+    }
+    const order = orderSnap.data();
+    if (!order.cancelRequested) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "No pending cancellation request for this order"
+      );
+    }
+    if (order.status === "picked_up" || order.status === "cancelled") {
+      // Race: the order was fulfilled/cancelled some other way while the
+      // request sat pending. Clear the stale flag and tell the caller why.
+      await orderRef.update({ cancelRequested: false });
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        `Order is already ${order.status} — nothing to respond to`
+      );
+    }
+
+    const callerName =
+      `${callerData.firstName || ""} ${callerData.lastName || ""}`.trim() ||
+      callerData.email || "";
+
+    if (!approve) {
+      await orderRef.update({
+        cancelRequested: false,
+        cancelRejectedAt: FieldValue.serverTimestamp(),
+        cancelRejectedByUid: context.auth.uid,
+        cancelRejectedByName: callerName,
+      });
+      try {
+        await db.collection("users").doc(order.uid).collection("notifications").add({
+          title: "تم رفض طلب الإلغاء",
+          body: `طلب إلغاء "${order.productName || ""}" تم رفضه من قبل الإدارة — طلبك ما زال قيد المعالجة.`,
+          type: "shop_cancel_rejected",
+          route: "/dashboard",
+          read: false,
+          orderId,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        // Non-critical.
+      }
+      return { success: true, approved: false };
+    }
+
+    const { refunded, refundFailed } =
+      await _cancelOrderAndRefund(db, orderRef, order, context.auth.uid, callerName);
+
+    try {
+      await db.collection("users").doc(order.uid).collection("notifications").add({
+        title: "تمت الموافقة على إلغاء طلبك",
+        body: refunded
+          ? `تم إلغاء طلب "${order.productName || ""}" واسترجاع المبلغ.`
+          : `تم إلغاء طلب "${order.productName || ""}" — قد يتأخر استرجاع المبلغ، سيتم المتابعة يدوياً.`,
+        type: "shop_cancel_approved",
+        route: "/dashboard",
+        read: false,
+        orderId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      // Non-critical.
+    }
+
+    return { success: true, approved: true, refunded, refundFailed };
   });
 
 // ─── updatePlayerPassword ─────────────────────────────────────────────────────
