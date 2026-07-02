@@ -511,6 +511,27 @@ service cloud.firestore {
       }
     }
 
+    // ── Nexus Shop ──────────────────────────────────────────────────────────
+    // Central catalog (not gym-scoped) — Super Admin manages products,
+    // any signed-in user (player/coach/admin) can browse them.
+    match /shopProducts/{productId} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // Orders are only ever created/paid-for via the createShopPayment /
+    // verifyShopPayment Cloud Functions (Admin SDK — bypasses these rules)
+    // so stock decrements and payment verification happen atomically and
+    // can't be spoofed from the client. Same for marking pickup — that goes
+    // through markShopOrderPickedUp so we can verify the caller actually
+    // manages the order's gym before flipping its status.
+    match /shopOrders/{orderId} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if canManageGym() && resource.data.gymId == currentUserGymId();
+      allow write: if isSuperAdmin();
+    }
+
     // Login brute-force counters — written only by the checkLoginLock /
     // recordLoginResult Cloud Functions via the Admin SDK, which bypasses
     // security rules entirely. No client (signed in or not) may read or
