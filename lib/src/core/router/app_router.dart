@@ -295,6 +295,25 @@ CustomTransitionPage<T> _buildPageWithFastFade<T>(
 final appRouter = GoRouter(
   initialLocation: '/splash',
   refreshListenable: _authNotifier,
+  // Catches any location GoRouter can't match — most commonly a native
+  // auth-verification redirect leaking into app navigation (e.g. Firebase
+  // Phone Auth's reCAPTCHA/App-Check fallback handing control back to the
+  // app via an intent whose data URL becomes the "initial route"). Without
+  // this, GoRouter shows its raw default error page, which displays the
+  // entire incoming URL as visible text — including a one-time reCAPTCHA
+  // token. Instead, silently bounce back into the app; the redirect logic
+  // above will route the user to wherever they actually belong.
+  errorBuilder: (context, state) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) context.go('/splash');
+    });
+    return const Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+      ),
+    );
+  },
   redirect: (context, state) {
     final isAuthenticated = _authNotifier.isAuthenticated;
     final loc = state.matchedLocation;
