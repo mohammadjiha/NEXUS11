@@ -1609,33 +1609,45 @@ class AdminRepository {
       final patchedFields = {...fields, 'phone': normalizedNewPhone};
 
       if (newRecoveryKey != oldRecoveryKey) {
+        // Check for a conflicting mapping BEFORE writing anything. Previously
+        // this checked AFTER already queuing the user-doc phone update, and
+        // silently skipped just the accountRecovery write on conflict —
+        // which meant the phone field changed (looked like success) while
+        // /accountRecovery/{newPhoneKey} kept pointing at a DIFFERENT,
+        // previously-registered account. Result: forgot-password-via-phone
+        // for that number kept resetting the OTHER account's password, not
+        // this one — with zero indication anything was wrong. Now this
+        // throws up front so the whole update fails atomically and the
+        // caller (single-edit UI or CSV bulk-import row) surfaces a real
+        // error instead of a silent, dangerous partial success.
+        if (newRecoveryKey != null) {
+          final existing = await _firestore
+              .collection('accountRecovery')
+              .doc(newRecoveryKey)
+              .get();
+          if (existing.exists && existing.data()?['uid'] != uid) {
+            throw Exception('This phone number is already registered to another account.');
+          }
+        }
+
         final batch = _firestore.batch();
         batch.update(userRef, {...patchedFields, 'updatedAt': FieldValue.serverTimestamp()});
         if (oldRecoveryKey != null) {
           batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
         }
         if (newRecoveryKey != null) {
-          final existing = await _firestore
-              .collection('accountRecovery')
-              .doc(newRecoveryKey)
-              .get();
-          if (!existing.exists || existing.data()?['uid'] == uid) {
-            batch.set(
-              _firestore.collection('accountRecovery').doc(newRecoveryKey),
-              {
-                'uid': uid,
-                'email': email,
-                'phone': normalizedNewPhone,
-                'gymId': gymId,
-                'role': role,
-                'updatedAt': FieldValue.serverTimestamp(),
-              },
-              SetOptions(merge: true),
-            );
-          }
-          // else: phone already claimed by a different uid — skip silently
-          // rather than throwing mid-bulk-import; the field still updates,
-          // just the recovery mapping isn't stolen from the other account.
+          batch.set(
+            _firestore.collection('accountRecovery').doc(newRecoveryKey),
+            {
+              'uid': uid,
+              'email': email,
+              'phone': normalizedNewPhone,
+              'gymId': gymId,
+              'role': role,
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
         }
         await batch.commit();
         return;
