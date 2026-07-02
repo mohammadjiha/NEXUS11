@@ -7,11 +7,41 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
 
-class ExercisesScreen extends ConsumerWidget {
-  const ExercisesScreen({super.key});
+class ExercisesScreen extends ConsumerStatefulWidget {
+  /// When true, tapping an exercise returns it via `Navigator.pop` instead of
+  /// opening the read-only details screen — used by the "Build My Own"
+  /// workout builder so a player can search and add any exercise.
+  final bool selectionMode;
+
+  /// Pre-selects this muscle-group category filter when the screen opens
+  /// (still changeable afterwards via the category chips or search).
+  final String? initialMuscleGroup;
+
+  const ExercisesScreen({
+    super.key,
+    this.selectionMode = false,
+    this.initialMuscleGroup,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExercisesScreen> createState() => _ExercisesScreenState();
+}
+
+class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMuscleGroup != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(selectedCategoryProvider.notifier).state =
+            widget.initialMuscleGroup!;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final filteredExercisesAsync = ref.watch(filteredExercisesProvider);
     final allGroupsAsync = ref.watch(allExercisesProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
@@ -184,7 +214,11 @@ class ExercisesScreen extends ConsumerWidget {
                       );
                       return GestureDetector(
                         onTap: () {
-                          context.push('/exercise_details', extra: exercise);
+                          if (widget.selectionMode) {
+                            Navigator.of(context).pop(exercise);
+                          } else {
+                            context.push('/exercise_details', extra: exercise);
+                          }
                         },
                         child: Container(
                           margin: EdgeInsets.only(bottom: 1.5.h),

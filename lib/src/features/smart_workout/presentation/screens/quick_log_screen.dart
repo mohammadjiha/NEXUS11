@@ -6,12 +6,23 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../features/auth/data/auth_repository.dart';
+import '../../../gym/models/exercise_model.dart';
+import '../../../gym/presentation/screens/exercises_screen.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/routine_model.dart';
 import '../../providers/exercise_history_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
+
+/// Small value bundle returned by the sets/reps/weight bottom sheet used
+/// when adding or editing a manually-searched exercise.
+class _ExerciseInput {
+  final int sets;
+  final String reps;
+  final double weight;
+  const _ExerciseInput(this.sets, this.reps, this.weight);
+}
 
 class QuickLogScreen extends ConsumerStatefulWidget {
   /// When non-null, the player may only train these muscle groups (e.g. the
@@ -26,6 +37,20 @@ class QuickLogScreen extends ConsumerStatefulWidget {
 class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
   late List<String> _selectedMuscles;
 
+  /// Ids of the recommended routine cards the player has toggled on, across
+  /// ALL selected muscle groups (not just one) — multiple can be active at
+  /// once, one or more per muscle.
+  final Set<String> _selectedRoutineIds = {};
+
+  /// Cache of the most recently generated routine options, keyed by id, so
+  /// we can resolve a toggled id back to its full exercise list when the
+  /// player presses Start (options are regenerated fresh on every build).
+  final Map<String, RoutineModel> _routineLookup = {};
+
+  /// Exercises the player added manually via the exercise-search "+" button,
+  /// keyed by muscle group.
+  final Map<String, List<RoutineExercise>> _manualExercises = {};
+
   /// Whether this session is locked to a specific set of muscles (custom day).
   bool get _isRestricted =>
       widget.restrictedMuscles != null && widget.restrictedMuscles!.isNotEmpty;
@@ -37,10 +62,12 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
           .toList()
       : const [];
 
-  /// The CTA is enabled only when a routine is selected and — in a restricted
+  /// The CTA is enabled only when at least one exercise has been picked
+  /// (from a recommended routine or added manually) and — in a restricted
   /// session — ALL of the day's muscles have been chosen.
   bool get _canStart =>
-      _selectedRoutine != null && (!_isRestricted || _remainingMuscles.isEmpty);
+      _combinedExercises().isNotEmpty &&
+      (!_isRestricted || _remainingMuscles.isEmpty);
 
   @override
   void initState() {
@@ -48,8 +75,6 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     // Restricted: start empty so the player actively picks the day's muscles.
     _selectedMuscles = _isRestricted ? <String>[] : <String>['Chest'];
   }
-
-  RoutineModel? _selectedRoutine;
 
   final List<Map<String, dynamic>> _muscles = [
     {
@@ -163,21 +188,221 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     setState(() {
       if (_selectedMuscles.contains(name)) {
         _selectedMuscles.remove(name);
+        // This muscle is no longer part of the session — drop anything the
+        // player had picked for it so Start doesn't silently include it.
+        _manualExercises.remove(name);
+        _selectedRoutineIds.removeWhere(
+          (id) => _routineLookup[id]?.category == name,
+        );
       } else {
         _selectedMuscles.add(name);
       }
-      _selectedRoutine = null; // Reset selection on category change
     });
   }
 
-  void _selectRoutine(RoutineModel routine) {
+  void _toggleRoutine(RoutineModel routine) {
     setState(() {
-      if (_selectedRoutine?.id == routine.id) {
-        _selectedRoutine = null;
+      if (_selectedRoutineIds.contains(routine.id)) {
+        _selectedRoutineIds.remove(routine.id);
       } else {
-        _selectedRoutine = routine;
+        _selectedRoutineIds.add(routine.id);
       }
     });
+  }
+
+  /// Combines every selected recommended routine's exercises + every
+  /// manually-added exercise into one ordered list — ordered by the sequence
+  /// the player selected muscle groups in (e.g. Chest first, then Biceps).
+  List<RoutineExercise> _combinedExercises() {
+    final combined = <RoutineExercise>[];
+    for (final mg in _selectedMuscles) {
+      for (final id in _selectedRoutineIds) {
+        final routine = _routineLookup[id];
+        if (routine != null && routine.category == mg) {
+          combined.addAll(
+            routine.exercises.map(
+              (e) => e.muscleGroup != null ? e : e.copyWith(muscleGroup: mg),
+            ),
+          );
+        }
+      }
+      combined.addAll(_manualExercises[mg] ?? const <RoutineExercise>[]);
+    }
+    return combined;
+  }
+
+  bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
+
+  String _muscleLabelAr(String mg) {
+    const ar = {
+      'Chest': 'صدر',
+      'Back': 'ظهر',
+      'Shoulders': 'أكتاف',
+      'Legs': 'أرجل',
+      'Biceps': 'بايسبس',
+      'Triceps': 'ترايسبس',
+      'Abs': 'بطن',
+      'Traps': 'ترابس',
+      'Forearms': 'سواعد',
+    };
+    return ar[mg] ?? mg;
+  }
+
+  Future<void> _openExercisePicker(BuildContext context, String mg) async {
+    final selected = await Navigator.of(context).push<ExerciseModel>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ExercisesScreen(selectionMode: true, initialMuscleGroup: mg),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    final locale = _isAr ? 'ar' : 'en';
+    final details = await _promptSetsRepsWeight(
+      selected.localizedName(locale),
+    );
+    if (details == null || !mounted) return;
+    setState(() {
+      final list = _manualExercises.putIfAbsent(
+        mg,
+        () => <RoutineExercise>[],
+      );
+      list.add(
+        RoutineExercise(
+          name: selected.localizedName(locale),
+          sets: details.sets,
+          reps: details.reps,
+          weight: details.weight,
+          muscleGroup: mg,
+        ),
+      );
+    });
+  }
+
+  Future<void> _editManualExercise(
+    String mg,
+    int index,
+    RoutineExercise ex,
+  ) async {
+    final details = await _promptSetsRepsWeight(ex.name, initial: ex);
+    if (details == null || !mounted) return;
+    setState(() {
+      _manualExercises[mg]![index] = ex.copyWith(
+        sets: details.sets,
+        reps: details.reps,
+        weight: details.weight,
+      );
+    });
+  }
+
+  Future<_ExerciseInput?> _promptSetsRepsWeight(
+    String exerciseName, {
+    RoutineExercise? initial,
+  }) {
+    final setsCtrl = TextEditingController(text: '${initial?.sets ?? 3}');
+    final repsCtrl = TextEditingController(text: initial?.reps ?? '10-12');
+    final weightCtrl = TextEditingController(
+      text: (initial?.weight ?? 20.0).toStringAsFixed(0),
+    );
+
+    return showModalBottomSheet<_ExerciseInput>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 5.w,
+          right: 5.w,
+          top: 3.h,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 3.h,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              exerciseName,
+              style: TextStyle(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
+            SizedBox(height: 2.5.h),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: setsCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: _isAr ? 'الجلسات' : 'Sets',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(2.5.w),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: TextField(
+                    controller: repsCtrl,
+                    decoration: InputDecoration(
+                      labelText: _isAr ? 'التكرارات' : 'Reps',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(2.5.w),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 2.h),
+            TextField(
+              controller: weightCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: _isAr ? 'الوزن (كغم)' : 'Weight (kg)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.5.w),
+                ),
+              ),
+            ),
+            SizedBox(height: 3.h),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  final sets = int.tryParse(setsCtrl.text.trim()) ?? 3;
+                  final reps = repsCtrl.text.trim().isEmpty
+                      ? '10-12'
+                      : repsCtrl.text.trim();
+                  final weight = double.tryParse(weightCtrl.text.trim()) ?? 20.0;
+                  Navigator.pop(ctx, _ExerciseInput(sets, reps, weight));
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1C1C1E),
+                  padding: EdgeInsets.symmetric(vertical: 2.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                ),
+                child: Text(
+                  _isAr ? 'إضافة' : 'Add',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -242,7 +467,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
             ),
           ),
 
-          // CTA Abs
+          // CTA
           PositionedDirectional(
             bottom: 0,
             start: 0,
@@ -264,10 +489,17 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 onPressed: !_canStart
                     ? null
                     : () {
-                        context.push(
-                          '/active-session',
-                          extra: _selectedRoutine,
+                        final combined = _combinedExercises();
+                        final routine = RoutineModel(
+                          id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                          category: _selectedMuscles.join(' + '),
+                          routineName: _isAr
+                              ? 'تمرين مخصص'
+                              : 'Custom Workout',
+                          description: '',
+                          exercises: combined,
                         );
+                        context.push('/active-session', extra: routine);
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: !_canStart
@@ -544,24 +776,6 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     );
   }
 
-  bool get _isAr =>
-      Localizations.localeOf(context).languageCode == 'ar';
-
-  String _muscleLabelAr(String mg) {
-    const ar = {
-      'Chest': 'صدر',
-      'Back': 'ظهر',
-      'Shoulders': 'أكتاف',
-      'Legs': 'أرجل',
-      'Biceps': 'بايسبس',
-      'Triceps': 'ترايسبس',
-      'Abs': 'بطن',
-      'Traps': 'ترابس',
-      'Forearms': 'سواعد',
-    };
-    return ar[mg] ?? mg;
-  }
-
   Widget _buildRoutinesList(BuildContext context) {
     final level =
         ref.watch(splitSetupDataProvider).value?.experienceLevel ?? '';
@@ -581,7 +795,29 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
         ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
         : TrainingProfile(seed: uid.hashCode, history: history);
 
-    final options = <RoutineModel>[];
+    if (_selectedMuscles.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 4.h),
+        child: Center(
+          child: Text(
+            'select_muscle_first'.tr(context),
+            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    if (catalogAsync.isLoading) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(4.h),
+          child: const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+        ),
+      );
+    }
+
+    final sections = <Widget>[];
     for (final mg in _selectedMuscles) {
       // Personalized options for every category — including Glutes (from Legs),
       // Cardio (conditioning/plyo) and Full Body Fat Loss.
@@ -593,51 +829,104 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
               profile: profile,
             )
           : const <RoutineModel>[];
-      if (opts.isNotEmpty) {
-        options.addAll(opts);
-      } else {
-        // Last-resort fallback to the static catalog.
-        options.addAll(msRoutines.where((r) => r.category == mg));
-      }
-    }
+      final routineOptions = opts.isNotEmpty
+          ? opts
+          : msRoutines.where((r) => r.category == mg).toList();
 
-    if (options.isEmpty) {
-      if (catalogAsync.isLoading && _selectedMuscles.isNotEmpty) {
-        return Center(
-          child: Padding(
-            padding: EdgeInsets.all(4.h),
-            child: const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-          ),
-        );
+      for (final r in routineOptions) {
+        _routineLookup[r.id] = r;
       }
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 4.h),
-        child: Center(
-          child: Text(
-            _selectedMuscles.isEmpty
-                ? 'select_muscle_first'.tr(context)
-                : 'no_routines_found'.tr(context),
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
+
+      sections.add(_buildMuscleSection(context, mg, routineOptions));
     }
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+      child: Column(children: sections),
+    );
+  }
+
+  Widget _buildMuscleSection(
+    BuildContext context,
+    String mg,
+    List<RoutineModel> routineOptions,
+  ) {
+    final manual = _manualExercises[mg] ?? const <RoutineExercise>[];
+    return Container(
+      margin: EdgeInsets.only(bottom: 2.5.h),
       child: Column(
-        children:
-            options.map((routine) => _routineCard(routine, context)).toList(),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _isAr ? _muscleLabelAr(mg) : mg,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1C1C1E),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _openExercisePicker(context, mg),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 3.w,
+                    vertical: 0.8.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1E),
+                    borderRadius: BorderRadius.circular(2.5.w),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 14.sp,
+                      ),
+                      SizedBox(width: 1.w),
+                      Text(
+                        _isAr ? 'أضف تمرين' : 'Add exercise',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          if (routineOptions.isEmpty && manual.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 1.h),
+              child: Text(
+                'no_routines_found'.tr(context),
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  color: const Color(0xFF8E8E93),
+                ),
+              ),
+            ),
+          ...routineOptions.map((routine) => _routineCard(routine, context)),
+          ...manual.asMap().entries.map(
+            (entry) => _manualExerciseCard(mg, entry.key, entry.value),
+          ),
+        ],
       ),
     );
   }
 
   Widget _routineCard(RoutineModel routine, BuildContext context) {
-    // Compare by id: generated options are fresh instances on every rebuild.
-    final bool isSelected = _selectedRoutine?.id == routine.id;
+    final bool isSelected = _selectedRoutineIds.contains(routine.id);
     return GestureDetector(
-      onTap: () => _selectRoutine(routine),
+      onTap: () => _toggleRoutine(routine),
       child: Container(
         margin: EdgeInsets.only(bottom: 1.5.h),
         padding: EdgeInsets.all(4.w),
@@ -720,15 +1009,83 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     );
   }
 
+  Widget _manualExerciseCard(String mg, int index, RoutineExercise ex) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.5.h),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4FFF6),
+        borderRadius: BorderRadius.circular(3.5.w),
+        border: Border.all(color: const Color(0xFF34C759), width: 1),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 12.w,
+            height: 12.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFF34C759),
+              borderRadius: BorderRadius.circular(3.w),
+            ),
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => _editManualExercise(mg, index, ex),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ex.name,
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  Text(
+                    '${ex.sets} × ${ex.reps} · ${ex.weight.toStringAsFixed(0)} kg',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8E8E93),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(
+              () => _manualExercises[mg]?.removeAt(index),
+            ),
+            child: Icon(
+              Icons.close_rounded,
+              color: const Color(0xFF8E8E93),
+              size: 18.sp,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _saveTemplate(BuildContext context) async {
-    if (_selectedRoutine == null) {
+    final combined = _combinedExercises();
+    if (combined.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('select_routine_first'.tr(context))),
       );
       return;
     }
 
-    final nameCtrl = TextEditingController(text: _selectedRoutine!.routineName);
+    final defaultName = _isAr ? 'تمرين مخصص' : 'Custom Workout';
+    final nameCtrl = TextEditingController(text: defaultName);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -807,19 +1164,23 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       return;
     }
 
+    final routineId = 'custom_${DateTime.now().millisecondsSinceEpoch}';
+    final name = nameCtrl.text.trim().isEmpty
+        ? defaultName
+        : nameCtrl.text.trim();
+
     try {
       await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .collection('templates')
           .add({
-            'name': nameCtrl.text.trim().isEmpty
-                ? _selectedRoutine!.routineName
-                : nameCtrl.text.trim(),
-            'routineId': _selectedRoutine!.id,
-            'routineName': _selectedRoutine!.routineName,
-            'category': _selectedRoutine!.category,
+            'name': name,
+            'routineId': routineId,
+            'routineName': name,
+            'category': _selectedMuscles.join(' + '),
             'muscles': _selectedMuscles,
+            'exercises': combined.map((e) => e.toJson()).toList(),
             'createdAt': FieldValue.serverTimestamp(),
           });
       if (mounted) {
@@ -837,17 +1198,17 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
   }
 
   Widget _buildSaveTemplate(BuildContext context) {
-    final hasRoutine = _selectedRoutine != null;
+    final hasExercises = _combinedExercises().isNotEmpty;
     return GestureDetector(
       onTap: () => _saveTemplate(context),
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.4.w),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
         decoration: BoxDecoration(
-          color: hasRoutine ? const Color(0xFFF4F9FF) : const Color(0xFFF5F5F7),
+          color: hasExercises ? const Color(0xFFF4F9FF) : const Color(0xFFF5F5F7),
           borderRadius: BorderRadius.circular(4.w),
           border: Border.all(
-            color: hasRoutine
+            color: hasExercises
                 ? const Color(0xFF007AFF).withValues(alpha: 0.3)
                 : const Color(0xFFE5E5EA),
           ),
@@ -858,7 +1219,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
               width: 9.w,
               height: 9.w,
               decoration: BoxDecoration(
-                color: hasRoutine
+                color: hasExercises
                     ? const Color(0xFF007AFF)
                     : const Color(0xFFD1D1D6),
                 borderRadius: BorderRadius.circular(2.w),
@@ -879,20 +1240,22 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: hasRoutine
+                      color: hasExercises
                           ? const Color(0xFF007AFF)
                           : const Color(0xFF8E8E93),
                     ),
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
-                    hasRoutine
-                        ? '${'save_template_for_next_time_prefix'.tr(context)} "${_selectedRoutine!.routineName}" ${'save_template_for_next_time_suffix'.tr(context)}'
+                    hasExercises
+                        ? (_isAr
+                            ? 'احفظ هالتمرين المخصص عشان تستعمله بسرعة المرة الجاية'
+                            : 'Save this custom workout for next time')
                         : 'select_routine_first'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
-                      color: hasRoutine
+                      color: hasExercises
                           ? const Color(0xFF007AFF).withValues(alpha: 0.6)
                           : const Color(0xFFC7C7CC),
                     ),
@@ -904,7 +1267,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: hasRoutine
+              color: hasExercises
                   ? const Color(0xFF007AFF)
                   : const Color(0xFFD1D1D6),
               size: 18.sp,
