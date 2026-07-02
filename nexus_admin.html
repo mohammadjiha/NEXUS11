@@ -3625,12 +3625,20 @@ function filterShopOrdersRender() {
       </td>
       <td><span class="td-mono">${fmtDate(o.createdAt)}</span></td>
       <td>
-        ${isDone ? '' : `
+        ${o.cancelRequested ? `
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span class="badge badge-orange">⏳ طلب إلغاء من اللاعب</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="btn-add-blue" style="padding:5px 10px;font-size:13px;background:var(--green)" onclick="respondCancelRequest('${o.id}',true)">✅ موافقة</button>
+              <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="رفض الطلب" onclick="respondCancelRequest('${o.id}',false)">✕</button>
+            </div>
+          </div>
+        ` : (isDone ? '' : `
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             ${o.status==='pending_pickup'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing('${o.id}')">🛠️ تجهيز</button>`:''}
             <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPickedUp('${o.id}')">✅ استلام</button>
             <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="إلغاء الطلب" onclick="cancelOrderAdmin('${o.id}')">✕</button>
-          </div>`}
+          </div>`)}
       </td>
     </tr>`;
   }).join('');
@@ -3666,6 +3674,29 @@ function cancelOrderAdmin(orderId) {
     const refunded = res?.data?.refunded;
     showToast(refunded ? '✅ تم الإلغاء واسترجاع المبلغ' : '⚠️ تم الإلغاء — لكن الاسترجاع فشل، راجع Stripe','success');
     if (o) { o.status = 'cancelled'; o.refunded = !!refunded; }
+    filterShopOrdersRender();
+  }).catch(e=>showToast('❌ '+(e.message||e),'error'));
+}
+
+// Approve or reject a player's cancellation request. Approving refunds via
+// Stripe (same shared server-side logic as the direct admin-cancel button);
+// rejecting just clears the flag and notifies the player. Nothing is ever
+// refunded without this explicit approval.
+function respondCancelRequest(orderId, approve) {
+  const o = _allShopOrders.find(x=>x.id===orderId);
+  const msg = approve
+    ? `الموافقة على إلغاء طلب "${o?.productName||orderId}"؟ سيتم استرجاع المخزون وإرجاع المبلغ للاعب تلقائياً عبر سترايب.`
+    : `رفض طلب إلغاء "${o?.productName||orderId}"؟ سيبقى الطلب قيد المعالجة كالمعتاد.`;
+  if (!confirm(msg)) return;
+  httpsCallable(fns,'respondShopOrderCancellation')({orderId, approve}).then((res)=>{
+    if (approve) {
+      const refunded = res?.data?.refunded;
+      showToast(refunded ? '✅ تمت الموافقة والاسترجاع' : '⚠️ تم الإلغاء — لكن الاسترجاع فشل، راجع Stripe','success');
+      if (o) { o.status = 'cancelled'; o.refunded = !!refunded; o.cancelRequested = false; }
+    } else {
+      showToast('🚫 تم رفض طلب الإلغاء','success');
+      if (o) o.cancelRequested = false;
+    }
     filterShopOrdersRender();
   }).catch(e=>showToast('❌ '+(e.message||e),'error'));
 }
@@ -3720,6 +3751,7 @@ window.filterShopOrdersRender = filterShopOrdersRender;
 window.markOrderPickedUp      = markOrderPickedUp;
 window.markOrderPreparing     = markOrderPreparing;
 window.cancelOrderAdmin       = cancelOrderAdmin;
+window.respondCancelRequest   = respondCancelRequest;
 </script>
 
 <script>
