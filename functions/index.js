@@ -98,7 +98,11 @@ exports.createCommissionPayment = functions
     }
 
     // Create Stripe PaymentIntent for remaining amount
-    const chargeAmount = Math.max(remainingUsdCents, 50);
+    // Floor at 100 cents (not 50) — this Stripe account settles in EUR, and
+    // Stripe checks the EUR-converted minimum too. $0.50 ≈ €0.44, which is
+    // below Stripe's ~€0.50 floor and gets rejected as "amount_too_small"
+    // even though it clears the USD floor. 100 cents leaves enough buffer.
+    const chargeAmount = Math.max(remainingUsdCents, 100);
     const paymentIntent = await getStripe().paymentIntents.create({
       amount: chargeAmount,
       currency: "usd",
@@ -420,7 +424,9 @@ exports.createBulkCommissionPayment = functions
       };
     }
 
-    const chargeAmount = Math.max(remainingUsdCents, 50);
+    // Floor at 100 cents, not 50 — see createBulkCommissionPayment comment
+    // above for why (EUR-settlement minimum, not just the USD minimum).
+    const chargeAmount = Math.max(remainingUsdCents, 100);
     const paymentIntent = await getStripe().paymentIntents.create({
       amount: chargeAmount,
       currency: "usd",
@@ -485,7 +491,11 @@ exports.createShopPayment = functions
     const discountPercent = Math.min(100, Math.max(0, Number(product.discountPercent) || 0));
     const unitPrice = Math.round(basePrice * (1 - discountPercent / 100) * 1000) / 1000;
     const totalAmount = Math.round(unitPrice * quantity * 1000) / 1000;
-    const usdCents = Math.max(50, Math.round(totalAmount * JOD_TO_USD * 100));
+    // Floor at 100 cents, not 50 — this Stripe account settles in EUR, and
+    // Stripe rejects amounts whose EUR-converted value falls under its own
+    // minimum (~€0.50) even when the USD amount itself clears $0.50. 100
+    // cents leaves enough buffer against exchange-rate movement.
+    const usdCents = Math.max(100, Math.round(totalAmount * JOD_TO_USD * 100));
 
     const userDoc = await db.collection("users").doc(context.auth.uid).get();
     const userData = userDoc.exists ? userDoc.data() : {};
