@@ -3,15 +3,61 @@ import 'dart:io';
 import 'package:health/health.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+/// A single heart-rate reading at a point in time — used both for the
+/// live value and for building today's trend chart.
+class HeartRateSample {
+  final DateTime time;
+  final int bpm;
+  const HeartRateSample(this.time, this.bpm);
+}
+
+/// A summary of the most recent sleep session (usually "last night"),
+/// built from whatever sleep-stage data the connected platform actually
+/// reports. Not every watch/phone reports stage breakdown (deep/REM/light)
+/// — only [totalAsleep] and [bedtime]/[wakeTime] are guaranteed meaningful;
+/// the stage durations are zero when unavailable.
+class SleepSummary {
+  final Duration totalAsleep;
+  final Duration deep;
+  final Duration rem;
+  final Duration light;
+  final Duration awake;
+  final DateTime? bedtime;
+  final DateTime? wakeTime;
+  final String quality; // 'excellent' | 'good' | 'poor'
+
+  const SleepSummary({
+    required this.totalAsleep,
+    required this.deep,
+    required this.rem,
+    required this.light,
+    required this.awake,
+    required this.bedtime,
+    required this.wakeTime,
+    required this.quality,
+  });
+
+  bool get hasStageBreakdown => deep + rem + light > Duration.zero;
+}
+
 class HealthService {
   final Health _health = Health();
+
+  static const _sleepTypes = [
+    HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.SLEEP_AWAKE,
+    HealthDataType.SLEEP_DEEP,
+    HealthDataType.SLEEP_REM,
+    HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_IN_BED,
+  ];
 
   Future<bool> requestPermissions() async {
     final types = [
       HealthDataType.HEART_RATE,
       HealthDataType.STEPS,
-      HealthDataType.SLEEP_IN_BED,
       HealthDataType.ACTIVE_ENERGY_BURNED,
+      ..._sleepTypes,
     ];
 
     final permissions = types.map((e) => HealthDataAccess.READ).toList();
@@ -61,6 +107,125 @@ class HealthService {
       return steps ?? 0;
     } catch (e) {
       return 0;
+    }
+  }
+
+  /// Heart-rate samples over [window] (default: last 24h), oldest first —
+  /// the real trend data behind the day's chart. Downsampled to at most
+  /// [maxPoints] evenly-spaced samples so the chart stays readable even
+  /// when the device reports a reading every few minutes.
+  Future<List<HeartRateSample>> getHeartRateSamples({
+    Duration window = const Duration(hours: 24),
+    int maxPoints = 24,
+  }) async {
+    final now = DateTime.now();
+    final start = now.subtract(window);
+
+    try {
+      final data = await _health.getHealthDataFromTypes(
+        types: [HealthDataType.HEART_RATE],
+        startTime: start,
+        endTime: now,
+      );
+
+      final samples = <HeartRateSample>[];
+      for (final p in data) {
+        final v = p.value;
+        int? bpm;
+        if (v is NumericHealthValue) {
+          bpm = v.numericValue.toInt();
+        } else {
+          bpm = int.tryParse(v.toString());
+        }
+        if (bpm != null && bpm > 0) {
+          samples.add(HeartRateSample(p.dateTo, bpm));
+        }
+      }
+      samples.sort((a, b) => a.time.compareTo(b.time));
+      if (samples.length <= maxPoints) return samples;
+
+      // Evenly-spaced downsample rather than truncation, so the chart still
+      // spans the full requested window.
+      final step = samples.length / maxPoints;
+      final downsampled = <HeartRateSample>[];
+      for (int i = 0; i < maxPoints; i++) {
+        downsampled.add(samples[(i * step).floor()]);
+      }
+      return downsampled;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /// Best-effort summary of the most recent sleep session. Looks back 20h
+  /// so it reliably covers "last night" regardless of what time it's
+  /// currently called. Returns null if no sleep data is available at all
+  /// (e.g. permission not granted, or the connected source doesn't track
+  /// sleep).
+  Future<SleepSummary?> getLastNightSleep() async {
+    final now = DateTime.now();
+    final start = now.subtract(const Duration(hours: 20));
+
+    try {
+      final data = await _health.getHealthDataFromTypes(
+        types: _sleepTypes,
+        startTime: start,
+        endTime: now,
+      );
+      if (data.isEmpty) return null;
+
+      Duration sumFor(HealthDataType type) {
+        var total = Duration.zero;
+        for (final p in data.where((p) => p.type == type)) {
+          final d = p.dateTo.difference(p.dateFrom);
+          if (!d.isNegative) total += d;
+        }
+        return total;
+      }
+
+      final asleep = sumFor(HealthDataType.SLEEP_ASLEEP);
+      final deep = sumFor(HealthDataType.SLEEP_DEEP);
+      final rem = sumFor(HealthDataType.SLEEP_REM);
+      final light = sumFor(HealthDataType.SLEEP_LIGHT);
+      final awake = sumFor(HealthDataType.SLEEP_AWAKE);
+      final inBed = sumFor(HealthDataType.SLEEP_IN_BED);
+
+      // Prefer the platform's own "asleep" total; fall back to summing
+      // stages, then to in-bed time minus awake time, in that order.
+      var totalAsleep = asleep;
+      if (totalAsleep == Duration.zero) {
+        final stageSum = deep + rem + light;
+        totalAsleep = stageSum > Duration.zero ? stageSum : (inBed - awake);
+      }
+      if (totalAsleep.isNegative) totalAsleep = Duration.zero;
+
+      final allTimes = data.expand((p) => [p.dateFrom, p.dateTo]).toList()
+        ..sort();
+      final bedtime = allTimes.isNotEmpty ? allTimes.first : null;
+      final wakeTime = allTimes.isNotEmpty ? allTimes.last : null;
+
+      final hours = totalAsleep.inMinutes / 60.0;
+      final String quality;
+      if (hours >= 7 && awake.inMinutes <= 30) {
+        quality = 'excellent';
+      } else if (hours >= 6) {
+        quality = 'good';
+      } else {
+        quality = 'poor';
+      }
+
+      return SleepSummary(
+        totalAsleep: totalAsleep,
+        deep: deep,
+        rem: rem,
+        light: light,
+        awake: awake,
+        bedtime: bedtime,
+        wakeTime: wakeTime,
+        quality: quality,
+      );
+    } catch (e) {
+      return null;
     }
   }
 }

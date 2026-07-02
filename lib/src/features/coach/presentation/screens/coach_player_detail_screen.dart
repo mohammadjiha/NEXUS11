@@ -21,6 +21,7 @@ import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../data/coach_repository.dart';
 import '../../models/payment_record.dart';
 import '../../providers/coach_monitoring_provider.dart';
+import '../../../wearables/providers/wearables_provider.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -947,12 +948,160 @@ class _CoachPlayerDetailScreenState
   }
 
   Widget _buildBodyTab(UserModel player, BuildContext context) {
+    final metricsAsync = ref.watch(playerHealthMetricsStreamProvider(player.uid));
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-      child: Center(
-        child: Text(
-          'coach_body_vitals_area'.tr(context),
-          style: TextStyle(fontSize: 16.sp, color: Colors.grey),
+      child: metricsAsync.when(
+        data: (data) {
+          if (data == null) {
+            return Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4.w),
+                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.watch_rounded, color: Color(0xFF8E8E93), size: 18),
+                      SizedBox(width: 2.w),
+                      Text('ضربات القلب والنوم',
+                          style: TextStyle(
+                              fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+                    ],
+                  ),
+                  SizedBox(height: 1.5.h),
+                  Text(
+                    'اللاعب لسا ما ربط ساعته أو ما فتح تطبيقه بعد لآخر مرة — رح تظهر البيانات هون أول ما يزامن.',
+                    style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93), height: 1.6),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final heartRate = data['heartRateBpm'] as num?;
+          final sleepMinutes = data['sleepMinutes'] as num?;
+          final sleepQuality = data['sleepQuality'] as String?;
+          final updatedAt = data['updatedAt'];
+          final bedtime = data['bedtime'];
+          final wakeTime = data['wakeTime'];
+
+          String? lastSynced;
+          if (updatedAt != null) {
+            final dt = (updatedAt as dynamic).toDate() as DateTime;
+            lastSynced = DateFormat('d MMM, h:mm a').format(dt);
+          }
+
+          final qualityLabel = {
+                'excellent': 'ممتاز',
+                'good': 'جيد',
+                'poor': 'قليل',
+              }[sleepQuality] ??
+              sleepQuality;
+          final qualityColor = {
+                'excellent': const Color(0xFF34C759),
+                'good': const Color(0xFFFF9500),
+                'poor': const Color(0xFFFF3B30),
+              }[sleepQuality] ??
+              const Color(0xFF8E8E93);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (lastSynced != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 1.5.h),
+                  child: Text('آخر مزامنة: $lastSynced',
+                      style: TextStyle(fontSize: 11.5.sp, color: const Color(0xFF8E8E93))),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(3.5.w),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: AlignmentDirectional.topStart,
+                          end: AlignmentDirectional.bottomEnd,
+                          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
+                        ),
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.favorite_rounded, color: Colors.white, size: 16),
+                          SizedBox(height: 1.h),
+                          Text(
+                            heartRate != null ? '${heartRate.toInt()}' : '--',
+                            style: TextStyle(
+                                fontSize: 24.sp,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: -1),
+                          ),
+                          Text('bpm',
+                              style: TextStyle(fontSize: 10.sp, color: Colors.white.withValues(alpha: 0.7))),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(3.5.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4.w),
+                        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.bedtime_rounded, color: Color(0xFF5B3FBF), size: 16),
+                          SizedBox(height: 1.h),
+                          Text(
+                            sleepMinutes != null
+                                ? '${sleepMinutes.toInt() ~/ 60}h ${sleepMinutes.toInt() % 60}m'
+                                : '--',
+                            style: TextStyle(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF1C1C1E),
+                                letterSpacing: -0.5),
+                          ),
+                          if (qualityLabel != null)
+                            Text(qualityLabel,
+                                style: TextStyle(
+                                    fontSize: 11.sp, fontWeight: FontWeight.w700, color: qualityColor)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (bedtime != null && wakeTime != null) ...[
+                SizedBox(height: 1.5.h),
+                Builder(builder: (context) {
+                  final bed = (bedtime as dynamic).toDate() as DateTime;
+                  final wake = (wakeTime as dynamic).toDate() as DateTime;
+                  return Text(
+                    'النوم ${DateFormat('h:mm a').format(bed)} — الاستيقاظ ${DateFormat('h:mm a').format(wake)}',
+                    style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                  );
+                }),
+              ],
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => Center(
+          child: Text('تعذر تحميل بيانات الصحة', style: TextStyle(fontSize: 14.sp, color: Colors.grey)),
         ),
       ),
     );
@@ -2950,160 +3099,4 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                         7, (i) => _dayOrder[(startIndex + i) % 7]);
                     return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: orderedDays.map((d) {
-                      final sel = _trainingDays.contains(d);
-                      // Calendar date for this weekday: the FIRST occurrence
-                      // of that weekday on or after the Plan Start Date —
-                      // never before it.
-                      final targetIndex = _dayOrder.indexOf(d);
-                      final offset = (targetIndex - startIndex) % 7;
-                      final date = normalizedStart
-                          .add(Duration(days: offset < 0 ? offset + 7 : offset));
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              if (sel) {
-                                _trainingDays.remove(d);
-                              } else if (_trainingDays.length <
-                                  _daysPerWeek) {
-                                _trainingDays.add(d);
-                                _trainingDays.sort((a, b) =>
-                                    _dayOrder.indexOf(a)
-                                        .compareTo(_dayOrder.indexOf(b)));
-                              }
-                            });
-                          },
-                          child: Container(
-                            margin: EdgeInsets.only(
-                                right: d != 'SUN' ? 1.w : 0),
-                            padding:
-                                EdgeInsets.symmetric(vertical: 1.2.h),
-                            decoration: BoxDecoration(
-                              color: sel
-                                  ? const Color(0xFF1C1C1E)
-                                  : const Color(0xFFF5F5F7),
-                              borderRadius: BorderRadius.circular(2.w),
-                            ),
-                            alignment: Alignment.center,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  d.substring(0, 1),
-                                  style: TextStyle(
-                                    fontSize: 14.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: sel
-                                        ? Colors.white
-                                        : Colors.grey[400],
-                                  ),
-                                ),
-                                SizedBox(height: 0.3.h),
-                                Text(
-                                  '${date.day}',
-                                  style: TextStyle(
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: sel
-                                        ? Colors.white70
-                                        : Colors.grey[400],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                    );
-                  }),
-
-                  SizedBox(height: 3.h),
-
-                  // ── Start date ───────────────────────────────────────────
-                  _sectionTitle('plan_start_date_label'.tr(context)),
-                  SizedBox(height: 1.h),
-                  GestureDetector(
-                    onTap: _pickStartDate,
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 1.8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
-                        borderRadius: BorderRadius.circular(3.w),
-                        border:
-                            Border.all(color: const Color(0xFFE5E5EA)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.calendar_today_rounded,
-                              size: 16.sp,
-                              color: const Color(0xFF1C1C1E)),
-                          SizedBox(width: 3.w),
-                          Text(
-                            DateFormat('EEEE, MMMM d, yyyy')
-                                .format(_startDate),
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C1C1E),
-                            ),
-                          ),
-                          const Spacer(),
-                          Icon(Icons.chevron_right_rounded,
-                              color: Colors.grey, size: 16.sp),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 4.h),
-
-                  // ── Save ─────────────────────────────────────────────────
-                  SizedBox(
-                    width: double.infinity,
-                    height: 6.5.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w),
-                        ),
-                      ),
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const CircularProgressIndicator(
-                              color: Colors.white)
-                          : Text(
-                              'save_training_plan_label'.tr(context),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 14.sp,
-        fontWeight: FontWeight.w700,
-        color: const Color(0xFF1C1C1E),
-      ),
-    );
-  }
-}
-
+                    childr

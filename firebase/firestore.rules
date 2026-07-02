@@ -509,6 +509,16 @@ service cloud.firestore {
         allow read, write: if signedIn() && request.auth.uid == userId;
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
+
+      // Wearable health data (heart rate + sleep, synced from Apple Health /
+      // Health Connect) — private to the user; their coach/admin can view it
+      // (read-only) from the player's profile, matching the supplements
+      // pattern above.
+      match /healthMetrics/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
     }
 
     // ── Nexus Shop ──────────────────────────────────────────────────────────
@@ -653,18 +663,4 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymId);
-    }
-
-    // Nested gym-scoped documents (e.g. workouts/{id}/sets/{setId}).
-    match /{collection}/{document}/{rest=**} {
-      allow read, write: if isSuperAdmin();
-      allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(resource.data.gymId);
-      allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymId);
-    }
-  }
-}
+        isSameGym(request.resource.data.gymId)
