@@ -453,25 +453,33 @@ exports.createBulkCommissionPayment = functions
   });
 
 // ─── Nexus Shop ────────────────────────────────────────────────────────────
-// Central product catalog (Super Admin managed) with pickup-at-gym
-// fulfillment. Mirrors the commission-payment pattern above: create a
+// Central product catalog (Super Admin managed) with home-delivery
+// fulfillment (no gym pickup) — buyer supplies a delivery address + phone
+// at checkout, and Super Admin handles delivery + status updates from the
+// web panel. Mirrors the commission-payment pattern above: create a
 // PaymentIntent server-side (never trust a client-supplied price), then
 // verify + fulfill (decrement stock, write the order) only after Stripe
 // confirms the charge actually succeeded.
 
 // ─── createShopPayment ────────────────────────────────────────────────────────
 // Creates a Stripe PaymentIntent for a product purchase. Price and stock are
-// read from Firestore server-side — the client only picks productId/quantity.
+// read from Firestore server-side — the client only picks productId/quantity
+// and supplies where + how to reach them for delivery.
 exports.createShopPayment = functions
   .runWith({ timeoutSeconds: 30, secrets: ["STRIPE_SECRET_KEY"] })
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
-    const { productId, gymId } = data;
+    const { productId } = data;
+    const deliveryAddress = String(data.deliveryAddress || "").trim();
+    const deliveryPhone = String(data.deliveryPhone || "").trim();
     const quantity = Math.max(1, Math.floor(Number(data.quantity) || 1));
-    if (!productId || !gymId) {
-      throw new functions.https.HttpsError("invalid-argument", "Missing productId or gymId");
+    if (!productId) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing productId");
+    }
+    if (!deliveryAddress || !deliveryPhone) {
+      throw new functions.https.HttpsError("invalid-argument", "Missing deliveryAddress or deliveryPhone");
     }
 
     const db = getFirestore();
@@ -500,6 +508,9 @@ exports.createShopPayment = functions
     const userDoc = await db.collection("users").doc(context.auth.uid).get();
     const userData = userDoc.exists ? userDoc.data() : {};
     const buyerName = `${userData.firstName || ""} ${userData.lastName || ""}`.trim();
+    // Buyer's own gym, kept purely for informational/reporting purposes —
+    // no longer used to route or gate fulfillment (that's delivery now).
+    const buyerGymId = userData.gymId || "";
 
     const paymentIntent = await getStripe().paymentIntents.create({
       amount: usdCents,
@@ -513,8 +524,10 @@ exports.createShopPayment = functions
         quantity: String(quantity),
         unitPrice: String(unitPrice),
         totalAmount: String(totalAmount),
-        gymId,
+        gymId: buyerGymId,
         buyerName,
+        deliveryAddress,
+        deliveryPhone,
       },
       description: `NEXUS Shop - ${product.name || productId} x${quantity}`,
     });
@@ -578,7 +591,9 @@ exports.verifyShopPayment = functions
       const orderData = {
         uid: context.auth.uid,
         buyerName: meta.buyerName || "",
-        gymId: meta.gymId || "",
+        gymId: meta.gymId || "", // informational only — buyer's own gym, not a fulfillment location
+        deliveryAddress: meta.deliveryAddress || "",
+        deliveryPhone: meta.deliveryPhone || "",
         productId,
         productName: meta.productName || "",
         productImage: meta.productImage || "",
@@ -587,7 +602,7 @@ exports.verifyShopPayment = functions
         totalAmount: Number(meta.totalAmount) || 0,
         currency: "JOD",
         paymentIntentId,
-        status: "pending_pickup",
+        status: "pending_delivery",
         createdAt: FieldValue.serverTimestamp(),
       };
 
@@ -610,10 +625,10 @@ exports.verifyShopPayment = functions
     return { verified: true, orderId: orderRef.id };
   });
 
-// ─── markShopOrderPickedUp ─────────────────────────────────────────────────────
-// Gym staff (coach/admin/owner) or Super Admin confirms a player collected
-// their order in person. Scoped to the order's own gym unless super admin.
-exports.markShopOrderPickedUp = functions
+// ─── markShopOrderDelivered ────────────────────────────────────────────────
+// Super Admin only — confirms an order was delivered to the buyer. This is
+// a delivery model (no gym pickup), so there's no gym-staff branch here.
+exports.markShopOrderDelivered = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
     if (!context.auth) {
@@ -634,18 +649,14 @@ exports.markShopOrderPickedUp = functions
     if (order.status === "cancelled") {
       throw new functions.https.HttpsError("failed-precondition", "Order was cancelled");
     }
-    if (order.status === "picked_up") {
-      return { success: true, alreadyPickedUp: true };
+    if (order.status === "delivered") {
+      return { success: true, alreadyDelivered: true };
     }
 
     const callerDoc = await db.collection("users").doc(context.auth.uid).get();
     const callerData = callerDoc.exists ? callerDoc.data() : {};
-    const callerRole = (callerData.role || "").toLowerCase();
-    if (callerRole === "player") {
-      throw new functions.https.HttpsError("permission-denied", "Not allowed");
-    }
-    if (!_isSuperAdminRole(callerData.role) && callerData.gymId !== order.gymId) {
-      throw new functions.https.HttpsError("permission-denied", "Different gym");
+    if (!_isSuperAdminRole(callerData.role)) {
+      throw new functions.https.HttpsError("permission-denied", "Super Admin only");
     }
 
     const callerName =
@@ -653,20 +664,19 @@ exports.markShopOrderPickedUp = functions
       callerData.email || "";
 
     await orderRef.update({
-      status: "picked_up",
-      pickedUpAt: FieldValue.serverTimestamp(),
-      pickedUpByUid: context.auth.uid,
-      pickedUpByName: callerName,
+      status: "delivered",
+      deliveredAt: FieldValue.serverTimestamp(),
+      deliveredByUid: context.auth.uid,
+      deliveredByName: callerName,
     });
 
     return { success: true };
   });
 
 // ─── markShopOrderPreparing ────────────────────────────────────────────────
-// Gym staff (coach/admin/owner) or Super Admin flags an order as being
-// prepared for pickup. Purely a status label — no stock/payment impact.
-// Only valid from pending_pickup (can't "prepare" something already picked
-// up or cancelled).
+// Super Admin only — flags an order as being prepared for delivery. Purely
+// a status label — no stock/payment impact. Only valid from
+// pending_delivery (can't "prepare" something already delivered/cancelled).
 exports.markShopOrderPreparing = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
@@ -685,7 +695,7 @@ exports.markShopOrderPreparing = functions
       throw new functions.https.HttpsError("not-found", "Order not found");
     }
     const order = orderSnap.data();
-    if (order.status !== "pending_pickup") {
+    if (order.status !== "pending_delivery") {
       throw new functions.https.HttpsError(
         "failed-precondition",
         `Cannot move to preparing from status: ${order.status}`
@@ -694,12 +704,8 @@ exports.markShopOrderPreparing = functions
 
     const callerDoc = await db.collection("users").doc(context.auth.uid).get();
     const callerData = callerDoc.exists ? callerDoc.data() : {};
-    const callerRole = (callerData.role || "").toLowerCase();
-    if (callerRole === "player") {
-      throw new functions.https.HttpsError("permission-denied", "Not allowed");
-    }
-    if (!_isSuperAdminRole(callerData.role) && callerData.gymId !== order.gymId) {
-      throw new functions.https.HttpsError("permission-denied", "Different gym");
+    if (!_isSuperAdminRole(callerData.role)) {
+      throw new functions.https.HttpsError("permission-denied", "Super Admin only");
     }
 
     const callerName =
@@ -767,7 +773,7 @@ async function _cancelOrderAndRefund(db, orderRef, order, callerUid, callerName)
 
 // ─── cancelShopOrder ─────────────────────────────────────────────────────────
 // Super Admin only, direct/unilateral cancellation (no player request
-// needed — e.g. a product recall). Blocked once the order is picked_up.
+// needed — e.g. a product recall). Blocked once the order is delivered.
 // Notifies the buyer either way so they're never surprised by a silent
 // cancellation.
 exports.cancelShopOrder = functions
@@ -797,10 +803,10 @@ exports.cancelShopOrder = functions
     if (order.status === "cancelled") {
       return { success: true, alreadyCancelled: true };
     }
-    if (order.status === "picked_up") {
+    if (order.status === "delivered") {
       throw new functions.https.HttpsError(
         "failed-precondition",
-        "Cannot cancel an order that was already picked up"
+        "Cannot cancel an order that was already delivered"
       );
     }
 
@@ -836,7 +842,7 @@ exports.cancelShopOrder = functions
 // The buyer (player) asks to cancel their own order. This never cancels or
 // refunds anything by itself — it only flags the order and notifies every
 // Super Admin, who must explicitly approve or reject it via
-// respondShopOrderCancellation. Blocked once the order is picked_up (final
+// respondShopOrderCancellation. Blocked once the order is delivered (final
 // — no take-backs on a completed handoff).
 exports.requestShopOrderCancellation = functions
   .runWith({ timeoutSeconds: 30 })
@@ -859,10 +865,10 @@ exports.requestShopOrderCancellation = functions
     if (order.uid !== context.auth.uid) {
       throw new functions.https.HttpsError("permission-denied", "This is not your order");
     }
-    if (order.status === "picked_up") {
+    if (order.status === "delivered") {
       throw new functions.https.HttpsError(
         "failed-precondition",
-        "Order was already picked up — it can no longer be cancelled"
+        "Order was already delivered — it can no longer be cancelled"
       );
     }
     if (order.status === "cancelled") {
@@ -935,7 +941,7 @@ exports.respondShopOrderCancellation = functions
         "No pending cancellation request for this order"
       );
     }
-    if (order.status === "picked_up" || order.status === "cancelled") {
+    if (order.status === "delivered" || order.status === "cancelled") {
       // Race: the order was fulfilled/cancelled some other way while the
       // request sat pending. Clear the stale flag and tell the caller why.
       await orderRef.update({ cancelRequested: false });

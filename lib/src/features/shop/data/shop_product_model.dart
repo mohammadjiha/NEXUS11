@@ -74,26 +74,28 @@ class ShopProduct {
   }
 }
 
-/// A player's purchase of a shop product — paid via Stripe, collected in
-/// person at their gym.
+/// A player's purchase of a shop product — paid via Stripe, delivered to the
+/// address/phone the buyer supplied at checkout (no gym pickup).
 class ShopOrder {
   final String id;
   final String uid;
   final String buyerName;
-  final String gymId;
+  final String gymId; // informational only — buyer's own gym, not a fulfillment location
+  final String deliveryAddress;
+  final String deliveryPhone;
   final String productId;
   final String productName;
   final String productImage;
   final double unitPrice;
   final int quantity;
   final double totalAmount;
-  final String status; // pending_pickup | preparing | picked_up | cancelled
+  final String status; // pending_delivery | preparing | delivered | cancelled
   final bool stockIssue;
   final bool refunded;
   final bool refundFailed;
   final DateTime? createdAt;
-  final DateTime? pickedUpAt;
-  final String? pickedUpByName;
+  final DateTime? deliveredAt;
+  final String? deliveredByName;
   final DateTime? cancelledAt;
   final bool cancelRequested;
   final DateTime? cancelRequestedAt;
@@ -104,6 +106,8 @@ class ShopOrder {
     required this.uid,
     required this.buyerName,
     required this.gymId,
+    required this.deliveryAddress,
+    required this.deliveryPhone,
     required this.productId,
     required this.productName,
     required this.productImage,
@@ -115,22 +119,22 @@ class ShopOrder {
     this.refunded = false,
     this.refundFailed = false,
     this.createdAt,
-    this.pickedUpAt,
-    this.pickedUpByName,
+    this.deliveredAt,
+    this.deliveredByName,
     this.cancelledAt,
     this.cancelRequested = false,
     this.cancelRequestedAt,
     this.cancelRejectedAt,
   });
 
-  bool get isPickedUp => status == 'picked_up';
+  bool get isDelivered => status == 'delivered';
   bool get isPreparing => status == 'preparing';
   bool get isCancelled => status == 'cancelled';
 
-  /// Player can still ask to cancel — not yet handed over, and no
+  /// Player can still ask to cancel — not yet delivered, and no
   /// cancellation request already sitting with the Super Admin.
   bool get canRequestCancellation =>
-      !isPickedUp && !isCancelled && !cancelRequested;
+      !isDelivered && !isCancelled && !cancelRequested;
 
   factory ShopOrder.fromMap(String id, Map<String, dynamic> map) {
     return ShopOrder(
@@ -138,19 +142,21 @@ class ShopOrder {
       uid: map['uid'] as String? ?? '',
       buyerName: map['buyerName'] as String? ?? '',
       gymId: map['gymId'] as String? ?? '',
+      deliveryAddress: map['deliveryAddress'] as String? ?? '',
+      deliveryPhone: map['deliveryPhone'] as String? ?? '',
       productId: map['productId'] as String? ?? '',
       productName: map['productName'] as String? ?? '',
       productImage: map['productImage'] as String? ?? '',
       unitPrice: (map['unitPrice'] as num?)?.toDouble() ?? 0,
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
       totalAmount: (map['totalAmount'] as num?)?.toDouble() ?? 0,
-      status: map['status'] as String? ?? 'pending_pickup',
+      status: map['status'] as String? ?? 'pending_delivery',
       stockIssue: map['stockIssue'] as bool? ?? false,
       refunded: map['refunded'] as bool? ?? false,
       refundFailed: map['refundFailed'] as bool? ?? false,
       createdAt: _parseDate(map['createdAt']),
-      pickedUpAt: _parseDate(map['pickedUpAt']),
-      pickedUpByName: map['pickedUpByName'] as String?,
+      deliveredAt: _parseDate(map['deliveredAt']),
+      deliveredByName: map['deliveredByName'] as String?,
       cancelledAt: _parseDate(map['cancelledAt']),
       cancelRequested: map['cancelRequested'] as bool? ?? false,
       cancelRequestedAt: _parseDate(map['cancelRequestedAt']),

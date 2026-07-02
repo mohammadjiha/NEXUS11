@@ -114,9 +114,9 @@ class _OrderCardState extends State<_OrderCard> {
     if (order.isCancelled) {
       return (order.refunded ? 'ملغي — تم الاسترجاع' : 'ملغي', const Color(0xFFFF3B30));
     }
-    if (order.isPickedUp) return ('تم الاستلام', const Color(0xFF34C759));
-    if (order.isPreparing) return ('قيد التجهيز', const Color(0xFF007AFF));
-    return ('جاهز للاستلام', const Color(0xFFFF9500));
+    if (order.isDelivered) return ('تم التوصيل', const Color(0xFF34C759));
+    if (order.isPreparing) return ('قيد التجهيز للتوصيل', const Color(0xFF007AFF));
+    return ('بانتظار التوصيل', const Color(0xFFFF9500));
   }
 
   @override
@@ -202,6 +202,22 @@ class _OrderCardState extends State<_OrderCard> {
               }),
             ],
           ),
+          if (!order.isCancelled && order.deliveryAddress.isNotEmpty) ...[
+            SizedBox(height: 1.2.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.location_on_rounded, size: 13.sp, color: const Color(0xFF8E8E93)),
+                SizedBox(width: 1.w),
+                Expanded(
+                  child: Text(
+                    '${order.deliveryAddress}${order.deliveryPhone.isNotEmpty ? ' — ${order.deliveryPhone}' : ''}',
+                    style: TextStyle(fontSize: 10.5.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (order.cancelRequested) ...[
             SizedBox(height: 1.2.h),
             Row(

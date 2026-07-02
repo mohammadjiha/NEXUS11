@@ -522,13 +522,13 @@ service cloud.firestore {
     // Orders are only ever created/paid-for via the createShopPayment /
     // verifyShopPayment Cloud Functions (Admin SDK — bypasses these rules)
     // so stock decrements and payment verification happen atomically and
-    // can't be spoofed from the client. Same for marking pickup — that goes
-    // through markShopOrderPickedUp so we can verify the caller actually
-    // manages the order's gym before flipping its status.
+    // can't be spoofed from the client. Fulfillment is delivery-based and
+    // Super-Admin-only (managed from the web panel) — orders carry a
+    // delivery address + phone, so gym staff no longer get read access to
+    // this collection; only the buyer themselves and Super Admin can read.
     match /shopOrders/{orderId} {
       allow read: if isSuperAdmin();
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
-      allow read: if canManageGym() && resource.data.gymId == currentUserGymId();
       allow write: if isSuperAdmin();
     }
 

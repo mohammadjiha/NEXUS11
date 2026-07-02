@@ -278,6 +278,23 @@ class _ProductDetailSheet extends ConsumerStatefulWidget {
 class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
   int _quantity = 1;
   bool _processing = false;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _phoneCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final userModel = ref.read(currentUserModelProvider).asData?.value;
+    _addressCtrl = TextEditingController();
+    _phoneCtrl = TextEditingController(text: userModel?.phone ?? '');
+  }
+
+  @override
+  void dispose() {
+    _addressCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -461,29 +478,59 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   ],
                 ),
                 SizedBox(height: 2.5.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.3.h),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F7),
-                    borderRadius: BorderRadius.circular(3.w),
+                Text(
+                  'عنوان التوصيل',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF8E8E93),
+                    letterSpacing: 0.4,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.storefront_rounded,
-                          size: 15.sp, color: const Color(0xFF8E8E93)),
-                      SizedBox(width: 2.w),
-                      Expanded(
-                        child: Text(
-                          'الاستلام من صالة النادي — الدفع الآن، والاستلام لاحقاً',
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            color: const Color(0xFF8E8E93),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                ),
+                SizedBox(height: 1.h),
+                TextField(
+                  controller: _addressCtrl,
+                  maxLines: 2,
+                  minLines: 1,
+                  decoration: InputDecoration(
+                    hintText: 'المدينة / الحي / الشارع',
+                    filled: true,
+                    fillColor: const Color(0xFFF5F5F7),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(3.w),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
+                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF1C1C1E)),
+                ),
+                SizedBox(height: 1.8.h),
+                Text(
+                  'رقم هاتف للتواصل وقت التوصيل',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF8E8E93),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                TextField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    hintText: '07XXXXXXXX',
+                    filled: true,
+                    fillColor: const Color(0xFFF5F5F7),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(3.w),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF1C1C1E)),
                 ),
                 SizedBox(height: 2.5.h),
                 SizedBox(
@@ -536,9 +583,14 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
   }
 
   Future<void> _buyNow() async {
-    final gymId = ref.read(currentGymIdProvider);
-    if (gymId == null || gymId.isEmpty) {
-      _showError('لا يمكن إتمام الشراء — الحساب غير مرتبط بنادٍ.');
+    final deliveryAddress = _addressCtrl.text.trim();
+    final deliveryPhone = _phoneCtrl.text.trim();
+    if (deliveryAddress.isEmpty) {
+      _showError('الرجاء إدخال عنوان التوصيل');
+      return;
+    }
+    if (deliveryPhone.isEmpty) {
+      _showError('الرجاء إدخال رقم هاتف للتواصل');
       return;
     }
 
@@ -547,7 +599,8 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
       final result = await ShopService.createPayment(
         productId: widget.product.id,
         quantity: _quantity,
-        gymId: gymId,
+        deliveryAddress: deliveryAddress,
+        deliveryPhone: deliveryPhone,
       );
 
       if (result.clientSecret == null || result.paymentIntentId == null) {
@@ -566,7 +619,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('تم الدفع بنجاح! استلم طلبك من صالة النادي.'),
+            content: const Text('تم الدفع بنجاح! سيتم توصيل طلبك للعنوان المحدد قريباً.'),
             backgroundColor: const Color(0xFF34C759),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),

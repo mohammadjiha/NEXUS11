@@ -95,13 +95,15 @@ class ShopService {
   static Future<ShopPaymentResult> createPayment({
     required String productId,
     required int quantity,
-    required String gymId,
+    required String deliveryAddress,
+    required String deliveryPhone,
   }) async {
     final callable = _functions.httpsCallable('createShopPayment');
     final result = await callable.call({
       'productId': productId,
       'quantity': quantity,
-      'gymId': gymId,
+      'deliveryAddress': deliveryAddress,
+      'deliveryPhone': deliveryPhone,
     });
     final data = result.data as Map<String, dynamic>;
     return ShopPaymentResult(
@@ -148,32 +150,12 @@ class ShopService {
     });
   }
 
-  /// Orders awaiting pickup at a given gym (pending_pickup or preparing) —
-  /// for coach/admin fulfillment. Filters status client-side (rather than
-  /// a Firestore `whereIn`) to keep the query a single-field equality on
-  /// gymId, which needs no composite index.
-  static Stream<List<ShopOrder>> pendingPickupsForGymStream(String gymId) {
-    return _db
-        .collection('shopOrders')
-        .where('gymId', isEqualTo: gymId)
-        .snapshots()
-        .map((snap) {
-      final orders = snap.docs
-          .map((d) => ShopOrder.fromMap(d.id, d.data()))
-          .where((o) => o.status == 'pending_pickup' || o.status == 'preparing')
-          .toList();
-      orders.sort((a, b) =>
-          (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0)));
-      return orders;
-    });
-  }
-
-  static Future<void> markPickedUp(String orderId) async {
-    final callable = _functions.httpsCallable('markShopOrderPickedUp');
+  static Future<void> markDelivered(String orderId) async {
+    final callable = _functions.httpsCallable('markShopOrderDelivered');
     await callable.call({'orderId': orderId});
   }
 
-  /// Gym staff / Super Admin only — flags an order as being prepared.
+  /// Super Admin only — flags an order as being prepared for delivery.
   static Future<void> markPreparing(String orderId) async {
     final callable = _functions.httpsCallable('markShopOrderPreparing');
     await callable.call({'orderId': orderId});

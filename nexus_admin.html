@@ -463,7 +463,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <!-- Shop Products -->
     <div class="page" id="page-shopproducts">
       <div class="page-title">منتجات متجر Nexus 🛍️</div>
-      <div class="page-sub">يظهر هذا المتجر لكل اللاعبين من أي نادٍ — الدفع عبر Stripe والاستلام من صالة النادي</div>
+      <div class="page-sub">يظهر هذا المتجر لكل اللاعبين من أي نادٍ — الدفع عبر Stripe والتوصيل لعنوان اللاعب</div>
       <div class="section-header">
         <div class="section-title" id="sp-count">0 منتج</div>
         <button class="btn-add" onclick="openProductEditor()">➕ منتج جديد</button>
@@ -474,15 +474,15 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <!-- Shop Orders -->
     <div class="page" id="page-shoporders">
       <div class="page-title">طلبات متجر Nexus 📦</div>
-      <div class="page-sub">كل طلبات الشراء من جميع الأندية — مرتبة من الأحدث</div>
+      <div class="page-sub">كل طلبات الشراء من جميع الأندية — توصيل لعنوان اللاعب — مرتبة من الأحدث</div>
       <div class="filter-bar">
         <input class="search-input" id="so-search" placeholder="🔍 ابحث بالاسم أو المنتج..." oninput="filterShopOrdersRender()"/>
         <select class="filter-select" id="so-gym-filter" onchange="filterShopOrdersRender()"><option value="all">كل الأندية</option></select>
         <select class="filter-select" id="so-status-filter" onchange="filterShopOrdersRender()">
           <option value="all">كل الحالات</option>
-          <option value="pending_pickup">بانتظار الاستلام</option>
+          <option value="pending_delivery">بانتظار التوصيل</option>
           <option value="preparing">قيد التجهيز</option>
-          <option value="picked_up">تم الاستلام</option>
+          <option value="delivered">تم التوصيل</option>
           <option value="cancelled">ملغي</option>
         </select>
         <button class="btn-add-blue" onclick="loadShopOrdersPage()">🔄 تحديث</button>
@@ -3603,18 +3603,20 @@ function filterShopOrdersRender() {
     return;
   }
   const statusInfo = (status, refunded) => ({
-    pending_pickup: ['badge-orange', 'بانتظار الاستلام'],
-    preparing:      ['badge-blue',   'قيد التجهيز'],
-    picked_up:      ['badge-green',  'تم الاستلام'],
-    cancelled:      ['badge-red',    refunded ? 'ملغي — تم الاسترجاع' : 'ملغي'],
+    pending_delivery: ['badge-orange', 'بانتظار التوصيل'],
+    preparing:        ['badge-blue',   'قيد التجهيز'],
+    delivered:        ['badge-green',  'تم التوصيل'],
+    cancelled:        ['badge-red',    refunded ? 'ملغي — تم الاسترجاع' : 'ملغي'],
   }[status] || ['badge-gray', status || '—']);
 
   tbody.innerHTML = list.map(o => {
     const [badgeCls, badgeLabel] = statusInfo(o.status, o.refunded);
-    const isDone = o.status === 'picked_up' || o.status === 'cancelled';
+    const isDone = o.status === 'delivered' || o.status === 'cancelled';
     return `
     <tr>
-      <td><div class="td-name">${esc(o.buyerName||'—')}</div></td>
+      <td><div class="td-name">${esc(o.buyerName||'—')}</div>
+        ${(o.deliveryAddress||o.deliveryPhone)?`<div class="td-sub">📍 ${esc(o.deliveryAddress||'—')}${o.deliveryPhone?' — '+esc(o.deliveryPhone):''}</div>`:''}
+      </td>
       <td><span class="badge badge-gray">${esc(o.gymId||'—')}</span></td>
       <td>${esc(o.productName||'—')}</td>
       <td>${Number(o.quantity)||0}</td>
@@ -3635,8 +3637,8 @@ function filterShopOrdersRender() {
           </div>
         ` : (isDone ? '' : `
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            ${o.status==='pending_pickup'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing('${o.id}')">🛠️ تجهيز</button>`:''}
-            <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPickedUp('${o.id}')">✅ استلام</button>
+            ${o.status==='pending_delivery'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing('${o.id}')">🛠️ تجهيز</button>`:''}
+            <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderDelivered('${o.id}')">✅ تم التوصيل</button>
             <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="إلغاء الطلب" onclick="cancelOrderAdmin('${o.id}')">✕</button>
           </div>`)}
       </td>
@@ -3644,16 +3646,16 @@ function filterShopOrdersRender() {
   }).join('');
 }
 
-function markOrderPickedUp(orderId) {
+function markOrderDelivered(orderId) {
   updateDoc(doc(db,'shopOrders',orderId), {
-    status: 'picked_up',
-    pickedUpAt: serverTimestamp(),
-    pickedUpByUid: currentUser?.uid || '',
-    pickedUpByName: 'Super Admin (لوحة الويب)',
+    status: 'delivered',
+    deliveredAt: serverTimestamp(),
+    deliveredByUid: currentUser?.uid || '',
+    deliveredByName: 'Super Admin (لوحة الويب)',
   }).then(()=>{
-    showToast('✅ تم تأكيد الاستلام','success');
+    showToast('✅ تم تأكيد التوصيل','success');
     const o = _allShopOrders.find(x=>x.id===orderId);
-    if (o) o.status = 'picked_up';
+    if (o) o.status = 'delivered';
     filterShopOrdersRender();
   }).catch(e=>showToast('❌ '+e.message,'error'));
 }
@@ -3748,7 +3750,7 @@ window.onProductImageSelected = onProductImageSelected;
 window.removePeImage          = removePeImage;
 window.loadShopOrdersPage     = loadShopOrdersPage;
 window.filterShopOrdersRender = filterShopOrdersRender;
-window.markOrderPickedUp      = markOrderPickedUp;
+window.markOrderDelivered     = markOrderDelivered;
 window.markOrderPreparing     = markOrderPreparing;
 window.cancelOrderAdmin       = cancelOrderAdmin;
 window.respondCancelRequest   = respondCancelRequest;
