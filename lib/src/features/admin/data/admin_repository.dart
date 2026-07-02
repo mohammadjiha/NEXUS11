@@ -178,6 +178,35 @@ class AdminRepository {
   }) async {
     final displayName = '${firstName.trim()} ${lastName.trim()}'.trim();
 
+    // Read the coach's CURRENT doc first — needed to know the OLD phone (so
+    // its stale accountRecovery entry can be cleaned up) and the coach's
+    // email (to carry into the new entry). Without this step, editing a
+    // coach's phone here silently left phone-based password recovery
+    // pointing at nothing / the old number forever.
+    final coachSnap = await _firestore.collection('users').doc(coachUid).get();
+    final coachData = coachSnap.data();
+    final coachEmail =
+        (coachData?['email'] as String?)?.trim().toLowerCase() ?? '';
+    final oldPhone = (coachData?['phone'] as String?)?.trim();
+
+    final newPhone = phone.trim();
+    final normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
+    final newRecoveryKey = newPhone.isEmpty ? null : _phoneKey(normalizedNewPhone);
+    final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
+        ? null
+        : _phoneKey(_normalizePhone(oldPhone));
+
+    // Guard against silently stealing someone else's recovery mapping.
+    if (newRecoveryKey != null && newRecoveryKey != oldRecoveryKey) {
+      final existing = await _firestore
+          .collection('accountRecovery')
+          .doc(newRecoveryKey)
+          .get();
+      if (existing.exists && existing.data()?['uid'] != coachUid) {
+        throw Exception('This phone number is already registered to another account.');
+      }
+    }
+
     // 3. Fan-out: find all players assigned to this coach and update their
     //    denormalized assignedCoachName field so every screen stays in sync.
     final playersSnap = await _firestore
@@ -201,14 +230,14 @@ class AdminRepository {
       await b.commit();
     }
 
-    // Main batch: coach doc + gym member doc
+    // Main batch: coach doc + gym member doc + accountRecovery sync
     final batch = _firestore.batch();
 
     // 1. Top-level user doc
     batch.update(_firestore.collection('users').doc(coachUid), {
       'firstName': firstName.trim(),
       'lastName': lastName.trim(),
-      'phone': phone.trim(),
+      'phone': newPhone,
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -217,14 +246,35 @@ class AdminRepository {
       _firestore.collection('gyms').doc(gymId).collection('members').doc(coachUid),
       {
         'displayName': displayName,
-        'phone': phone.trim(),
+        'phone': newPhone,
         'updatedAt': FieldValue.serverTimestamp(),
       },
     );
 
+    // 3. accountRecovery/{phoneKey} — keep phone-based password reset in
+    // sync with the coach's real current phone. Delete the stale old-phone
+    // entry (if the number changed) and write/refresh the new one.
+    if (oldRecoveryKey != null && oldRecoveryKey != newRecoveryKey) {
+      batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
+    }
+    if (newRecoveryKey != null) {
+      batch.set(
+        _firestore.collection('accountRecovery').doc(newRecoveryKey),
+        {
+          'uid': coachUid,
+          'email': coachEmail,
+          'phone': normalizedNewPhone,
+          'gymId': gymId,
+          'role': 'coach',
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    }
+
     await batch.commit();
 
-    // 3. Fan-out player docs in chunks
+    // 4. Fan-out player docs in chunks
     for (var i = 0; i < allDocs.length; i += chunkSize) {
       final chunk = allDocs.sublist(
           i, (i + chunkSize).clamp(0, allDocs.length));
