@@ -304,6 +304,55 @@ final appRouter = GoRouter(
   // token. Instead, silently bounce back into the app; the redirect logic
   // above will route the user to wherever they actually belong.
   errorBuilder: (context, state) {
+    final incoming = state.uri.toString();
+    // Specifically recognize the Firebase Phone Auth verification redirect
+    // (reCAPTCHA/App-Check fallback) rather than treating every unmatched
+    // location the same way. This is the case most likely to strand a user
+    // mid-flow (e.g. on the forgot-password-via-phone screen) with zero
+    // feedback — most commonly on iOS, where phone auth always falls back to
+    // this web-based challenge unless Firebase's APNs silent-push
+    // verification is configured (Push Notifications capability + an APNs
+    // key uploaded in Firebase Console — the iOS equivalent of the Android
+    // SHA-fingerprint/Play Integrity setup).
+    final isAuthRedirectLeak = incoming.contains('firebaseauth') ||
+        incoming.contains('authType=verifyApp') ||
+        incoming.startsWith('com.googleusercontent.apps.');
+
+    if (isAuthRedirectLeak) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future.delayed(const Duration(seconds: 2));
+        if (context.mounted) context.go('/splash');
+      });
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: Color(0xFFE53935),
+                  size: 40,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'تعذر التحقق من هذا الجهاز. حاول مرة أخرى.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1C1C1E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) context.go('/splash');
     });
