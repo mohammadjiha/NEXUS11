@@ -1470,6 +1470,60 @@ async function _callGemini(model, body) {
   return text;
 }
 
+// ─── Gemini per-user rate limiting ────────────────────────────────────────────
+// geminiGenerate/geminiChat proxy every AI call through the server (so the API
+// key never reaches the client), but until now neither one capped how often a
+// single signed-in user could call them. Since each call spends real Gemini
+// API quota/cost, an abusive or just-buggy client (a retry loop, a scripted
+// caller reusing a stolen ID token, etc.) could hammer either endpoint with no
+// server-side limit at all — this is the same class of gap the
+// checkLoginLock/recordLoginResult brute-force lockout above already closes
+// for login attempts, just never extended to these two functions.
+//
+// Tracked in /geminiRateLimits/{uid} — Admin SDK only, firestore.rules denies
+// all client access to this collection (same pattern as /loginAttempts).
+const GEMINI_RATE_WINDOW_MS = 60 * 1000; // 1 minute rolling window
+const GEMINI_RATE_MAX_CALLS = 20; // per user, per window — generous for normal
+// chat/food-photo/inbody-scan usage, but caps a runaway loop's blast radius.
+
+// Throws HttpsError("resource-exhausted", ...) if this uid has already made
+// GEMINI_RATE_MAX_CALLS calls (across geminiGenerate + geminiChat combined —
+// they hit the same GEMINI_API_KEY quota either way) within the current
+// window; otherwise records this call and returns normally.
+async function _enforceGeminiRateLimit(uid) {
+  const db = getFirestore();
+  const ref = db.collection("geminiRateLimits").doc(uid);
+  const now = Date.now();
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const d = snap.exists ? snap.data() : {};
+    const windowStartMs = d.windowStart ? d.windowStart.toMillis() : 0;
+    const windowExpired = now - windowStartMs > GEMINI_RATE_WINDOW_MS;
+
+    const count = windowExpired ? 0 : (d.count || 0);
+    if (count >= GEMINI_RATE_MAX_CALLS) {
+      const retryAfterMs = GEMINI_RATE_WINDOW_MS - (now - windowStartMs);
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        "Too many AI requests — please wait " +
+          Math.max(1, Math.ceil(retryAfterMs / 1000)) +
+          "s and try again."
+      );
+    }
+
+    tx.set(
+      ref,
+      {
+        count: count + 1,
+        windowStart: windowExpired ? new Date(now) : (d.windowStart || new Date(now)),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  });
+}
+
 // ─── geminiGenerate ───────────────────────────────────────────────────────────
 // One-shot generation. Input: { model?, prompt, fileBase64?, mimeType?, jsonOnly? }
 exports.geminiGenerate = functions
@@ -1486,6 +1540,7 @@ exports.geminiGenerate = functions
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
+    await _enforceGeminiRateLimit(context.auth.uid);
 
     const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
     const prompt = data && data.prompt ? String(data.prompt) : "";
@@ -1525,6 +1580,7 @@ exports.geminiChat = functions
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
+    await _enforceGeminiRateLimit(context.auth.uid);
 
     const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
     const message = data && data.message ? String(data.message) : "";

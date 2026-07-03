@@ -594,6 +594,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Gemini per-user rate-limit counters — written only by geminiGenerate /
+    // geminiChat via the Admin SDK (see _enforceGeminiRateLimit in
+    // functions/index.js), same reasoning as /loginAttempts above: exposing
+    // this client-side would let a user read or reset their own counter.
+    match /geminiRateLimits/{uid} {
+      allow read, write: if false;
+    }
+
     match /communityPosts/{postId} {
       allow read, write: if isSuperAdmin();
       allow read: if isSameGym(resource.data.gymId);
