@@ -164,15 +164,20 @@ void main() {
 
       expect(find.text('Subscription Expired'), findsNothing,
           reason: 'The local AlertDialog was removed — the router owns this now');
-      // No AbsorbPointer wraps the dashboard content anymore at all (many
-      // OTHER AbsorbPointers exist inside Material internals — scope to an
-      // ancestor of known content so this doesn't false-match those).
+      // The screen no longer wraps its content in its OWN absorbing
+      // AbsorbPointer. Don't assert zero AbsorbPointer ancestors outright —
+      // Flutter's own Material/Scaffold internals legitimately include a
+      // non-absorbing AbsorbPointer(absorbing: false) ancestor here, which
+      // is harmless and unrelated to the removed blocking overlay. Assert
+      // none of them are actually absorbing instead (same check as the
+      // "active subscription" test below).
       final absorbers = tester.widgetList<AbsorbPointer>(find.ancestor(
         of: find.text('ACTIVE DAYS'),
         matching: find.byType(AbsorbPointer),
       ));
-      expect(absorbers, isEmpty,
-          reason: 'Screen no longer wraps its content in its own AbsorbPointer');
+      expect(absorbers.any((w) => w.absorbing), isFalse,
+          reason: 'Screen no longer wraps its content in its own '
+              'absorbing AbsorbPointer');
     });
 
     testWidgets('active subscription: no dialog, content not absorbed',
