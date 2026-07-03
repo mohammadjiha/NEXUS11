@@ -519,7 +519,14 @@ class AiCoachPlanScreen extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Text('${meal.name} - ${meal.time}', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+                            Flexible(
+                              child: Text(
+                                '${meal.name} - ${meal.time}',
+                                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                             SizedBox(width: 1.5.w),
                             Icon(Icons.edit_rounded, size: 12.sp, color: const Color(0xFF8E8E93)),
                           ],
@@ -595,13 +602,24 @@ class AiCoachPlanScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E))),
+                Text(
+                  name,
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 SizedBox(height: 0.2.h),
                 Text(macros, style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
               ],
             ),
           ),
-          Text('$cal kcal', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+          SizedBox(width: 2.w),
+          Text(
+            '$cal kcal',
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
