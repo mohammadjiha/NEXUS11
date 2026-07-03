@@ -334,6 +334,20 @@ service cloud.firestore {
         request.resource.data.role == 'SuperAdmin';
 
       // User edits their own profile — cannot change role, gym, or email.
+      //
+      // NOTE on phone2FAPending: this field (used by app_router.dart's
+      // _AuthChangeNotifier as a durable backstop for the phone-2FA-pending
+      // state — see markPhone2FADone()/prepareLogin2FA()) is intentionally
+      // left writable here like any other own-profile field, because both the
+      // "arm" (true) and "clear" (false) writes happen client-side as part of
+      // the normal login/OTP flow — there is no server-side (Cloud Function)
+      // step in that flow to move the write into. This means a modified
+      // client with a valid auth token could in principle clear its own
+      // pending flag directly via Firestore without ever completing OTP,
+      // bypassing 2FA the same way the in-memory-only flag could be bypassed
+      // by a plain app restart before this fix. Closing that residual gap
+      // would require verifying/clearing this flag from a Cloud Function
+      // (Admin SDK, bypasses rules) instead of the client SDK.
       allow update: if signedIn() &&
         request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys()

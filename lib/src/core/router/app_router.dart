@@ -74,6 +74,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
               final newPhone      = (data?['phone'] as String?)?.trim();
               final newSuspended  = data?['isActive'] == false;
               final newFrozen     = data?['isFrozen'] as bool? ?? false;
+              // Durable backstop for the 2FA-pending flag — see block below.
+              final newPhone2FAPendingInFirestore =
+                  data?['phone2FAPending'] as bool? ?? false;
               // Subscription expiry — only relevant for player role
               final subEndTs = data?['subscriptionEnd'];
               final newSubExpired = subEndTs is Timestamp
@@ -125,7 +128,29 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 _freshLoginPending = false;
                 if (newPhone != null && newPhone.isNotEmpty) {
                   _needsPhone2FA = true;
+                  // Persist the pending flag so it survives an app restart —
+                  // the in-memory flag alone reset to false on every fresh
+                  // process, which let anyone with the password bypass 2FA by
+                  // force-closing the app on the OTP screen and reopening it
+                  // (Firebase Auth's own session survives restarts; this flag
+                  // did not). Fire-and-forget: if this write fails, the
+                  // in-memory flag still protects THIS session — only the
+                  // restart-survival guarantee is weakened, not this login.
+                  FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(user.uid)
+                      .update({'phone2FAPending': true})
+                      .ignore();
                 }
+                changed = true;
+              }
+
+              // ── Restart backstop: if the app process restarted while 2FA
+              // was still pending, `_freshLoginPending` above never fires
+              // (no prepareLogin2FA() call happened this process), but the
+              // durable Firestore flag still says pending — honor it.
+              if (newPhone2FAPendingInFirestore && !_needsPhone2FA) {
+                _needsPhone2FA = true;
                 changed = true;
               }
 
@@ -215,9 +240,21 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _freshLoginPending = true;
   }
 
-  /// Called by VerifyPhone2FAScreen after OTP is confirmed.
+  /// Called by VerifyPhone2FAScreen after OTP is confirmed (or after an
+  /// abandoned attempt signs itself out — see _abortAndGoLogin).
   void markPhone2FADone() {
     _needsPhone2FA = false;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      // Clear the durable backstop written in the auth-state listener above.
+      // Fire-and-forget: worst case on failure is the user is asked for OTP
+      // again next restart, which is the safe (fail-closed) direction.
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .update({'phone2FAPending': false})
+          .ignore();
+    }
     notifyListeners();
   }
 
