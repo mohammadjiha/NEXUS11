@@ -1344,7 +1344,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     GestureDetector(
                       onTap: () => ref
                           .read(signupControllerProvider.notifier)
-                          .nextStep(),
+                          .skipGymJoin(),
                       child: Text(
                         'auth_skip'.tr(context),
                         style: TextStyle(
@@ -1437,7 +1437,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               GestureDetector(
                                 onTap: () => ref
                                     .read(signupControllerProvider.notifier)
-                                    .nextStep(),
+                                    .skipGymJoin(),
                                 child: Text(
                                   'auth_skip_add_gym'.tr(context),
                                   style: TextStyle(

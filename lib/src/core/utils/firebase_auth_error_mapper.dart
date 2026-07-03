@@ -99,6 +99,15 @@ abstract final class FirebaseAuthErrorMapper {
         if (code.contains('invalid-login') || code.contains('invalid_login')) {
           return 'auth_incorrect_creds';
         }
+        // A Firestore write rejected by security rules (e.g. a signup that
+        // didn't validate against roleMatchesInvite — see firestore.rules
+        // /users/{userId}) surfaces here as a plain FirebaseException, not a
+        // FirebaseAuthException, so its code never matches the switch above
+        // and falls through to this string-based fallback.
+        if (code.contains('permission-denied') ||
+            code.contains('permission_denied')) {
+          return 'auth_permission_denied';
+        }
         return 'auth_unexpected_error';
     }
   }

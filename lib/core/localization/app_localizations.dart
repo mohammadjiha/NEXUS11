@@ -214,6 +214,8 @@ class AppLocalizations {
       'auth_scan_qr': 'Scan QR Code',
       'auth_sign_in': 'Sign In',
       'auth_sign_in_desc': 'Sign in to continue your fitness journey.',
+      'auth_gym_required_for_role':
+          'Coach and gym-owner accounts must join a gym with a valid gym code — please enter one, or go back and choose "Player" if you don\'t have one yet.',
       'auth_skip': 'Skip',
       'auth_skip_add_gym': 'Skip — I\'ll add my gym later',
       'auth_step_1': 'STEP 1 OF 4',
@@ -223,6 +225,8 @@ class AppLocalizations {
       'auth_strong_password': 'Strong password',
       'auth_too_many_attempts':
           'Too many failed attempts. Please try again later.',
+      'auth_permission_denied':
+          'This account isn\'t authorized for that action yet — check your gym code and role, or contact your gym.',
       'auth_train_without_gym': 'Train without a gym',
       'auth_unexpected_error':
           'An unexpected error occurred. Please try again.',
@@ -2135,6 +2139,8 @@ class AppLocalizations {
       'auth_scan_qr': 'مسح رمز الاستجابة السريعة (QR)',
       'auth_sign_in': 'تسجيل الدخول',
       'auth_sign_in_desc': 'سجل الدخول لمواصلة رحلتك الرياضية.',
+      'auth_gym_required_for_role':
+          'حسابات الكوتش ومالك الصالة لازم تنضم لصالة عن طريق كود صالة صحيح — أدخل كود، أو ارجع واختر "لاعب" إذا ما عندك كود بعد.',
       'auth_skip': 'تخطي',
       'auth_skip_add_gym': 'تخطي — سأضيف صالتي لاحقاً',
       'auth_step_1': 'خطوة 1 من 4',
@@ -2144,6 +2150,8 @@ class AppLocalizations {
       'auth_strong_password': 'كلمة مرور قوية',
       'auth_too_many_attempts':
           'محاولات فاشلة كثيرة. يرجى المحاولة مرة أخرى لاحقاً.',
+      'auth_permission_denied':
+          'هذا الحساب مو مصرّح له بهاي العملية بعد — تأكد من كود الصالة والدور، أو تواصل مع صالتك.',
       'auth_train_without_gym': 'التدرب بدون نادي',
       'auth_unexpected_error': 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
       'auth_use_ai_coach': 'استخدم المدرب الذكي بشكل مستقل',

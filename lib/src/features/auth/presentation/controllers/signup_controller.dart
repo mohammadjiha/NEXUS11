@@ -184,6 +184,23 @@ class SignupController extends Notifier<SignupState> {
   Future<bool> verifyEmail() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
+      // Gym selection happens later, in step 4 (saveGym()) — this step (3)
+      // only knows the role picked in step 2. firestore.rules' self-
+      // registration create rule only allows creating a users/{uid} doc
+      // with NO gymId when role == 'player'; any other role without a gymId
+      // is rejected with permission-denied. Since gymId is normally still
+      // empty here, sending the real selectedRole (coach/owner/independent)
+      // used to crash this step with no way forward except going back to
+      // step 2 and re-picking Player, silently losing the chosen role.
+      //
+      // Fix: create the account as 'player' for now whenever no gymId is
+      // already known, and upgrade the role together with the gymId once a
+      // valid invite is confirmed in saveGym(). Skip this override when a
+      // gymId is already known (e.g. arriving via a gym invite/QR deep
+      // link) — that path already satisfies the invite-matching rule branch
+      // directly and should keep the user's real chosen role.
+      final hasKnownGym = state.gymId?.trim().isNotEmpty ?? false;
+      final initialRole = hasKnownGym ? state.selectedRole : 'player';
       final isVerified = await ref
           .read(authRepositoryProvider)
           .syncCurrentUserAfterEmailVerified(
@@ -191,7 +208,7 @@ class SignupController extends Notifier<SignupState> {
               firstName: state.firstName,
               lastName: state.lastName,
               phone: state.phone,
-              role: state.selectedRole,
+              role: initialRole,
               gymId: state.gymId?.trim(),
             ),
           );
@@ -260,9 +277,18 @@ class SignupController extends Notifier<SignupState> {
         return false;
       }
 
-      await ref
-          .read(authRepositoryProvider)
-          .updateCurrentUserProfile(AuthProfileInput(gymId: gymId));
+      // The account was created with role 'player' back in verifyEmail()
+      // (see comment there) if a non-player role was chosen — gymId wasn't
+      // known yet at that point. Now that a valid gymId is confirmed, send
+      // the originally selected role together with it in the SAME write:
+      // firestore.rules' "join a new gym via invite" update branch checks
+      // roleMatchesInvite(gymId, role) against the incoming role, so this is
+      // what actually promotes a coach/owner account to its real role. If
+      // the account isn't genuinely invited under that role, this correctly
+      // fails with a permission error instead of silently succeeding.
+      await ref.read(authRepositoryProvider).updateCurrentUserProfile(
+        AuthProfileInput(gymId: gymId, role: state.selectedRole),
+      );
       state = state.copyWith(isLoading: false, gymId: gymId);
       nextStep();
       return true;
@@ -270,6 +296,25 @@ class SignupController extends Notifier<SignupState> {
       state = state.copyWith(isLoading: false, error: _friendlyError(e));
       return false;
     }
+  }
+
+  /// Called when the user taps "skip" on the gym-joining step (step 4).
+  ///
+  /// A player account is fine standing alone with no gym. Coach/owner/
+  /// independent accounts are not — this app's model requires those roles
+  /// to be tied to a gym invite (see roleMatchesInvite() in
+  /// firestore.rules), and they were deliberately created as 'player' in
+  /// verifyEmail() until a valid gym is confirmed here. Silently letting
+  /// them skip would leave them permanently stuck as 'player' with no
+  /// indication their chosen role was dropped, so block the skip instead
+  /// and tell them why.
+  bool skipGymJoin() {
+    if (state.selectedRole != 'player') {
+      state = state.copyWith(error: 'auth_gym_required_for_role');
+      return false;
+    }
+    nextStep();
+    return true;
   }
 
   Future<bool> _signInWithSocial(
