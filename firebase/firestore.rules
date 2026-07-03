@@ -165,6 +165,25 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/users/$(userId)).data.gymId;
     }
 
+    // True unless the player's subscription has expired, checked against
+    // request.time — the server clock, tamper-proof unlike the device clock
+    // the Dart client uses for its own subscriptionEnd.isBefore(DateTime.now())
+    // checks (in app_router.dart and player_dashboard_screen.dart). Those
+    // client-side checks are UX only (banner, redirect to
+    // /subscription_expired) and can be defeated by rolling the device's date
+    // back, which would silently re-open the whole app. This is the real,
+    // unspoofable enforcement: it only gates CREATING new records in the
+    // core paid-usage collections below (new workout sessions, nutrition
+    // logs, routines, exercise history, supplement logs) — reading, editing,
+    // or deleting existing data stays open, and coach/admin/super-admin
+    // access (separate rule branches) is unaffected either way.
+    function subscriptionActive(uid) {
+      let userData = get(/databases/$(database)/documents/users/$(uid)).data;
+      return !('subscriptionEnd' in userData) ||
+             userData.subscriptionEnd == null ||
+             request.time < userData.subscriptionEnd;
+    }
+
     match /foods/{foodId} {
       allow read: if true;
       allow write: if canManageGym();
@@ -410,7 +429,9 @@ service cloud.firestore {
 
       match /daily_nutrition/{dateStr} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See subscriptionActive() — new logs blocked once expired (server-time).
+        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
@@ -423,19 +444,25 @@ service cloud.firestore {
 
       match /workoutHistory/{sessionId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See subscriptionActive() — new logs blocked once expired (server-time).
+        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /routines/{routineId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See subscriptionActive() — new logs blocked once expired (server-time).
+        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /exerciseHistory/{historyId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See subscriptionActive() — new logs blocked once expired (server-time).
+        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
@@ -520,7 +547,9 @@ service cloud.firestore {
 
       match /supplements_history/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See subscriptionActive() — new logs blocked once expired (server-time).
+        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 

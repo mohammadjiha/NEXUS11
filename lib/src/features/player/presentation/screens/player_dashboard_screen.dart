@@ -10,8 +10,6 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/utils/role_utils.dart';
-import '../../../../core/widgets/spinning_dumbbell.dart';
-import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
@@ -51,9 +49,11 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
     final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
     for (final entry in historyJson) {
       if (entry is Map && entry['date'] == todayStr) {
+        // Values may be stored as int or double — accept both (BUG-1 fix).
         return {
-          'cKcal': (entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as int,
-          'tKcal': (entry['targetKcal'] ?? 0) as int,
+          'cKcal': ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
+              .round(),
+          'tKcal': ((entry['targetKcal'] ?? 0) as num).round(),
         };
       }
     }
@@ -77,9 +77,13 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
         DateTime(planStartDate.year, planStartDate.month, planStartDate.day),
       )
       .inDays;
-  final todayIndex = differenceInDays >= 0 ? (differenceInDays % 7) : 0;
+  // Plan hasn't started yet — no workout today (BUG-3 fix).
+  if (differenceInDays < 0) return null;
+  final todayIndex = differenceInDays % 7;
 
-  final today = generatedPlan.isNotEmpty ? generatedPlan[todayIndex] : null;
+  // Guard against plans shorter than 7 days (BUG-2 fix — RangeError).
+  final today =
+      todayIndex < generatedPlan.length ? generatedPlan[todayIndex] : null;
   final routineId = today?.assignedRoutineId;
 
   if (today == null || today.isRest || routineId == null) {
@@ -93,11 +97,12 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final routinesAsync = ref.watch(msRoutinesProvider);
   return routinesAsync.maybeWhen(
     data: (routines) {
-      if (routines.isEmpty) return null;
+      // Unknown routineId → show "no workout" rather than an arbitrary
+      // unrelated routine (BUG-4 fix — was `routines.first`).
       try {
         return routines.firstWhere((r) => r.id == routineId);
       } catch (_) {
-        return routines.first;
+        return null;
       }
     },
     orElse: () => null,
@@ -113,36 +118,6 @@ class PlayerDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
-  bool _hasShownExpiredAlert = false;
-
-  Future<void> _logoutExpiredUser(BuildContext context) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.7),
-      builder: (_) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SpinningDumbbell(size: 48, boxSize: 64),
-            const SizedBox(height: 16),
-            Text(
-              'logging_out'.tr(context),
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    await ref.read(authRepositoryProvider).signOut();
-    if (context.mounted) context.go('/onboarding');
-  }
-
   Widget _getTab(
     int index, {
     required String? firstName,
@@ -194,157 +169,36 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         if (context.mounted) {
           context.go('/account_suspended');
         }
-      } else if (model != null &&
-          model.subscriptionEnd != null &&
-          model.subscriptionEnd!.isBefore(DateTime.now())) {
-        if (!_hasShownExpiredAlert && context.mounted) {
-          _hasShownExpiredAlert = true;
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4.w),
-              ),
-              title: Text(
-                'subscription_expired_title'.tr(ctx),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18.sp,
-                  color: const Color(0xFF1C1C1E),
-                ),
-              ),
-              content: Text(
-                'subscription_expired_desc'.tr(ctx),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color: const Color(0xFF8E8E93),
-                  height: 1.5,
-                ),
-              ),
-              actions: [
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE53935),
-                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                    ),
-                    child: Text(
-                      'ok_understood'.tr(ctx),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await _logoutExpiredUser(context);
-                    },
-                    child: Text(
-                      'logout'.tr(ctx),
-                      style: TextStyle(
-                        color: const Color(0xFFE53935),
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
       }
+      // Subscription-expiry blocking used to be duplicated here (a dialog +
+      // AbsorbPointer + banner, all keyed off the device's local clock via
+      // DateTime.now()). It was both redundant with and less reliable than
+      // the router's own guard (app_router.dart's redirect() already sends
+      // any authenticated, non-suspended/frozen player with an expired
+      // subscription to /subscription_expired — a dedicated full-screen
+      // block with its own sign-out button, re-evaluated automatically via
+      // refreshListenable whenever the Firestore snapshot updates). This
+      // screen-level copy never actually finished the job either: the
+      // bottom nav bar sat outside the AbsorbPointer and stayed tappable.
+      // Deleted rather than fixed in place — one correct enforcement point
+      // (the router) beats two inconsistent ones.
     });
-
-    final bool isExpired =
-        userModel != null &&
-        userModel.subscriptionEnd != null &&
-        userModel.subscriptionEnd!.isBefore(DateTime.now());
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       body: Stack(
         children: [
-          AbsorbPointer(
-            absorbing: isExpired,
-            child: _getTab(
-              tabIndex,
-              firstName: firstName,
-              initials: initials,
-              metrics: metrics,
-              nutrition: nutrition,
-              workoutHistory: workoutHistory,
-              todaysRoutine: todaysRoutine,
-              userModel: userModel,
-              coach: coach,
-            ),
+          _getTab(
+            tabIndex,
+            firstName: firstName,
+            initials: initials,
+            metrics: metrics,
+            nutrition: nutrition,
+            workoutHistory: workoutHistory,
+            todaysRoutine: todaysRoutine,
+            userModel: userModel,
+            coach: coach,
           ),
-          if (isExpired)
-            Positioned.fill(
-              child: Container(color: Colors.grey.withValues(alpha: 0.4)),
-            ),
-          if (isExpired)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Container(
-                  width: double.infinity,
-                  color: const Color(0xFFE53935),
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'renew_subscription_banner'.tr(context),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _logoutExpiredUser(context),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(horizontal: 2.w),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'logout'.tr(context),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w900,
-                            decoration: TextDecoration.underline,
-                            decorationColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           _buildBottomNav(context, ref),
         ],
       ),
@@ -370,7 +224,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
     int? daysLeft;
     if (subEnd != null) {
-      daysLeft = subEnd.difference(now).inDays;
+      // difference().inDays truncates toward zero, so a sub that expired a few
+      // hours ago reported "0 days left" while the expired overlay was already
+      // showing (BUG-5 fix): anything before now counts as expired.
+      daysLeft = subEnd.isBefore(now) ? -1 : subEnd.difference(now).inDays;
     }
     return SafeArea(
       bottom: false,
@@ -511,7 +368,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               preview:
                   "${'dash_ai_coach_preview'.tr(context)}${ref.watch(recoveryScoreProvider('Chest'))}${'dash_ai_coach_preview_ready'.tr(context)}",
               time: 'dash_now'.tr(context),
-              badgeCount: 3,
+              // No real unread-count source yet — don't fake one (BUG-7 fix).
+              badgeCount: 0,
               isOnline: true,
               avatarBg: const Color(0xFF1C1C1E),
               avatarWidget: Icon(
@@ -921,8 +779,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               bool isDone = false;
               for (final session in history) {
                 if (session.timestampIso != null) {
-                  final sDate = DateTime.parse(session.timestampIso!);
-                  if (sDate.year == d.year &&
+                  // tryParse — one corrupt timestamp must not crash the build.
+                  final sDate = DateTime.tryParse(session.timestampIso!);
+                  if (sDate != null &&
+                      sDate.year == d.year &&
                       sDate.month == d.month &&
                       sDate.day == d.day) {
                     isDone = true;
@@ -944,9 +804,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 if (!dDay.isBefore(planStartDay)) {
                   final diffDays = dDay.difference(planStartDay).inDays;
                   final index = diffDays >= 0 ? (diffDays % 7) : 0;
-                  final planDay = generatedPlan.isNotEmpty
-                      ? generatedPlan[index]
-                      : null;
+                  // Length guard — plans can be shorter than 7 days (BUG-2).
+                  final planDay =
+                      index < generatedPlan.length ? generatedPlan[index] : null;
                   if (planDay != null && !planDay.isRest) {
                     isMissed = true;
                   } else if (planDay != null && planDay.isRest) {
@@ -1109,8 +969,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           label: 'dash_body_weight'.tr(context),
           progress: 1.0,
           progressColor: const Color(0xFFFF6B35),
-          onTap: () =>
-              ref.read(bottomNavIndexProvider.notifier).setIndex(4), // Profile
+          // Was setIndex(4) — tab 4 is Community, not Profile. Open Profile.
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
+          ),
         ),
         _buildMetricCard(
           icon: Icons.local_fire_department_outlined,
@@ -1124,21 +987,23 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           label: 'dash_calories_today'.tr(context),
           progress: kcalProgress,
           progressColor: const Color(0xFF007AFF),
-          onTap: () => ref
-              .read(bottomNavIndexProvider.notifier)
-              .setIndex(2), // Nutrition
+          // Was setIndex(2) — tab 2 is Hub; Nutrition is tab 3.
+          onTap: () =>
+              ref.read(bottomNavIndexProvider.notifier).setIndex(3),
         ),
+        // No wearable data yet — show placeholders, not fake readings
+        // (BUG-6 fix: values were hardcoded to 148 bpm / +12%).
         _buildMetricCard(
           icon: Icons.favorite_border_rounded,
           iconColor: const Color(0xFF34C759),
           iconBg: const Color(0xFFE8FFF0),
-          badgeText: '+12%',
-          badgeColor: const Color(0xFF1A7A30),
-          badgeBg: const Color(0xFFE8FFF0),
-          value: '148',
+          badgeText: 'connect_device'.tr(context),
+          badgeColor: const Color(0xFF8E8E93),
+          badgeBg: const Color(0xFFF0F0F5),
+          value: '--',
           unit: ' bpm',
           label: 'dash_avg_hr'.tr(context),
-          progress: 0.85,
+          progress: 0.0,
           progressColor: const Color(0xFF34C759),
           onTap: () {
             Navigator.push(
@@ -1147,17 +1012,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             );
           },
         ),
+        // No wearable data yet — placeholder (BUG-6 fix: was hardcoded 7.2).
         _buildMetricCard(
           icon: Icons.bedtime_outlined,
           iconColor: const Color(0xFF7B5CF0),
           iconBg: const Color(0xFFF0EEFF),
-          badgeText: 'dash_good'.tr(context),
-          badgeColor: const Color(0xFF1A7A30),
-          badgeBg: const Color(0xFFE8FFF0),
-          value: '7.2',
+          badgeText: 'connect_device'.tr(context),
+          badgeColor: const Color(0xFF8E8E93),
+          badgeBg: const Color(0xFFF0F0F5),
+          value: '--',
           unit: ' hrs',
           label: 'dash_sleep_last_night'.tr(context),
-          progress: 0.72,
+          progress: 0.0,
           progressColor: const Color(0xFF7B5CF0),
           onTap: () {
             Navigator.push(
