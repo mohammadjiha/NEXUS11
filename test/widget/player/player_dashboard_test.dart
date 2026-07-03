@@ -219,12 +219,23 @@ void main() {
       expect(find.byIcon(Icons.payments_outlined), findsNothing);
     });
 
-    testWidgets('suspended account redirects to /account_suspended',
-        (tester) async {
+    testWidgets(
+        'suspended account: no local redirect call (enforcement moved to '
+        "the router — the screen's own ref.listen that called "
+        "context.go('/account_suspended') on every stream emission was "
+        'removed as redundant with app_router.dart, which already watches '
+        'the same isActive field via _authNotifier.userSuspended; this '
+        'isolated widget test builds PlayerDashboardScreen directly, '
+        "without the real router, so it can no longer reach '/account_"
+        "suspended' from here)", (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(isActive: false)));
       await tester.pumpAndSettle();
-      expect(find.text('SUSPENDED_ROUTE'), findsOneWidget);
+      expect(find.text('SUSPENDED_ROUTE'), findsNothing);
+      // The dashboard itself still renders normally — it doesn't crash or
+      // block on a suspended model; the router is solely responsible for
+      // keeping a suspended player off this screen in the first place.
+      expect(find.text("Today's Stats"), findsOneWidget);
     });
   });
 

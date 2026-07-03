@@ -163,26 +163,19 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
     final tabIndex = ref.watch(bottomNavIndexProvider);
 
-    ref.listen(currentUserModelProvider, (previous, next) {
-      final model = next.asData?.value;
-      if (model != null && !model.isActive) {
-        if (context.mounted) {
-          context.go('/account_suspended');
-        }
-      }
-      // Subscription-expiry blocking used to be duplicated here (a dialog +
-      // AbsorbPointer + banner, all keyed off the device's local clock via
-      // DateTime.now()). It was both redundant with and less reliable than
-      // the router's own guard (app_router.dart's redirect() already sends
-      // any authenticated, non-suspended/frozen player with an expired
-      // subscription to /subscription_expired — a dedicated full-screen
-      // block with its own sign-out button, re-evaluated automatically via
-      // refreshListenable whenever the Firestore snapshot updates). This
-      // screen-level copy never actually finished the job either: the
-      // bottom nav bar sat outside the AbsorbPointer and stayed tappable.
-      // Deleted rather than fixed in place — one correct enforcement point
-      // (the router) beats two inconsistent ones.
-    });
+    // This screen used to call context.go('/account_suspended') here itself
+    // whenever currentUserModelProvider emitted isActive == false — on every
+    // single stream emission, with no guard, so a re-suspended/re-activated
+    // flip-flop could fire go() repeatedly. It's also entirely redundant:
+    // app_router.dart's redirect() already watches the exact same isActive
+    // field via _authNotifier.userSuspended (re-evaluated through
+    // refreshListenable on every Firestore snapshot) and sends any
+    // authenticated, non-suspended-screen player straight to
+    // /account_suspended. Subscription-expiry blocking used to be duplicated
+    // here too (a dialog + AbsorbPointer + banner, all keyed off the
+    // device's local clock via DateTime.now()) — same story, same fix:
+    // deleted rather than patched in place, one correct enforcement point
+    // (the router) beats two inconsistent ones.
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
@@ -327,7 +320,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             _buildSectionHeader(
               title: 'todays_stats'.tr(context),
               linkText: 'details'.tr(context),
-              onTap: () {},
+              // Was a no-op (onTap: () {}) — dead link. No dedicated stats
+              // screen exists yet; Profile is the closest existing place
+              // that surfaces the player's own metrics/history.
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              ),
             ),
             SizedBox(height: 1.7.h),
             _buildMetricsGrid(context, ref, metrics, nutrition),
@@ -635,23 +634,85 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
+  // Counts consecutive active days ending today: a day counts if a workout
+  // was completed that day; a scheduled rest day is skipped over (doesn't
+  // break the streak, doesn't add to it); anything else (a missed training
+  // day) ends the streak. Today itself never breaks the streak on its own —
+  // the day isn't over yet.
+  int _computeWorkoutStreak(
+    List<CompletedSession> history,
+    List<WorkoutDay> generatedPlan,
+    DateTime? planStartDate,
+  ) {
+    bool completedOn(DateTime day) {
+      for (final session in history) {
+        if (session.timestampIso == null) continue;
+        final sDate = DateTime.tryParse(session.timestampIso!);
+        if (sDate != null &&
+            sDate.year == day.year &&
+            sDate.month == day.month &&
+            sDate.day == day.day) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    bool isRestDay(DateTime day) {
+      if (planStartDate == null || generatedPlan.isEmpty) return false;
+      final planStartDay = DateTime(
+        planStartDate.year,
+        planStartDate.month,
+        planStartDate.day,
+      );
+      if (day.isBefore(planStartDay)) return false;
+      final diffDays = day.difference(planStartDay).inDays;
+      final index = diffDays % 7;
+      final planDay =
+          index < generatedPlan.length ? generatedPlan[index] : null;
+      return planDay?.isRest ?? false;
+    }
+
+    final today = DateTime.now();
+    var cursor = DateTime(today.year, today.month, today.day);
+    var streak = 0;
+
+    // Cap the lookback — an account with no workouts/no plan should stop
+    // quickly rather than loop for a year.
+    for (var i = 0; i < 365; i++) {
+      if (completedOn(cursor)) {
+        streak++;
+      } else if (isRestDay(cursor)) {
+        // Rest day — doesn't break the streak, doesn't count towards it.
+      } else if (i == 0) {
+        // Today, not completed yet — the day isn't over, don't break yet.
+      } else {
+        break;
+      }
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
   Widget _buildStreakCard(
     BuildContext context,
     WidgetRef ref,
     List<CompletedSession> history,
   ) {
-    int streak = 0;
     final now = DateTime.now();
     final user = ref.watch(currentUserModelProvider).asData?.value;
 
-    if (user != null) {
-      final startDate = user.subscriptionStart ?? user.createdAt;
-      final start = DateTime(startDate.year, startDate.month, startDate.day);
-      final today = DateTime(now.year, now.month, now.day);
+    final generatedPlan = ref.watch(generatedPlanProvider);
+    final setupData = ref.watch(splitSetupDataProvider).value;
+    final planStartDate = setupData?.planStartDate;
 
-      streak = today.difference(start).inDays + 1;
-      if (streak < 1) streak = 1;
-    }
+    // "Active days" used to just be days-since-subscriptionStart (membership
+    // tenure, effectively never 0 — the "start_streak" copy below could
+    // basically never show). That's not a streak, it's an account age. Count
+    // actual consecutive active days instead: a day counts if a workout was
+    // completed; a scheduled rest day doesn't break the streak; a missed
+    // training day does.
+    final streak = _computeWorkoutStreak(history, generatedPlan, planStartDate);
 
     Color fireIconColor = Colors.white.withValues(alpha: 0.8);
     Color fireBgColor = Colors.white.withValues(alpha: 0.08);
@@ -679,10 +740,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         fireBgColor = const Color(0xFF34C759).withValues(alpha: 0.15);
       }
     }
-
-    final generatedPlan = ref.watch(generatedPlanProvider);
-    final setupData = ref.watch(splitSetupDataProvider).value;
-    final planStartDate = setupData?.planStartDate;
 
     return Container(
       padding: EdgeInsets.all(4.4.w),
