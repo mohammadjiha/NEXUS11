@@ -514,8 +514,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 final role =
                     ref.watch(currentUserModelProvider).asData?.value?.role ??
                     '';
-                final isPrivileged = AppRole.isPrivileged(role);
-                if (!isPrivileged) return const SizedBox.shrink();
+                // isPrivileged (not used here) also includes 'coach' — but
+                // this button pushes /admin, and AdminDashboardScreen only
+                // allows admin/owner/gym_admin, kicking anyone else straight
+                // back to /dashboard. Use the stricter isAdminLevel so a
+                // coach never sees a shortcut that immediately bounces them.
+                final canOpenAdmin = AppRole.isAdminLevel(role);
+                if (!canOpenAdmin) return const SizedBox.shrink();
                 return Padding(
                   padding: EdgeInsets.only(right: 2.2.w),
                   child: GestureDetector(

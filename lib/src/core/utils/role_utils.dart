@@ -20,6 +20,17 @@ class AppRole {
   static bool isPrivileged(String? role) =>
       role != null && privilegedRoles.contains(role.toLowerCase());
 
+  /// Roles allowed into AdminDashboardScreen (/admin) specifically. This is
+  /// a STRICTER subset of [privilegedRoles] — coach is privileged (can
+  /// access coach_dashboard and player management) but NOT admin-level, and
+  /// AdminDashboardScreen itself kicks any non-matching role straight back
+  /// to /dashboard. Anything that decides whether to show an "open admin
+  /// dashboard" button/link, or whether to route into /admin, should check
+  /// this — not [isPrivileged] — to avoid showing an entry point that leads
+  /// nowhere for coach accounts.
+  static bool isAdminLevel(String? role) =>
+      role != null && {admin, owner, gymAdmin}.contains(role.toLowerCase());
+
   /// Returns true if this is the app-level super admin.
   static bool isSuperAdmin(String? role) =>
       role != null && role.toLowerCase() == superAdmin;

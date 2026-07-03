@@ -512,6 +512,24 @@ final appRouter = GoRouter(
       }
     }
 
+    // ── 3.5. /admin is gym-admin-level only (admin/owner/gym_admin).
+    // _protectedPaths above only checks "is signed in" for this route, with
+    // no role check — AdminDashboardScreen enforces the real role gate
+    // itself (and bounces anyone else straight back to /dashboard), and
+    // Firestore rules protect the actual admin data either way. But that
+    // means a coach — who sees an "open admin dashboard" shortcut on their
+    // own dashboard just from AppRole.isPrivileged() including coach —
+    // briefly mounts AdminDashboardScreen only to be kicked out of it a
+    // moment later. Catch it here too so the wrong screen never builds.
+    if (isAuthenticated && !mustChangePassword && loc == '/admin') {
+      final role = _authNotifier.role?.toLowerCase();
+      if (!AppRole.isAdminLevel(role)) {
+        if (AppRole.isSuperAdmin(role)) return '/super_admin';
+        if (AppRole.isPrivileged(role)) return '/coach_dashboard';
+        return '/dashboard';
+      }
+    }
+
     return null; // no redirect needed
   },
   routes: [
