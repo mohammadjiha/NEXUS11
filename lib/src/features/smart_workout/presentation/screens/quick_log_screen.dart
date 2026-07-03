@@ -200,24 +200,68 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     });
   }
 
-  void _toggleRoutine(RoutineModel routine) {
+  void _toggleRoutine(RoutineModel routine, BuildContext context) {
+    if (_selectedRoutineIds.contains(routine.id)) {
+      setState(() => _selectedRoutineIds.remove(routine.id));
+      return;
+    }
+    // A ready-made routine and manually-added exercises are two different
+    // ways to build the same muscle's section — only one method is allowed
+    // per muscle. If the player already added manual exercises for this
+    // routine's muscle, block picking a whole routine on top of that.
+    final manualForCategory = _manualExercises[routine.category];
+    if (manualForCategory != null && manualForCategory.isNotEmpty) {
+      _showExclusiveMethodMessage(
+        context,
+        wantsManual: false,
+        mg: routine.category,
+      );
+      return;
+    }
     setState(() {
-      if (_selectedRoutineIds.contains(routine.id)) {
-        _selectedRoutineIds.remove(routine.id);
-      } else {
-        // Only one recommended routine per muscle group at a time — picking
-        // a second full routine for the same muscle (e.g. two whole Chest
-        // routines together) is overlapping/duplicate volume, not a real
-        // combined session. Deselect any other routine already chosen for
-        // this same category before selecting this one. Different muscle
-        // groups (Chest + Biceps, etc.) are unaffected — that's the actual
-        // combining behavior this screen is meant to support.
-        _selectedRoutineIds.removeWhere(
-          (id) => _routineLookup[id]?.category == routine.category,
-        );
-        _selectedRoutineIds.add(routine.id);
-      }
+      // Only one recommended routine per muscle group at a time — picking
+      // a second full routine for the same muscle (e.g. two whole Chest
+      // routines together) is overlapping/duplicate volume, not a real
+      // combined session. Deselect any other routine already chosen for
+      // this same category before selecting this one. Different muscle
+      // groups (Chest + Biceps, etc.) are unaffected — that's the actual
+      // combining behavior this screen is meant to support.
+      _selectedRoutineIds.removeWhere(
+        (id) => _routineLookup[id]?.category == routine.category,
+      );
+      _selectedRoutineIds.add(routine.id);
     });
+  }
+
+  /// Tells the player they must pick one method (ready-made routine OR
+  /// manual exercises) per muscle group before they can switch to the other.
+  void _showExclusiveMethodMessage(
+    BuildContext context, {
+    required bool wantsManual,
+    required String mg,
+  }) {
+    final label = _isAr ? _muscleLabelAr(mg) : mg;
+    final message = wantsManual
+        ? (_isAr
+              ? 'اخترت روتين جاهز لـ $label — احذفه أولاً لإضافة تمارين يدوية لنفس العضلة.'
+              : 'You already picked a ready-made routine for $label — remove it first to add exercises manually for this muscle.')
+        : (_isAr
+              ? 'أضفت تمارين يدوية لـ $label — احذفها أولاً لاختيار روتين جاهز لنفس العضلة.'
+              : 'You already added manual exercises for $label — remove them first to pick a ready-made routine for this muscle.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: const Color(0xFF1C1C1E),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 
   /// Combines every selected recommended routine's exercises + every
@@ -259,6 +303,16 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
   }
 
   Future<void> _openExercisePicker(BuildContext context, String mg) async {
+    // A ready-made routine and manual exercises are mutually exclusive per
+    // muscle. If a routine is already selected for this muscle, block adding
+    // exercises manually on top of it.
+    final routineSelected = _selectedRoutineIds.any(
+      (id) => _routineLookup[id]?.category == mg,
+    );
+    if (routineSelected) {
+      _showExclusiveMethodMessage(context, wantsManual: true, mg: mg);
+      return;
+    }
     final selected = await Navigator.of(context).push<ExerciseModel>(
       MaterialPageRoute(
         builder: (_) =>
@@ -862,6 +916,15 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     List<RoutineModel> routineOptions,
   ) {
     final manual = _manualExercises[mg] ?? const <RoutineExercise>[];
+    // A ready-made routine and manual exercises are mutually exclusive per
+    // muscle group — once one method is chosen for this muscle, the other
+    // method is dimmed (but tapping it still explains why, via
+    // _showExclusiveMethodMessage / the checks in _toggleRoutine and
+    // _openExercisePicker).
+    final bool routineSelectedForMg = _selectedRoutineIds.any(
+      (id) => _routineLookup[id]?.category == mg,
+    );
+    final bool manualLocksRoutines = manual.isNotEmpty;
     return Container(
       margin: EdgeInsets.only(bottom: 2.5.h),
       child: Column(
@@ -886,7 +949,9 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                     vertical: 0.8.h,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
+                    color: routineSelectedForMg
+                        ? const Color(0xFFC7C7CC)
+                        : const Color(0xFF1C1C1E),
                     borderRadius: BorderRadius.circular(2.5.w),
                   ),
                   child: Row(
@@ -924,7 +989,10 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 ),
               ),
             ),
-          ...routineOptions.map((routine) => _routineCard(routine, context)),
+          ...routineOptions.map(
+            (routine) =>
+                _routineCard(routine, context, locked: manualLocksRoutines),
+          ),
           ...manual.asMap().entries.map(
             (entry) => _manualExerciseCard(mg, entry.key, entry.value),
           ),
@@ -933,40 +1001,46 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     );
   }
 
-  Widget _routineCard(RoutineModel routine, BuildContext context) {
+  Widget _routineCard(
+    RoutineModel routine,
+    BuildContext context, {
+    bool locked = false,
+  }) {
     final bool isSelected = _selectedRoutineIds.contains(routine.id);
     return GestureDetector(
-      onTap: () => _toggleRoutine(routine),
-      child: Container(
-        margin: EdgeInsets.only(bottom: 1.5.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFF4F9FF) : Colors.white,
-          borderRadius: BorderRadius.circular(3.5.w),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF007AFF)
-                : const Color(0xFFE5E5EA),
-            width: isSelected ? 2.0 : 0.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 12.w,
-              height: 12.w,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? const Color(0xFF007AFF)
-                    : const Color(0xFFF5F5F7),
-                borderRadius: BorderRadius.circular(3.w),
-              ),
-              child: Icon(
-                Icons.fitness_center_rounded,
-                color: isSelected ? Colors.white : const Color(0xFF8E8E93),
-                size: 18.sp,
-              ),
+      onTap: () => _toggleRoutine(routine, context),
+      child: Opacity(
+        opacity: locked && !isSelected ? 0.45 : 1.0,
+        child: Container(
+          margin: EdgeInsets.only(bottom: 1.5.h),
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFF4F9FF) : Colors.white,
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF007AFF)
+                  : const Color(0xFFE5E5EA),
+              width: isSelected ? 2.0 : 0.5,
             ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 12.w,
+                height: 12.w,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF007AFF)
+                      : const Color(0xFFF5F5F7),
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.fitness_center_rounded,
+                  color: isSelected ? Colors.white : const Color(0xFF8E8E93),
+                  size: 18.sp,
+                ),
+              ),
             SizedBox(width: 3.w),
             Expanded(
               child: Column(
@@ -1014,6 +1088,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 size: 18.sp,
               ),
           ],
+        ),
         ),
       ),
     );
