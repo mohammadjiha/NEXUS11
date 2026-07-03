@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/router/app_router.dart' show prepareLogin2FA;
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart';
@@ -276,6 +277,14 @@ class SignupController extends Notifier<SignupState> {
   ) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
+      // Arm the 2FA trigger before the credential exchange. This button is
+      // shown on the signup screen, but Firebase's Google/Apple sign-in just
+      // as easily resolves to an EXISTING account (if that identity was
+      // linked before) as it creates a new one — and an existing account may
+      // have phone 2FA configured. Without this, signing in via Google/Apple
+      // silently skipped the OTP step entirely, unlike the email/password
+      // path in login_screen.dart which already arms this correctly.
+      prepareLogin2FA();
       await signIn(
         AuthProfileInput(role: state.selectedRole, gymId: state.gymId),
       );
