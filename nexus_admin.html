@@ -1125,7 +1125,7 @@ import { getAuth, signInWithEmailAndPassword, signOut,
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, collectionGroup, getDocs, getDoc,
          doc, setDoc, updateDoc, deleteDoc, addDoc, writeBatch,
-         query, where, orderBy, limit,
+         query, where, orderBy, limit, deleteField,
          onSnapshot, serverTimestamp, Timestamp }
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL }
@@ -1711,10 +1711,18 @@ async function saveUser() {
   const btn=document.getElementById('eu-save-btn');
   btn.disabled=true;btn.innerHTML='جاري الحفظ… <span class="spinner"></span>';
   const gymId=document.getElementById('eu-gymid').value.trim();
+  // Tracked separately from data.phone below: when the admin clears the
+  // phone field, data.phone must become a deleteField() sentinel so the
+  // Firestore field is ACTUALLY removed (an omitted key in updateDoc()
+  // leaves the existing value untouched, it does not clear it) — but
+  // deleteField() isn't a plain string, so _syncAccountRecovery() below
+  // needs the real empty-string value, not the sentinel object.
+  const phoneInputRaw = document.getElementById('eu-phone').value.trim();
+  const normalizedPhoneInput = phoneInputRaw ? _normalizePhone(phoneInputRaw) : '';
   const data={
     firstName:       document.getElementById('eu-firstname').value.trim(),
     lastName:        document.getElementById('eu-lastname').value.trim(),
-    phone:           document.getElementById('eu-phone').value.trim() ? _normalizePhone(document.getElementById('eu-phone').value.trim()) : null,
+    phone:           normalizedPhoneInput ? normalizedPhoneInput : deleteField(),
     role:            document.getElementById('eu-role').value,
     gymId,gymCode:   gymId,
     isActive:        document.getElementById('eu-active').checked,
@@ -1755,7 +1763,7 @@ async function saveUser() {
     // Keep phone-based password recovery in sync — delete the stale old-
     // phone entry (if the number changed) and write/refresh the new one.
     await _syncAccountRecovery(
-      uid, data.phone||'', _oldPhoneForRecovery,
+      uid, normalizedPhoneInput, _oldPhoneForRecovery,
       _oldUserForRecovery?.email||'', gymId, data.role||_oldUserForRecovery?.role,
     ).catch(err=>{
       showToast('⚠️ تحديث المستخدم نجح لكن ربط الهاتف فشل: '+err.message,'error');
@@ -1767,7 +1775,7 @@ async function saveUser() {
       if(email){
         await updateDoc(doc(db,'gyms',gymId,'memberEmails',email),{
           firstName:data.firstName,lastName:data.lastName,
-          phone:data.phone||null,updatedAt:serverTimestamp(),
+          phone:normalizedPhoneInput||null,updatedAt:serverTimestamp(),
         }).catch(()=>{});
         await updateDoc(doc(db,'gyms',gymId,'members',uid),{
           displayName:`${data.firstName} ${data.lastName}`.trim(),
