@@ -205,6 +205,16 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       if (_selectedRoutineIds.contains(routine.id)) {
         _selectedRoutineIds.remove(routine.id);
       } else {
+        // Only one recommended routine per muscle group at a time — picking
+        // a second full routine for the same muscle (e.g. two whole Chest
+        // routines together) is overlapping/duplicate volume, not a real
+        // combined session. Deselect any other routine already chosen for
+        // this same category before selecting this one. Different muscle
+        // groups (Chest + Biceps, etc.) are unaffected — that's the actual
+        // combining behavior this screen is meant to support.
+        _selectedRoutineIds.removeWhere(
+          (id) => _routineLookup[id]?.category == routine.category,
+        );
         _selectedRoutineIds.add(routine.id);
       }
     });
