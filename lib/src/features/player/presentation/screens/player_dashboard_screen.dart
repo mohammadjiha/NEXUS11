@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
