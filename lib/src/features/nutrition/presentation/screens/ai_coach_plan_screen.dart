@@ -10,6 +10,21 @@ import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 
+/// Turns a raw plan-generation error (often a full Cloud Functions exception
+/// with a nested JSON body and Dart stack trace) into a short, friendly
+/// message. The Gemini backend occasionally returns a 503/UNAVAILABLE "model
+/// is currently experiencing high demand" error — that's a transient,
+/// expected condition (not a bug), so it gets its own clearer message telling
+/// the player to just try again shortly instead of a generic error.
+String _friendlyPlanError(Object error, BuildContext context) {
+  final msg = error.toString();
+  final isBusy = msg.contains('503') ||
+      msg.contains('UNAVAILABLE') ||
+      msg.contains('high demand') ||
+      msg.contains('overloaded');
+  return (isBusy ? 'ai_plan_busy_error' : 'ai_plan_generic_error').tr(context);
+}
+
 class AiCoachPlanScreen extends ConsumerWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   const AiCoachPlanScreen({super.key, required this.navigatorKey});
@@ -60,114 +75,124 @@ class AiCoachPlanScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: aiPlanAsync.when(
-          data: (plan) {
-            if (plan == null) {
-              return Center(child: Text('unable_generate_plan'.tr(context), style: TextStyle(fontSize: 12.sp)));
-            }
-            return SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: 10.h),
-              child: Column(
-                children: [
-                  _buildAiBox(plan.summary, context),
-                  _buildSummaryRing(plan, context),
-                  _buildMealsSection(plan, ref, context),
-                ],
-              ),
-            );
-          },
-          loading: () => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(),
-                SizedBox(height: 2.h),
-                Text('analyzing_profile_plan'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
-              ],
-            ),
-          ),
-          error: (e, st) => Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.w),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline_rounded, size: 10.w, color: const Color(0xFFFF3B30)),
-                  SizedBox(height: 2.h),
-                  Text(
-                    '${'error_colon'.tr(context)} $e',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+        child: Stack(
+          children: [
+            aiPlanAsync.when(
+              data: (plan) {
+                if (plan == null) {
+                  return Center(child: Text('unable_generate_plan'.tr(context), style: TextStyle(fontSize: 12.sp)));
+                }
+                return SingleChildScrollView(
+                  padding: EdgeInsets.only(bottom: 14.h),
+                  child: Column(
+                    children: [
+                      _buildAiBox(plan.summary, context),
+                      _buildSummaryRing(plan, context),
+                      _buildMealsSection(plan, ref, context),
+                    ],
                   ),
-                  SizedBox(height: 2.h),
-                  ElevatedButton.icon(
-                    onPressed: () => ref.refresh(aiCoachPlanProvider),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1C1C1E),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text('retry'.tr(context), style: TextStyle(fontSize: 13.sp)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      bottomSheet: Container(
-        padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 8.h),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [
-              const Color(0xFFF5F5F7),
-              const Color(0xFFF5F5F7).withValues(alpha: 0.0),
-            ],
-            stops: const [0.68, 1.0],
-          ),
-        ),
-        child: ElevatedButton(
-          onPressed: aiPlanAsync.isLoading || aiPlanAsync.value == null ? null : () async {
-            await ref.read(aiCoachPlanProvider.notifier).syncProgressToCloud();
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('progress_saved_synced'.tr(context))),
-              );
-            }
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF007AFF),
-            minimumSize: Size(double.infinity, 6.5.h),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
-            elevation: 0,
-            disabledBackgroundColor: const Color(0xFFE5E5EA),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (aiPlanAsync.isLoading)
-                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              else ...[
-                Icon(Icons.save_rounded, color: Colors.white, size: 16.sp),
-                SizedBox(width: 2.w),
-              ],
-              Text(
-                'save_progress'.tr(context),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                );
+              },
+              loading: () => Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const CircularProgressIndicator(),
+                    SizedBox(height: 2.h),
+                    Text('analyzing_profile_plan'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                  ],
                 ),
               ),
-            ],
-          ),
+              error: (e, st) => Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.error_outline_rounded, size: 10.w, color: const Color(0xFFFF3B30)),
+                      SizedBox(height: 2.h),
+                      Text(
+                        _friendlyPlanError(e, context),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                      ),
+                      SizedBox(height: 2.h),
+                      ElevatedButton.icon(
+                        onPressed: () => ref.refresh(aiCoachPlanProvider),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1C1C1E),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text('retry'.tr(context), style: TextStyle(fontSize: 13.sp)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 4.h),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      const Color(0xFFF5F5F7),
+                      const Color(0xFFF5F5F7).withValues(alpha: 0.0),
+                    ],
+                    stops: const [0.68, 1.0],
+                  ),
+                ),
+                child: ElevatedButton(
+                  onPressed: aiPlanAsync.isLoading || aiPlanAsync.value == null ? null : () async {
+                    await ref.read(aiCoachPlanProvider.notifier).syncProgressToCloud();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('progress_saved_synced'.tr(context))),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF007AFF),
+                    minimumSize: Size(double.infinity, 6.5.h),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
+                    elevation: 0,
+                    disabledBackgroundColor: const Color(0xFFE5E5EA),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (aiPlanAsync.isLoading)
+                        const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      else ...[
+                        Icon(Icons.save_rounded, color: Colors.white, size: 16.sp),
+                        SizedBox(width: 2.w),
+                      ],
+                      Text(
+                        'save_progress'.tr(context),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
 
   Widget _buildAiBox(String summary, BuildContext context) {
     return Container(
@@ -398,7 +423,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             final meal = entry.value;
             final isLast = idx == plan.meals.length - 1;
             final isPostWorkout = meal.name.toLowerCase().contains('post');
-            
+
             final mealRow = _buildMealRow(
               context: context,
               ref: ref,
@@ -414,7 +439,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
               return Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: const Color(0xFF34C759), width: 0.5),
-                  borderRadius: isLast 
+                  borderRadius: isLast
                       ? BorderRadius.only(bottomLeft: Radius.circular(4.5.w), bottomRight: Radius.circular(4.5.w))
                       : BorderRadius.zero,
                 ),
@@ -502,7 +527,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         context: context,
                         initialTime: initialTime,
                       );
-                      
+
                       if (selectedTime != null && context.mounted) {
                         // Format time to "08:00 AM" style
                         final hour = selectedTime.hour == 0 ? 12 : (selectedTime.hour > 12 ? selectedTime.hour - 12 : selectedTime.hour);
@@ -510,7 +535,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         final minuteStr = selectedTime.minute.toString().padLeft(2, '0');
                         final hourStr = hour.toString().padLeft(2, '0');
                         const newTimeStr = r'$hourStr:$minuteStr $ampm';
-                        
+
                         ref.read(aiCoachPlanProvider.notifier).updateMealTime(idx, newTimeStr);
                       }
                     },
@@ -532,7 +557,12 @@ class AiCoachPlanScreen extends ConsumerWidget {
                           ],
                         ),
                         SizedBox(height: 0.2.h),
-                        Text(meal.macros, style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                        Text(
+                          meal.macros,
+                          style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),
@@ -609,7 +639,12 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 0.2.h),
-                Text(macros, style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                Text(
+                  macros,
+                  style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),

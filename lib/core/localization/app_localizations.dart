@@ -669,6 +669,10 @@ class AppLocalizations {
       'error': 'Error',
       'error_colon': 'Error:',
       'retry': 'Retry',
+      'ai_plan_busy_error':
+          'The AI is a bit busy right now. Please try again in a moment.',
+      'ai_plan_generic_error':
+          'Something went wrong generating your plan. Please try again.',
       'something_went_wrong': 'Something went wrong',
       'error_boundary_desc':
           'An unexpected error occurred.\nPlease try again or go back to home.',
@@ -2594,6 +2598,8 @@ class AppLocalizations {
       'error': 'خطأ',
       'error_colon': 'خطأ:',
       'retry': 'إعادة المحاولة',
+      'ai_plan_busy_error': 'الذكاء الاصطناعي مزحوم شوي هلأ. حاول مرة أخرى بعد شوي.',
+      'ai_plan_generic_error': 'صار خطأ أثناء توليد خطتك. حاول مرة أخرى.',
       'something_went_wrong': 'حدث خطأ ما',
       'error_boundary_desc':
           'حدث خطأ غير متوقع.\nيرجى المحاولة مجدداً أو العودة للرئيسية.',
