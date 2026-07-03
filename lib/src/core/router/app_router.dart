@@ -376,6 +376,22 @@ final appRouter = GoRouter(
       return '/force_update';
     }
 
+    // ── ForgotPhoneScreen manages its own internal steps (phone → OTP → new
+    // password) entirely by itself, without ever calling GoRouter to
+    // navigate. Its OTP step calls FirebaseAuth.signInWithCredential() to
+    // verify the code, which makes `isAuthenticated` true for a moment
+    // before the password is actually reset — briefly signed in as whatever
+    // account owns that phone number. None of the account-state guards below
+    // (temp password, suspended, frozen, subscription expired, gym inactive,
+    // needsPhone2FA) were written with this screen in mind, so without this
+    // exception any of them can yank the user away from /forgot_phone
+    // mid-flow with zero warning if that account happens to have one of
+    // those flags set. The screen's own _resetPassword() explicitly
+    // context.go()'s to /login once the flow is genuinely done.
+    if (loc == '/forgot_phone') {
+      return null;
+    }
+
     // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
     if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
       return '/gym_inactive';
