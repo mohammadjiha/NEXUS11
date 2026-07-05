@@ -1,0 +1,13 @@
+# Release signing config for Google Play.
+# 1. Generate an upload keystore (run once, keep the .jks file SAFE + backed up):
+#      keytool -genkey -v -keystore ~/nexus-upload.jks -keyalg RSA -keysize 2048 \
+#              -validity 10000 -alias nexus
+# 2. Copy this file to android/key.properties and fill in the real values.
+# 3. NEVER commit key.properties or the .jks file (both are git-ignored).
+#
+# storeFile can be an absolute path or a path relative to the android/app folder.
+
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=nexus
+storeFile=/absolute/path/to/nexus-upload.jks

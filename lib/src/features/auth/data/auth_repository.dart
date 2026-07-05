@@ -590,6 +590,27 @@ class AuthRepository {
     await _auth.signOut();
   }
 
+  /// Permanently deletes the CURRENT user's own account (self-service).
+  ///
+  /// Required by Google Play (Data deletion policy) and Apple (Guideline
+  /// 5.1.1(v)) for any app that supports account creation. Runs server-side
+  /// via the deleteMyAccount Cloud Function (Admin SDK), which removes all of
+  /// the user's Firestore data + their Firebase Auth account in one operation —
+  /// so it works even without a recent re-login. Afterwards the local session
+  /// is cleared. Throws on failure so the UI can surface it.
+  Future<void> deleteMyAccount() async {
+    await FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('deleteMyAccount')
+        .call();
+    // The Auth account is already gone server-side; clear any local session.
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
+    try {
+      await _auth.signOut();
+    } catch (_) {}
+  }
+
   Future<void> _syncFirebaseUser(
     User? user, {
     required String authProvider,

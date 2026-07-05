@@ -355,6 +355,99 @@ class ProfileSettingsScreen extends ConsumerWidget {
               },
             ),
           ]),
+          SizedBox(height: 1.h),
+          _buildSettingsGroup([
+            _buildSettingsRow(
+              icon: Icons.delete_forever_rounded,
+              bg: const Color(0xFFFFF0F0),
+              iconColor: const Color(0xFFFF3B30),
+              label: 'delete_account'.tr(context),
+              isDanger: true,
+              onTap: () async {
+                // Required by Google Play / App Store: users must be able to
+                // delete their own account from inside the app.
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  barrierColor: Colors.black.withValues(alpha: 0.7),
+                  builder: (dctx) => AlertDialog(
+                    backgroundColor: const Color(0xFF1C1C1E),
+                    title: Text(
+                      'delete_account'.tr(context),
+                      style: const TextStyle(
+                        color: Color(0xFFFF3B30),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    content: Text(
+                      'delete_account_warning'.tr(context),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dctx, false),
+                        child: Text(
+                          'cancel'.tr(context),
+                          style: const TextStyle(color: Colors.white54),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dctx, true),
+                        child: Text(
+                          'delete_account_confirm'.tr(context),
+                          style: const TextStyle(
+                            color: Color(0xFFFF3B30),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true) return;
+
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  barrierColor: Colors.black.withValues(alpha: 0.7),
+                  builder: (_) => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SpinningDumbbell(size: 48, boxSize: 64),
+                        const SizedBox(height: 16),
+                        Text(
+                          'deleting_account'.tr(context),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+
+                try {
+                  await ref.read(authRepositoryProvider).deleteMyAccount();
+                  if (context.mounted) {
+                    Navigator.of(context, rootNavigator: true).pop();
+                    context.go('/onboarding');
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    Navigator.of(context, rootNavigator: true).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('delete_account_error'.tr(context)),
+                      ),
+                    );
+                  }
+                }
+              },
+            ),
+          ]),
         ],
       ),
     );

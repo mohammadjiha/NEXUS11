@@ -2070,6 +2070,118 @@ exports.broadcastGymNotification = functions
     return { sent };
   });
 
+// ─── deleteMyAccount ──────────────────────────────────────────────────────────
+// SELF-SERVICE account deletion. Google Play (Data deletion policy) and Apple
+// (App Store Review Guideline 5.1.1(v)) BOTH require any app that lets users
+// create an account to let them delete it from INSIDE the app. This is the
+// server side of that flow: the signed-in caller deletes THEIR OWN account —
+// all Firestore data (recursiveDelete of users/{uid} incl. every
+// subcollection), the gym allow-list + member link, the accountRecovery entry,
+// and finally the Firebase Auth account. Runs on the Admin SDK so it works even
+// without a recent re-login (the client SDK's user.delete() would throw
+// requires-recent-login). No admin privilege needed — a user may always delete
+// themselves.
+exports.deleteMyAccount = functions
+  .runWith({ timeoutSeconds: 120, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const uid = context.auth.uid;
+    const db = getFirestore();
+
+    const selfRef = db.collection("users").doc(uid);
+    const selfSnap = await selfRef.get();
+    const self = selfSnap.exists ? (selfSnap.data() || {}) : {};
+    const gymId = self.gymId ? String(self.gymId) : "";
+    const email = (self.email ? String(self.email) : "").trim().toLowerCase();
+    const phone = self.phone ? String(self.phone) : "";
+
+    const result = { firestore: false, recovery: false, auth: false };
+
+    // 1. Recursively delete the user doc + ALL subcollections.
+    await db.recursiveDelete(selfRef);
+    result.firestore = true;
+
+    // 2. Remove gym allow-list entry + member link (if the user is in a gym).
+    if (gymId) {
+      const batch = db.batch();
+      if (email) {
+        batch.delete(
+          db.collection("gyms").doc(gymId).collection("memberEmails").doc(email)
+        );
+      }
+      batch.delete(db.collection("gyms").doc(gymId).collection("members").doc(uid));
+      await batch.commit();
+
+      // If this user was a coach, clear the now-dangling assignment from every
+      // player they coached (users + members mirror).
+      try {
+        const assignedSnap = await db.collection("users")
+          .where("gymId", "==", gymId)
+          .where("assignedCoachUid", "==", uid)
+          .get();
+        if (!assignedSnap.empty) {
+          let wb = db.batch();
+          let ops = 0;
+          for (const d of assignedSnap.docs) {
+            wb.update(d.ref, {
+              assignedCoachUid: FieldValue.delete(),
+              assignedCoachName: FieldValue.delete(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            wb.set(
+              db.collection("gyms").doc(gymId).collection("members").doc(d.id),
+              {
+                assignedCoachUid: FieldValue.delete(),
+                assignedCoachName: FieldValue.delete(),
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+            ops += 2;
+            if (ops >= 400) { await wb.commit(); wb = db.batch(); ops = 0; }
+          }
+          if (ops > 0) await wb.commit();
+        }
+      } catch (e) {
+        functions.logger.warn("deleteMyAccount: clear-assignments failed", {
+          uid,
+          message: e && e.message,
+        });
+      }
+    }
+
+    // 3. accountRecovery/{phoneKey} — delete only if it still points at THIS uid.
+    if (phone) {
+      const phoneKey = phone.replace(/\D/g, "");
+      if (phoneKey) {
+        const recRef = db.collection("accountRecovery").doc(phoneKey);
+        const recSnap = await recRef.get();
+        if (recSnap.exists && recSnap.data().uid === uid) {
+          await recRef.delete();
+          result.recovery = true;
+        }
+      }
+    }
+
+    // 4. Delete the caller's Firebase Auth account.
+    try {
+      await getAuth().deleteUser(uid);
+      result.auth = true;
+    } catch (e) {
+      if (e && e.code !== "auth/user-not-found") {
+        functions.logger.warn("deleteMyAccount: Auth delete failed", {
+          uid,
+          code: e.code,
+          message: e.message,
+        });
+      }
+    }
+
+    return result;
+  });
+
 // ─── fixGymPlayerEmails ───────────────────────────────────────────────────────
 // Bulk-repairs every player in a gym whose Auth email is bad. Owner-triggered.
 exports.fixGymPlayerEmails = functions

@@ -63,7 +63,11 @@ class SuccessStep extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () {
                 ref.read(paymentProvider.notifier).reset();
-                context.go('/hub'); // Or go back to profile
+                // '/hub' is NOT a defined route — HubScreen is only a tab inside
+                // the player dashboard. Navigating to '/hub' left go_router with
+                // no match (broken navigation after a successful payment). Send
+                // the player to their dashboard instead.
+                context.go('/dashboard');
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1C1C1E),

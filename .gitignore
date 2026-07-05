@@ -54,6 +54,11 @@ app.*.map.json
 .env.*
 secrets.dart
 
+# Android release signing — NEVER commit the keystore or its passwords
+android/key.properties
+*.jks
+*.keystore
+
 # Firebase service account keys — NEVER commit these
 serviceAccountKey*.json
 *serviceAccount*.json
