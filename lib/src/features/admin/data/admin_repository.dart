@@ -309,7 +309,9 @@ class AdminRepository {
         .where('gymId', isEqualTo: gymId)
         .where('role', isEqualTo: 'coach')
         .snapshots()
-        .map((snap) => snap.docs.map((doc) {
+        .map((snap) => snap.docs
+            .where((doc) => doc.data()['deleted'] != true) // filter soft-deleted (L2)
+            .map((doc) {
               final data = doc.data();
               data['uid'] = doc.id;
               return UserModel.fromMap(data);
@@ -349,12 +351,28 @@ class AdminRepository {
   }
 
   /// Change a member's role.
-  /// Syncs to BOTH users/{uid}.role AND gyms/{gymId}/members/{uid}.role.
+  /// Syncs the role to ALL THREE places it is stored — users/{uid}.role,
+  /// gyms/{gymId}/members/{uid}.role AND gyms/{gymId}/memberEmails/{email}.role
+  /// — so no copy goes stale (M3). memberEmails.role in particular backs
+  /// firestore.rules' roleMatchesInvite(), so a stale value there could reject
+  /// a legitimate re-join later.
+  ///
+  /// If the change REMOVES a coaching role (coach → something else), it also
+  /// clears the now-dangling coach assignment from every player who had this
+  /// user as their coach (M2) — the same fan-out updateCoachInfo() uses for
+  /// renames, so no player is left pointing at a non-coach.
   Future<void> updateMemberRole({
     required String gymId,
     required String uid,
     required String role,
   }) async {
+    // Need the email to locate the memberEmails doc (keyed by normalized
+    // email) and the old role to know whether we're removing a coach.
+    final userSnap = await _firestore.collection('users').doc(uid).get();
+    final email =
+        (userSnap.data()?['email'] as String?)?.trim().toLowerCase() ?? '';
+    final wasCoach = (userSnap.data()?['role'] as String?) == 'coach';
+
     final batch = _firestore.batch();
 
     // 1. Top-level user document
@@ -373,7 +391,68 @@ class AdminRepository {
       {'role': role, 'updatedAt': FieldValue.serverTimestamp()},
     );
 
+    // 3. memberEmails allow-list (M3). merge:true so a missing/legacy entry
+    //    self-heals instead of failing the whole update.
+    if (email.isNotEmpty) {
+      batch.set(
+        _firestore
+            .collection('gyms')
+            .doc(gymId)
+            .collection('memberEmails')
+            .doc(email),
+        {'role': role, 'updatedAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+    }
+
     await batch.commit();
+
+    // 4. (M2) No longer a coach → clear the dangling assignment everywhere.
+    if (wasCoach && role != 'coach') {
+      await _clearCoachAssignment(gymId: gymId, coachUid: uid);
+    }
+  }
+
+  /// Clears assignedCoachUid/assignedCoachName from every player in [gymId]
+  /// whose coach is [coachUid], on BOTH users/{uid} and the members mirror.
+  /// Chunked to respect Firestore's 500-op batch limit (2 writes per player),
+  /// mirroring updateCoachInfo()'s rename fan-out.
+  Future<void> _clearCoachAssignment({
+    required String gymId,
+    required String coachUid,
+  }) async {
+    final playersSnap = await _firestore
+        .collection('users')
+        .where('gymId', isEqualTo: gymId)
+        .where('assignedCoachUid', isEqualTo: coachUid)
+        .get();
+    if (playersSnap.docs.isEmpty) return;
+
+    const chunkSize = 200; // 2 ops/player → ≤400 ops per batch
+    for (var i = 0; i < playersSnap.docs.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      for (final doc in playersSnap.docs.skip(i).take(chunkSize)) {
+        batch.update(doc.reference, {
+          'assignedCoachUid': FieldValue.delete(),
+          'assignedCoachName': FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        batch.set(
+          _firestore
+              .collection('gyms')
+              .doc(gymId)
+              .collection('members')
+              .doc(doc.id),
+          {
+            'assignedCoachUid': FieldValue.delete(),
+            'assignedCoachName': FieldValue.delete(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      }
+      await batch.commit();
+    }
   }
 
   /// Assign a coach to a player.
@@ -668,6 +747,34 @@ class AdminRepository {
       'sentBy': adminUid,
       'sentAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  /// Broadcasts a gym notification via the server (Cloud Function) so the
+  /// history write AND the per-recipient fan-out happen atomically server-side
+  /// (L1). Previously the client wrote the history doc then looped over
+  /// recipients one-by-one — closing the app mid-loop delivered to only some
+  /// members. The recipient set (all_players / active / expiring / all_coaches
+  /// / specific) is now resolved on the server. Returns the number messaged.
+  Future<int> broadcastGymNotification({
+    required String gymId,
+    required String title,
+    required String body,
+    required String type,
+    required List<String> targetGroups,
+    List<String> specificUids = const [],
+  }) async {
+    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('broadcastGymNotification');
+    final res = await callable.call(<String, dynamic>{
+      'gymId': gymId,
+      'title': title,
+      'body': body,
+      'type': type,
+      'targetGroups': targetGroups,
+      'specificUids': specificUids,
+    });
+    final d = res.data;
+    return (d is Map && d['sent'] is num) ? (d['sent'] as num).toInt() : 0;
   }
 
   /// Also writes a notification directly to users/{uid}/notifications
@@ -1630,51 +1737,99 @@ class AdminRepository {
   Future<void> updatePlayerFields(String uid, Map<String, dynamic> fields) async {
     final userRef = _firestore.collection('users').doc(uid);
 
-    if (fields.containsKey('phone')) {
-      final newPhone = (fields['phone'] as String?)?.trim() ?? '';
-      final currentSnap = await userRef.get();
-      final currentData = currentSnap.data();
-      final oldPhone = (currentData?['phone'] as String?)?.trim();
-      final email = (currentData?['email'] as String?)?.trim().toLowerCase() ?? '';
-      final gymId = currentData?['gymId'] as String? ?? '';
-      final role = currentData?['role'] as String? ?? 'player';
+    // Does this edit touch any field the members mirror renders (name/phone)?
+    // If so we must (a) read the current doc for gymId + to merge the OTHER
+    // half of the name, and (b) write the members mirror too — otherwise the
+    // gym_members_sheet panel / member-count / userBelongsToGym() see a stale
+    // name or phone. This matches the coach path (coach_repository.updatePlayer
+    // + updateCoachInfo), which already keeps the mirror in sync (M1).
+    final touchesPhone = fields.containsKey('phone');
+    final touchesMirror = touchesPhone ||
+        fields.containsKey('firstName') ||
+        fields.containsKey('lastName') ||
+        fields.containsKey('displayName');
 
-      final normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
-      final newRecoveryKey = newPhone.isEmpty ? null : _phoneKey(normalizedNewPhone);
+    Map<String, dynamic>? currentData;
+    if (touchesMirror) {
+      currentData = (await userRef.get()).data();
+    }
+    final gymId = currentData?['gymId'] as String? ?? '';
+    final email = (currentData?['email'] as String?)?.trim().toLowerCase() ?? '';
+    final role = currentData?['role'] as String? ?? 'player';
+
+    // Normalize the phone once (store the normalized form, not the raw CSV/UI
+    // shape) and build the user-doc payload.
+    String? normalizedNewPhone;
+    if (touchesPhone) {
+      final newPhone = (fields['phone'] as String?)?.trim() ?? '';
+      normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
+    }
+    final userPayload = <String, dynamic>{
+      ...fields,
+      if (normalizedNewPhone != null) 'phone': normalizedNewPhone,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    // Members mirror patch — only the fields GymMember actually shows.
+    // set(merge:true) so a missing/legacy mirror self-heals and the edit is
+    // never failed because of it.
+    DocumentReference<Map<String, dynamic>>? memberRef;
+    Map<String, dynamic>? memberPatch;
+    if (touchesMirror && gymId.isNotEmpty) {
+      final newFirst = (fields['firstName'] as String?)?.trim() ??
+          (currentData?['firstName'] as String?)?.trim() ??
+          '';
+      final newLast = (fields['lastName'] as String?)?.trim() ??
+          (currentData?['lastName'] as String?)?.trim() ??
+          '';
+      final displayName =
+          [newFirst, newLast].where((p) => p.isNotEmpty).join(' ');
+      memberPatch = {
+        if (fields.containsKey('firstName')) 'firstName': newFirst,
+        if (fields.containsKey('lastName')) 'lastName': newLast,
+        if (displayName.isNotEmpty) 'displayName': displayName,
+        if (normalizedNewPhone != null) 'phone': normalizedNewPhone,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      memberRef =
+          _firestore.collection('gyms').doc(gymId).collection('members').doc(uid);
+    }
+
+    // ── Phone re-keying for accountRecovery (only when the phone changed) ──
+    if (touchesPhone) {
+      final oldPhone = (currentData?['phone'] as String?)?.trim();
+      final newRecoveryKey =
+          (normalizedNewPhone == null || normalizedNewPhone.isEmpty)
+              ? null
+              : _phoneKey(normalizedNewPhone);
       final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
           ? null
           : _phoneKey(_normalizePhone(oldPhone));
-      // Always store the normalized form, not whatever raw shape the CSV/UI
-      // passed in — otherwise the field itself stays inconsistent even
-      // though the recovery key below is computed correctly.
-      final patchedFields = {...fields, 'phone': normalizedNewPhone};
 
       if (newRecoveryKey != oldRecoveryKey) {
-        // Check for a conflicting mapping BEFORE writing anything. Previously
-        // this checked AFTER already queuing the user-doc phone update, and
-        // silently skipped just the accountRecovery write on conflict —
-        // which meant the phone field changed (looked like success) while
-        // /accountRecovery/{newPhoneKey} kept pointing at a DIFFERENT,
-        // previously-registered account. Result: forgot-password-via-phone
-        // for that number kept resetting the OTHER account's password, not
-        // this one — with zero indication anything was wrong. Now this
-        // throws up front so the whole update fails atomically and the
-        // caller (single-edit UI or CSV bulk-import row) surfaces a real
-        // error instead of a silent, dangerous partial success.
+        // Check for a conflicting mapping BEFORE writing anything, so the whole
+        // update fails atomically instead of silently changing the phone while
+        // /accountRecovery/{newPhoneKey} keeps pointing at a DIFFERENT account
+        // (which would make forgot-password-via-phone reset the wrong account).
         if (newRecoveryKey != null) {
           final existing = await _firestore
               .collection('accountRecovery')
               .doc(newRecoveryKey)
               .get();
           if (existing.exists && existing.data()?['uid'] != uid) {
-            throw Exception('This phone number is already registered to another account.');
+            throw Exception(
+                'This phone number is already registered to another account.');
           }
         }
 
         final batch = _firestore.batch();
-        batch.update(userRef, {...patchedFields, 'updatedAt': FieldValue.serverTimestamp()});
+        batch.update(userRef, userPayload);
+        if (memberRef != null) {
+          batch.set(memberRef, memberPatch!, SetOptions(merge: true));
+        }
         if (oldRecoveryKey != null) {
-          batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
+          batch.delete(
+              _firestore.collection('accountRecovery').doc(oldRecoveryKey));
         }
         if (newRecoveryKey != null) {
           batch.set(
@@ -1693,18 +1848,18 @@ class AdminRepository {
         await batch.commit();
         return;
       }
-
-      await userRef.update({
-        ...patchedFields,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      return;
     }
 
-    await userRef.update({
-      ...fields,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    // No accountRecovery re-keying needed — write the user doc, plus the
+    // members mirror in the same batch when a mirror field changed.
+    if (memberRef != null) {
+      final batch = _firestore.batch();
+      batch.update(userRef, userPayload);
+      batch.set(memberRef, memberPatch!, SetOptions(merge: true));
+      await batch.commit();
+    } else {
+      await userRef.update(userPayload);
+    }
   }
 
   /// Returns duplicate groups (same full name, ≥2 records) without deleting.

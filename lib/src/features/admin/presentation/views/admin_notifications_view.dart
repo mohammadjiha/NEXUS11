@@ -82,63 +82,30 @@ class _AdminNotificationsViewState
         final gymId = user.gymId ?? '';
         final repo = ref.read(adminRepositoryProvider);
 
-        // Write to admin_notifications for history
-        await repo.sendNotification(
+        // Atomic server-side broadcast (L1): the history doc + per-recipient
+        // fan-out (with targeting resolved on the server) happen in one call,
+        // so closing the app can't leave a half-delivered broadcast.
+        final specificUids = _selectedGroups.contains('specific')
+            ? _specificUsers
+                .map((u) => u['uid'] ?? '')
+                .where((id) => id.isNotEmpty)
+                .toList()
+            : <String>[];
+
+        final sent = await repo.broadcastGymNotification(
           gymId: gymId,
           title: _titleController.text.trim(),
           body: _bodyController.text.trim(),
           type: _selectedType,
-          targetGroups: _selectedGroups,
-          adminUid: user.uid,
+          targetGroups: _selectedGroups.toList(),
+          specificUids: specificUids,
         );
-
-        // Also fan-out to each targeted player's notifications subcollection
-        final playersAsync =
-            ref.read(adminPlayersProvider(gymId)).asData?.value ?? [];
-        final coachesAsync =
-            ref.read(adminCoachesProvider(gymId)).asData?.value ?? [];
-
-        final targets = <String>[];
-        if (_selectedGroups.contains('all_players')) {
-          targets.addAll(playersAsync.map((p) => p.uid));
-        } else {
-          if (_selectedGroups.contains('active')) {
-            targets.addAll(
-                playersAsync.where((p) => p.isActive).map((p) => p.uid));
-          }
-          if (_selectedGroups.contains('expiring')) {
-            final now = DateTime.now();
-            targets.addAll(playersAsync
-                .where((p) =>
-                    p.subscriptionEnd != null &&
-                    p.subscriptionEnd!.difference(now).inDays <= 7 &&
-                    p.subscriptionEnd!.difference(now).inDays >= 0)
-                .map((p) => p.uid));
-          }
-        }
-        if (_selectedGroups.contains('all_coaches')) {
-          targets.addAll(coachesAsync.map((c) => c.uid));
-        }
-        if (_selectedGroups.contains('specific')) {
-          targets.addAll(_specificUsers.map((u) => u['uid']!));
-        }
-
-        for (final uid in targets.toSet()) {
-          await repo.sendDirectNotificationToUser(
-            targetUid: uid,
-            title: _titleController.text.trim(),
-            body: _bodyController.text.trim(),
-            type: _selectedType,
-            senderUid: user.uid,
-          );
-        }
 
         _titleController.clear();
         _bodyController.clear();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(
-                  'Sent to ${targets.toSet().length} member(s) ✅')));
+              content: Text('Sent to $sent member(s) ✅')));
         }
       }
     } catch (e) {

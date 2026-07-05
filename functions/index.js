@@ -1909,7 +1909,165 @@ exports.deletePlayerAccount = functions
       }
     }
 
+    // 5. (M2) If the deleted user was a coach, clear the now-dangling coach
+    //    assignment from every player who had them assigned — on BOTH the
+    //    users doc and the members mirror. For a normal player delete this
+    //    query is empty (no-op); for a coach it stops players from pointing at
+    //    a coach uid that no longer exists.
+    try {
+      const assignedSnap = await db.collection("users")
+        .where("gymId", "==", gymId)
+        .where("assignedCoachUid", "==", playerUid)
+        .get();
+      if (!assignedSnap.empty) {
+        let wb = db.batch();
+        let ops = 0;
+        for (const d of assignedSnap.docs) {
+          wb.update(d.ref, {
+            assignedCoachUid: FieldValue.delete(),
+            assignedCoachName: FieldValue.delete(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          wb.set(
+            db.collection("gyms").doc(gymId).collection("members").doc(d.id),
+            {
+              assignedCoachUid: FieldValue.delete(),
+              assignedCoachName: FieldValue.delete(),
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+          ops += 2;
+          if (ops >= 400) { await wb.commit(); wb = db.batch(); ops = 0; }
+        }
+        if (ops > 0) await wb.commit();
+        result.clearedAssignments = assignedSnap.size;
+      }
+    } catch (e) {
+      functions.logger.warn("deletePlayerAccount: clear-assignments failed", {
+        playerUid,
+        message: e && e.message,
+      });
+    }
+
     return result;
+  });
+
+// ─── broadcastGymNotification ─────────────────────────────────────────────────
+// (L1) Server-side gym broadcast. The client used to write the history doc and
+// then loop over recipients writing users/{uid}/notifications one-by-one — if
+// the app was closed mid-loop, only some members got the message. This resolves
+// the recipient set server-side and fans out in batched writes so it's atomic:
+// either the whole broadcast lands or the call fails. The per-recipient doc
+// shape is identical to the old client write, so onNotificationCreated still
+// fires the FCM push. Admin/owner (or super admin) only — matches the
+// admin_notifications write rule (coach excluded).
+exports.broadcastGymNotification = functions
+  .runWith({ timeoutSeconds: 120, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const gymId = data && data.gymId ? String(data.gymId) : "";
+    const title = (data && data.title ? String(data.title) : "").trim();
+    const body = (data && data.body ? String(data.body) : "").trim();
+    const type = ((data && data.type ? String(data.type) : "general").trim()) || "general";
+    const targetGroups = Array.isArray(data && data.targetGroups)
+      ? data.targetGroups.map(String) : [];
+    const specificUids = Array.isArray(data && data.specificUids)
+      ? data.specificUids.map(String) : [];
+
+    if (!gymId || !title || !body || targetGroups.length === 0) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "gymId, title, body and at least one target group are required."
+      );
+    }
+
+    const db = getFirestore();
+
+    // Admin/owner of THIS gym, or super admin. (canManageGym would also let a
+    // coach through; admin_notifications is admin-level, so restrict here.)
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerData = callerDoc.exists ? callerDoc.data() : {};
+    const callerRole = (callerData.role || "").toLowerCase();
+    const isSuper = _isSuperAdminRole(callerData.role);
+    if (!isSuper &&
+        !(["owner", "admin"].includes(callerRole) && callerData.gymId === gymId)) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "Only an admin/owner of this gym may broadcast."
+      );
+    }
+
+    // 1. History doc (same shape as the old sendNotification()).
+    await db.collection("gyms").doc(gymId).collection("admin_notifications").add({
+      title,
+      body,
+      type,
+      targetGroups,
+      sentBy: context.auth.uid,
+      sentAt: FieldValue.serverTimestamp(),
+    });
+
+    // 2. Resolve recipients server-side.
+    const recipients = new Set();
+    const needPlayers = targetGroups.includes("all_players") ||
+      targetGroups.includes("active") || targetGroups.includes("expiring");
+    if (needPlayers) {
+      const playersSnap = await db.collection("users")
+        .where("gymId", "==", gymId)
+        .where("role", "==", "player")
+        .get();
+      const now = Date.now();
+      const in7d = now + 7 * 24 * 60 * 60 * 1000;
+      for (const doc of playersSnap.docs) {
+        const p = doc.data() || {};
+        if (p.deleted === true) continue;
+        if (targetGroups.includes("all_players")) { recipients.add(doc.id); continue; }
+        if (targetGroups.includes("active") && p.isActive !== false) recipients.add(doc.id);
+        if (targetGroups.includes("expiring")) {
+          const end = (p.subscriptionEnd && typeof p.subscriptionEnd.toMillis === "function")
+            ? p.subscriptionEnd.toMillis() : null;
+          if (end != null && end >= now && end <= in7d) recipients.add(doc.id);
+        }
+      }
+    }
+    if (targetGroups.includes("all_coaches")) {
+      const coachesSnap = await db.collection("users")
+        .where("gymId", "==", gymId)
+        .where("role", "==", "coach")
+        .get();
+      for (const doc of coachesSnap.docs) {
+        if ((doc.data() || {}).deleted === true) continue;
+        recipients.add(doc.id);
+      }
+    }
+    if (targetGroups.includes("specific")) {
+      for (const uid of specificUids) if (uid) recipients.add(uid);
+    }
+
+    // 3. Fan-out in batched writes (≤400 docs/batch).
+    let wb = db.batch();
+    let ops = 0;
+    let sent = 0;
+    for (const uid of recipients) {
+      const ref = db.collection("users").doc(uid).collection("notifications").doc();
+      wb.set(ref, {
+        title,
+        body,
+        type,
+        read: false,
+        senderId: context.auth.uid,
+        sentBy: context.auth.uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      ops++; sent++;
+      if (ops >= 400) { await wb.commit(); wb = db.batch(); ops = 0; }
+    }
+    if (ops > 0) await wb.commit();
+
+    return { sent };
   });
 
 // ─── fixGymPlayerEmails ───────────────────────────────────────────────────────

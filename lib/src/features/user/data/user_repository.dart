@@ -349,6 +349,7 @@ class UserRepository {
     String? role,
     String? firstName,
     String? lastName,
+    String? phone,
   }) async {
     final normalizedGymId = gymId.trim();
     final normalizedEmail = emailKey(email);
@@ -358,6 +359,14 @@ class UserRepository {
       firstName?.trim(),
       lastName?.trim(),
     ].where((part) => part != null && part.isNotEmpty).join(' ');
+
+    // Keep the members mirror's phone in sync too (M1). This method already
+    // runs on every profile save, so previously only displayName/role were
+    // mirrored while an edited phone stayed stale in the members list.
+    // _normalizeRepoPhone returns String? — coalesce so this stays non-null.
+    final normalizedPhone = (phone == null || phone.trim().isEmpty)
+        ? ''
+        : (_normalizeRepoPhone(phone) ?? '');
 
     await _firestore
         .collection('gyms')
@@ -370,6 +379,7 @@ class UserRepository {
           'gymId': normalizedGymId,
           if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
           if (displayName.isNotEmpty) 'displayName': displayName,
+          if (normalizedPhone.isNotEmpty) 'phone': normalizedPhone,
           'status': 'active',
           'joinedAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),

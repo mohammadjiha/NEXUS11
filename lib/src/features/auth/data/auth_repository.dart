@@ -561,6 +561,7 @@ class AuthRepository {
         role: profile.role,
         firstName: profile.firstName,
         lastName: profile.lastName,
+        phone: profile.phone,
       );
     }
   }
