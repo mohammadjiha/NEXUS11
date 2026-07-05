@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -511,9 +514,124 @@ class _CoachPlayerDetailScreenState
               );
             }
           }),
+          SizedBox(width: 2.w),
+          _buildQaItem('⏰', 'session_label'.tr(context), () => _scheduleSessionFlow(player)),
         ],
       ),
     );
+  }
+
+  // ─── Schedule Session (ring + notification reminder on the player's own
+  // device) ─────────────────────────────────────────────────────────────────
+  Future<void> _scheduleSessionFlow(UserModel player) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
+    );
+    if (time == null || !mounted) return;
+
+    final sessionAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+
+    final noteCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text(
+          'schedule_session_title'.tr(context),
+          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'schedule_session_desc'.tr(context),
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF6E6E73)),
+            ),
+            SizedBox(height: 1.5.h),
+            Text(
+              DateFormat('EEE, MMM d · h:mm a').format(sessionAt),
+              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 1.5.h),
+            TextField(
+              controller: noteCtrl,
+              decoration: InputDecoration(
+                hintText: 'schedule_session_note_hint'.tr(context),
+                hintStyle: const TextStyle(fontSize: 13),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('go_back'.tr(context)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'schedule_session_confirm'.tr(context),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final coachUid = ref.read(currentUserModelProvider).value?.uid;
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(player.uid)
+          .collection('appData')
+          .doc('coach_session')
+          .set({
+        'sessionAt': Timestamp.fromDate(sessionAt),
+        'note': noteCtrl.text.trim(),
+        'setByCoachUid': coachUid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'session_scheduled_success'.trP(context, {
+              'date': DateFormat('EEE, MMM d · h:mm a').format(sessionAt),
+            }),
+          ),
+          backgroundColor: const Color(0xFF34C759),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('session_scheduled_error'.tr(context)),
+          backgroundColor: const Color(0xFFFF3B30),
+        ),
+      );
+    }
   }
 
   Widget _buildQaItem(String emoji, String title, VoidCallback onTap) {
@@ -797,12 +915,22 @@ class _CoachPlayerDetailScreenState
         _buildDivider(),
         _buildInfoRow('login_email'.tr(context), player.email),
         _buildDivider(),
-        _buildInfoRow(
-          'password'.tr(context),
-          (player.temporaryPassword != null &&
-                  player.temporaryPassword!.isNotEmpty)
-              ? player.temporaryPassword!
-              : '........',
+        // The plaintext temp password now lives in the isolated
+        // users/{uid}/credentials/current subcollection (see
+        // firestore.rules), not on the bulk-loaded UserModel, so it's
+        // fetched on demand instead of read off `player` directly.
+        FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          future: FirebaseFirestore.instance
+              .collection('users').doc(player.uid)
+              .collection('credentials').doc('current')
+              .get(),
+          builder: (context, snap) {
+            final pw = snap.data?.data()?['password'] as String?;
+            return _buildInfoRow(
+              'password'.tr(context),
+              (pw != null && pw.isNotEmpty) ? pw : '........',
+            );
+          },
         ),
         _buildDivider(),
         _buildInfoRow(
@@ -854,10 +982,16 @@ class _CoachPlayerDetailScreenState
     if (_resettingPassword) return;
     setState(() => _resettingPassword = true);
 
+    // Cryptographically secure random. The previous version derived all
+    // characters deterministically from a single microsecond timestamp, so
+    // anyone who knew roughly when the reset happened (~1M candidates per
+    // second) could reconstruct the whole password. Random.secure() draws
+    // from the platform CSPRNG — no timestamp correlation, each character
+    // independently unpredictable.
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-    final seed = DateTime.now().microsecondsSinceEpoch;
+    final rnd = Random.secure();
     final newPw =
-        List.generate(8, (i) => chars[(seed + i * 7919) % chars.length]).join();
+        List.generate(10, (_) => chars[rnd.nextInt(chars.length)]).join();
 
     try {
       final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
@@ -3145,114 +3279,4 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                                     fontWeight: FontWeight.w800,
                                     color: sel
                                         ? Colors.white
-                                        : Colors.grey[400],
-                                  ),
-                                ),
-                                SizedBox(height: 0.3.h),
-                                Text(
-                                  '${date.day}',
-                                  style: TextStyle(
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: sel
-                                        ? Colors.white70
-                                        : Colors.grey[400],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                    );
-                  }),
-
-                  SizedBox(height: 3.h),
-
-                  // ── Start date ───────────────────────────────────────────
-                  _sectionTitle('plan_start_date_label'.tr(context)),
-                  SizedBox(height: 1.h),
-                  GestureDetector(
-                    onTap: _pickStartDate,
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 1.8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
-                        borderRadius: BorderRadius.circular(3.w),
-                        border:
-                            Border.all(color: const Color(0xFFE5E5EA)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.calendar_today_rounded,
-                              size: 16.sp,
-                              color: const Color(0xFF1C1C1E)),
-                          SizedBox(width: 3.w),
-                          Text(
-                            DateFormat('EEEE, MMMM d, yyyy')
-                                .format(_startDate),
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C1C1E),
-                            ),
-                          ),
-                          const Spacer(),
-                          Icon(Icons.chevron_right_rounded,
-                              color: Colors.grey, size: 16.sp),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 4.h),
-
-                  // ── Save ─────────────────────────────────────────────────
-                  SizedBox(
-                    width: double.infinity,
-                    height: 6.5.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w),
-                        ),
-                      ),
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const CircularProgressIndicator(
-                              color: Colors.white)
-                          : Text(
-                              'save_training_plan_label'.tr(context),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 14.sp,
-        fontWeight: FontWeight.w700,
-        color: const Color(0xFF1C1C1E),
-      ),
-    );
-  }
-}
-
+                                        : Colors.grey[40

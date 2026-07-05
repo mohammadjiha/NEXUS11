@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
@@ -43,7 +44,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
       if (showFeedback) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ok ? 'تم التحديث' : 'ما لقينا بيانات جديدة — تأكد من الصلاحيات'),
+            content: Text(ok ? 'sync_updated'.tr(context) : 'sync_no_new_data'.tr(context)),
           ),
         );
       }
@@ -64,7 +65,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'لوحة الصحة',
+          'health_dashboard_title'.tr(context),
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
@@ -132,7 +133,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 const Icon(Icons.favorite_rounded, color: Colors.white, size: 18),
                 SizedBox(width: 1.5.w),
                 Text(
-                  'ضربات القلب',
+                  'heart_rate'.tr(context),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -168,7 +169,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 height: 20.sp,
                 child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
               ),
-              error: (_, __) => Text('لا توجد بيانات',
+              error: (_, __) => Text('no_data_available'.tr(context),
                   style: TextStyle(fontSize: 14.sp, color: Colors.white.withValues(alpha: 0.8))),
             ),
             SizedBox(height: 0.5.h),
@@ -176,12 +177,12 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               data: (data) {
                 final updatedAt = data?['updatedAt'];
                 if (updatedAt == null) {
-                  return Text('اضغط على أيقونة التحديث لجلب أحدث البيانات',
+                  return Text('tap_sync_for_latest'.tr(context),
                       style: TextStyle(fontSize: 11.sp, color: Colors.white.withValues(alpha: 0.6)));
                 }
                 final dt = (updatedAt as dynamic).toDate() as DateTime;
                 return Text(
-                  'آخر مزامنة: ${DateFormat('h:mm a').format(dt)}',
+                  '${'last_sync_label'.tr(context)}${DateFormat('h:mm a').format(dt)}',
                   style: TextStyle(fontSize: 11.sp, color: Colors.white.withValues(alpha: 0.6)),
                 );
               },
@@ -213,7 +214,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               const Icon(Icons.bedtime_rounded, color: Color(0xFF5B3FBF), size: 18),
               SizedBox(width: 1.5.w),
               Text(
-                'نوم الليلة الماضية',
+                'last_night_sleep'.tr(context),
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
@@ -227,16 +228,16 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
             data: (sleep) {
               if (sleep == null) {
                 return Text(
-                  'ما لقينا بيانات نوم — تأكد إنه ساعتك أو هاتفك بيسجل النوم وإنك عاطي الصلاحيات.',
+                  'no_sleep_data'.tr(context),
                   style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
                 );
               }
               final h = sleep.totalAsleep.inMinutes ~/ 60;
               final m = sleep.totalAsleep.inMinutes % 60;
               final qualityLabel = {
-                    'excellent': 'ممتاز',
-                    'good': 'جيد',
-                    'poor': 'قليل',
+                    'excellent': 'sleep_quality_excellent'.tr(context),
+                    'good': 'sleep_quality_good'.tr(context),
+                    'poor': 'sleep_quality_poor'.tr(context),
                   }[sleep.quality] ??
                   sleep.quality;
               final qualityColor = {
@@ -282,9 +283,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('النوم: ${DateFormat('h:mm a').format(sleep.bedtime!)}',
+                        Text('${'bedtime_label'.tr(context)}${DateFormat('h:mm a').format(sleep.bedtime!)}',
                             style: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF8E8E93))),
-                        Text('الاستيقاظ: ${DateFormat('h:mm a').format(sleep.wakeTime!)}',
+                        Text('${'wake_time_label'.tr(context)}${DateFormat('h:mm a').format(sleep.wakeTime!)}',
                             style: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF8E8E93))),
                       ],
                     ),
@@ -297,11 +298,11 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                       spacing: 3.w,
                       runSpacing: 0.5.h,
                       children: [
-                        _sleepStageLegend('عميق', sleep.deep, const Color(0xFF1C1C1E)),
+                        _sleepStageLegend('sleep_stage_deep'.tr(context), sleep.deep, const Color(0xFF1C1C1E)),
                         _sleepStageLegend('REM', sleep.rem, const Color(0xFF5B3FBF)),
-                        _sleepStageLegend('خفيف', sleep.light, const Color(0xFF8E8E93)),
+                        _sleepStageLegend('sleep_stage_light'.tr(context), sleep.light, const Color(0xFF8E8E93)),
                         if (sleep.awake > Duration.zero)
-                          _sleepStageLegend('استيقاظ', sleep.awake, const Color(0xFFFF3B30)),
+                          _sleepStageLegend('sleep_stage_awake'.tr(context), sleep.awake, const Color(0xFFFF3B30)),
                       ],
                     ),
                   ],
@@ -313,7 +314,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               padding: EdgeInsets.symmetric(vertical: 12),
               child: CircularProgressIndicator(color: Color(0xFF5B3FBF)),
             )),
-            error: (_, __) => Text('تعذر قراءة بيانات النوم',
+            error: (_, __) => Text('sleep_data_error'.tr(context),
                 style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
           ),
         ],

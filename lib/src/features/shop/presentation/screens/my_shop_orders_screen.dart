@@ -3,6 +3,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
+import '../../../../../core/localization/app_localizations.dart';
 
 class MyShopOrdersScreen extends StatelessWidget {
   const MyShopOrdersScreen({super.key});
@@ -41,7 +42,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                   ),
                   SizedBox(width: 3.w),
                   Text(
-                    'طلباتي',
+                    'shop_my_orders_title'.tr(context),
                     style: TextStyle(
                       fontSize: 19.sp,
                       fontWeight: FontWeight.w800,
@@ -71,7 +72,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                               size: 42.sp, color: const Color(0xFFC7C7CC)),
                           SizedBox(height: 2.h),
                           Text(
-                            'لا يوجد طلبات بعد',
+                            'shop_no_orders_yet'.tr(context),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
@@ -112,11 +113,16 @@ class _OrderCardState extends State<_OrderCard> {
   (String, Color) get _statusInfo {
     final order = widget.order;
     if (order.isCancelled) {
-      return (order.refunded ? 'ملغي — تم الاسترجاع' : 'ملغي', const Color(0xFFFF3B30));
+      return (
+        order.refunded
+            ? 'shop_status_cancelled_refunded'.tr(context)
+            : 'shop_status_cancelled'.tr(context),
+        const Color(0xFFFF3B30)
+      );
     }
-    if (order.isDelivered) return ('تم التوصيل', const Color(0xFF34C759));
-    if (order.isPreparing) return ('قيد التجهيز للتوصيل', const Color(0xFF007AFF));
-    return ('بانتظار التوصيل', const Color(0xFFFF9500));
+    if (order.isDelivered) return ('shop_status_delivered'.tr(context), const Color(0xFF34C759));
+    if (order.isPreparing) return ('shop_status_preparing'.tr(context), const Color(0xFF007AFF));
+    return ('shop_status_pending'.tr(context), const Color(0xFFFF9500));
   }
 
   @override
@@ -224,7 +230,7 @@ class _OrderCardState extends State<_OrderCard> {
               children: [
                 Icon(Icons.hourglass_top_rounded, size: 13.sp, color: const Color(0xFF8E8E93)),
                 SizedBox(width: 1.w),
-                Text('طلب الإلغاء قيد مراجعة الإدارة',
+                Text('shop_cancel_under_review'.tr(context),
                     style: TextStyle(fontSize: 10.5.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w600)),
               ],
             ),
@@ -233,7 +239,7 @@ class _OrderCardState extends State<_OrderCard> {
             GestureDetector(
               onTap: _requesting ? null : _confirmAndRequestCancellation,
               child: Text(
-                _requesting ? 'جارٍ الإرسال…' : 'طلب إلغاء الطلب',
+                _requesting ? 'shop_sending'.tr(context) : 'shop_request_cancellation'.tr(context),
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
@@ -252,13 +258,13 @@ class _OrderCardState extends State<_OrderCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('طلب إلغاء الطلب'),
+        title: Text('shop_request_cancellation'.tr(context)),
         content: Text(
-          'راح يوصل طلبك للإدارة للموافقة عليه. الإلغاء والاسترجاع ما بيصير إلا بعد موافقتهم. متأكد؟',
+          'shop_cancel_dialog_desc'.tr(context),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('تراجع')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إرسال الطلب')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('shop_go_back'.tr(context))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('shop_send_request'.tr(context))),
         ],
       ),
     );
@@ -269,13 +275,13 @@ class _OrderCardState extends State<_OrderCard> {
       await ShopService.requestCancellation(widget.order.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إرسال طلب الإلغاء — بانتظار موافقة الإدارة')),
+          SnackBar(content: Text('shop_cancel_request_sent'.tr(context))),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل: ${e.toString().replaceAll('Exception: ', '')}')),
+          SnackBar(content: Text('${'shop_failed_prefix'.tr(context)}${e.toString().replaceAll('Exception: ', '')}')),
         );
       }
     } finally {

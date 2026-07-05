@@ -12,6 +12,7 @@ import '../views/admin_players_view.dart';
 import '../views/admin_finance_view.dart';
 import '../views/admin_notifications_view.dart';
 import '../views/admin_more_view.dart';
+import '../widgets/gym_members_sheet.dart';
 
 class AdminBottomNavNotifier extends Notifier<int> {
   @override
@@ -51,8 +52,27 @@ class AdminDashboardScreen extends ConsumerWidget {
       );
     }
 
+    // Quick "invite a member" FAB — only for roles that can manage gym
+    // membership, and only once a gym is actually assigned.
+    final gymId = ref.watch(currentGymIdProvider);
+    final role = ref.watch(currentUserRoleProvider);
+    final showMembersFab = AppRole.isPrivileged(role) && gymId != null;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0F),
+      floatingActionButton: showMembersFab
+          ? FloatingActionButton(
+              backgroundColor: const Color(0xFFFF3B30),
+              onPressed: () => showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                // Safe: showMembersFab already required gymId != null.
+                builder: (_) => GymMembersSheet(gymId: gymId!),
+              ),
+              child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
+            )
+          : null,
       body: Stack(
         children: [
           IndexedStack(

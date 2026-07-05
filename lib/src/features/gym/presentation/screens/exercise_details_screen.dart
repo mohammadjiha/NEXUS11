@@ -363,7 +363,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                     crossAxisCount: 2,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 2.2,
+                    childAspectRatio: 2.0,
                     crossAxisSpacing: 3.w,
                     mainAxisSpacing: 1.5.h,
                     children: [
@@ -625,7 +625,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(color: const Color(0xFFEBEBF0), width: 0.8),
       ),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,

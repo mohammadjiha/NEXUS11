@@ -327,10 +327,15 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              buildMacro('Calories', calories, const Color(0xFFFF9500)),
-              buildMacro('Protein', '${protein}g', const Color(0xFFFF3B30)),
-              buildMacro('Carbs', '${carbs}g', const Color(0xFF007AFF)),
-              buildMacro('Fat', '${fat}g', const Color(0xFF34C759)),
+              // Was hardcoded English ("Calories"/"Protein"/"Carbs"/"Fat")
+              // even though every other string on this screen is localized —
+              // reused the same *_upper keys already used elsewhere in
+              // nutrition screens (e.g. daily_meal_plan_screen.dart) for
+              // consistency.
+              buildMacro('calories_upper'.tr(context), calories, const Color(0xFFFF9500)),
+              buildMacro('protein_upper'.tr(context), '${protein}g', const Color(0xFFFF3B30)),
+              buildMacro('carbs_upper'.tr(context), '${carbs}g', const Color(0xFF007AFF)),
+              buildMacro('fat_upper'.tr(context), '${fat}g', const Color(0xFF34C759)),
             ],
           ),
         ],

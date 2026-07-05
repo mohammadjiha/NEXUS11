@@ -514,39 +514,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     );
   }
 
-  Widget _buildSocialButton({
-    required String text,
-    required Widget icon,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 2.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            icon,
-            SizedBox(width: 3.w),
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF1C1C1E),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildStep1(bool isObscured, BuildContext context) {
     return SingleChildScrollView(
       padding: EdgeInsetsDirectional.only(start: 6.w, end: 6.w, bottom: 15.h),
@@ -560,59 +527,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               title: 'auth_create_account'.tr(context),
               subtitle: 'auth_create_account_desc'.tr(context),
             ),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildSocialButton(
-                    text: 'auth_google'.tr(context),
-                    onTap: () => ref
-                        .read(signupControllerProvider.notifier)
-                        .signInWithGoogle(),
-                    icon: Image.network(
-                      'https://img.icons8.com/color/48/000000/google-logo.png',
-                      width: 5.w,
-                      height: 5.w,
-                      errorBuilder: (c, e, s) => Icon(
-                        Icons.g_mobiledata,
-                        color: Colors.red,
-                        size: 16.sp,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: _buildSocialButton(
-                    text: 'auth_apple'.tr(context),
-                    onTap: () => ref
-                        .read(signupControllerProvider.notifier)
-                        .signInWithApple(),
-                    icon: Icon(Icons.apple, color: Colors.black, size: 16.sp),
-                  ),
-                ),
-              ],
-            ),
-
-            SizedBox(height: 4.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Container(height: 1, color: const Color(0xFFF2F2F7)),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  child: Text(
-                    'auth_or_with_email'.tr(context),
-                    style: TextStyle(fontSize: 15.sp, color: const Color(0xFFC7C7CC)),
-                  ),
-                ),
-                Expanded(
-                  child: Container(height: 1, color: const Color(0xFFF2F2F7)),
-                ),
-              ],
-            ),
-            SizedBox(height: 3.h),
 
             Row(
               children: [
@@ -1137,57 +1051,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ],
             ),
           ),
-          SizedBox(height: 4.h),
-          Row(
-            children: [
-              Expanded(
-                child: Container(height: 1, color: const Color(0xFFF2F2F7)),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                child: Text(
-                  'auth_or_scan_qr'.tr(context),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFFC7C7CC)),
-                ),
-              ),
-              Expanded(
-                child: Container(height: 1, color: const Color(0xFFF2F2F7)),
-              ),
-            ],
-          ),
-          SizedBox(height: 3.h),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 4.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFA),
-              borderRadius: BorderRadius.circular(4.w),
-              border: Border.all(color: const Color(0xFFD1D1D6)),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.qr_code_scanner,
-                  size: 36.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-                SizedBox(height: 1.5.h),
-                Text(
-                  'auth_scan_gym_qr'.tr(context),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF3A3A3C),
-                  ),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  'auth_point_camera_gym'.tr(context),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
-                ),
-              ],
-            ),
-          ),
+          // "Scan QR" entry point removed for now — no onTap handler and no
+          // QR-scanning package in pubspec.yaml, so it did nothing when
+          // tapped. Hidden rather than wired to a stub, per product
+          // decision, until real QR scanning is built. (See the matching
+          // removal in onboarding_gym_screen.dart.)
         ],
       ),
     );
@@ -1419,11 +1287,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                 child: state.isLoading
                                     ? _buildLoadingDumbbell()
                                     : Text(
-                                        state.currentStep == 3
+                                        '${state.currentStep == 3
                                             ? 'auth_i_verified'.tr(context)
                                             : (state.currentStep == 4
                                                   ? 'auth_join_finish'.tr(context)
-                                                  : 'auth_continue'.tr(context)),
+                                                  : 'auth_continue'.tr(context))} →',
                                         style: TextStyle(
                                           fontSize: 16.sp,
                                           fontWeight: FontWeight.w700,

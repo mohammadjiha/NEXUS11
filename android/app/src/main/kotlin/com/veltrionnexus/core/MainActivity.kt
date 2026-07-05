@@ -1,4 +1,4 @@
-package com.example.nexus
+package com.veltrionnexus.core
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

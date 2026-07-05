@@ -76,34 +76,37 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   String _functionError(FirebaseFunctionsException e) {
     switch (e.code) {
       case 'not-found':
-        return 'لا يوجد حساب مرتبط بهذا الرقم.';
+        return 'no_account_for_number'.tr(context);
       case 'unauthenticated':
       case 'failed-precondition':
-        return 'انتهت جلسة التحقق. ارجع وابدأ من جديد.';
+        return 'verification_session_expired'.tr(context);
       case 'invalid-argument':
-        return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+        return 'password_min_6_chars'.tr(context);
       case 'internal':
-        return 'خطأ داخلي. تواصل مع المدرب.';
+        return 'internal_error_contact_coach'.tr(context);
       default:
-        return 'حدث خطأ. حاول مرة أخرى.';
+        return 'generic_error_retry'.tr(context);
     }
   }
 
   String _authError(FirebaseAuthException e) {
     switch (e.code) {
       case 'invalid-verification-code':
-        return 'رمز OTP غير صحيح.';
+        return 'otp_invalid_code'.tr(context);
       case 'session-expired':
-        return 'انتهت صلاحية الرمز. اضغط "إعادة إرسال".';
+        return 'otp_session_expired'.tr(context);
       case 'too-many-requests':
-        return 'تم إيقاف الطلبات مؤقتاً. انتظر قليلاً.';
+        return 'otp_too_many_requests'.tr(context);
       case 'invalid-phone-number':
-        return 'رقم الهاتف غير صحيح.';
+        return 'otp_invalid_phone_generic'.tr(context);
       case 'invalid-app-credential':
       case 'app-not-authorized':
-        return 'تعذر التحقق من التطبيق. تأكد من إعدادات Firebase.';
+      case 'missing-client-identifier':
+      case 'missing-recaptcha-token':
+      case 'captcha-check-failed':
+        return 'otp_app_verification_failed'.tr(context);
       default:
-        return 'حدث خطأ. حاول مرة أخرى.';
+        return 'generic_error_retry'.tr(context);
     }
   }
 
@@ -114,7 +117,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   Future<void> _sendOtp({bool isResend = false}) async {
     final phone = _normalizePhone(_phoneController.text);
     if (phone.length < 10) {
-      setState(() => _error = 'أدخل رقم هاتف صحيح.');
+      setState(() => _error = 'enter_valid_phone'.tr(context));
       return;
     }
 
@@ -164,7 +167,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     final code = _otpController.text.trim();
     final vid  = _verificationId;
     if (vid == null || code.length < 4) {
-      setState(() => _error = 'أدخل رمز التحقق.');
+      setState(() => _error = 'otp_enter_code'.tr(context));
       return;
     }
     await _signInWithCredential(
@@ -183,7 +186,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       setState(() { _isLoading = false; _error = _authError(e); });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = 'حدث خطأ. حاول مرة أخرى.'; });
+      setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
     }
   }
 
@@ -196,11 +199,11 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     final confirm = _confirmController.text.trim();
 
     if (pass.length < 6) {
-      setState(() => _error = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      setState(() => _error = 'password_min_6_chars'.tr(context));
       return;
     }
     if (pass != confirm) {
-      setState(() => _error = 'كلمتا المرور غير متطابقتين.');
+      setState(() => _error = 'passwords_dont_match'.tr(context));
       return;
     }
 
@@ -235,7 +238,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     } catch (_) {
       await FirebaseAuth.instance.signOut();
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = 'حدث خطأ. حاول مرة أخرى.'; });
+      setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
     }
   }
 
@@ -245,8 +248,9 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
@@ -294,13 +298,13 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _stepHeader(
-          title: 'استرجاع الحساب',
-          subtitle: 'أدخل رقم الهاتف المرتبط بحسابك وسنرسل لك رمز OTP للتحقق.',
+          title: 'account_recovery_title'.tr(context),
+          subtitle: 'account_recovery_subtitle'.tr(context),
         ),
         SizedBox(height: 4.h),
         _inputField(
           controller: _phoneController,
-          label: 'رقم الهاتف',
+          label: 'phone_number_label'.tr(context),
           hint: '+9627xxxxxxxx',
           icon: Icons.phone_iphone_rounded,
           keyboard: TextInputType.phone,
@@ -308,7 +312,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         _errorWidget(),
         SizedBox(height: 4.h),
         _primaryButton(
-          label: 'إرسال رمز OTP',
+          label: 'send_otp_code'.tr(context),
           onPressed: _sendOtp,
         ),
       ],
@@ -321,13 +325,13 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _stepHeader(
-          title: 'رمز التحقق',
-          subtitle: 'أدخل الرمز المرسل إلى $displayPhone',
+          title: 'verification_code_title'.tr(context),
+          subtitle: '${'otp_sent_to_number_prefix'.tr(context)}$displayPhone',
         ),
         SizedBox(height: 4.h),
         _inputField(
           controller: _otpController,
-          label: 'رمز OTP',
+          label: 'otp_code_label'.tr(context),
           hint: '123456',
           icon: Icons.password_rounded,
           keyboard: TextInputType.number,
@@ -339,13 +343,13 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           alignment: AlignmentDirectional.centerEnd,
           child: _resendSeconds > 0
               ? Text(
-                  'إعادة الإرسال بعد $_resendSeconds ثانية',
+                  'otp_resend_in_seconds'.trP(context, {'seconds': _resendSeconds}),
                   style: TextStyle(fontSize: 13.sp, color: const Color(0xFF6E6E73)),
                 )
               : TextButton(
                   onPressed: _isLoading ? null : () => _sendOtp(isResend: true),
                   child: Text(
-                    'إعادة إرسال الرمز',
+                    'otp_resend_code'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
@@ -356,7 +360,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         ),
         SizedBox(height: 3.h),
         _primaryButton(
-          label: 'تأكيد الرمز',
+          label: 'confirm_code'.tr(context),
           onPressed: _verifyOtp,
         ),
       ],
@@ -368,27 +372,27 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _stepHeader(
-          title: 'كلمة المرور الجديدة',
-          subtitle: 'أدخل كلمة مرور جديدة لحسابك. يجب أن تكون 6 أحرف على الأقل.',
+          title: 'new_password_title'.tr(context),
+          subtitle: 'new_password_subtitle'.tr(context),
         ),
         SizedBox(height: 4.h),
         _passwordField(
           controller: _passwordController,
-          label: 'كلمة المرور الجديدة',
+          label: 'new_password_label'.tr(context),
           show: _showPassword,
           onToggle: () => setState(() => _showPassword = !_showPassword),
         ),
         SizedBox(height: 2.h),
         _passwordField(
           controller: _confirmController,
-          label: 'تأكيد كلمة المرور',
+          label: 'confirm_password_label'.tr(context),
           show: _showConfirm,
           onToggle: () => setState(() => _showConfirm = !_showConfirm),
         ),
         _errorWidget(),
         SizedBox(height: 4.h),
         _primaryButton(
-          label: 'تغيير كلمة المرور',
+          label: 'change_password_btn'.tr(context),
           onPressed: _resetPassword,
         ),
       ],
@@ -433,6 +437,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       keyboardType: keyboard,
       inputFormatters: formatters,
       textDirection: TextDirection.ltr,
+      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF1C1C1E)),
       decoration: _decoration(label: label, hint: hint, prefix: Icon(icon)),
     );
   }
@@ -447,6 +452,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       controller: controller,
       obscureText: !show,
       textDirection: TextDirection.ltr,
+      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF1C1C1E)),
       decoration: _decoration(
         label: label,
         hint: '••••••',

@@ -80,6 +80,19 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         'temporaryPassword': FieldValue.delete(),
       });
 
+      // 2b. Delete the isolated plaintext-password record too (see
+      // firestore.rules: users/{uid}/credentials/current). The rule grants
+      // the owner delete-only access specifically for this — best-effort,
+      // since even if it fails the flag above already stops the app from
+      // treating this as a temp password, and staff can still see it was
+      // never cleared.
+      try {
+        await FirebaseFirestore.instance
+            .collection('users').doc(user.uid)
+            .collection('credentials').doc('current')
+            .delete();
+      } catch (_) {}
+
       completeRequiredPasswordChange();
 
       if (!mounted) return;

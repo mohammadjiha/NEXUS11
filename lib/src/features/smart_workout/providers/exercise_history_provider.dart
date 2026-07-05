@@ -53,16 +53,30 @@ class ExerciseHistoryNotifier
         dateIso: DateTime.now().toIso8601String(),
       );
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('exerciseHistory')
-          .doc('personal_records')
-          .set({
-            'userId': user.uid,
-            'records': newState.map((k, v) => MapEntry(k, v.toJson())),
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+      // Batched with a lastActivityLogAt bump so firestore.rules'
+      // activityLogCooldownPassed() can rate-limit exerciseHistory creates
+      // (see firestore.rules exerciseHistory create rule).
+      final firestore = FirebaseFirestore.instance;
+      final batch = firestore.batch();
+      batch.set(
+        firestore
+            .collection('users')
+            .doc(user.uid)
+            .collection('exerciseHistory')
+            .doc('personal_records'),
+        {
+          'userId': user.uid,
+          'records': newState.map((k, v) => MapEntry(k, v.toJson())),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      batch.set(
+        firestore.collection('users').doc(user.uid),
+        {'lastActivityLogAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+      await batch.commit();
       state = AsyncData(newState);
     }
   }

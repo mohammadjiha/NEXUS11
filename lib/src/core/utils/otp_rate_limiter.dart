@@ -1,6 +1,6 @@
 // lib/src/core/utils/otp_rate_limiter.dart
 //
-// Client-side guard against spamming OTP resend requests (max 3 sends per
+// Client-side guard against spamming OTP resend requests (max 5 sends per
 // rolling 10-minute window, per phone number).
 //
 // This is a soft, UX-level limit only — it lives in SharedPreferences and can
@@ -13,7 +13,7 @@
 import '../../../main.dart' as app_main;
 
 abstract final class OtpRateLimiter {
-  static const maxSendsPerWindow = 3;
+  static const maxSendsPerWindow = 5;
   static const windowDuration = Duration(minutes: 10);
 
   /// Returns true if another OTP send is allowed right now for [phone].

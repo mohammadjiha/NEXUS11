@@ -2258,7 +2258,10 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
         });
       }
     } catch (e) {
-      debugPrint(r'Error fetching foods: $e');
+      // Was a raw string (r'...'), so this never actually printed the
+      // exception — just the literal text "$e". Debug-only, no user impact,
+      // but worth fixing so this log is actually useful.
+      debugPrint('Error fetching foods: $e');
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

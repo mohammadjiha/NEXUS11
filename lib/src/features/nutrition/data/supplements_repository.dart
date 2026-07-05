@@ -70,17 +70,27 @@ class SupplementsRepository {
   }
 
   Future<void> toggleSupplement(String date, String supplementId, bool isTaken) async {
-    if (_historyRef == null) return;
+    if (_historyRef == null || _uid == null) return;
     final docRef = _historyRef!.doc(date);
-    if (isTaken) {
-      await docRef.set({
-        'takenIds': FieldValue.arrayUnion([supplementId])
-      }, SetOptions(merge: true));
-    } else {
-      await docRef.set({
-        'takenIds': FieldValue.arrayRemove([supplementId])
-      }, SetOptions(merge: true));
-    }
+    // Batched with a lastActivityLogAt bump so firestore.rules'
+    // activityLogCooldownPassed() can rate-limit supplements_history creates
+    // (see firestore.rules supplements_history create rule).
+    final batch = _firestore.batch();
+    batch.set(
+      docRef,
+      {
+        'takenIds': isTaken
+            ? FieldValue.arrayUnion([supplementId])
+            : FieldValue.arrayRemove([supplementId]),
+      },
+      SetOptions(merge: true),
+    );
+    batch.set(
+      _firestore.collection('users').doc(_uid),
+      {'lastActivityLogAt': FieldValue.serverTimestamp()},
+      SetOptions(merge: true),
+    );
+    await batch.commit();
   }
 
   Future<void> setupDefaultSupplementsIfNeeded() async {

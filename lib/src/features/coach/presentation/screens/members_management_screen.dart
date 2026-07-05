@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
@@ -408,11 +409,28 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   final _firstNameCtrl = TextEditingController();
   final _lastNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController(text: 'Nexus2026!');
+  // Pre-filled with a UNIQUE, securely-generated password per new player —
+  // NOT a shared constant. The old default ('Nexus2026!') meant most coaches
+  // never changed it, so a large share of player accounts across every gym
+  // shared one password that was also sitting in the source code — anyone who
+  // knew a new player's email could log into their account. The coach can
+  // still edit this field freely; it's just a safe default instead of a
+  // known one.
+  final _passwordCtrl = TextEditingController(text: _generateInitialPassword());
+
+  // Cryptographically secure default. Avoids ambiguous characters (0/O, 1/l/I)
+  // so it stays easy to read aloud / type when the coach hands it to the player.
+  static String _generateInitialPassword() {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    final rnd = Random.secure();
+    return List.generate(10, (_) => chars[rnd.nextInt(chars.length)]).join();
+  }
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _coachNameCtrl = TextEditingController();
-  final _gymCodeCtrl = TextEditingController(text: '1001');
+  // Filled from the current coach's own gym in initState (new player) or from
+  // the player record (editing) — no hardcoded gym default.
+  final _gymCodeCtrl = TextEditingController();
   final _weightCtrl = TextEditingController();
   final _heightCtrl = TextEditingController();
   final _bodyFatCtrl = TextEditingController();
@@ -435,6 +453,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   String _trainingMode = 'gym_only';
   String _paymentMethod = 'cash';
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String _errorText = '';
   bool _phoneChecking = false;
   bool _phoneVerified = false;
@@ -459,7 +478,16 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     super.initState();
     final player = widget.player;
     _phoneCtrl.addListener(_resetPhoneVerification);
-    if (player == null) return;
+    if (player == null) {
+      // New player: default the gym code to the CURRENT coach's own gym
+      // instead of a hardcoded '1001' (which only ever matched a single gym
+      // and silently mis-tagged players in every other gym). Falls back to
+      // blank if the coach model isn't loaded yet — the coach can still type
+      // it, and addPlayer() re-resolves/validates the gym server-side anyway.
+      final coach = ref.read(currentUserModelProvider).value;
+      _gymCodeCtrl.text = coach?.gymCode ?? coach?.gymId ?? '';
+      return;
+    }
 
     _firstNameCtrl.text = player.firstName ?? '';
     _lastNameCtrl.text = player.lastName ?? '';
@@ -583,12 +611,22 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
 
   Future<bool> _ensurePhoneCanBeUsed(String normalized) async {
     final key = _phoneKey(normalized);
-    final recoveryDoc = await FirebaseFirestore.instance
-        .collection('accountRecovery')
-        .doc(key)
-        .get();
     final ownPhone = _phoneKey(_normalizePhone(widget.player?.phone ?? ''));
-    return !recoveryDoc.exists || key == ownPhone;
+    // Editing this same player's own number is always fine.
+    if (key == ownPhone) return true;
+    try {
+      final recoveryDoc = await FirebaseFirestore.instance
+          .collection('accountRecovery')
+          .doc(key)
+          .get();
+      return !recoveryDoc.exists;
+    } on FirebaseException catch (e) {
+      // permission-denied ⇒ the number already has a recovery record owned by
+      // another gym (the scoped accountRecovery rule blocks reading it), so
+      // it's taken — treat as unusable rather than surfacing a raw error.
+      if (e.code == 'permission-denied') return false;
+      rethrow;
+    }
   }
 
   Future<void> _sendPhoneOtp({bool isResend = false}) async {
@@ -1183,7 +1221,23 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
               if (!_isEditing) ...[
                 TextField(
                   controller: _passwordCtrl,
-                  decoration: _inputDec('coach_login_password_req'.tr(context)),
+                  // Masked by default so the auto-generated password isn't
+                  // shoulder-surfable on screen; the coach can reveal it with
+                  // the eye toggle when they need to read it to the player.
+                  obscureText: _obscurePassword,
+                  decoration:
+                      _inputDec('coach_login_password_req'.tr(context)).copyWith(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                        color: const Color(0xFF8E8E93),
+                      ),
+                      onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
                 ),
                 SizedBox(height: 1.2.h),
               ],
@@ -1647,96 +1701,4 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           .toList(),
       onChanged: (value) {
         if (value != null) onChanged(value);
-      },
-    );
-  }
-
-  Widget _dateTile({
-    required String label,
-    required DateTime? value,
-    required ValueChanged<DateTime> onPick,
-  }) {
-    return InkWell(
-      onTap: () async {
-        final selected = await showDatePicker(
-          context: context,
-          initialDate: value ?? DateTime.now(),
-          firstDate: DateTime(1940),
-          lastDate: DateTime(DateTime.now().year + 10),
-        );
-        if (selected != null) onPick(selected);
-      },
-      child: InputDecorator(
-        decoration: _inputDec(label),
-        child: Text(
-          value == null ? 'coach_select_date'.tr(context) : _dateText(value),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF1C1C1E)),
-        ),
-      ),
-    );
-  }
-
-  String _dateText(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
-  }
-
-  String _numberText(num? value) {
-    if (value == null) return '';
-    if (value == 0) return '';
-    if (value % 1 == 0) return value.toInt().toString();
-    return value.toString();
-  }
-
-  int _durationMonths(UserModel player) {
-    final start = player.subscriptionStart;
-    final end = player.subscriptionEnd;
-    if (start == null || end == null || !end.isAfter(start)) return 1;
-    final months = (end.year - start.year) * 12 + end.month - start.month;
-    return months <= 0 ? 1 : months;
-  }
-
-  String _validValue(String? value, Set<String> values, String fallback) {
-    if (value != null && values.contains(value)) return value;
-    return fallback;
-  }
-
-  TextStyle _fieldStyle() {
-    return TextStyle(
-      color: const Color(0xFF1C1C1E),
-      fontSize: 14.sp,
-      fontWeight: FontWeight.w700,
-    );
-  }
-
-  InputDecoration _inputDec(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(
-        color: const Color(0xFF8E8E93),
-        fontSize: 14.sp,
-        fontWeight: FontWeight.w600,
-      ),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFFF3B30)),
-      ),
-    );
-  }
-}
+    

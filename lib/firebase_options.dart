@@ -59,7 +59,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCjvIK6ytNKulMyUeibBxaZa9lrFullVfI',
-    appId: '1:266704213953:android:e4b3a7234984ac269c8140',
+    appId: '1:266704213953:android:25c64a0fdadfda3c9c8140',
     messagingSenderId: '266704213953',
     projectId: 'nexus-90e55',
     storageBucket: 'nexus-90e55.firebasestorage.app',

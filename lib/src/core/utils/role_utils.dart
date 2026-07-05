@@ -36,5 +36,7 @@ class AppRole {
       role != null && role.toLowerCase() == superAdmin;
 
   /// Returns true if the given role is a player (regular gym member).
-  static bool isPlayer(String? role) => role != null && role.toLowerCase() == player;
+  /// Case-sensitive: role strings are stored/compared verbatim (unlike
+  /// [isPrivileged]/[isAdminLevel]/[isSuperAdmin], which normalize case).
+  static bool isPlayer(String? role) => role != null && role == player;
 }

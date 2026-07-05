@@ -73,15 +73,22 @@ void main() {
       await tester.pump();
 
       final firstField = find.byType(TextFormField).first;
+      final editableFinder =
+          find.descendant(of: firstField, matching: find.byType(EditableText));
 
+      // Typed value intentionally matches the field's hint text ("Ahmad").
+      // Material's InputDecorator keeps the hint Text permanently mounted
+      // (just opacity-faded to 0 once there's real input) rather than
+      // removing it, so find.text('Ahmad') would always match both the
+      // hint and the entered value — no amount of pumping changes that.
+      // Read the actual controller value instead of searching by text.
       await tester.enterText(firstField, 'Ahmad');
       await tester.pump();
-      expect(find.text('Ahmad'), findsOneWidget);
+      expect(tester.widget<EditableText>(editableFinder).controller.text, 'Ahmad');
 
       await tester.enterText(firstField, 'Khalid');
       await tester.pump();
-      expect(find.text('Khalid'), findsOneWidget);
-      expect(find.text('Ahmad'), findsNothing);
+      expect(tester.widget<EditableText>(editableFinder).controller.text, 'Khalid');
     });
 
     testWidgets('tapping Continue without data does not push a new route',

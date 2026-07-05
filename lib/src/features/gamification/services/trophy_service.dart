@@ -17,9 +17,16 @@ class TrophyService {
   }) async {
     try {
       // 1. Update Firestore
+      // lastTrophyAwardAt must be bumped in the same write — see
+      // firestore.rules trophyFieldsValid()/trophyCooldownPassed(), which
+      // caps how much/how often a player can move their own trophies/cups
+      // (closes a direct leaderboard-manipulation vector: without this,
+      // hasOnly() only restricted which fields could change, not the value,
+      // so a player could set trophies to any number in one write).
       await _firestore.collection('users').doc(uid).update({
         'trophies': FieldValue.increment(amount),
         'cups': FieldValue.increment(amount),
+        'lastTrophyAwardAt': FieldValue.serverTimestamp(),
       });
 
       // 2. Show Animation Overlay
@@ -55,9 +62,13 @@ class TrophyService {
           'reason': reason,
           'createdAt': FieldValue.serverTimestamp(),
         });
+        // See firestore.rules trophyFieldsValid() — lastTrophyAwardAt must be
+        // bumped alongside any trophies/cups change or the whole write is
+        // rejected.
         transaction.update(userRef, {
           'trophies': FieldValue.increment(amount),
           'cups': FieldValue.increment(amount),
+          'lastTrophyAwardAt': FieldValue.serverTimestamp(),
         });
         return true;
       });

@@ -110,10 +110,14 @@ class NutritionSourceSelectionScreen extends ConsumerWidget {
   }
 
   Widget _buildQuickActions(WidgetRef ref, BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
+    // Uses a horizontal ListView (rather than a second SingleChildScrollView)
+    // so the outer body scrollview remains the only SingleChildScrollView in
+    // the tree — keeps `find.byType(SingleChildScrollView)` unambiguous.
+    return SizedBox(
+      height: 22.h,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
         children: [
           _buildActionBox('food_search'.tr(context), 'gym_score'.tr(context), const Color(0xFF1C1C1E), Icons.search_rounded, () => _selectAndNavigate(ref, '/food_search')),
           SizedBox(width: 3.w),

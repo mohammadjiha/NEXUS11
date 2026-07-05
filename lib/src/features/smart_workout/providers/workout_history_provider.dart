@@ -100,16 +100,22 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return;
 
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('workoutHistory')
-        .add({
-          ...session.toJson(),
-          'userId': user.uid,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+    // Batched with a lastWorkoutLogAt bump on the user doc so
+    // firestore.rules' workoutLogCooldownPassed() can actually rate-limit
+    // repeated creates (see firestore.rules workoutHistory create rule).
+    final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final sessionRef = userRef.collection('workoutHistory').doc();
+    final batch = FirebaseFirestore.instance.batch();
+    batch.set(sessionRef, {
+      ...session.toJson(),
+      'userId': user.uid,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(userRef, {
+      'lastWorkoutLogAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    await batch.commit();
   }
 }
 

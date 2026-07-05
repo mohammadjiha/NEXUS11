@@ -12,6 +12,7 @@ import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/controllers/firebase_storage_service.dart';
 import '../../providers/body_metrics_provider.dart';
+import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
@@ -302,6 +303,20 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 context.push('/favorites');
               },
             ),
+            Builder(builder: (context) {
+              final reminder = ref.watch(dailyReminderProvider);
+              return _buildSettingsRow(
+                icon: Icons.notifications_active_outlined,
+                bg: const Color(0xFFFFF0E8),
+                iconColor: const Color(0xFFC05A0A),
+                label: 'daily_reminder'.tr(context),
+                val: reminder != null
+                    ? 'daily_reminder_set_at'
+                        .trP(context, {'time': reminder.format(context)})
+                    : 'daily_reminder_off'.tr(context),
+                onTap: () => _showDailyReminderSheet(context, ref),
+              );
+            }),
           ]),
           SizedBox(height: 1.h),
           _buildSettingsGroup([
@@ -322,9 +337,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       children: [
                         const SpinningDumbbell(size: 48, boxSize: 64),
                         const SizedBox(height: 16),
-                        const Text(
-                          'جار تسجيل الخروج...',
-                          style: TextStyle(
+                        Text(
+                          'logging_out'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -475,6 +490,95 @@ class ProfileSettingsScreen extends ConsumerWidget {
     await ref.read(authRepositoryProvider).updateCurrentUserPhotoUrl(url);
     ref.invalidate(profileUserProvider);
     if (context.mounted) _showSnack(context, 'profile_photo_saved'.tr(context));
+  }
+
+  Future<void> _showDailyReminderSheet(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(dailyReminderProvider);
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+          decoration: const BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 12.w,
+                  height: 0.6.h,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5E5EA),
+                    borderRadius: BorderRadius.circular(1.w),
+                  ),
+                ),
+              ),
+              SizedBox(height: 3.h),
+              Text(
+                'daily_reminder'.tr(context),
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _primary,
+                ),
+              ),
+              SizedBox(height: 1.h),
+              Text(
+                'daily_reminder_desc'.tr(context),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.sp, color: _secondary),
+              ),
+              SizedBox(height: 2.5.h),
+              ListTile(
+                leading: const Icon(Icons.access_time_rounded, color: _primary),
+                title: Text(
+                  'daily_reminder_choose_time'.tr(context),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: current ?? const TimeOfDay(hour: 9, minute: 0),
+                  );
+                  if (picked == null) return;
+                  await ref.read(dailyReminderProvider.notifier).setReminder(picked);
+                  if (context.mounted) {
+                    _showSnack(
+                      context,
+                      'daily_reminder_set_at'
+                          .trP(context, {'time': picked.format(context)}),
+                    );
+                  }
+                },
+              ),
+              if (current != null) ...[
+                Divider(color: _bg),
+                ListTile(
+                  leading: const Icon(Icons.notifications_off_outlined, color: Color(0xFFFF3B30)),
+                  title: Text(
+                    'daily_reminder_turn_off'.tr(context),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFFF3B30),
+                    ),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await ref.read(dailyReminderProvider.notifier).setReminder(null);
+                  },
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _showLanguageSheet(BuildContext context, WidgetRef ref) {
@@ -1111,135 +1215,4 @@ class ProfileSettingsScreen extends ConsumerWidget {
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: _secondary,
-              ),
-            ),
-            SizedBox(height: 0.8.h),
-            TextField(
-              controller: controller,
-              keyboardType: keyboardType,
-              readOnly: readOnly,
-              onTap: onTap,
-              onChanged: onChanged,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: _primary,
-              ),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: _bg,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 4.w,
-                  vertical: 1.8.h,
-                ),
-                suffixIcon: suffixIcon == null
-                    ? null
-                    : Icon(
-                        suffixIcon,
-                        color: const Color(0xFF8E8E93),
-                        size: 18.sp,
-                      ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  static const Map<String, String> _goalOptions = {
-    'lose_fat': 'Lose Fat',
-    'build_muscle': 'Build Muscle',
-    'get_fit': 'Get Fit',
-    'maintain': 'Maintain',
-  };
-
-  static const Map<String, String> _experienceOptions = {
-    'beginner': 'Beginner',
-    'intermediate': 'Intermediate',
-    'advanced': 'Advanced',
-  };
-
-  static const Map<String, String> _genderOptions = {
-    'male': 'Male',
-    'female': 'Female',
-    'other': 'Other',
-  };
-
-  String _displayChoice(BuildContext context, String? value) {
-    final normalized = _normalizedChoice(value, [
-      ..._goalOptions.keys,
-      ..._experienceOptions.keys,
-      ..._genderOptions.keys,
-    ]);
-    if (normalized == null) return 'required'.tr(context);
-    return normalized.tr(context);
-  }
-
-  String _formatNumber(double value) {
-    return value.truncateToDouble() == value
-        ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(1);
-  }
-
-  String _metricText(double value) => value <= 0 ? '' : _formatNumber(value);
-
-  String _dateText(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
-  }
-
-  int _ageFromDate(DateTime date) {
-    final now = DateTime.now();
-    var age = now.year - date.year;
-    final birthdayPassed =
-        now.month > date.month ||
-        (now.month == date.month && now.day >= date.day);
-    if (!birthdayPassed) age -= 1;
-    return age;
-  }
-
-  String? _normalizedChoice(String? value, Iterable<String> allowedValues) {
-    if (value == null || value.trim().isEmpty) return null;
-    final normalized = value
-        .trim()
-        .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]}_${m[2]}')
-        .replaceAll('-', '_')
-        .replaceAll(' ', '_')
-        .toLowerCase();
-    if (allowedValues.contains(normalized)) return normalized;
-    return null;
-  }
-
-  String _normalizePhone(String raw) {
-    final value = raw.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
-    if (value.startsWith('00962')) return '+962${value.substring(5)}';
-    if (value.startsWith('+962')) return value;
-    if (value.startsWith('962')) return '+$value';
-    if (value.startsWith('0')) return '+962${value.substring(1)}';
-    return '+962$value';
-  }
-
-  String _phoneKey(String normalized) =>
-      normalized.replaceAll(RegExp(r'\D'), '');
-
-  bool _isValidPhoneFormat(String raw) {
-    final normalized = _normalizePhone(raw);
-    return RegExp(r'^\+9627[789]\d{7}$').hasMatch(normalized);
-  }
-
-  void _showSnack(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-}
+              st

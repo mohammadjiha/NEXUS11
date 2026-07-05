@@ -187,23 +187,37 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
     final dateStr = DateTime.now().toIso8601String().split('T').first;
     
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(player.uid)
-          .collection('daily_nutrition')
-          .doc(dateStr)
-          .set({
-        'date': dateStr,
-        'proteinTarget': plan.protein.target,
-        'proteinCurrent': plan.protein.current,
-        'carbsTarget': plan.carbs.target,
-        'carbsCurrent': plan.carbs.current,
-        'fatTarget': plan.fat.target,
-        'fatCurrent': plan.fat.current,
-        'totalCaloriesTarget': plan.totalCalories,
-        'workoutFocus': plan.workoutFocus,
-        'syncedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      // Batched with a lastActivityLogAt bump so firestore.rules'
+      // activityLogCooldownPassed() can rate-limit daily_nutrition creates
+      // (see firestore.rules daily_nutrition create rule).
+      final firestore = FirebaseFirestore.instance;
+      final batch = firestore.batch();
+      batch.set(
+        firestore
+            .collection('users')
+            .doc(player.uid)
+            .collection('daily_nutrition')
+            .doc(dateStr),
+        {
+          'date': dateStr,
+          'proteinTarget': plan.protein.target,
+          'proteinCurrent': plan.protein.current,
+          'carbsTarget': plan.carbs.target,
+          'carbsCurrent': plan.carbs.current,
+          'fatTarget': plan.fat.target,
+          'fatCurrent': plan.fat.current,
+          'totalCaloriesTarget': plan.totalCalories,
+          'workoutFocus': plan.workoutFocus,
+          'syncedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      batch.set(
+        firestore.collection('users').doc(player.uid),
+        {'lastActivityLogAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+      await batch.commit();
     } catch (e) {
       // Handle error
     }

@@ -16,8 +16,31 @@ class AdminOverviewView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserModelProvider).asData?.value;
-    final gymId = user?.gymId ?? '';
+    // Canonical gym id — derived once from the signed-in user and shared
+    // across every feature (see currentGymIdProvider's doc comment).
+    final gymId = ref.watch(currentGymIdProvider);
+
+    if (gymId == null) {
+      return SafeArea(
+        child: Column(
+          children: [
+            _buildTopbar(context, ref),
+            Expanded(
+              child: Center(
+                child: Text(
+                  'No gym assigned.',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white54,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     final playersAsync = ref.watch(adminPlayersProvider(gymId));
     final coachesAsync = ref.watch(adminCoachesProvider(gymId));

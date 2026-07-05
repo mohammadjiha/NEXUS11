@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
@@ -75,7 +76,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'ربط الساعة',
+          'wearables_connect_title'.tr(context),
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
@@ -92,7 +93,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
             Icon(Icons.watch_rounded, size: 46.sp, color: const Color(0xFF1C1C1E)),
             SizedBox(height: 2.h),
             Text(
-              'اربط ساعتك',
+              'wearables_connect_heading'.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 22.sp,
@@ -103,7 +104,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
             ),
             SizedBox(height: 1.h),
             Text(
-              'أغلب الساعات (Apple Watch, Samsung, Garmin, Fitbit, Wear OS...) ترفع بياناتها تلقائياً لتطبيق $_platformName عبر تطبيقها الخاص. اربط $_platformName هون عشان نقدر نجيب ضربات قلبك ونومك مباشرة.',
+              '${'wearables_connect_desc_p1'.tr(context)}$_platformName${'wearables_connect_desc_p2'.tr(context)}$_platformName${'wearables_connect_desc_p3'.tr(context)}',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.sp,
@@ -152,7 +153,9 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                             ),
                             SizedBox(height: 0.3.h),
                             Text(
-                              connected ? 'متصل ✓' : 'ضربات القلب والنوم',
+                              connected
+                                  ? '${'connected'.tr(context)} ✓'
+                                  : 'wearables_heart_sleep_subtitle'.tr(context),
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 color: connected
@@ -185,7 +188,9 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                                   color: Colors.white, strokeWidth: 2),
                             )
                           : Text(
-                              connected ? 'إعادة الربط / السماحيات' : 'ربط $_platformName',
+                              connected
+                                  ? 'wearables_reconnect_permissions'.tr(context)
+                                  : '${'wearables_connect_prefix'.tr(context)}$_platformName',
                               style: TextStyle(
                                 fontSize: 14.5.sp,
                                 fontWeight: FontWeight.w800,
@@ -197,7 +202,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                   if (_failed) ...[
                     SizedBox(height: 1.5.h),
                     Text(
-                      'ما انعطت الصلاحيات المطلوبة — تأكد إنك وافقت على مشاركة بيانات الصحة من إعدادات الجهاز.',
+                      'wearables_permission_denied'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.sp, color: const Color(0xFFFF3B30)),
                     ),
@@ -212,7 +217,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                         );
                       },
                       child: Text(
-                        'المتابعة للوحة الصحة',
+                        'wearables_continue_to_dashboard'.tr(context),
                         style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
                       ),
                     ),

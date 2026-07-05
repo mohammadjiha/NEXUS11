@@ -1580,6 +1580,135 @@ class _SplitSetupWizardScreenState
             'fat loss',
             '. I\'ll auto-adjust weights weekly based on your performance and recovery score. You can edit any day anytime.',
           ),
+          SizedBox(height: 2.h),
+          _buildReminderTimeCard(context),
+        ],
+      ),
+    );
+  }
+
+  // ─── Workout reminder (ring + notification) ─────────────────────────────────
+
+  Future<void> _pickReminderTime(BuildContext context) async {
+    final setupData =
+        ref.read(splitSetupDataProvider).value ?? SplitSetupData();
+    final current = (setupData.reminderHour != null &&
+            setupData.reminderMinute != null)
+        ? TimeOfDay(
+            hour: setupData.reminderHour!,
+            minute: setupData.reminderMinute!,
+          )
+        : const TimeOfDay(hour: 18, minute: 0);
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+
+    await ref.read(splitSetupDataProvider.notifier).setReminderTime(
+          picked,
+          title: _isAr ? '💪 وقت التمرين!' : '💪 Workout time!',
+          body: _isAr
+              ? 'حان وقت حصتك التدريبية اليوم — يلا نبدأ!'
+              : "It's time for today's training session — let's go!",
+        );
+
+    if (!mounted) return;
+    _coachWarn(_isAr
+        ? 'تم ضبط التذكير الساعة ${picked.format(context)} لكل أيام تمرينك'
+        : 'Reminder set for ${picked.format(context)} on every training day');
+  }
+
+  Widget _buildReminderTimeCard(BuildContext context) {
+    final setupData =
+        ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
+    final hasReminder =
+        setupData.reminderHour != null && setupData.reminderMinute != null;
+    final timeLabel = hasReminder
+        ? TimeOfDay(
+            hour: setupData.reminderHour!,
+            minute: setupData.reminderMinute!,
+          ).format(context)
+        : null;
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.8.w),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F9FB),
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0E8),
+              borderRadius: BorderRadius.circular(3.w),
+            ),
+            child: Icon(
+              Icons.alarm_rounded,
+              size: 18.sp,
+              color: const Color(0xFFC05A0A),
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isAr ? 'تذكير التمرين' : 'Workout reminder',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF1C1C1E),
+                  ),
+                ),
+                SizedBox(height: 0.3.h),
+                Text(
+                  hasReminder
+                      ? (_isAr
+                          ? 'رنين + إشعار الساعة $timeLabel بكل يوم تمرين'
+                          : 'Rings + notifies at $timeLabel on every training day')
+                      : (_isAr
+                          ? 'ما في تذكير مضبوط — اضغط لتحديد وقت'
+                          : 'No reminder set — tap to pick a time'),
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    color: const Color(0xFF8E8E93),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => _pickReminderTime(context),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C1C1E),
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Text(
+                hasReminder
+                    ? (_isAr ? 'تغيير' : 'Change')
+                    : (_isAr ? 'ضبط' : 'Set'),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1827,124 +1956,4 @@ class _SplitSetupWizardScreenState
         children: [
           Container(
             padding: EdgeInsets.all(5.w),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // FIX: withOpacity → withValues
-                      Text(
-                        routine.category,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: 0.5),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      SizedBox(height: 0.5.h),
-                      Text(
-                        routine.routineName,
-                        style: TextStyle(
-                          fontSize: 19.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    padding: EdgeInsets.all(2.w),
-                    // FIX: withOpacity → withValues
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 16.sp,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.all(5.w),
-              itemCount: routine.exercises.length,
-              itemBuilder: (ctx, idx) {
-                final ex = routine.exercises[idx];
-                return Padding(
-                  padding: EdgeInsets.only(bottom: 2.h),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 11.w,
-                        height: 11.w,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF5F5F7),
-                          borderRadius: BorderRadius.circular(3.w),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${idx + 1}',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 3.5.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              ex.name,
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF1C1C1E),
-                              ),
-                            ),
-                            SizedBox(height: 0.3.h),
-                            Text(
-                              [
-                                '${ex.sets} Sets × ${ex.reps}',
-                                if (ex.muscleGroup != null &&
-                                    ex.muscleGroup!.isNotEmpty)
-                                  _muscleLabel(ex.muscleGroup!),
-                                if (ex.weight > 0)
-                                  '${ex.weight % 1 == 0 ? ex.weight.toStringAsFixed(0) : ex.weight.toStringAsFixed(1)} kg',
-                              ].join('  ·  '),
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: const Color(0xFF8E8E93),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+            decoration: BoxDeco

@@ -1048,8 +1048,24 @@ exports.updatePlayerPassword = functions
       if (!targetDoc.exists) {
         throw new functions.https.HttpsError("not-found", "Target user not found");
       }
-      if (targetDoc.data().gymId !== callerData.gymId) {
+      const targetData = targetDoc.data();
+      if (targetData.gymId !== callerData.gymId) {
         throw new functions.https.HttpsError("permission-denied", "Different gym");
+      }
+
+      // Privilege-escalation guard: a coach may ONLY reset a player's
+      // password — never an admin's, owner's, another coach's, or a super
+      // admin's. Without this a coach could point targetUid at the gym
+      // owner's account, reset its password, and log in as owner (full
+      // takeover). Admin/owner callers keep the broader reach they already
+      // had (they can reset players and coaches in their own gym), so this
+      // restriction is scoped to callerRole === 'coach' only.
+      const targetRole = (targetData.role || '').toLowerCase();
+      if (callerRole === 'coach' && targetRole !== 'player') {
+        throw new functions.https.HttpsError(
+          "permission-denied",
+          "Coaches can only reset player passwords"
+        );
       }
     }
 
@@ -1070,14 +1086,31 @@ exports.updatePlayerPassword = functions
       const updatedUser = await admin.auth().getUser(targetUid);
       console.log(`[updatePlayerPassword] ✅ Auth updated for uid=${targetUid}, email=${updatedUser.email}`);
 
-      // Save auth email + new password to Firestore so Flutter shows the correct login email.
-      // temporaryPasswordSet controls whether the router forces the player into
-      // /change_password on next login — only true for the "quick random
-      // password" reset flow. When the admin deliberately types a specific
-      // password (temporary:false), it should just work at login, no forced
-      // follow-up change that would silently overwrite what the admin set.
+      // Plaintext temp password lives ONLY in the locked-down
+      // users/{uid}/credentials/current subcollection — never on the main
+      // user doc, which is bulk-read by every staff member via the player-list
+      // query. Writing it to the main doc (as this used to) leaked it to the
+      // whole gym staff and undid the deliberate isolation set up by
+      // coach_repository.addPlayer(). This matches exactly how addPlayer()
+      // seeds the credential, and is the same doc change_password_screen.dart
+      // deletes once the player picks a real password.
+      await db.collection("users").doc(targetUid)
+        .collection("credentials").doc("current")
+        .set({
+          password: newPassword,
+          setAt: FieldValue.serverTimestamp(),
+          setBy: context.auth.uid,
+        });
+
+      // Main user doc: only the non-sensitive flags + email. temporaryPasswordSet
+      // controls whether the router forces the player into /change_password on
+      // next login — only true for the "quick random password" reset flow. When
+      // the admin deliberately types a specific password (temporary:false), it
+      // should just work at login, no forced follow-up change that would
+      // silently overwrite what the admin set. temporaryPassword is explicitly
+      // DELETED here to purge any plaintext value written by older builds.
       await db.collection("users").doc(targetUid).update({
-        temporaryPassword: newPassword,
+        temporaryPassword: FieldValue.delete(),
         temporaryPasswordSet: isTemporary,
         email: updatedUser.email,
         authEmail: updatedUser.email,   // the real Firebase Auth login email
@@ -2289,44 +2322,4 @@ exports.sendSubscriptionReminders = functions
       if (data.isDeleted === true) continue;
 
       const subEndTs = data.subscriptionEnd;
-      if (!subEndTs || typeof subEndTs.toDate !== "function") continue;
-
-      const subEnd = subEndTs.toDate();
-      const subEndDay = new Date(Date.UTC(subEnd.getUTCFullYear(), subEnd.getUTCMonth(), subEnd.getUTCDate()));
-      const daysLeft = Math.round((subEndDay.getTime() - today.getTime()) / MS_PER_DAY);
-
-      if (!REMINDER_DAYS.includes(daysLeft)) continue;
-
-      const uid = doc.id;
-      const endDateStr = subEnd.toISOString().split("T")[0];
-      const notifCol = db.collection("users").doc(uid).collection("notifications");
-
-      const firstName = data.firstName || "";
-      const lastName = data.lastName || "";
-      const name = [firstName, lastName].filter(Boolean).join(" ") || "عزيزي اللاعب";
-
-      const { title: exTitle, body: exBody } = _buildExpiryMessage(daysLeft, name);
-
-      await enqueue(notifCol.doc(`expiry_${daysLeft}d_${endDateStr}`), {
-        title: exTitle,
-        body: exBody,
-        type: "subscription_reminder",
-        route: "/dashboard",
-        createdAt: FieldValue.serverTimestamp(),
-      });
-
-      const amountRemaining = Number(data.amountRemaining || 0);
-      if (amountRemaining > 0) {
-        await enqueue(notifCol.doc(`payment_reminder_${daysLeft}d_${endDateStr}`), {
-          title: "💰 تذكير بالمدفوعات",
-          body: `${name}، لديك مبلغ ${amountRemaining} JD غير مدفوع. يرجى التواصل مع المدرب لإتمام الدفع.`,
-          type: "payment_reminder",
-          route: "/dashboard",
-          createdAt: FieldValue.serverTimestamp(),
-        });
-      }
-    }
-
-    await flush();
-    console.log(`[sendSubscriptionReminders] processed ${snap.size} players, today=${today.toISOString()}`);
-  });
+      if (!subEndTs 

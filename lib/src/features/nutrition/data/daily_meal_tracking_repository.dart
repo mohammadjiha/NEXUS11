@@ -76,13 +76,27 @@ class DailyMealTrackingRepository {
       };
     }
 
-    await ref.set(
+    // Batched with a lastActivityLogAt bump on the user doc so
+    // firestore.rules' activityLogCooldownPassed() can rate-limit repeated
+    // daily_nutrition doc creates (see firestore.rules daily_nutrition
+    // create rule). Harmless to include on every toggle, not just the first
+    // one of the day — it's a no-op for the "update" path (existing doc) and
+    // only matters the moment a brand-new date doc gets created.
+    final batch = _db.batch();
+    batch.set(
+      ref,
       {
         'coachMealTracking': meals,
         'trackingUpdatedAt': FieldValue.serverTimestamp(),
       },
       SetOptions(merge: true),
     );
+    batch.set(
+      _db.collection('users').doc(playerUid),
+      {'lastActivityLogAt': FieldValue.serverTimestamp()},
+      SetOptions(merge: true),
+    );
+    await batch.commit();
   }
 
   // ── Coach: last 7 days for a player ────────────────────────────────────────

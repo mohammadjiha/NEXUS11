@@ -242,64 +242,13 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 3.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 1,
-                            color: const Color(0xFFF2F2F7),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3.w),
-                          child: Text(
-                            'auth_or'.tr(context),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              color: const Color(0xFF8E8E93),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            height: 1,
-                            color: const Color(0xFFF2F2F7),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 2.h),
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(vertical: 2.2.h),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4.w),
-                        border: Border.all(color: const Color(0xFFD1D1D6)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.qr_code_scanner,
-                            color: const Color(0xFF1C1C1E),
-                            size: 20.sp,
-                          ),
-                          SizedBox(width: 3.w),
-                          Text(
-                            'auth_scan_qr'.tr(context),
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF1C1C1E),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-
+                    // "Scan QR" entry point removed for now — it rendered as
+                    // a real button (border, icon, label, same visual weight
+                    // as an actionable element) but had no onTap handler and
+                    // no QR-scanning package was even in pubspec.yaml, so it
+                    // silently did nothing when tapped. Hidden rather than
+                    // wired to a stub, per product decision, until real QR
+                    // scanning is built.
                     const Spacer(),
                   ],
                 ),

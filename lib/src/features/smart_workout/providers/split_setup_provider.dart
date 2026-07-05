@@ -1,12 +1,38 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../models/routine_model.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'routines_provider.dart';
+
+/// Stable notification ids for the weekly workout-reminder alarms — one slot
+/// per weekday so re-scheduling a day cancels/replaces only that day's alarm.
+/// Kept in a distinct range (9001-9007) to avoid colliding with meal/
+/// supplement alarm ids scheduled elsewhere.
+const Map<String, int> _kWeekdayAlarmIds = {
+  'MON': 9001,
+  'TUE': 9002,
+  'WED': 9003,
+  'THU': 9004,
+  'FRI': 9005,
+  'SAT': 9006,
+  'SUN': 9007,
+};
+
+/// Maps weekday codes to [DateTime.weekday] values (1 = Monday … 7 = Sunday).
+const Map<String, int> _kWeekdayNumbers = {
+  'MON': 1,
+  'TUE': 2,
+  'WED': 3,
+  'THU': 4,
+  'FRI': 5,
+  'SAT': 6,
+  'SUN': 7,
+};
 
 class SplitSetupStatusNotifier extends AsyncNotifier<bool> {
   @override
@@ -121,6 +147,12 @@ class SplitSetupData {
   /// Keys are weekday codes (MON..SUN); values are Firebase MuscleGroup names.
   final Map<String, List<String>> customDayMuscles;
 
+  /// Daily wall-clock time (device-local) the player wants to be reminded
+  /// about their training sessions. Null means no reminder is set. Applies to
+  /// every day in [trainingDays] — one weekly-repeating alarm per day.
+  final int? reminderHour;
+  final int? reminderMinute;
+
   SplitSetupData({
     this.daysPerWeek = 4,
     this.splitType = '',
@@ -129,6 +161,8 @@ class SplitSetupData {
     this.swappedDates = const {},
     this.experienceLevel = '',
     this.customDayMuscles = const {},
+    this.reminderHour,
+    this.reminderMinute,
   });
 
   SplitSetupData copyWith({
@@ -139,6 +173,9 @@ class SplitSetupData {
     Map<String, String>? swappedDates,
     String? experienceLevel,
     Map<String, List<String>>? customDayMuscles,
+    int? reminderHour,
+    int? reminderMinute,
+    bool clearReminder = false,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -148,6 +185,9 @@ class SplitSetupData {
       swappedDates: swappedDates ?? this.swappedDates,
       experienceLevel: experienceLevel ?? this.experienceLevel,
       customDayMuscles: customDayMuscles ?? this.customDayMuscles,
+      reminderHour: clearReminder ? null : (reminderHour ?? this.reminderHour),
+      reminderMinute:
+          clearReminder ? null : (reminderMinute ?? this.reminderMinute),
     );
   }
 
@@ -160,6 +200,8 @@ class SplitSetupData {
       'swappedDates': swappedDates,
       'experienceLevel': experienceLevel,
       'customDayMuscles': customDayMuscles,
+      'reminderHour': reminderHour,
+      'reminderMinute': reminderMinute,
     };
   }
 
@@ -190,6 +232,8 @@ class SplitSetupData {
             ),
           ) ??
           const {},
+      reminderHour: json['reminderHour'] as int?,
+      reminderMinute: json['reminderMinute'] as int?,
     );
   }
 }
@@ -258,6 +302,62 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     );
     state = AsyncData(data);
     _saveData(data);
+    _rescheduleWorkoutAlarms(data);
+  }
+
+  /// Sets (or clears, when [time] is null) the daily reminder time for
+  /// training days, and (re)schedules a weekly ringing alarm + notification
+  /// for every day in [trainingDays]. [title]/[body] are supplied by the
+  /// caller (the wizard screen) so they can be localized with `.tr(context)`
+  /// — this notifier has no BuildContext of its own.
+  Future<void> setReminderTime(
+    TimeOfDay? time, {
+    String title = 'Workout time!',
+    String body = "It's time for today's training session — let's go!",
+  }) async {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final data = time == null
+        ? current.copyWith(clearReminder: true)
+        : current.copyWith(
+            reminderHour: time.hour,
+            reminderMinute: time.minute,
+          );
+    state = AsyncData(data);
+    _saveData(data);
+    await _rescheduleWorkoutAlarms(data, title: title, body: body);
+  }
+
+  /// Cancels every possible weekday alarm slot, then re-schedules one per
+  /// active [SplitSetupData.trainingDays] if a reminder time is set. Safe to
+  /// call after any change to trainingDays/reminderHour/reminderMinute.
+  Future<void> _rescheduleWorkoutAlarms(
+    SplitSetupData data, {
+    String title = 'Workout time!',
+    String body = "It's time for today's training session — let's go!",
+  }) async {
+    final alarm = AlarmService();
+    for (final id in _kWeekdayAlarmIds.values) {
+      await alarm.cancelAlarm(id);
+    }
+
+    final hour = data.reminderHour;
+    final minute = data.reminderMinute;
+    if (hour == null || minute == null) return;
+
+    final time = TimeOfDay(hour: hour, minute: minute);
+    for (final day in data.trainingDays) {
+      final weekday = _kWeekdayNumbers[day];
+      final id = _kWeekdayAlarmIds[day];
+      if (weekday == null || id == null) continue;
+      await alarm.scheduleWeeklyAlarm(
+        id: id,
+        title: title,
+        body: body,
+        weekday: weekday,
+        time: time,
+      );
+    }
   }
 
   void setSplitType(String type) {
@@ -313,91 +413,4 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final data = current.copyWith(trainingDays: days);
     state = AsyncData(data);
     _saveData(data);
-  }
-
-  void setPlanStartDate(DateTime date) {
-    final current =
-        state.value ?? SplitSetupData(planStartDate: DateTime.now());
-    final data = current.copyWith(planStartDate: date);
-    state = AsyncData(data);
-    _saveData(data);
-  }
-
-  void addSwap(String date1, String date2) {
-    final current =
-        state.value ?? SplitSetupData(planStartDate: DateTime.now());
-    final newSwaps = Map<String, String>.from(current.swappedDates);
-    newSwaps[date1] = date2;
-    newSwaps[date2] = date1;
-    final data = current.copyWith(swappedDates: newSwaps);
-    state = AsyncData(data);
-    _saveData(data);
-  }
-}
-
-final splitSetupDataProvider =
-    AsyncNotifierProvider<SplitSetupDataNotifier, SplitSetupData>(() {
-      return SplitSetupDataNotifier();
-    });
-
-/// Full generated plan: the 7-day schedule plus the level-aware routines it
-/// references, built from the real Firebase exercise database.
-final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
-  final setupData =
-      ref.watch(splitSetupDataProvider).value ??
-      SplitSetupData(planStartDate: DateTime.now());
-  final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? {};
-  if (catalog.isEmpty) return WorkoutPlanResult.empty;
-
-  // Personalize via the player's InBody/body-composition metrics + a stable
-  // per-player seed, plus their lifting history for progressive overload — so
-  // the plan depends on goal/body-fat and keeps progressing, not just on level.
-  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
-  final metrics = ref.watch(bodyMetricsProvider).asData?.value;
-  final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
-  final history = {
-    for (final e in records.entries) e.key: e.value.weight,
-  };
-  final profile = metrics != null
-      ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
-      : TrainingProfile(seed: uid.hashCode, history: history);
-
-  return WorkoutPlanEngine.generate(
-    experienceLevel: setupData.experienceLevel,
-    daysPerWeek: setupData.daysPerWeek,
-    splitType: setupData.splitType,
-    trainingDays: setupData.trainingDays,
-    exerciseCatalog: catalog,
-    startDate: setupData.planStartDate ?? DateTime.now(),
-    swaps: setupData.swappedDates,
-    customDayMuscles: setupData.customDayMuscles,
-    profile: profile,
-  );
-});
-
-final generatedPlanProvider = Provider<List<WorkoutDay>>((ref) {
-  return ref.watch(workoutPlanResultProvider).days;
-});
-
-/// Generated routines (id -> RoutineModel) for the current plan, with the
-/// player's saved modifications overlaid on top (edits, intensity, quick-30…).
-final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
-  final base = ref.watch(workoutPlanResultProvider).routines;
-  final mods = ref.watch(routineModificationsProvider).value ?? const {};
-  if (mods.isEmpty) return base;
-  final out = <String, RoutineModel>{...base};
-  for (final id in base.keys) {
-    final modified = mods[id];
-    if (modified != null) out[id] = modified;
-  }
-  return out;
-});
-
-/// Every routine a generated plan day might reference: the static asset catalog
-/// plus the dynamically generated, level-aware routines. Resolve
-/// `WorkoutDay.assignedRoutineId` against THIS (not `msRoutinesProvider`).
-final resolvedRoutinesProvider = Provider<List<RoutineModel>>((ref) {
-  final base = ref.watch(msRoutinesProvider).value ?? const <RoutineModel>[];
-  final generated = ref.watch(generatedRoutinesProvider).values.toList();
-  return [...base, ...generated];
-});
+    _rescheduleWorkoutAlarms

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -12,6 +13,20 @@ class AlarmService {
 
   Future<void> init() async {
     tz.initializeTimeZones();
+
+    // BUG FIX: without this, `tz.local` silently stays on UTC, so every
+    // alarm scheduled from a TimeOfDay (device-local wall clock) actually
+    // fires at that hour/minute in UTC — off by the device's real UTC
+    // offset (e.g. 3 hours early/late in Jordan). That's the root cause of
+    // meal/supplement alarms appearing to "not ring" at the time the user
+    // picked.
+    try {
+      final String currentTimeZone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(currentTimeZone));
+    } catch (e) {
+      debugPrint('AlarmService: failed to resolve device timezone, alarms '
+          'will fall back to UTC ($e)');
+    }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -64,28 +79,3 @@ class AlarmService {
       presentBadge: true,
       interruptionLevel: InterruptionLevel.timeSensitive,
     );
-
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
-      android: androidPlatformChannelSpecifics,
-      iOS: iOSPlatformChannelSpecifics,
-    );
-
-    await _notificationsPlugin.zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
-      notificationDetails: platformChannelSpecifics,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time, // Repeats daily
-    );
-  }
-
-  Future<void> cancelAlarm(int id) async {
-    await _notificationsPlugin.cancel(id: id);
-  }
-
-  Future<void> cancelAll() async {
-    await _notificationsPlugin.cancelAll();
-  }
-}

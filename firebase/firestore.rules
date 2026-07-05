@@ -76,6 +76,55 @@ service cloud.firestore {
       return request.resource.data.size() <= maxSize;
     }
 
+    /// True if the user's last workoutHistory create was more than [secs] ago.
+    /// Requires users/{uid}.lastWorkoutLogAt to be updated (in the same batch
+    /// as the create) by every real write path — see
+    /// workout_history_provider.dart. Guards against a player flooding their
+    /// own workoutHistory with fabricated "completed session" docs to inflate
+    /// the streak/stats shown on player_dashboard_screen.dart. Like
+    /// notifCooldownPassed()/postCooldownPassed() above, this only bounds the
+    /// rate between separate commits — it can't stop every doc in a single
+    /// batched write from sharing one pre-commit read, so it's a speed bump
+    /// against scripted flooding, not a cryptographic guarantee.
+    function workoutLogCooldownPassed(uid, secs) {
+      let userData = get(/databases/$(database)/documents/users/$(uid)).data;
+      return !('lastWorkoutLogAt' in userData) ||
+             userData.lastWorkoutLogAt == null ||
+             request.time > userData.lastWorkoutLogAt + duration.value(secs, 's');
+    }
+
+    /// Same idea as workoutLogCooldownPassed(), shared by the lower-value
+    /// logging collections (daily_nutrition, exerciseHistory,
+    /// supplements_history) that don't feed the streak calculation but can
+    /// still be flooded with fabricated per-date docs. Requires
+    /// users/{uid}.lastActivityLogAt to be updated by the real write paths
+    /// (daily_meal_tracking_repository.dart, ai_coach_plan_provider.dart,
+    /// supplements_repository.dart, exercise_history_provider.dart).
+    ///
+    /// This one field is shared across three unrelated features, so [secs]
+    /// is deliberately kept short (a few seconds, not the ~30s used for
+    /// workouts) — a real person can legitimately check off a meal, a
+    /// supplement, and a new PR within the same minute, and a longer window
+    /// would reject that. A few seconds is still enough to block scripted
+    /// flooding (which fires far faster than that) without ever colliding
+    /// with normal multi-feature tapping.
+    function activityLogCooldownPassed(uid, secs) {
+      let userData = get(/databases/$(database)/documents/users/$(uid)).data;
+      return !('lastActivityLogAt' in userData) ||
+             userData.lastActivityLogAt == null ||
+             request.time > userData.lastActivityLogAt + duration.value(secs, 's');
+    }
+
+    /// Guards trophies/cups — see trophyFieldsValid() below for why these two
+    /// fields need their own cooldown+bound instead of just being in
+    /// selfEditableFields() unconstrained.
+    function trophyCooldownPassed(uid, secs) {
+      let userData = get(/databases/$(database)/documents/users/$(uid)).data;
+      return !('lastTrophyAwardAt' in userData) ||
+             userData.lastTrophyAwardAt == null ||
+             request.time > userData.lastTrophyAwardAt + duration.value(secs, 's');
+    }
+
     function currentUserGymId() {
       return currentUser().gymId;
     }
@@ -165,23 +214,47 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/users/$(userId)).data.gymId;
     }
 
-    // True unless the player's subscription has expired, checked against
-    // request.time — the server clock, tamper-proof unlike the device clock
-    // the Dart client uses for its own subscriptionEnd.isBefore(DateTime.now())
-    // checks (in app_router.dart and player_dashboard_screen.dart). Those
-    // client-side checks are UX only (banner, redirect to
-    // /subscription_expired) and can be defeated by rolling the device's date
-    // back, which would silently re-open the whole app. This is the real,
-    // unspoofable enforcement: it only gates CREATING new records in the
-    // core paid-usage collections below (new workout sessions, nutrition
-    // logs, routines, exercise history, supplement logs) — reading, editing,
-    // or deleting existing data stays open, and coach/admin/super-admin
-    // access (separate rule branches) is unaffected either way.
-    function subscriptionActive(uid) {
+    // The full "is this player's account actually usable right now" check —
+    // subscription not expired, not suspended, not frozen — evaluated
+    // server-side against request.time/the stored flags rather than the
+    // device clock. This used to be enforced almost entirely client-side:
+    // app_router.dart's redirect() and subscription_action.dart's
+    // runIfSubscriptionActive() read these same three fields off the user
+    // doc and gate navigation/UI, but until now there was no server-side
+    // backing beyond a subscription-expiry-only check gating a handful of
+    // "create" rules — reading, editing, or deleting existing data, and
+    // every other subcollection entirely, previously stayed open regardless
+    // of suspension/freeze/expiry. A modified or rooted client (or anyone
+    // hitting the Firestore SDK directly with a valid auth token) could keep
+    // using every paid feature after being suspended/frozen/expired, as long
+    // as it didn't create new docs in the five collections that check used
+    // to cover.
+    //
+    // accountUsable() now backs the player's own read/update/delete access
+    // to the app-feature subcollections below (workoutHistory, daily_nutrition,
+    // metrics, progressPhotos, routines, exerciseHistory, appData,
+    // notifications, trophyAwards, payments (read), templates,
+    // exercise_feedback, commissionInvoices (read), creditHistory (read),
+    // coachNutritionPlan (read), supplements_routine, supplements_history,
+    // healthMetrics) — verified safe because every one of
+    // account_suspended_screen.dart / account_frozen_screen.dart /
+    // subscription_expired_screen.dart (the only screens app_router.dart's
+    // redirect() leaves reachable while blocked) reads nothing beyond the
+    // main user doc itself, which stays unconditionally readable/writable
+    // here so the router's own listener and the temporary-password-change
+    // flow (which can apply even to a suspended account, and must never get
+    // the user stuck) both keep working exactly as before. Coach/admin/
+    // super-admin access (the separate canManageGym()/isSuperAdmin() rule
+    // branches) is entirely unaffected either way — staff can still manage a
+    // suspended player's data.
+    function accountUsable(uid) {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
-      return !('subscriptionEnd' in userData) ||
-             userData.subscriptionEnd == null ||
-             request.time < userData.subscriptionEnd;
+      let suspended = ('isActive' in userData) && userData.isActive == false;
+      let frozen = ('isFrozen' in userData) && userData.isFrozen == true;
+      let expired = ('subscriptionEnd' in userData) &&
+                    userData.subscriptionEnd != null &&
+                    request.time >= userData.subscriptionEnd;
+      return !suspended && !frozen && !expired;
     }
 
     match /foods/{foodId} {
@@ -204,8 +277,41 @@ service cloud.firestore {
       // checks) — NOT every signed-in user, which would let anyone (including a
       // caller who just authenticated via the phone-recovery OTP flow) look up
       // which email/uid is linked to an arbitrary phone number.
-      allow read: if canManageGym();
-      allow write: if canManageGym();
+      //
+      // SECURITY: previously any gym manager could read/write ANY phone's
+      // recovery record, across every gym. That let a coach in gym A (a)
+      // read the phone → email/uid PII of a competing gym's players, and
+      // (b) delete or repoint another gym's recovery entries (breaking their
+      // password recovery, or freeing a reserved number). Both are now scoped
+      // to the caller's own gym via the gymId field every write path stamps
+      // on these docs (coach_repository / admin_repository /
+      // super_admin_service). The phone-recovery OTP flow itself is
+      // unaffected — it runs in a Cloud Function via the Admin SDK, which
+      // bypasses these rules entirely.
+      //
+      // The `resource == null` allowance on read is essential: the client's
+      // phone-uniqueness pre-check does a get() on accountRecovery/{phoneKey}
+      // for a BRAND-NEW phone (the common add-player case), where the doc
+      // doesn't exist yet. Without allowing the null case, that get() would
+      // be denied for every new player and break registration. Reading a
+      // phone that belongs to ANOTHER gym is still denied — the caller learns
+      // only that the number is taken (the batch write then fails safe),
+      // never the other gym's email/uid.
+      //
+      // Legacy docs written before gymId existed (no gymId field) stay
+      // accessible so editing those players doesn't break; any such edit
+      // rewrites the doc WITH gymId (all set() payloads now include it), so
+      // the set self-heals over time.
+      allow read, write: if isSuperAdmin();
+      allow read: if canManageGym() &&
+        (resource == null ||
+         !('gymId' in resource.data) ||
+         resource.data.gymId == currentUserGymId());
+      allow create: if canManageGym() &&
+        request.resource.data.gymId == currentUserGymId();
+      allow update, delete: if canManageGym() &&
+        (!('gymId' in resource.data) ||
+         resource.data.gymId == currentUserGymId());
     }
 
     // Gyms: the onboarding flow looks up a gym by gymCode BEFORE the user has
@@ -308,6 +414,126 @@ service cloud.firestore {
       }
     }
 
+    // Fields a signed-in user may write on THEIR OWN /users/{uid} doc, outside
+    // the dedicated gymId/role join-gym path below. This is an explicit
+    // allow-list (not a block-list) — audited against every client write path
+    // that touches the top-level user doc as of this fix:
+    //   - updateProfileData()      → firstName, lastName, phone, photoUrl,
+    //                                 authProvider, updatedAt
+    //   - body_metrics_provider    → weight, height, bodyFat, muscleMass,
+    //     (mirror to main doc)       goal, fitnessLevel, age, dateOfBirth
+    //   - updateLastLogin()        → lastLogin, deviceInfo, appVersion
+    //   - updateFcmToken()         → fcmToken, fcmTokenUpdatedAt
+    //   - app_router.dart          → phone2FAPending (see note below)
+    //   - change_password_screen   → temporaryPasswordSet, temporaryPassword
+    //     (clearing after real Firebase Auth password change)
+    //   - trophy_service.dart      → trophies, cups (see note below)
+    //
+    // Deliberately NOT on this list — these must only ever change via a
+    // coach/admin/owner/super-admin write (separate rule branches below),
+    // never via the account's own hand: subscriptionStart, subscriptionEnd,
+    // subscriptionPlan, totalAmount, amountPaid, amountRemaining,
+    // discountAmount, commissionPaid, paymentMethod, registeredBy, isActive,
+    // isFrozen, frozenAt, freezeDays, freezeReason, assignedCoachUid,
+    // assignedCoachName, gymId, role, email, emailVerified.
+    //
+    // A prior version of this rule was a 4-field BLOCK-list (gymId, role,
+    // emailVerified, email), which left every field above openly
+    // self-writable — a player could extend their own subscriptionEnd,
+    // flip isActive back to true to undo a suspension, or repoint
+    // assignedCoachUid at an arbitrary uid to read that user's full profile
+    // (including, for a brand-new player, their plaintext temporaryPassword
+    // — a full account-takeover chain). Switching to an allow-list closes
+    // all of that at once and fails safe for any new field added later.
+    //
+    // trophies/cups remain self-writable because trophy_service.dart awards
+    // them directly from the client with no Cloud Function in between — but
+    // being self-writable via hasOnly() only restricts which KEYS can
+    // change, not the value, so on its own this let a player set their own
+    // trophies to any number in a single direct write (999999999, say) and
+    // top the leaderboard instantly, with no rate limit and completely
+    // bypassing awardTrophiesOnce()'s transaction/idempotency. See
+    // trophyFieldsValid() below, which now bounds this the same way
+    // cooldownFieldsValid() bounds the log-cooldown timestamps: capped
+    // per-write delta plus a real cooldown, so legitimate awards (small,
+    // infrequent) still go through but a scripted "set trophies to a huge
+    // number" write does not.
+    //
+    // phone2FAPending is self-writable for the same pre-existing, documented
+    // reason as before (see the update rule below) — both arming and
+    // clearing it happen client-side with no Cloud Function step today.
+    function selfEditableFields() {
+      return [
+        'updatedAt',
+        'firstName', 'lastName', 'phone', 'photoUrl', 'authProvider',
+        'weight', 'height', 'bodyFat', 'muscleMass', 'goal', 'fitnessLevel',
+        'age', 'dateOfBirth',
+        'lastLogin', 'deviceInfo', 'appVersion',
+        'fcmToken', 'fcmTokenUpdatedAt',
+        'phone2FAPending',
+        'temporaryPasswordSet', 'temporaryPassword',
+        'trophies', 'cups',
+        // Cooldown timestamps bumped alongside a subcollection log create —
+        // see workoutLogCooldownPassed()/activityLogCooldownPassed() above
+        // and workout_history_provider.dart / daily_meal_tracking_repository
+        // .dart / ai_coach_plan_provider.dart / supplements_repository.dart /
+        // exercise_history_provider.dart for the write sites. Self-editable
+        // by design: they only ever get set to request-time server
+        // timestamps (never client-supplied values) and only make it HARDER
+        // to spam, never easier, so there's no privilege-escalation risk in
+        // letting the player set them.
+        'lastWorkoutLogAt', 'lastActivityLogAt',
+        // Bumped by trophy_service.dart alongside any trophies/cups change —
+        // see trophyFieldsValid()/trophyCooldownPassed() below. Same
+        // reasoning as the two fields above: only ever a real server
+        // timestamp, so it can only make trophy farming harder, not easier.
+        'lastTrophyAwardAt',
+      ];
+    }
+
+    // Bounds the two fields above that selfEditableFields() can't constrain
+    // by itself: trophies and cups. Requires any change to be a small,
+    // positive, rate-limited increase — matches how trophy_service.dart's
+    // awardTrophiesOnce() actually awards points today (10-35 per event, at
+    // most a small handful of times per day) — while rejecting the "set my
+    // own trophies to 999999999" write a modified client could otherwise
+    // send in one shot. A legitimate awardTrophiesOnce() call must also bump
+    // lastTrophyAwardAt to request.time in the same write (see
+    // trophy_service.dart), which both proves the timestamp isn't forged and
+    // gives trophyCooldownPassed() something real to rate-limit against.
+    function trophyFieldsValid(uid) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      let touchesTrophies = affected.hasAny(['trophies', 'cups']);
+      let oldTrophies = ('trophies' in resource.data) ? resource.data.trophies : 0;
+      let newTrophies = ('trophies' in request.resource.data) ? request.resource.data.trophies : oldTrophies;
+      let oldCups = ('cups' in resource.data) ? resource.data.cups : 0;
+      let newCups = ('cups' in request.resource.data) ? request.resource.data.cups : oldCups;
+      return !touchesTrophies || (
+        newTrophies >= oldTrophies && (newTrophies - oldTrophies) <= 50 &&
+        newCups >= oldCups && (newCups - oldCups) <= 50 &&
+        affected.hasAny(['lastTrophyAwardAt']) &&
+        request.resource.data.lastTrophyAwardAt == request.time &&
+        trophyCooldownPassed(uid, 5)
+      );
+    }
+
+    // Guards the two cooldown-timestamp fields added to selfEditableFields()
+    // above: being self-editable only means the *key* is allowed through
+    // hasOnly() — it says nothing about the *value*. Without this, a player
+    // could set lastWorkoutLogAt to an arbitrary past timestamp (e.g. epoch
+    // 0) right before every fake workoutHistory create, which would make
+    // workoutLogCooldownPassed() pass trivially every time and defeat the
+    // whole point of the rate limit. Requiring the value to equal
+    // request.time forces it to be a real serverTimestamp() write — the
+    // client can bump it, but never backdate or forge it.
+    function cooldownFieldsValid() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return (!affected.hasAny(['lastWorkoutLogAt']) ||
+                request.resource.data.lastWorkoutLogAt == request.time) &&
+             (!affected.hasAny(['lastActivityLogAt']) ||
+                request.resource.data.lastActivityLogAt == request.time);
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     // /users/{userId}
     //
@@ -352,7 +578,12 @@ service cloud.firestore {
         request.resource.data.email == 'superadmin.nexus@gmail.com' &&
         request.resource.data.role == 'SuperAdmin';
 
-      // User edits their own profile — cannot change role, gym, or email.
+      // User edits their own profile — allow-list only, see
+      // selfEditableFields() above. gymId/role/email/emailVerified are never
+      // in that list; gymId+role changes go exclusively through the
+      // dedicated join-gym rule directly below, which is itself now locked
+      // to touching ONLY those two keys (see its comment for why that
+      // matters).
       //
       // NOTE on phone2FAPending: this field (used by app_router.dart's
       // _AuthChangeNotifier as a durable backstop for the phone-2FA-pending
@@ -369,14 +600,31 @@ service cloud.firestore {
       // (Admin SDK, bypasses rules) instead of the client SDK.
       allow update: if signedIn() &&
         request.auth.uid == userId &&
-        !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['gymId', 'role', 'emailVerified', 'email']);
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(selfEditableFields()) &&
+        cooldownFieldsValid() &&
+        trophyFieldsValid(userId);
 
       // User updates gym/role when joining a new gym via invite.
+      //
+      // SECURITY: restricted to touching ONLY gymId + role (+ the always-
+      // stamped updatedAt — updateProfileData() sets it on every write,
+      // including this one) in this same write. The previous version of
+      // this rule had no affectedKeys() check at all, so any write that
+      // satisfied roleMatchesInvite() could smuggle in changes to ANY other
+      // field in the same request — and roleMatchesInvite() is trivially
+      // satisfied by every existing player for their own gymId/role='player'
+      // forever, since that's exactly the invite record that let them join
+      // in the first place. In practice that made this rule a second,
+      // unrestricted route to everything the allow-list above now blocks.
+      // Requiring the diff to be exactly {gymId, role, updatedAt} closes
+      // that off; unrelated field changes must go through the rule above
+      // (and its allow-list) instead.
       allow update: if signedIn() &&
         request.auth.uid == userId &&
         request.resource.data.email == resource.data.email &&
         request.resource.data.emailVerified == resource.data.emailVerified &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gymId', 'role', 'updatedAt']) &&
         roleMatchesInvite(request.resource.data.gymId, request.resource.data.role);
 
       // ── 3. Owner / Admin — full control over their gym ──────────────────────
@@ -415,66 +663,129 @@ service cloud.firestore {
         resource.data.role == 'player';
 
       // ── 5. Player reads their assigned coach's profile ──────────────────────
+      //
+      // SECURITY (defense-in-depth): this used to be the second half of an
+      // IDOR chain — assignedCoachUid was self-editable (see the block-list
+      // that selfEditableFields() above replaced), so anyone could point it
+      // at an arbitrary uid and read that user's ENTIRE profile, including
+      // financial fields and, for a brand-new player, a plaintext
+      // temporaryPassword. Removing assignedCoachUid from
+      // selfEditableFields() already closes that at the write side — a
+      // player can no longer set it to anything themselves. This added
+      // check on the TARGET's role is a second, independent layer: even if
+      // assignedCoachUid ever ends up pointing at a non-staff uid through
+      // some other bug, an admin mistake, or a future code change, this
+      // rule still only ever grants read access when the document being
+      // read actually belongs to gym staff — never another player, and
+      // never anyone outside the coach's own gym-management role.
       allow read: if signedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId;
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId &&
+        get(/databases/$(database)/documents/users/$(userId)).data.role in
+          ['coach', 'admin', 'owner', 'gym_admin', 'SuperAdmin', 'super_admin'];
 
       // ── Sub-collections ─────────────────────────────────────────────────────
 
       match /metrics/{metricId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired,
+        // same as every other app-feature subcollection below.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         // Coach & admin: full access to player metrics.
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /daily_nutrition/{dateStr} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
-        // See subscriptionActive() — new logs blocked once expired (server-time).
-        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // Anti-farming: rate-limited (activityLogCooldownPassed) and the doc
+        // ID must actually look like a date, closing the "instantly create
+        // hundreds of fabricated past/future daily_nutrition docs" vector.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          activityLogCooldownPassed(userId, 3) &&
+          dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          withinSizeLimit(20000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /progressPhotos/{photoId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         // Coach can view and manage player progress photos.
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /workoutHistory/{sessionId} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
-        // See subscriptionActive() — new logs blocked once expired (server-time).
-        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // Anti-farming (see workoutLogCooldownPassed() above): rate-limited
+        // to one create per 30s, plus sanity bounds on the logged values —
+        // closes the "spam thousands of fake completed-session docs to
+        // inflate the streak/stats shown in player_dashboard_screen.dart"
+        // vector. Bounds are deliberately generous (a real session is never
+        // >5h or >200 total sets) so no legitimate log from
+        // active_session_screen.dart can ever be rejected.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          workoutLogCooldownPassed(userId, 30) &&
+          request.resource.data.userId == userId &&
+          request.resource.data.durationMinutes is number &&
+          request.resource.data.durationMinutes > 0 &&
+          request.resource.data.durationMinutes <= 300 &&
+          request.resource.data.completedSets is number &&
+          request.resource.data.totalSets is number &&
+          request.resource.data.completedSets >= 0 &&
+          request.resource.data.completedSets <= request.resource.data.totalSets &&
+          request.resource.data.totalSets <= 200 &&
+          withinSizeLimit(50000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /routines/{routineId} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
-        // See subscriptionActive() — new logs blocked once expired (server-time).
-        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // No current app code writes here (routines_provider.dart actually
+        // uses the appData subcollection instead) — kept alive in case an
+        // older client build still targets it, so just a size bound as a
+        // cheap backstop against unbounded document-flooding.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) && withinSizeLimit(20000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /exerciseHistory/{historyId} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
-        // See subscriptionActive() — new logs blocked once expired (server-time).
-        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // Anti-farming: rate-limited like the other logging collections.
+        // The app only ever reads/writes a single fixed doc
+        // ('personal_records', see exercise_history_provider.dart), so this
+        // mainly guards against a direct-SDK caller creating many other
+        // historyId docs to bloat storage — none of them would be read
+        // anywhere, but there's no reason to leave collection creation
+        // totally unbounded either.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          activityLogCooldownPassed(userId, 3) &&
+          withinSizeLimit(20000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /appData/{documentId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /notifications/{notificationId} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         // Coach/admin sends notifications — rate-limited to 1 per 5 s per player.
         allow create: if canManageGym() &&
           userGymId(userId) == currentUserGymId() &&
@@ -484,6 +795,7 @@ service cloud.firestore {
         allow create: if chatNotificationAllowed(userId) && withinSizeLimit(2000);
         // Player requests a new nutrition plan — sends notification to their assigned coach.
         allow create: if signedIn() &&
+          accountUsable(request.auth.uid) &&
           request.resource.data.senderId == request.auth.uid &&
           request.resource.data.type == 'nutrition_plan_request' &&
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId &&
@@ -492,14 +804,16 @@ service cloud.firestore {
 
       match /trophyAwards/{awardId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // Payments — player can read their own; coach/admin can read + write.
       match /payments/{paymentId} {
         allow read, write: if isSuperAdmin();
-        allow read: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read, write: if canManageGym() &&
           (userGymId(userId) == currentUserGymId() ||
            userGymIdAfter(userId) == currentUserGymId());
@@ -508,48 +822,59 @@ service cloud.firestore {
       // Workout templates — private to the user only.
       match /templates/{templateId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
       }
 
       // AI pose / form feedback — private to the user only.
       match /exercise_feedback/{feedbackId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
       }
 
       // Commission invoices — user sees their own; admin/coach in same gym can read.
       match /commissionInvoices/{invoiceId} {
         allow read, write: if isSuperAdmin();
-        allow read: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // Credit transaction history — private to the user.
       match /creditHistory/{entryId} {
         allow read, write: if isSuperAdmin();
-        allow read: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // Coach nutrition plan — coach writes, player reads.
       match /coachNutritionPlan/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // Supplements — private to the user; coach/admin can read.
       match /supplements_routine/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /supplements_history/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, update, delete: if signedIn() && request.auth.uid == userId;
-        // See subscriptionActive() — new logs blocked once expired (server-time).
-        allow create: if signedIn() && request.auth.uid == userId && subscriptionActive(userId);
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // Anti-farming: same rate limit + size bound as the other logging
+        // collections above.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          activityLogCooldownPassed(userId, 3) &&
+          withinSizeLimit(20000);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
@@ -559,8 +884,28 @@ service cloud.firestore {
       // pattern above.
       match /healthMetrics/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // Plaintext temporary passwords set by staff during account creation
+      // (coach_repository.dart addPlayer / admin_repository.dart importPlayer
+      // & addCoach). Deliberately NOT readable/writable by the account owner
+      // (request.auth.uid == userId) — unlike every other subcollection
+      // above — because this is the one place the raw password lives, and
+      // letting the owner touch it would defeat the point of isolating it
+      // from the main profile doc in the first place. Only gym staff who
+      // manage this specific gym, or Super Admin, can read/write it.
+      match /credentials/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+        // The owner still can't read or overwrite this — only delete their
+        // own stale temp-password record once they've set a real password
+        // (change_password_screen.dart). Delete needs no read permission,
+        // so this can't be used to leak the plaintext value, and proactively
+        // wiping it once it's no longer needed is itself a security win.
+        allow delete: if signedIn() && request.auth.uid == userId;
       }
     }
 

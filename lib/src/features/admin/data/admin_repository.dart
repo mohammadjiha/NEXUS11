@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1151,17 +1153,18 @@ class AdminRepository {
         ? providedEmail
         : _generatePlayerEmail(first, last);
 
-    // Generate random 8-char password
+    // Random 10-char password via a CSPRNG (Random.secure()) — the previous
+    // generator here derived every character from
+    // DateTime.now().microsecondsSinceEpoch, which is both low-entropy and
+    // predictable (an attacker who knows roughly when a bulk import ran
+    // could brute-force the timestamp space), unlike the Random.secure()
+    // generator already used for single-add in admin_players_view.dart.
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-    final rng = List.generate(8, (_) {
-      final idx = DateTime.now().microsecondsSinceEpoch % chars.length;
-      return chars[idx];
-    });
-    // Use a simple but varied approach
-    final password = List.generate(8, (i) {
-      final seed = DateTime.now().microsecondsSinceEpoch + i * 7919;
-      return chars[seed % chars.length];
-    }).join();
+    final secureRng = Random.secure();
+    final password = List.generate(
+      10,
+      (_) => chars[secureRng.nextInt(chars.length)],
+    ).join();
 
     // Create Auth account via secondary app (admin stays signed in)
     final secondaryApp = await Firebase.initializeApp(
@@ -1194,8 +1197,10 @@ class AdminRepository {
       'gymCode':          gymId,
       'isActive':         true,
       'emailVerified':    true,
+      // Plaintext password itself goes to users/{uid}/credentials/current
+      // (below) — never on the main doc, so it's never included in bulk
+      // player-list reads. Only the boolean flag lives here.
       'temporaryPasswordSet': true,
-      'temporaryPassword':    password,
       'authProvider':         'password',
       'subscriptionPlan': subscriptionPlan?.trim() ?? 'standard',
       'subscriptionStart': subscriptionStart != null
@@ -1216,6 +1221,24 @@ class AdminRepository {
       'createdAt':        Timestamp.fromDate(now),
       'updatedAt':        Timestamp.fromDate(now),
     });
+
+    // ── 1a. Plaintext temp password, isolated in a locked subcollection ──
+    // (see firestore.rules: users/{uid}/credentials/{doc} is readable only
+    // by staff who manage this gym, never by the player themselves and
+    // never via the bulk player-list query).
+    try {
+      await _firestore
+          .collection('users').doc(uid)
+          .collection('credentials').doc('current')
+          .set({
+        'password': password,
+        'setAt':    FieldValue.serverTimestamp(),
+        'setBy':    addedByUid,
+      });
+    } catch (_) {
+      // Best-effort: the account and main profile already exist even if
+      // this write fails; the admin can still reset the password later.
+    }
 
     // ── 1b. Payment record (best-effort) — shows up in finance stream ────
     if ((amountPaid ?? 0) > 0) {

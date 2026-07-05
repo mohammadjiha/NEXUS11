@@ -168,9 +168,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (aiPlanAsync.isLoading)
-                        const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      else ...[
+                      if (aiPlanAsync.isLoading) ...[
+                        SizedBox(
+                          width: 16.sp,
+                          height: 16.sp,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                      ] else ...[
                         Icon(Icons.save_rounded, color: Colors.white, size: 16.sp),
                         SizedBox(width: 2.w),
                       ],
@@ -534,7 +544,14 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         final ampm = selectedTime.hour >= 12 ? 'PM' : 'AM';
                         final minuteStr = selectedTime.minute.toString().padLeft(2, '0');
                         final hourStr = hour.toString().padLeft(2, '0');
-                        const newTimeStr = r'$hourStr:$minuteStr $ampm';
+                        // BUG FIX: this was `const newTimeStr = r'$hourStr:$minuteStr $ampm';`
+                        // — a raw string, so it saved the literal text
+                        // "$hourStr:$minuteStr $ampm" instead of the actual
+                        // picked time. The `r` prefix let it compile as a
+                        // `const` (raw strings don't interpolate, so no
+                        // "non-const in const" error), which is exactly why
+                        // it went unnoticed instead of failing to build.
+                        final newTimeStr = '$hourStr:$minuteStr $ampm';
 
                         ref.read(aiCoachPlanProvider.notifier).updateMealTime(idx, newTimeStr);
                       }
@@ -727,14 +744,4 @@ class _MacroRingPainter extends CustomPainter {
       offset += carbsSweep;
     }
     if (fatSweep > 0) {
-      canvas.drawArc(rect, startAngle + offset * 2 * math.pi, fatSweep * 2 * math.pi, false, fatPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MacroRingPainter oldDelegate) {
-    return oldDelegate.proteinPct != proteinPct ||
-        oldDelegate.carbsPct != carbsPct ||
-        oldDelegate.fatPct != fatPct;
-  }
-}
+   

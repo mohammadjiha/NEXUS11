@@ -190,9 +190,13 @@ void main() {
 
     testWidgets('7: with pre-seeded history shows list', (tester) async {
       _setPhone(tester);
+      // Schema must match what daily_meal_plan_screen.dart actually writes:
+      // date, consumedKcal, targetKcal, protein, carbs, fat.
       const historyJson =
-          '[{"date":"2025-01-15","calories":2100,"protein":160},'
-          '{"date":"2025-01-14","calories":1950,"protein":145}]';
+          '[{"date":"2025-01-15","consumedKcal":2100,"targetKcal":2400,'
+          '"protein":160,"carbs":220,"fat":70},'
+          '{"date":"2025-01-14","consumedKcal":1950,"targetKcal":2400,'
+          '"protein":145,"carbs":200,"fat":65}]';
       await tester.pumpWidget(
         await _nutritionHistoryApp(
           prefs: {'nutrition_history': historyJson},

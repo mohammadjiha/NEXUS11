@@ -1746,10 +1746,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           SizedBox(height: 2.h),
 
           // ── Password card ────────────────────────────────────────────────
-          if (p.temporaryPassword != null && p.temporaryPassword!.isNotEmpty)
-            _buildPasswordCard(context, p)
-          else
-            _buildNoPasswordCard(context, p),
+          // The plaintext temp password now lives in the isolated
+          // users/{uid}/credentials/current subcollection (see
+          // firestore.rules), not on the bulk-loaded UserModel, so it has to
+          // be fetched on demand here rather than read off `p` directly.
+          _buildPasswordSection(context, p),
 
           SizedBox(height: 2.h),
 
@@ -2075,10 +2076,36 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     }
   }
 
+  // ── Password section — fetches users/{uid}/credentials/current on demand ──
+  Widget _buildPasswordSection(BuildContext context, UserModel p) {
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: FirebaseFirestore.instance
+          .collection('users').doc(p.uid)
+          .collection('credentials').doc('current')
+          .get(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+                child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))),
+          );
+        }
+        final pw = snap.data?.data()?['password'] as String?;
+        if (pw == null || pw.isEmpty) {
+          return _buildNoPasswordCard(context, p);
+        }
+        return _buildPasswordCard(context, p, pw);
+      },
+    );
+  }
+
   // ── Password card (has temporaryPassword) ────────────────────────────────────
-  Widget _buildPasswordCard(BuildContext context, UserModel p) {
+  Widget _buildPasswordCard(BuildContext context, UserModel p, String pw) {
     final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
-    final pw = p.temporaryPassword!;
     // authEmail = the real Firebase Auth email used for login
     // Falls back to p.email only if authEmail hasn't been saved yet
     final loginEmail = (p.authEmail != null && p.authEmail!.isNotEmpty)

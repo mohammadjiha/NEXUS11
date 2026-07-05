@@ -141,11 +141,21 @@ class HubScreen extends ConsumerWidget {
                 isWide: true,
                 onTap: () {
                   final currentUser = ref.read(currentUserModelProvider).value;
-                  if (currentUser != null && currentUser.assignedCoachUid != null) {
+                  if (currentUser != null &&
+                      currentUser.assignedCoachUid != null &&
+                      currentUser.assignedCoachUid!.trim().isNotEmpty) {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => HumanCoachChatScreen(
                       chatId: '${currentUser.uid.trim()}_${currentUser.assignedCoachUid!.trim()}',
-                      participantName: currentUser.assignedCoachName ?? 'Coach',
+                      participantName: currentUser.assignedCoachName ?? 'coach_label'.tr(context),
                     )));
+                  } else {
+                    // Was a silent no-op when the player has no assigned
+                    // coach yet — tapping did nothing with zero feedback,
+                    // which just looks broken. Same message/pattern already
+                    // used for this exact case in player_dashboard_screen.dart.
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('no_coach_assigned_yet'.tr(context))),
+                    );
                   }
                 },
               ),

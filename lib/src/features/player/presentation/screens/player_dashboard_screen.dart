@@ -304,7 +304,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     SizedBox(width: 3.w),
                     Expanded(
                       child: Text(
-                        '${'dash_outstanding_balance'.tr(context)}$owes${'dash_pay_reception'.tr(context)}',
+                        // toStringAsFixed(2) — owes is a double built from
+                        // subtraction/addition elsewhere (admin_repository.dart
+                        // etc.), so interpolating it raw could show floating-
+                        // point noise like "25.5000000001" instead of "25.50".
+                        '${'dash_outstanding_balance'.tr(context)}${owes.toStringAsFixed(2)}${'dash_pay_reception'.tr(context)}',
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,

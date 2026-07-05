@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/models/supplement_model.dart';
 import '../../providers/supplements_provider.dart';
 import '../../data/supplements_repository.dart';
@@ -36,14 +37,17 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(5.w))),
-      builder: (ctx) => _AddSupplementSheet(
-        initialItem: item,
-        onSave: (newItem) async {
-          await ref.read(supplementsRepositoryProvider).saveSupplement(newItem);
-        },
-        onDelete: item == null ? null : () async {
-          await ref.read(supplementsRepositoryProvider).deleteSupplement(item.id);
-        },
+      builder: (ctx) => Theme(
+        data: AppTheme.lightTheme,
+        child: _AddSupplementSheet(
+          initialItem: item,
+          onSave: (newItem) async {
+            await ref.read(supplementsRepositoryProvider).saveSupplement(newItem);
+          },
+          onDelete: item == null ? null : () async {
+            await ref.read(supplementsRepositoryProvider).deleteSupplement(item.id);
+          },
+        ),
       ),
     );
   }
@@ -328,6 +332,14 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inputBg = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F7);
+    final textColor = isDark ? Colors.white : const Color(0xFF1C1C1E);
+    final subTextColor = isDark ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93);
+    final cardBg = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF5F5F7);
+    final borderColor = isDark ? const Color(0xFF38383A) : const Color(0xFFE5E5EA);
+    final activeBlue = isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -343,7 +355,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
               children: [
                 Text(
                   widget.initialItem == null ? 'add_supplement'.tr(context) : 'edit_supplement'.tr(context),
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: textColor),
                 ),
                 if (widget.onDelete != null)
                   GestureDetector(
@@ -359,31 +371,66 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
 
             TextField(
               controller: _nameCtrl,
+              style: TextStyle(color: textColor, fontSize: 14.sp),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: inputBg,
                 labelText: 'supplement_name'.tr(context),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2.w)),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                ),
               ),
             ),
             SizedBox(height: 2.h),
 
             TextField(
               controller: _detailsCtrl,
+              style: TextStyle(color: textColor, fontSize: 14.sp),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: inputBg,
                 labelText: 'dosage_details'.tr(context),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2.w)),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                ),
               ),
             ),
             SizedBox(height: 2.h),
 
             DropdownButtonFormField<SupplementTiming>(
               initialValue: _timing,
+              isExpanded: true,
+              dropdownColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+              style: TextStyle(color: textColor, fontSize: 14.sp),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: inputBg,
                 labelText: 'timing'.tr(context),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2.w)),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                ),
               ),
               items: SupplementTiming.values.map((t) => DropdownMenuItem(
                 value: t,
-                child: Text(t.translationKey.tr(context)),
+                child: Text(t.translationKey.tr(context), style: TextStyle(color: textColor, fontSize: 14.sp)),
               )).toList(),
               onChanged: (val) {
                 if (val != null) setState(() => _timing = val);
@@ -392,7 +439,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
             SizedBox(height: 2.h),
 
             // Reminder Time Section
-            Text('reminder_time'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+            Text('reminder_time'.tr(context), style: TextStyle(fontSize: 12.sp, color: subTextColor)),
             SizedBox(height: 1.h),
             Row(
               children: [
@@ -400,13 +447,13 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE5E5EA)),
+                      border: Border.all(color: borderColor),
                       borderRadius: BorderRadius.circular(2.w),
-                      color: const Color(0xFFF5F5F7),
+                      color: inputBg,
                     ),
                     child: Text(
                       _reminderTime == null ? '-- : --' : _reminderTime!.format(context),
-                      style: TextStyle(fontSize: 14.sp, color: _reminderTime == null ? const Color(0xFF8E8E93) : const Color(0xFF1C1C1E)),
+                      style: TextStyle(fontSize: 14.sp, color: _reminderTime == null ? subTextColor : textColor),
                     ),
                   ),
                 ),
@@ -422,7 +469,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
+                    backgroundColor: activeBlue,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                   ),
@@ -432,64 +479,4 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   SizedBox(width: 2.w),
                   IconButton(
                     onPressed: () => setState(() => _reminderTime = null),
-                    icon: Icon(Icons.clear_rounded, color: const Color(0xFFE53935), size: 20.sp),
-                    tooltip: 'clear'.tr(context),
-                  ),
-                ]
-              ],
-            ),
-            SizedBox(height: 3.h),
-
-            Text('select_or_type_emoji'.tr(context), style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
-            SizedBox(height: 1.h),
-            
-            Wrap(
-              spacing: 2.w,
-              runSpacing: 1.h,
-              children: _presetEmojis.map((e) {
-                return GestureDetector(
-                  onTap: () => setState(() => _emojiCtrl.text = e),
-                  child: Container(
-                    padding: EdgeInsets.all(2.w),
-                    decoration: BoxDecoration(
-                      color: _emojiCtrl.text == e ? const Color(0xFFE8F5FF) : const Color(0xFFF5F5F7),
-                      borderRadius: BorderRadius.circular(2.w),
-                      border: Border.all(color: _emojiCtrl.text == e ? const Color(0xFF007AFF) : Colors.transparent),
-                    ),
-                    child: Text(e, style: TextStyle(fontSize: 20.sp)),
-                  ),
-                );
-              }).toList(),
-            ),
-            SizedBox(height: 2.h),
-
-            TextField(
-              controller: _emojiCtrl,
-              decoration: InputDecoration(
-                labelText: 'custom_emoji'.tr(context),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(2.w)),
-              ),
-              onChanged: (val) => setState(() {}),
-            ),
-            SizedBox(height: 2.h),
-
-            SizedBox(
-              width: double.infinity,
-              height: 6.h,
-              child: ElevatedButton(
-                onPressed: _save,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF007AFF),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
-                ),
-                child: Text('save'.tr(context), style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold)),
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom + 4.h),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+                    

@@ -89,11 +89,11 @@ class _NutritionHistoryScreenState extends State<NutritionHistoryScreen> {
 
   Widget _buildHistoryCard(dynamic record, BuildContext context) {
     final date = record['date'];
-    final consumedKcal = record['consumedKcal'];
-    final targetKcal = record['targetKcal'];
-    final protein = record['protein'];
-    final carbs = record['carbs'];
-    final fat = record['fat'];
+    final consumedKcal = record['consumedKcal'] ?? 0;
+    final targetKcal = record['targetKcal'] ?? 0;
+    final protein = record['protein'] ?? 0;
+    final carbs = record['carbs'] ?? 0;
+    final fat = record['fat'] ?? 0;
 
     final progress = targetKcal == 0 ? 0.0 : consumedKcal / targetKcal;
     

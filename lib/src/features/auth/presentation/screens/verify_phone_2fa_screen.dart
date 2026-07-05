@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,12 +129,16 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     });
 
     try {
-      if (kDebugMode) {
-        await FirebaseAuth.instance.setSettings(
-          appVerificationDisabledForTesting: true,
-        );
-      }
-
+      // NOTE: this used to force
+      // `setSettings(appVerificationDisabledForTesting: true)` whenever
+      // kDebugMode was true. That flag tells Firebase Auth "this is an
+      // automated test — expect one of the Firebase-Console-registered test
+      // phone numbers", which silently breaks verification for every real
+      // phone number tested from a debug build (ForgotPhoneScreen never had
+      // this override and verifies real numbers fine in debug). Removed to
+      // match ForgotPhoneScreen's working behavior — debug-build testing on
+      // real devices should instead rely on an App Check debug token
+      // (Firebase Console → App Check → Manage debug tokens), not on this.
       await FirebaseAuth.instance
           .verifyPhoneNumber(
             phoneNumber: phone,
@@ -168,7 +171,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               if (!mounted || _otpSent) return;
               setState(() {
                 _isLoading = false;
-                _error = 'انتهى وقت الإرسال. اضغط إعادة إرسال الرمز.';
+                _error = 'otp_send_timeout_generic'.tr(context);
               });
             },
           )
@@ -177,7 +180,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       if (!mounted || _otpSent) return;
       setState(() {
         _isLoading = false;
-        _error = 'إرسال رمز OTP استغرق وقتاً طويلاً. حاول مرة أخرى.';
+        _error = 'otp_send_took_too_long'.tr(context);
       });
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -189,7 +192,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'تعذر إرسال رمز OTP: $e';
+        _error = '${'otp_send_failed_prefix'.tr(context)}$e';
       });
     }
   }
@@ -198,7 +201,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     final code = _otpCtrl.text.trim();
     final vid = _verificationId;
     if (vid == null || code.length < 4) {
-      setState(() => _error = 'أدخل رمز التحقق.');
+      setState(() => _error = 'otp_enter_code'.tr(context));
       return;
     }
     try {
@@ -209,7 +212,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'تأكيد رمز OTP استغرق وقتاً طويلاً. حاول مرة أخرى.';
+        _error = 'otp_confirm_took_too_long'.tr(context);
       });
     }
   }
@@ -234,7 +237,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'تأكيد رقم الهاتف استغرق وقتاً طويلاً. حاول مرة أخرى.';
+        _error = 'phone_confirm_took_too_long'.tr(context);
       });
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -251,7 +254,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'حدث خطأ: $e';
+        _error = '${'generic_error_prefix'.tr(context)}$e';
       });
     }
   }
@@ -301,18 +304,21 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   String _authError(FirebaseAuthException e) {
     switch (e.code) {
       case 'invalid-verification-code':
-        return 'رمز OTP غير صحيح.';
+        return 'otp_invalid_code'.tr(context);
       case 'session-expired':
-        return 'انتهت صلاحية الرمز. اضغط "إعادة إرسال".';
+        return 'otp_session_expired'.tr(context);
       case 'too-many-requests':
-        return 'تم إيقاف الطلبات مؤقتاً. انتظر قليلاً.';
+        return 'otp_too_many_requests'.tr(context);
       case 'invalid-phone-number':
-        return 'رقم الهاتف غير صحيح. تواصل مع الدعم.';
+        return 'otp_invalid_phone'.tr(context);
       case 'invalid-app-credential':
       case 'app-not-authorized':
-        return 'تعذر التحقق من التطبيق. تأكد من إعدادات Firebase.';
+      case 'missing-client-identifier':
+      case 'missing-recaptcha-token':
+      case 'captcha-check-failed':
+        return 'otp_app_verification_failed'.tr(context);
       default:
-        return 'حدث خطأ: ${e.code}. حاول مرة أخرى.';
+        return '${'generic_error_prefix'.tr(context)}${e.code}. ${'generic_error_retry'.tr(context)}';
     }
   }
 
@@ -321,8 +327,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -376,7 +383,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
                       // ── Title ─────────────────────────────────────────────────────
                       Text(
-                        'التحقق بخطوتين',
+                        'two_factor_verification_title'.tr(context),
                         style: TextStyle(
                           fontSize: 22.sp,
                           fontWeight: FontWeight.w900,
@@ -386,8 +393,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       SizedBox(height: 1.h),
                       Text(
                         _phone != null
-                            ? 'أدخل رمز OTP المرسل إلى $_phone'
-                            : 'جاري إرسال رمز التحقق...',
+                            ? '${'otp_sent_to_prefix'.tr(context)}$_phone'
+                            : 'otp_sending_now'.tr(context),
                         style: TextStyle(
                           fontSize: 13.sp,
                           color: const Color(0xFF6E6E73),
@@ -456,7 +463,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           alignment: AlignmentDirectional.centerEnd,
                           child: _resendSeconds > 0
                               ? Text(
-                                  'إعادة الإرسال بعد $_resendSeconds ثانية',
+                                  'otp_resend_in_seconds'.trP(context, {'seconds': _resendSeconds}),
                                   style: TextStyle(
                                     fontSize: 12.sp,
                                     color: const Color(0xFF8E8E93),
@@ -467,7 +474,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                       ? null
                                       : () => _sendOtp(isResend: true),
                                   child: Text(
-                                    'إعادة إرسال الرمز',
+                                    'otp_resend_code'.tr(context),
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.w700,
@@ -504,7 +511,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                     ),
                                   )
                                 : Text(
-                                    'تأكيد وتسجيل الدخول',
+                                    'confirm_and_login'.tr(context),
                                     style: TextStyle(
                                       fontSize: 16.sp,
                                       fontWeight: FontWeight.w800,
@@ -521,7 +528,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           child: TextButton(
                             onPressed: _abortAndGoLogin,
                             child: Text(
-                              'إلغاء وتسجيل الخروج',
+                              'cancel_and_logout'.tr(context),
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 color: const Color(0xFF8E8E93),

@@ -238,8 +238,20 @@ class CoachRepository {
     final recoveryRef = _firestore
         .collection('accountRecovery')
         .doc(_phoneKey(recoveryPhone));
-    if ((await recoveryRef.get()).exists) {
-      throw Exception('This phone number is already registered.');
+    // Phone-uniqueness pre-check. A permission-denied here means the number
+    // already has a recovery record owned by ANOTHER gym (the scoped
+    // accountRecovery rule only lets us read our own gym's records or a
+    // non-existent one) — so the number is taken and must be rejected, same
+    // as the exists() case.
+    try {
+      if ((await recoveryRef.get()).exists) {
+        throw Exception('This phone number is already registered.');
+      }
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw Exception('This phone number is already registered.');
+      }
+      rethrow;
     }
 
     FirebaseApp secondaryApp = await Firebase.initializeApp(
@@ -291,8 +303,11 @@ class CoachRepository {
         subscriptionPlan: input.subscriptionPlan,
         discountAmount: input.discountAmount,
         paymentMethod: input.paymentMethod,
+        // The plaintext value itself is NOT stored on this model/doc anymore
+        // — see the users/{uid}/credentials/current write below. Only the
+        // boolean flag lives here (drives the forced-password-change
+        // redirect in app_router.dart).
         temporaryPasswordSet: true,
-        temporaryPassword: input.password,
         authProvider: 'password',
         emailVerified: true,
         createdAt: now,
@@ -319,6 +334,14 @@ class CoachRepository {
           .doc(newUid);
       final metricsRef = userRef.collection('metrics').doc('body_composition');
       final paymentRef = userRef.collection('payments').doc();
+      // Plaintext temp password lives in its own locked-down subcollection
+      // doc — readable only by gym staff (canManageGym()) or Super Admin,
+      // never by the account owner's own "read my own doc" rule, and never
+      // returned by bulk player-list queries against /users. See
+      // firestore.rules users/{userId}/credentials/{docId} for the rule,
+      // and change_password_screen.dart for where this gets deleted once
+      // the player sets their real password.
+      final credentialRef = userRef.collection('credentials').doc('current');
       final resolvedGymCode = input.gymCode?.trim().isNotEmpty ?? false
           ? input.gymCode!.trim()
           : null;
@@ -327,6 +350,11 @@ class CoachRepository {
         ...newUser.toMap(),
         'gymCode': resolvedGymCode,
       }, SetOptions(merge: true));
+      batch.set(credentialRef, {
+        'password': input.password,
+        'setAt': FieldValue.serverTimestamp(),
+        'setBy': currentUser.uid,
+      });
       batch.set(memberEmailRef, {
         'role': 'player',
         'status': 'active',
@@ -500,10 +528,20 @@ class CoachRepository {
         : _phoneKey(_normalizePhone(oldPhone));
     final newRecoveryKey = _phoneKey(recoveryPhone);
     if (oldRecoveryKey != newRecoveryKey) {
-      final existingRecovery = await recoveryRef.get();
-      if (existingRecovery.exists &&
-          existingRecovery.data()?['uid'] != playerUid) {
-        throw Exception('This phone number is already registered.');
+      // A permission-denied here means the new number already belongs to
+      // another gym's recovery record (the scoped accountRecovery rule blocks
+      // reading it) — so it's taken, same as the exists()+different-uid case.
+      try {
+        final existingRecovery = await recoveryRef.get();
+        if (existingRecovery.exists &&
+            existingRecovery.data()?['uid'] != playerUid) {
+          throw Exception('This phone number is already registered.');
+        }
+      } on FirebaseException catch (e) {
+        if (e.code == 'permission-denied') {
+          throw Exception('This phone number is already registered.');
+        }
+        rethrow;
       }
     }
     if (oldRecoveryKey != null && oldRecoveryKey != newRecoveryKey) {
@@ -1030,32 +1068,4 @@ class CoachRepository {
         return '/dashboard';
       case 'community_comment':
       case 'community_like':
-        return '/community';
-      case 'feedback':
-      case 'workout_plan':
-      case 'reminder':
-      default:
-        return '/dashboard';
-    }
-  }
-}
-
-final coachRepositoryProvider = Provider((ref) => CoachRepository());
-
-final coachMembersProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
-  final user = ref.watch(currentUserModelProvider).asData?.value;
-  if (user == null) return Stream.value([]);
-  return ref.watch(coachRepositoryProvider).getMembers(user.uid, user.gymId);
-});
-
-final coachSentNotificationsProvider =
-    StreamProvider.autoDispose<List<CoachSentNotification>>((ref) {
-      final user = ref.watch(authStateProvider).asData?.value;
-      if (user == null) return Stream.value([]);
-      return ref.watch(coachRepositoryProvider).getSentNotifications(user.uid);
-    });
-
-final coachPaymentsProvider =
-    StreamProvider.family<List<PaymentRecord>, String>((ref, uid) {
-      return ref.read(coachRepositoryProvider).getPaymentHistory(uid);
-    });
+        return '/communit

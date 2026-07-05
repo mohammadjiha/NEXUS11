@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import 'my_shop_orders_screen.dart';
 
 class NexusShopScreen extends ConsumerWidget {
@@ -103,7 +104,7 @@ class NexusShopScreen extends ConsumerWidget {
                                 size: 42.sp, color: const Color(0xFFC7C7CC)),
                             SizedBox(height: 2.h),
                             Text(
-                              'لا توجد منتجات متاحة حالياً',
+                              'shop_no_products'.tr(context),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 14.sp,
@@ -207,7 +208,7 @@ class _ProductCard extends StatelessWidget {
                       color: Colors.black.withValues(alpha: 0.45),
                       alignment: Alignment.center,
                       child: Text(
-                        'نفدت الكمية',
+                        'shop_sold_out'.tr(context),
                         style: TextStyle(
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w800,
@@ -383,7 +384,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                         borderRadius: BorderRadius.circular(1.5.w),
                       ),
                       child: Text(
-                        'وفر ${p.discountPercent.toStringAsFixed(0)}%',
+                        '${'shop_save_prefix'.tr(context)}${p.discountPercent.toStringAsFixed(0)}%',
                         style: TextStyle(
                           fontSize: 10.5.sp,
                           fontWeight: FontWeight.w700,
@@ -397,7 +398,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
               SizedBox(height: 2.5.h),
               if (p.description.trim().isNotEmpty) ...[
                 Text(
-                  'الوصف',
+                  'shop_description_label'.tr(context),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -425,7 +426,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: Text(
-                    'نفدت الكمية من هذا المنتج',
+                    'shop_sold_out_product'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
@@ -438,7 +439,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'الكمية',
+                      'shop_quantity_label'.tr(context),
                       style: TextStyle(
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
@@ -479,7 +480,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 ),
                 SizedBox(height: 2.5.h),
                 Text(
-                  'عنوان التوصيل',
+                  'shop_delivery_address_label'.tr(context),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -493,7 +494,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   maxLines: 2,
                   minLines: 1,
                   decoration: InputDecoration(
-                    hintText: 'المدينة / الحي / الشارع',
+                    hintText: 'shop_address_hint'.tr(context),
                     filled: true,
                     fillColor: const Color(0xFFF5F5F7),
                     contentPadding:
@@ -507,7 +508,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 ),
                 SizedBox(height: 1.8.h),
                 Text(
-                  'رقم هاتف للتواصل وقت التوصيل',
+                  'shop_phone_label'.tr(context),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -551,7 +552,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                                 color: Colors.white, strokeWidth: 2),
                           )
                         : Text(
-                            'اشترِ الآن — ${(p.effectivePrice * _quantity).toStringAsFixed(2)} د.أ',
+                            '${'shop_buy_now_prefix'.tr(context)}${(p.effectivePrice * _quantity).toStringAsFixed(2)} د.أ',
                             style: TextStyle(
                               fontSize: 14.5.sp,
                               fontWeight: FontWeight.w800,
@@ -586,11 +587,11 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
     final deliveryAddress = _addressCtrl.text.trim();
     final deliveryPhone = _phoneCtrl.text.trim();
     if (deliveryAddress.isEmpty) {
-      _showError('الرجاء إدخال عنوان التوصيل');
+      _showError('shop_enter_address_error'.tr(context));
       return;
     }
     if (deliveryPhone.isEmpty) {
-      _showError('الرجاء إدخال رقم هاتف للتواصل');
+      _showError('shop_enter_phone_error'.tr(context));
       return;
     }
 
@@ -604,7 +605,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
       );
 
       if (result.clientSecret == null || result.paymentIntentId == null) {
-        throw Exception('تعذر إنشاء طلب الدفع');
+        throw Exception('shop_payment_create_error'.tr(context));
       }
 
       if (!mounted) return;
@@ -619,17 +620,17 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('تم الدفع بنجاح! سيتم توصيل طلبك للعنوان المحدد قريباً.'),
+            content: Text('shop_payment_success'.tr(context)),
             backgroundColor: const Color(0xFF34C759),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
           ),
         );
       } else {
-        throw Exception('تعذر تأكيد الدفع');
+        throw Exception('shop_payment_confirm_error'.tr(context));
       }
     } on StripeException catch (e) {
-      _showError(e.error.localizedMessage ?? 'فشلت عملية الدفع');
+      _showError(e.error.localizedMessage ?? 'shop_payment_failed'.tr(context));
     } catch (e) {
       _showError(e.toString().replaceAll('Exception: ', ''));
     } finally {

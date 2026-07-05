@@ -29,6 +29,11 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
   String _detectedExercise = 'Standing';
   DateTime? _recordingStartTime;
   CameraLensDirection _cameraDirection = CameraLensDirection.front;
+  // Set on any camera init failure (no camera on device, permission denied,
+  // CameraException, etc.) — previously unhandled, which left the screen
+  // stuck on an infinite spinner forever with no feedback (or crashed on
+  // `cameras.first` if availableCameras() came back empty).
+  String? _cameraError;
 
   @override
   void initState() {
@@ -51,26 +56,41 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
   }
 
   Future<void> _initializeCamera() async {
-    final cameras = await availableCameras();
-    final targetCamera = cameras.firstWhere(
-      (c) => c.lensDirection == _cameraDirection,
-      orElse: () => cameras.first,
-    );
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        // Guards the `cameras.first` fallback below — on a device with no
+        // camera (or one that failed to enumerate any), that would have
+        // thrown a StateError instead of showing a real error message.
+        throw CameraException('noCamerasAvailable', 'No cameras found on this device');
+      }
+      final targetCamera = cameras.firstWhere(
+        (c) => c.lensDirection == _cameraDirection,
+        orElse: () => cameras.first,
+      );
 
-    _cameraController = CameraController(
-      targetCamera,
-      ResolutionPreset.medium, // high is overkill for ML Kit and strains lower-end devices
-      enableAudio: false,
-      imageFormatGroup: Platform.isAndroid
-          ? ImageFormatGroup.nv21
-          : ImageFormatGroup.bgra8888,
-    );
+      _cameraController = CameraController(
+        targetCamera,
+        ResolutionPreset.medium, // high is overkill for ML Kit and strains lower-end devices
+        enableAudio: false,
+        imageFormatGroup: Platform.isAndroid
+            ? ImageFormatGroup.nv21
+            : ImageFormatGroup.bgra8888,
+      );
 
-    await _cameraController!.initialize();
-    if (!mounted) return;
+      await _cameraController!.initialize();
+      if (!mounted) return;
 
-    _cameraController!.startImageStream(_processCameraImage);
-    setState(() {});
+      _cameraController!.startImageStream(_processCameraImage);
+      setState(() {});
+    } catch (e) {
+      // Previously unhandled: a denied camera permission, a device with no
+      // camera, or any CameraException left this screen stuck on an
+      // infinite loading spinner forever with zero feedback. Now shows a
+      // real error state instead (see build() below).
+      if (!mounted) return;
+      setState(() => _cameraError = e.toString());
+    }
   }
 
   Future<void> _processCameraImage(CameraImage image) async {
@@ -189,6 +209,58 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_cameraError != null) {
+      // Real error UI instead of an infinite spinner — see _initializeCamera().
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(8.w),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.videocam_off_rounded, color: Colors.white54, size: 15.w),
+                SizedBox(height: 3.h),
+                Text(
+                  'camera_unavailable_title'.tr(context),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 1.5.h),
+                Text(
+                  'camera_unavailable_desc'.tr(context),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white54, fontSize: 14.sp, height: 1.5),
+                ),
+                SizedBox(height: 4.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.white38),
+                      ),
+                      child: Text('go_back'.tr(context), style: const TextStyle(color: Colors.white70)),
+                    ),
+                    SizedBox(width: 3.w),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() => _cameraError = null);
+                        _initializeCamera();
+                      },
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                      child: Text('retry'.tr(context)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_cameraController == null || !_cameraController!.value.isInitialized) {
       return const Scaffold(
         backgroundColor: Colors.black,

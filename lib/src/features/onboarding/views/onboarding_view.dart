@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
-import 'dart:ui';
 
 import '../../../../core/localization/app_localizations.dart';
 
@@ -18,18 +17,18 @@ class _OnboardingViewState extends State<OnboardingView> {
 
   final List<Map<String, String>> _onboardingData = [
     {
-      'title': 'Unleash Your Potential',
-      'subtitle': 'Achieve your fitness goals with AI-driven insights and premium tracking.',
+      'titleKey': 'onboarding_slide1_title',
+      'subtitleKey': 'onboarding_slide1_desc',
       'icon': 'fitness_center',
     },
     {
-      'title': 'Track Every Move',
-      'subtitle': 'Log workouts seamlessly and monitor your daily progress like a pro.',
+      'titleKey': 'onboarding_slide2_title',
+      'subtitleKey': 'onboarding_slide2_desc',
       'icon': 'bar_chart',
     },
     {
-      'title': 'Stay Connected',
-      'subtitle': 'Interact with your coach and gym in real-time. Reach your peak with NEXUS.',
+      'titleKey': 'onboarding_slide3_title',
+      'subtitleKey': 'onboarding_slide3_desc',
       'icon': 'bolt',
     },
   ];
@@ -78,7 +77,7 @@ class _OnboardingViewState extends State<OnboardingView> {
               ),
             ),
           ),
-          
+
           SafeArea(
             child: Column(
               children: [
@@ -90,9 +89,14 @@ class _OnboardingViewState extends State<OnboardingView> {
                     width: 15.w,
                     height: 15.w,
                     color: const Color(0xFF1C1C1E),
+                    errorBuilder: (c, e, s) => Icon(
+                      Icons.change_history,
+                      size: 15.w,
+                      color: const Color(0xFF1C1C1E),
+                    ),
                   ),
                 ),
-                
+
                 // Page View
                 Expanded(
                   child: PageView.builder(
@@ -127,7 +131,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                             ),
                             SizedBox(height: 8.h),
                             Text(
-                              _onboardingData[index]['title']!,
+                              _onboardingData[index]['titleKey']!.tr(context),
                               style: TextStyle(
                                 fontSize: 24.sp,
                                 fontWeight: FontWeight.bold,
@@ -137,7 +141,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                             ),
                             SizedBox(height: 2.h),
                             Text(
-                              _onboardingData[index]['subtitle']!,
+                              _onboardingData[index]['subtitleKey']!.tr(context),
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 color: const Color(0xFF6E6E73), // Grey
@@ -177,7 +181,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         ),
                       ),
                       SizedBox(height: 5.h),
-                      
+
                       // Next / Get Started Button
                       SizedBox(
                         width: double.infinity,
@@ -204,7 +208,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                           child: Text(
                             _currentPage == _onboardingData.length - 1
                                 ? 'onboarding_get_started'.tr(context)
-                                : 'Next',
+                                : 'onboarding_next'.tr(context),
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w600,

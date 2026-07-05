@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1470,33 +1471,47 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                           ],
                         ),
                       ),
-                      // Password row
-                      if (p.temporaryPassword != null && p.temporaryPassword!.isNotEmpty)
-                        GestureDetector(
-                          onTap: () {
-                            Clipboard.setData(ClipboardData(text: p.temporaryPassword!));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('تم نسخ كلمة المرور',
-                                    style: TextStyle(fontSize: 12.sp)),
-                                duration: const Duration(seconds: 1),
-                                backgroundColor: Colors.blueGrey[800],
-                              ),
-                            );
-                          },
-                          child: Row(
-                            children: [
-                              Icon(Icons.lock_outline,
-                                  size: 13.sp, color: Colors.amber.withOpacity(0.7)),
-                              SizedBox(width: 1.w),
-                              Text(p.temporaryPassword!,
-                                  style: TextStyle(
-                                      fontSize: 12.sp,
-                                      color: Colors.amber.withOpacity(0.8),
-                                      fontFamily: 'monospace')),
-                            ],
-                          ),
-                        ),
+                      // Password row — the plaintext temp password now lives
+                      // in users/{uid}/credentials/current (see
+                      // firestore.rules), not on the bulk-loaded UserModel,
+                      // so it's fetched on demand instead of read off `p`.
+                      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                        future: FirebaseFirestore.instance
+                            .collection('users').doc(p.uid)
+                            .collection('credentials').doc('current')
+                            .get(),
+                        builder: (context, snap) {
+                          final pw = snap.data?.data()?['password'] as String?;
+                          if (pw == null || pw.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return GestureDetector(
+                            onTap: () {
+                              Clipboard.setData(ClipboardData(text: pw));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('تم نسخ كلمة المرور',
+                                      style: TextStyle(fontSize: 12.sp)),
+                                  duration: const Duration(seconds: 1),
+                                  backgroundColor: Colors.blueGrey[800],
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                Icon(Icons.lock_outline,
+                                    size: 13.sp, color: Colors.amber.withOpacity(0.7)),
+                                SizedBox(width: 1.w),
+                                Text(pw,
+                                    style: TextStyle(
+                                        fontSize: 12.sp,
+                                        color: Colors.amber.withOpacity(0.8),
+                                        fontFamily: 'monospace')),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -1829,6 +1844,21 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       return d != null && !d.isBefore(filterFrom) && !d.isAfter(filterTo);
     }).toList();
 
+    // Temp passwords now live in users/{uid}/credentials/current (see
+    // firestore.rules), not on the bulk-loaded UserModel — fetch them all in
+    // parallel once, up front, instead of per-row.
+    final tempPasswords = <String, String>{};
+    await Future.wait(players.map((p) async {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users').doc(p.uid)
+            .collection('credentials').doc('current')
+            .get();
+        final pw = doc.data()?['password'] as String?;
+        if (pw != null && pw.isNotEmpty) tempPasswords[p.uid] = pw;
+      } catch (_) {}
+    }));
+
     final buf = StringBuffer();
 
     // ── Summary ─────────────────────────────────────────────────────────────
@@ -1889,7 +1919,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       buf.writeln(
           '"$name",'
           '"${p.email}",'
-          '"${p.temporaryPassword ?? ''}",'
+          '"${tempPasswords[p.uid] ?? ''}",'
           '"${p.phone ?? ''}",'
           '"${p.subscriptionPlan ?? ''}",'
           '${(p.totalAmount ?? 0).toStringAsFixed(2)},'
@@ -1924,6 +1954,22 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     required double revPeriod,
     required double expPeriod,
   }) async {
+    // Temp passwords now live in users/{uid}/credentials/current (see
+    // firestore.rules), not on the bulk-loaded UserModel — fetch them all in
+    // parallel once, up front, instead of per-row. (Named pwVal, not pw —
+    // `pw` is already the pdf-widgets import prefix used below.)
+    final tempPasswords = <String, String>{};
+    await Future.wait(players.map((p) async {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users').doc(p.uid)
+            .collection('credentials').doc('current')
+            .get();
+        final pwVal = doc.data()?['password'] as String?;
+        if (pwVal != null && pwVal.isNotEmpty) tempPasswords[p.uid] = pwVal;
+      } catch (_) {}
+    }));
+
     // ── Arabic-supporting font (Cairo via Google Fonts) ───────────────────
     final arabicFont     = await PdfGoogleFonts.cairoRegular();
     final arabicFontBold = await PdfGoogleFonts.cairoBold();
@@ -2171,7 +2217,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   name.isEmpty ? p.email : name,
                   p.phone ?? '-',
                   p.subscriptionPlan ?? '-',
-                  p.temporaryPassword ?? '-',
+                  tempPasswords[p.uid] ?? '-',
                   '${(p.totalAmount ?? 0).toStringAsFixed(0)} JD',
                   '${(p.amountPaid ?? 0).toStringAsFixed(0)} JD',
                   '${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD',

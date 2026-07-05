@@ -429,6 +429,15 @@ final appRouter = GoRouter(
       return null;
     }
 
+    // NOTE on 0/0a/0b/0b2 below: these are UX-only — they make the blocked
+    // state feel instant and give the player a dedicated screen instead of a
+    // wall of permission-denied errors. None of them are the real security
+    // boundary; a modified client could skip straight past this redirect()
+    // entirely. The actual enforcement is firestore.rules' accountUsable(),
+    // which independently blocks read/write on every player-feature
+    // subcollection server-side whenever isActive/isFrozen/subscriptionEnd
+    // says the account isn't usable, regardless of what this router does.
+
     // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
     if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
       return '/gym_inactive';

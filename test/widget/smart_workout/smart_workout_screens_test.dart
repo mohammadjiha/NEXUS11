@@ -159,7 +159,10 @@ void main() {
       final overrides = await _workoutOverrides();
       await tester.pumpWidget(_wrap(const SmartWorkoutHomeScreen(), overrides));
       await tester.pump();
-      expect(find.byType(Widget), findsWidgets);
+      // `Widget` is abstract — no concrete widget ever has that exact
+      // runtimeType, so find.byType(Widget) can never match anything.
+      // Assert the tree actually has content instead.
+      expect(tester.allWidgets, isNotEmpty);
     });
 
     testWidgets('7: scroll down does not throw', (tester) async {

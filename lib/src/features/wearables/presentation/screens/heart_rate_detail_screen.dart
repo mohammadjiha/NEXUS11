@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 
@@ -50,7 +51,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'ضربات القلب',
+          'heart_rate'.tr(context),
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
@@ -107,7 +108,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               const Icon(Icons.favorite_rounded, color: Colors.white, size: 14),
               SizedBox(width: 1.5.w),
               Text(
-                'آخر قراءة',
+                'last_reading_label'.tr(context),
                 style: TextStyle(
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w700,
@@ -146,9 +147,9 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildHeroStat(minV?.toString() ?? '--', 'أقل اليوم'),
-              _buildHeroStat(samples.isNotEmpty ? avgV.round().toString() : '--', 'المعدل'),
-              _buildHeroStat(maxV?.toString() ?? '--', 'أعلى اليوم'),
+              _buildHeroStat(minV?.toString() ?? '--', 'today_low'.tr(context)),
+              _buildHeroStat(samples.isNotEmpty ? avgV.round().toString() : '--', 'average_label'.tr(context)),
+              _buildHeroStat(maxV?.toString() ?? '--', 'today_high'.tr(context)),
             ],
           ),
         ],
@@ -188,12 +189,12 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ضربات القلب اليوم',
+            'heart_rate_today'.tr(context),
             style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
           ),
           SizedBox(height: 0.5.h),
           Text(
-            'آخر 24 ساعة',
+            'last_24_hours'.tr(context),
             style: TextStyle(fontSize: 11.sp, color: const Color(0xFF8E8E93)),
           ),
           SizedBox(height: 2.h),
@@ -204,7 +205,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                   padding: EdgeInsets.symmetric(vertical: 3.h),
                   child: Center(
                     child: Text(
-                      'ما في بيانات ضربات قلب لهسا اليوم',
+                      'no_hr_data_today'.tr(context),
                       style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
                     ),
                   ),
@@ -259,7 +260,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               padding: EdgeInsets.symmetric(vertical: 24),
               child: CircularProgressIndicator(color: Color(0xFFFF3B30)),
             )),
-            error: (_, __) => Text('تعذر تحميل بيانات ضربات القلب',
+            error: (_, __) => Text('hr_data_error'.tr(context),
                 style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
           ),
         ],
