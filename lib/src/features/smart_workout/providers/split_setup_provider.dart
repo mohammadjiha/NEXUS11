@@ -413,4 +413,92 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final data = current.copyWith(trainingDays: days);
     state = AsyncData(data);
     _saveData(data);
-    _rescheduleWorkoutAlarms
+    _rescheduleWorkoutAlarms(data);
+  }
+
+  void setPlanStartDate(DateTime date) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final data = current.copyWith(planStartDate: date);
+    state = AsyncData(data);
+    _saveData(data);
+  }
+
+  void addSwap(String date1, String date2) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final newSwaps = Map<String, String>.from(current.swappedDates);
+    newSwaps[date1] = date2;
+    newSwaps[date2] = date1;
+    final data = current.copyWith(swappedDates: newSwaps);
+    state = AsyncData(data);
+    _saveData(data);
+  }
+}
+
+final splitSetupDataProvider =
+    AsyncNotifierProvider<SplitSetupDataNotifier, SplitSetupData>(() {
+      return SplitSetupDataNotifier();
+    });
+
+/// Full generated plan: the 7-day schedule plus the level-aware routines it
+/// references, built from the real Firebase exercise database.
+final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
+  final setupData =
+      ref.watch(splitSetupDataProvider).value ??
+      SplitSetupData(planStartDate: DateTime.now());
+  final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? {};
+  if (catalog.isEmpty) return WorkoutPlanResult.empty;
+
+  // Personalize via the player's InBody/body-composition metrics + a stable
+  // per-player seed, plus their lifting history for progressive overload — so
+  // the plan depends on goal/body-fat and keeps progressing, not just on level.
+  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+  final metrics = ref.watch(bodyMetricsProvider).asData?.value;
+  final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
+  final history = {
+    for (final e in records.entries) e.key: e.value.weight,
+  };
+  final profile = metrics != null
+      ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
+      : TrainingProfile(seed: uid.hashCode, history: history);
+
+  return WorkoutPlanEngine.generate(
+    experienceLevel: setupData.experienceLevel,
+    daysPerWeek: setupData.daysPerWeek,
+    splitType: setupData.splitType,
+    trainingDays: setupData.trainingDays,
+    exerciseCatalog: catalog,
+    startDate: setupData.planStartDate ?? DateTime.now(),
+    swaps: setupData.swappedDates,
+    customDayMuscles: setupData.customDayMuscles,
+    profile: profile,
+  );
+});
+
+final generatedPlanProvider = Provider<List<WorkoutDay>>((ref) {
+  return ref.watch(workoutPlanResultProvider).days;
+});
+
+/// Generated routines (id -> RoutineModel) for the current plan, with the
+/// player's saved modifications overlaid on top (edits, intensity, quick-30…).
+final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
+  final base = ref.watch(workoutPlanResultProvider).routines;
+  final mods = ref.watch(routineModificationsProvider).value ?? const {};
+  if (mods.isEmpty) return base;
+  final out = <String, RoutineModel>{...base};
+  for (final id in base.keys) {
+    final modified = mods[id];
+    if (modified != null) out[id] = modified;
+  }
+  return out;
+});
+
+/// Every routine a generated plan day might reference: the static asset catalog
+/// plus the dynamically generated, level-aware routines. Resolve
+/// `WorkoutDay.assignedRoutineId` against THIS (not `msRoutinesProvider`).
+final resolvedRoutinesProvider = Provider<List<RoutineModel>>((ref) {
+  final base = ref.watch(msRoutinesProvider).value ?? const <RoutineModel>[];
+  final generated = ref.watch(generatedRoutinesProvider).values.toList();
+  return [...base, ...generated];
+});

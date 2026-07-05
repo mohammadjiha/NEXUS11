@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -252,4 +253,12 @@ final playerRoutineProvider =
 });
 
 // 4. Daily Nutrition Provider for a specific player
-final playerNutr
+final playerNutritionHistoryProvider = StreamProvider.family<Map<String, dynamic>?, String>((ref, uid) {
+  final now = DateTime.now();
+  final dateStr = now.toIso8601String().split('T').first;
+
+  // B7: the date was captured once at subscribe time, so a screen left open
+  // past midnight kept showing yesterday. Rebuild this provider just after
+  // midnight so it re-targets the new day's document.
+  final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+  final ro

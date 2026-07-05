@@ -4014,4 +4014,52 @@ class AppLocalizations {
       'workout_done_today_locked': 'تم التمرين اليوم — مقفول',
       'time_passed_locked': 'فات وقته — مقفول',
       'exercises_assigned_count': '{count} تمارين معينة',
-      'no_coach_workout_tap_to_add': 'لا 
+      'no_coach_workout_tap_to_add': 'لا يوجد تمرين من المدرب — اضغط للإضافة',
+      // ── login lockout / OTP rate limiting ──
+      'account_locked_message':
+          'محاولات كثيرة خاطئة. حاول مرة أخرى بعد {minutes} دقيقة.',
+      'wrong_creds_attempts_left':
+          'البريد الإلكتروني أو كلمة المرور غير صحيحة. تبقّى لك {n} محاولة قبل إيقاف الحساب مؤقتاً.',
+      'otp_rate_limited':
+          'طلبات كثيرة للرمز. حاول مرة أخرى بعد {minutes} دقيقة.',
+    },
+  };
+
+  String get(String key) {
+    return _localizedValues[locale.languageCode]?[key] ?? key;
+  }
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => ['en', 'ar'].contains(locale.languageCode);
+
+  @override
+  Future<AppLocalizations> load(Locale locale) async {
+    return AppLocalizations(locale);
+  }
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+extension LocalizationExt on String {
+  String tr(BuildContext context) {
+    return AppLocalizations.of(context).get(this);
+  }
+
+  /// For translated strings that need runtime values interpolated.
+  /// Store the translation with `{name}`-style placeholders, e.g.
+  /// 'deleted_player_success': 'Deleted {name} successfully.'
+  /// then call: 'deleted_player_success'.trP(context, {'name': playerName})
+  String trP(BuildContext context, Map<String, dynamic> params) {
+    var value = AppLocalizations.of(context).get(this);
+    params.forEach((key, val) {
+      value = value.replaceAll('{$key}', '$val');
+    });
+    return value;
+  }
+}

@@ -744,4 +744,14 @@ class _MacroRingPainter extends CustomPainter {
       offset += carbsSweep;
     }
     if (fatSweep > 0) {
-   
+      canvas.drawArc(rect, startAngle + offset * 2 * math.pi, fatSweep * 2 * math.pi, false, fatPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MacroRingPainter oldDelegate) {
+    return oldDelegate.proteinPct != proteinPct ||
+        oldDelegate.carbsPct != carbsPct ||
+        oldDelegate.fatPct != fatPct;
+  }
+}

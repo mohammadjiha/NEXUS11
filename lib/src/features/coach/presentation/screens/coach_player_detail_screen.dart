@@ -3279,4 +3279,114 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                                     fontWeight: FontWeight.w800,
                                     color: sel
                                         ? Colors.white
-                                        : Colors.grey[40
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                                SizedBox(height: 0.3.h),
+                                Text(
+                                  '${date.day}',
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: sel
+                                        ? Colors.white70
+                                        : Colors.grey[400],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    );
+                  }),
+
+                  SizedBox(height: 3.h),
+
+                  // ── Start date ───────────────────────────────────────────
+                  _sectionTitle('plan_start_date_label'.tr(context)),
+                  SizedBox(height: 1.h),
+                  GestureDetector(
+                    onTap: _pickStartDate,
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 4.w, vertical: 1.8.h),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F5F7),
+                        borderRadius: BorderRadius.circular(3.w),
+                        border:
+                            Border.all(color: const Color(0xFFE5E5EA)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.calendar_today_rounded,
+                              size: 16.sp,
+                              color: const Color(0xFF1C1C1E)),
+                          SizedBox(width: 3.w),
+                          Text(
+                            DateFormat('EEEE, MMMM d, yyyy')
+                                .format(_startDate),
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF1C1C1E),
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(Icons.chevron_right_rounded,
+                              color: Colors.grey, size: 16.sp),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  SizedBox(height: 4.h),
+
+                  // ── Save ─────────────────────────────────────────────────
+                  SizedBox(
+                    width: double.infinity,
+                    height: 6.5.h,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1C1C1E),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                      ),
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const CircularProgressIndicator(
+                              color: Colors.white)
+                          : Text(
+                              'save_training_plan_label'.tr(context),
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFF1C1C1E),
+      ),
+    );
+  }
+}
+

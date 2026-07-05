@@ -517,39 +517,44 @@ class AdminRepository {
     final userRef = _firestore.collection('users').doc(uid);
     final paymentRef = userRef.collection('payments').doc(paymentId);
 
-    final snap = await paymentRef.get();
-    final deletedAmount =
-        (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
-
-    // Check how many payments will remain after this deletion
+    // Queries can't run inside a client transaction — check remaining
+    // payments up front. The critical race (double-delete decrementing
+    // amountPaid twice) is handled inside the transaction below.
     final allPayments = await userRef.collection('payments').get();
     final noPaymentsLeft =
         allPayments.docs.where((d) => d.id != paymentId).isEmpty;
 
-    final batch = _firestore.batch();
-    batch.delete(paymentRef);
+    await _firestore.runTransaction((tx) async {
+      final snap = await tx.get(paymentRef);
+      if (!snap.exists) {
+        // Already deleted by a concurrent operation — nothing to do.
+        return;
+      }
+      final deletedAmount =
+          (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
 
-    if (noPaymentsLeft) {
-      // No payments left — clear the whole subscription
-      batch.update(userRef, {
-        'amountPaid': 0.0,
-        'amountRemaining': 0.0,
-        'totalAmount': 0.0,
-        'subscriptionPlan': FieldValue.delete(),
-        'subscriptionStart': FieldValue.delete(),
-        'subscriptionEnd': FieldValue.delete(),
-        'isActive': false,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    } else if (deletedAmount > 0) {
-      batch.update(userRef, {
-        'amountPaid': FieldValue.increment(-deletedAmount),
-        'amountRemaining': FieldValue.increment(deletedAmount),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    }
+      tx.delete(paymentRef);
 
-    await batch.commit();
+      if (noPaymentsLeft) {
+        // No payments left — clear the whole subscription
+        tx.update(userRef, {
+          'amountPaid': 0.0,
+          'amountRemaining': 0.0,
+          'totalAmount': 0.0,
+          'subscriptionPlan': FieldValue.delete(),
+          'subscriptionStart': FieldValue.delete(),
+          'subscriptionEnd': FieldValue.delete(),
+          'isActive': false,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else if (deletedAmount > 0) {
+        tx.update(userRef, {
+          'amountPaid': FieldValue.increment(-deletedAmount),
+          'amountRemaining': FieldValue.increment(deletedAmount),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+    });
   }
 
   /// Stream of payment records for a single player (used in admin detail sheet).
@@ -2201,11 +2206,4 @@ final importHistoryProvider =
 });
 
 final todayCheckInsProvider =
-    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getTodayCheckInsStream(gymId);
-});
-
-final superAdminMessagesProvider =
-    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getSuperAdminMessagesStream(gymId);
-});
+    StreamProvider.family<List<Map<String, dynamic>>, S

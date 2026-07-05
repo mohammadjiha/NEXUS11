@@ -2322,4 +2322,44 @@ exports.sendSubscriptionReminders = functions
       if (data.isDeleted === true) continue;
 
       const subEndTs = data.subscriptionEnd;
-      if (!subEndTs 
+      if (!subEndTs || typeof subEndTs.toDate !== "function") continue;
+
+      const subEnd = subEndTs.toDate();
+      const subEndDay = new Date(Date.UTC(subEnd.getUTCFullYear(), subEnd.getUTCMonth(), subEnd.getUTCDate()));
+      const daysLeft = Math.round((subEndDay.getTime() - today.getTime()) / MS_PER_DAY);
+
+      if (!REMINDER_DAYS.includes(daysLeft)) continue;
+
+      const uid = doc.id;
+      const endDateStr = subEnd.toISOString().split("T")[0];
+      const notifCol = db.collection("users").doc(uid).collection("notifications");
+
+      const firstName = data.firstName || "";
+      const lastName = data.lastName || "";
+      const name = [firstName, lastName].filter(Boolean).join(" ") || "عزيزي اللاعب";
+
+      const { title: exTitle, body: exBody } = _buildExpiryMessage(daysLeft, name);
+
+      await enqueue(notifCol.doc(`expiry_${daysLeft}d_${endDateStr}`), {
+        title: exTitle,
+        body: exBody,
+        type: "subscription_reminder",
+        route: "/dashboard",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+      const amountRemaining = Number(data.amountRemaining || 0);
+      if (amountRemaining > 0) {
+        await enqueue(notifCol.doc(`payment_reminder_${daysLeft}d_${endDateStr}`), {
+          title: "💰 تذكير بالمدفوعات",
+          body: `${name}، لديك مبلغ ${amountRemaining} JD غير مدفوع. يرجى التواصل مع المدرب لإتمام الدفع.`,
+          type: "payment_reminder",
+          route: "/dashboard",
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    await flush();
+    console.log(`[sendSubscriptionReminders] processed ${snap.size} players, today=${today.toISOString()}`);
+  });

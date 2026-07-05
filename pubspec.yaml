@@ -103,4 +103,5 @@ flutter_native_splash:
     image_dark: assets/images/nexus_logo.png
     icon_background_color_dark: "#FFFFFF"
   fullscreen: false
-  
+  android: true
+  ios: true

@@ -1701,4 +1701,96 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           .toList(),
       onChanged: (value) {
         if (value != null) onChanged(value);
-    
+      },
+    );
+  }
+
+  Widget _dateTile({
+    required String label,
+    required DateTime? value,
+    required ValueChanged<DateTime> onPick,
+  }) {
+    return InkWell(
+      onTap: () async {
+        final selected = await showDatePicker(
+          context: context,
+          initialDate: value ?? DateTime.now(),
+          firstDate: DateTime(1940),
+          lastDate: DateTime(DateTime.now().year + 10),
+        );
+        if (selected != null) onPick(selected);
+      },
+      child: InputDecorator(
+        decoration: _inputDec(label),
+        child: Text(
+          value == null ? 'coach_select_date'.tr(context) : _dateText(value),
+          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF1C1C1E)),
+        ),
+      ),
+    );
+  }
+
+  String _dateText(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
+  String _numberText(num? value) {
+    if (value == null) return '';
+    if (value == 0) return '';
+    if (value % 1 == 0) return value.toInt().toString();
+    return value.toString();
+  }
+
+  int _durationMonths(UserModel player) {
+    final start = player.subscriptionStart;
+    final end = player.subscriptionEnd;
+    if (start == null || end == null || !end.isAfter(start)) return 1;
+    final months = (end.year - start.year) * 12 + end.month - start.month;
+    return months <= 0 ? 1 : months;
+  }
+
+  String _validValue(String? value, Set<String> values, String fallback) {
+    if (value != null && values.contains(value)) return value;
+    return fallback;
+  }
+
+  TextStyle _fieldStyle() {
+    return TextStyle(
+      color: const Color(0xFF1C1C1E),
+      fontSize: 14.sp,
+      fontWeight: FontWeight.w700,
+    );
+  }
+
+  InputDecoration _inputDec(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(
+        color: const Color(0xFF8E8E93),
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w600,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(3.w),
+        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(3.w),
+        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(3.w),
+        borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(3.w),
+        borderSide: const BorderSide(color: Color(0xFFFF3B30)),
+      ),
+    );
+  }
+}

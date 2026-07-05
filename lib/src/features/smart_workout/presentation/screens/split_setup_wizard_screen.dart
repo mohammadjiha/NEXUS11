@@ -1956,4 +1956,124 @@ class _SplitSetupWizardScreenState
         children: [
           Container(
             padding: EdgeInsets.all(5.w),
-            decoration: BoxDeco
+            decoration: BoxDecoration(
+              color: const Color(0xFF1C1C1E),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // FIX: withOpacity → withValues
+                      Text(
+                        routine.category,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.5),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      SizedBox(height: 0.5.h),
+                      Text(
+                        routine.routineName,
+                        style: TextStyle(
+                          fontSize: 19.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: EdgeInsets.all(2.w),
+                    // FIX: withOpacity → withValues
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 16.sp,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.all(5.w),
+              itemCount: routine.exercises.length,
+              itemBuilder: (ctx, idx) {
+                final ex = routine.exercises[idx];
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 2.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 11.w,
+                        height: 11.w,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F5F7),
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${idx + 1}',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF1C1C1E),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 3.5.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ex.name,
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1C1C1E),
+                              ),
+                            ),
+                            SizedBox(height: 0.3.h),
+                            Text(
+                              [
+                                '${ex.sets} Sets × ${ex.reps}',
+                                if (ex.muscleGroup != null &&
+                                    ex.muscleGroup!.isNotEmpty)
+                                  _muscleLabel(ex.muscleGroup!),
+                                if (ex.weight > 0)
+                                  '${ex.weight % 1 == 0 ? ex.weight.toStringAsFixed(0) : ex.weight.toStringAsFixed(1)} kg',
+                              ].join('  ·  '),
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

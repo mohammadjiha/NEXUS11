@@ -1215,4 +1215,135 @@ class ProfileSettingsScreen extends ConsumerWidget {
           children: [
             Text(
               label,
-              st
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w700,
+                color: _secondary,
+              ),
+            ),
+            SizedBox(height: 0.8.h),
+            TextField(
+              controller: controller,
+              keyboardType: keyboardType,
+              readOnly: readOnly,
+              onTap: onTap,
+              onChanged: onChanged,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: _primary,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: _bg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(3.w),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 4.w,
+                  vertical: 1.8.h,
+                ),
+                suffixIcon: suffixIcon == null
+                    ? null
+                    : Icon(
+                        suffixIcon,
+                        color: const Color(0xFF8E8E93),
+                        size: 18.sp,
+                      ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static const Map<String, String> _goalOptions = {
+    'lose_fat': 'Lose Fat',
+    'build_muscle': 'Build Muscle',
+    'get_fit': 'Get Fit',
+    'maintain': 'Maintain',
+  };
+
+  static const Map<String, String> _experienceOptions = {
+    'beginner': 'Beginner',
+    'intermediate': 'Intermediate',
+    'advanced': 'Advanced',
+  };
+
+  static const Map<String, String> _genderOptions = {
+    'male': 'Male',
+    'female': 'Female',
+    'other': 'Other',
+  };
+
+  String _displayChoice(BuildContext context, String? value) {
+    final normalized = _normalizedChoice(value, [
+      ..._goalOptions.keys,
+      ..._experienceOptions.keys,
+      ..._genderOptions.keys,
+    ]);
+    if (normalized == null) return 'required'.tr(context);
+    return normalized.tr(context);
+  }
+
+  String _formatNumber(double value) {
+    return value.truncateToDouble() == value
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+  }
+
+  String _metricText(double value) => value <= 0 ? '' : _formatNumber(value);
+
+  String _dateText(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
+  int _ageFromDate(DateTime date) {
+    final now = DateTime.now();
+    var age = now.year - date.year;
+    final birthdayPassed =
+        now.month > date.month ||
+        (now.month == date.month && now.day >= date.day);
+    if (!birthdayPassed) age -= 1;
+    return age;
+  }
+
+  String? _normalizedChoice(String? value, Iterable<String> allowedValues) {
+    if (value == null || value.trim().isEmpty) return null;
+    final normalized = value
+        .trim()
+        .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]}_${m[2]}')
+        .replaceAll('-', '_')
+        .replaceAll(' ', '_')
+        .toLowerCase();
+    if (allowedValues.contains(normalized)) return normalized;
+    return null;
+  }
+
+  String _normalizePhone(String raw) {
+    final value = raw.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    if (value.startsWith('00962')) return '+962${value.substring(5)}';
+    if (value.startsWith('+962')) return value;
+    if (value.startsWith('962')) return '+$value';
+    if (value.startsWith('0')) return '+962${value.substring(1)}';
+    return '+962$value';
+  }
+
+  String _phoneKey(String normalized) =>
+      normalized.replaceAll(RegExp(r'\D'), '');
+
+  bool _isValidPhoneFormat(String raw) {
+    final normalized = _normalizePhone(raw);
+    return RegExp(r'^\+9627[789]\d{7}$').hasMatch(normalized);
+  }
+
+  void _showSnack(BuildContext context, String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}

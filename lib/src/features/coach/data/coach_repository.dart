@@ -958,39 +958,44 @@ class CoachRepository {
     final userRef = _firestore.collection('users').doc(uid);
     final paymentRef = userRef.collection('payments').doc(paymentId);
 
-    final snap = await paymentRef.get();
-    final deletedAmount =
-        (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
-
-    // Check how many payments will remain after this deletion
+    // Queries can't run inside a client transaction — check remaining
+    // payments up front. The critical race (double-delete decrementing
+    // amountPaid twice) is handled inside the transaction below.
     final allPayments = await userRef.collection('payments').get();
     final noPaymentsLeft =
         allPayments.docs.where((d) => d.id != paymentId).isEmpty;
 
-    final batch = _firestore.batch();
-    batch.delete(paymentRef);
+    await _firestore.runTransaction((tx) async {
+      final snap = await tx.get(paymentRef);
+      if (!snap.exists) {
+        // Already deleted by a concurrent operation — nothing to do.
+        return;
+      }
+      final deletedAmount =
+          (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
 
-    if (noPaymentsLeft) {
-      // No payments left — clear the whole subscription
-      batch.update(userRef, {
-        'amountPaid': 0.0,
-        'amountRemaining': 0.0,
-        'totalAmount': 0.0,
-        'subscriptionPlan': FieldValue.delete(),
-        'subscriptionStart': FieldValue.delete(),
-        'subscriptionEnd': FieldValue.delete(),
-        'isActive': false,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    } else if (deletedAmount > 0) {
-      batch.update(userRef, {
-        'amountPaid': FieldValue.increment(-deletedAmount),
-        'amountRemaining': FieldValue.increment(deletedAmount),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    }
+      tx.delete(paymentRef);
 
-    await batch.commit();
+      if (noPaymentsLeft) {
+        // No payments left — clear the whole subscription
+        tx.update(userRef, {
+          'amountPaid': 0.0,
+          'amountRemaining': 0.0,
+          'totalAmount': 0.0,
+          'subscriptionPlan': FieldValue.delete(),
+          'subscriptionStart': FieldValue.delete(),
+          'subscriptionEnd': FieldValue.delete(),
+          'isActive': false,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else if (deletedAmount > 0) {
+        tx.update(userRef, {
+          'amountPaid': FieldValue.increment(-deletedAmount),
+          'amountRemaining': FieldValue.increment(deletedAmount),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+    });
   }
 
   /// Edit an existing subscription in-place (SET, not increment).
@@ -1034,4 +1039,108 @@ class CoachRepository {
 
     // 2. Payment record only if new money paid
     if (paidDelta > 0) {
-      final paymentRef = userRef.collection('payments'
+      final paymentRef = userRef.collection('payments').doc();
+      batch.set(paymentRef, {
+        'type': 'payment_update',
+        'planName': planName,
+        'amount': paidDelta,
+        'totalAmount': totalAmount,
+        'discountAmount': 0.0,
+        'amountRemaining': remaining,
+        'paymentMethod': paymentMethod,
+        'paymentDate': FieldValue.serverTimestamp(),
+        'startDate': Timestamp.fromDate(startDate),
+        'endDate': Timestamp.fromDate(endDate),
+        'durationDays': endDate.difference(startDate).inDays,
+        if (gymId.isNotEmpty) 'gymId': gymId,
+        if (coachUid.isNotEmpty) 'registeredBy': coachUid,
+        'playerUid': uid,
+        if (playerName.isNotEmpty) 'playerName': playerName,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+  }
+
+  // ── Training Plan ──────────────────────────────────────────────────────────
+
+  /// Saves (or overwrites) a player's split setup from the coach side.
+  /// Writes to users/{playerUid}/appData/split_setup — same path the player app reads.
+  Future<void> savePlayerSplitSetup({
+    required String playerUid,
+    required int daysPerWeek,
+    required String splitType,
+    required List<String> trainingDays,
+    required DateTime planStartDate,
+  }) async {
+    final setupData = {
+      'daysPerWeek': daysPerWeek,
+      'splitType': splitType,
+      'trainingDays': trainingDays,
+      'planStartDate': planStartDate.toIso8601String(),
+      'swappedDates': <String, String>{},
+    };
+
+    await _firestore
+        .collection('users')
+        .doc(playerUid)
+        .collection('appData')
+        .doc('split_setup')
+        .set({
+      'setupData': setupData,
+      'isComplete': true,
+      'setByCoach': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Reads a player's current split setup. Returns null if not set.
+  Future<Map<String, dynamic>?> getPlayerSplitSetup(String playerUid) async {
+    final doc = await _firestore
+        .collection('users')
+        .doc(playerUid)
+        .collection('appData')
+        .doc('split_setup')
+        .get();
+    final data = doc.data()?['setupData'];
+    return data is Map<String, dynamic> ? data : null;
+  }
+
+  /// Maps a notification [type] to its GoRouter deep-link path.
+  ///
+  /// The Cloud Function (functions/src/index.ts) embeds this in the FCM
+  /// message's data payload so the Flutter app can navigate directly to the
+  /// relevant screen when the user taps the notification.
+  static String _routeForType(String type) {
+    switch (type) {
+      case 'new_message':
+        return '/dashboard';
+      case 'payment_reminder':
+        return '/dashboard';
+      case 'subscription_alert':
+        return '/dashboard';
+      case 'community_comment':
+      case 'community_like':
+        return '/community';
+      case 'feedback':
+      case 'workout_plan':
+      case 'reminder':
+      default:
+        return '/dashboard';
+    }
+  }
+}
+
+final coachRepositoryProvider = Provider((ref) => CoachRepository());
+
+final coachMembersProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
+  final user = ref.watch(currentUserModelProvider).asData?.value;
+  if (user == null) return Stream.value([]);
+  return ref.watch(coachRepositoryProvider).getMembers(user.uid, user.gymId);
+});
+
+final coachSentNotificationsProvider =
+    StreamProvider.autoDispose<List<CoachSentNotification>>((ref) {
+      final user = ref.watch(authStateProvider).asData?.value;
+      if (user ==

@@ -479,4 +479,81 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   SizedBox(width: 2.w),
                   IconButton(
                     onPressed: () => setState(() => _reminderTime = null),
-                    
+                    icon: Icon(Icons.clear_rounded, color: const Color(0xFFE53935), size: 20.sp),
+                    tooltip: 'clear'.tr(context),
+                  ),
+                ]
+              ],
+            ),
+            SizedBox(height: 3.h),
+
+            Text('select_or_type_emoji'.tr(context), style: TextStyle(fontSize: 12.sp, color: subTextColor)),
+            SizedBox(height: 1.h),
+            
+            Wrap(
+              spacing: 2.w,
+              runSpacing: 1.h,
+              children: _presetEmojis.map((e) {
+                final isSelected = _emojiCtrl.text == e;
+                return GestureDetector(
+                  onTap: () => setState(() => _emojiCtrl.text = e),
+                  child: Container(
+                    padding: EdgeInsets.all(2.w),
+                    decoration: BoxDecoration(
+                      color: isSelected 
+                          ? (isDark ? activeBlue.withOpacity(0.2) : const Color(0xFFE8F5FF)) 
+                          : cardBg,
+                      borderRadius: BorderRadius.circular(2.w),
+                      border: Border.all(
+                        color: isSelected ? activeBlue : Colors.transparent,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(e, style: TextStyle(fontSize: 20.sp)),
+                  ),
+                );
+              }).toList(),
+            ),
+            SizedBox(height: 2.h),
+
+            TextField(
+              controller: _emojiCtrl,
+              style: TextStyle(color: textColor, fontSize: 14.sp),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: inputBg,
+                labelText: 'custom_emoji'.tr(context),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(2.w),
+                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                ),
+              ),
+              onChanged: (val) => setState(() {}),
+            ),
+            SizedBox(height: 2.h),
+
+            SizedBox(
+              width: double.infinity,
+              height: 6.h,
+              child: ElevatedButton(
+                onPressed: _save,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: activeBlue,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
+                ),
+                child: Text('save'.tr(context), style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 4.h),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

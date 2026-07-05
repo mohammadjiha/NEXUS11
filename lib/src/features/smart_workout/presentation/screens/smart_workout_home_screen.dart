@@ -926,4 +926,84 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             Text(ex.name, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E))),
                             SizedBox(height: 0.3.h),
                             Text('${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}', style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
-                    
+                          ],
+                        ),
+                      )
+                    ],
+                  ),
+                );
+              },
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTodayCompletedCard(CompletedSession session, BuildContext context) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
+      padding: EdgeInsets.all(6.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(width: 1.8.w, height: 1.8.w, decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle)),
+              SizedBox(width: 2.w),
+              Text('today_workout_completed'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800, color: Colors.white.withValues(alpha:0.5), letterSpacing: 0.8)),
+            ],
+          ),
+          SizedBox(height: 2.h),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(session.routineName, style: TextStyle(fontSize: 23.sp, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.6, height: 1.1)),
+              ),
+              SizedBox(width: 2.w),
+              Text('✅', style: TextStyle(fontSize: 22.sp)),
+            ],
+          ),
+          SizedBox(height: 1.5.h),
+          Text('crushed_workout_desc'.tr(context), style: TextStyle(fontSize: 14.5.sp, color: Colors.white.withValues(alpha:0.7), height: 1.4)),
+          SizedBox(height: 3.5.h),
+          Row(
+            children: [
+              Expanded(child: _buildMiniStat('⌚', '${session.durationMinutes}m')),
+              SizedBox(width: 2.5.w),
+              Expanded(child: _buildMiniStat('💪', '${session.completedSets}/${session.totalSets}')),
+              SizedBox(width: 2.5.w),
+              Expanded(child: _buildMiniStat('🔥', '~${session.completedSets * 15} kcal')),
+            ],
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniStat(String emoji, String text) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.8.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha:0.1),
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(emoji, style: TextStyle(fontSize: 18.sp)),
+          SizedBox(width: 1.5.w),
+          Flexible(
+            child: Text(text, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white), overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
+  }
+}
