@@ -20,9 +20,20 @@ final playerWorkoutHistoryProvider = StreamProvider.family<List<CompletedSession
       .orderBy('timestampIso', descending: true)
       .snapshots()
       .map((snapshot) {
-    return snapshot.docs
-        .map((doc) => CompletedSession.fromJson(doc.data()))
-        .toList();
+    // Parse each doc defensively: a single malformed/legacy workoutHistory
+    // document (missing or wrong-typed field) used to throw inside .map() and
+    // take down the ENTIRE stream, leaving the coach's monitoring screen blank
+    // instead of just skipping the bad record. Now a bad doc is dropped and
+    // the rest still render.
+    final sessions = <CompletedSession>[];
+    for (final doc in snapshot.docs) {
+      try {
+        sessions.add(CompletedSession.fromJson(doc.data()));
+      } catch (_) {
+        // skip corrupt/legacy doc
+      }
+    }
+    return sessions;
   });
 });
 
@@ -241,18 +252,4 @@ final playerRoutineProvider =
 });
 
 // 4. Daily Nutrition Provider for a specific player
-final playerNutritionHistoryProvider = StreamProvider.family<Map<String, dynamic>?, String>((ref, uid) {
-  final dateStr = DateTime.now().toIso8601String().split('T').first;
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('daily_nutrition')
-      .doc(dateStr)
-      .snapshots()
-      .map((snapshot) {
-    if (snapshot.exists && snapshot.data() != null) {
-      return snapshot.data() as Map<String, dynamic>;
-    }
-    return null;
-  });
-});
+final playerNutr

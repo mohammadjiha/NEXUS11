@@ -129,16 +129,28 @@ class CoachRepository {
   String _phoneKey(String phone) => phone.replaceAll(RegExp(r'\D'), '');
 
   Stream<List<UserModel>> getMembers(String uid, String? gymId) {
-    Query query = _firestore
-        .collection('users')
-        .where('role', isEqualTo: 'player');
+    final trimmedGym = gymId?.trim() ?? '';
 
-    if (gymId != null && gymId.trim().isNotEmpty) {
-      query = query.where('gymId', isEqualTo: gymId.trim());
+    // A coach with no gymId cannot list members: every coach read is gated by
+    // Firestore rules on same-gym (isSameGym), so the previous fallback — a
+    // global `where(role == 'player')` query with no gymId filter, meant to be
+    // narrowed client-side by registeredBy/assignedCoachUid — was rejected by
+    // the rules outright and collapsed the ENTIRE list into a permission error
+    // for that coach. Returning an empty list here fails soft instead; the
+    // real remedy is making sure the coach account always carries a gymId
+    // (set on creation in admin_repository/super_admin_service). The normal
+    // path (gymId present) below is unchanged.
+    if (trimmedGym.isEmpty) {
+      return Stream.value(<UserModel>[]);
     }
 
+    final query = _firestore
+        .collection('users')
+        .where('role', isEqualTo: 'player')
+        .where('gymId', isEqualTo: trimmedGym);
+
     return query.snapshots().map((snapshot) {
-      final gymScopedMembers = snapshot.docs
+      final members = snapshot.docs
           .where((doc) {
             // Skip soft-deleted players
             final data = doc.data() as Map<String, dynamic>;
@@ -154,13 +166,6 @@ class CoachRepository {
           .where((m) => m != null)
           .cast<UserModel>()
           .toList();
-      final members = gymId != null && gymId.trim().isNotEmpty
-          ? gymScopedMembers
-          : gymScopedMembers
-                .where(
-                  (m) => m.registeredBy == uid || m.assignedCoachUid == uid,
-                )
-                .toList();
       members.sort((a, b) => (b.createdAt).compareTo(a.createdAt));
       return members;
     });
@@ -271,11 +276,8 @@ class CoachRepository {
       await userCredential.user!.updateDisplayName(
         '${input.firstName.trim()} ${input.lastName.trim()}'.trim(),
       );
-      final end = input.subscriptionEnd ?? DateTime(
-        input.subscriptionStart.year,
-        input.subscriptionStart.month + input.durationMonths,
-        input.subscriptionStart.day,
-      );
+      final end = input.subscriptionEnd ??
+          _addMonths(input.subscriptionStart, input.durationMonths);
       final amountRemaining =
           (input.totalAmount - input.discountAmount - input.amountPaid)
               .clamp(0, double.infinity)
@@ -489,11 +491,7 @@ class CoachRepository {
             currentUserData?['firstName'] as String?,
             currentUserData?['lastName'] as String?,
           ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
-    final end = DateTime(
-      input.subscriptionStart.year,
-      input.subscriptionStart.month + input.durationMonths,
-      input.subscriptionStart.day,
-    );
+    final end = _addMonths(input.subscriptionStart, input.durationMonths);
     final amountRemaining =
         (input.totalAmount - input.discountAmount - input.amountPaid)
             .clamp(0, double.infinity)
@@ -672,6 +670,23 @@ class CoachRepository {
     await batch.commit();
   }
 
+  /// Adds [months] to [start], clamping the day to the last valid day of the
+  /// target month. Plain `DateTime(y, m + months, day)` overflows into the
+  /// following month whenever the target month is shorter than the start day
+  /// (e.g. Jan 31 + 1 month → Mar 3 instead of Feb 28/29), silently gifting
+  /// the player extra subscription days that compound on every renewal. This
+  /// pins the end date to the intended day, or the month's last day if that
+  /// day doesn't exist.
+  static DateTime _addMonths(DateTime start, int months) {
+    final total = start.month - 1 + months;
+    final targetYear = start.year + (total ~/ 12);
+    final targetMonth = (total % 12) + 1;
+    // Day 0 of the following month == last day of the target month.
+    final lastDay = DateTime(targetYear, targetMonth + 1, 0).day;
+    final day = start.day < lastDay ? start.day : lastDay;
+    return DateTime(targetYear, targetMonth, day);
+  }
+
   int _ageFromDate(DateTime birthDate) {
     final now = DateTime.now();
     var age = now.year - birthDate.year;
@@ -772,53 +787,72 @@ class CoachRepository {
       throw Exception('Coach is not linked to a gym.');
     }
 
-    final batch = _firestore.batch();
     final historyRef = _firestore.collection('coachNotifications').doc();
     final targetNames = targets.map(_displayName).toList();
+    final senderName = _displayName(UserModel.fromMap(currentUserData!));
 
-    batch.set(historyRef, {
-      'gymId': gymId,
-      'senderId': currentUser.uid,
-      'senderName': _displayName(UserModel.fromMap(currentUserData!)),
-      'targetUids': targets.map((player) => player.uid).toList(),
-      'targetNames': targetNames,
-      'targetCount': targets.length,
-      'type': type,
-      'title': title,
-      'body': body,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    // Each target costs TWO writes (notification doc + lastNotifAt update),
+    // and a Firestore batch is hard-capped at 500 operations. The old code put
+    // everything in ONE batch, so selecting ~250+ players overflowed the cap
+    // and the whole send threw — no notifications went out at all. We now split
+    // the recipients into chunks small enough to stay well under 500 ops
+    // (200 targets = 400 writes) and commit each chunk separately. The history
+    // doc is written once, in the first chunk's batch.
+    const chunkSize = 200;
+    for (var start = 0; start < targets.length; start += chunkSize) {
+      final end = (start + chunkSize < targets.length)
+          ? start + chunkSize
+          : targets.length;
+      final chunk = targets.sublist(start, end);
+      final batch = _firestore.batch();
 
-    for (final player in targets) {
-      final notificationRef = _firestore
-          .collection('users')
-          .doc(player.uid)
-          .collection('notifications')
-          .doc();
-      batch.set(notificationRef, {
-        'gymId': gymId,
-        'title': title,
-        'body': body,
-        'type': type,
-        'route': _routeForType(
-          type,
-        ), // FCM deep-link: Cloud Function reads this
-        'read': false,
-        'senderId': currentUser.uid,
-        'senderName': _displayName(UserModel.fromMap(currentUserData)),
-        'historyId': historyRef.id,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      // History doc goes in the first batch only.
+      if (start == 0) {
+        batch.set(historyRef, {
+          'gymId': gymId,
+          'senderId': currentUser.uid,
+          'senderName': senderName,
+          'targetUids': targets.map((player) => player.uid).toList(),
+          'targetNames': targetNames,
+          'targetCount': targets.length,
+          'type': type,
+          'title': title,
+          'body': body,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
 
-      // Stamp lastNotifAt on the player's user doc so the Firestore security
-      // rule can enforce the 5-second notification cooldown per recipient.
-      // This prevents a coach from flooding a player with notifications.
-      batch.update(_firestore.collection('users').doc(player.uid), {
-        'lastNotifAt': FieldValue.serverTimestamp(),
-      });
+      for (final player in chunk) {
+        final notificationRef = _firestore
+            .collection('users')
+            .doc(player.uid)
+            .collection('notifications')
+            .doc();
+        batch.set(notificationRef, {
+          'gymId': gymId,
+          'title': title,
+          'body': body,
+          'type': type,
+          'route': _routeForType(
+            type,
+          ), // FCM deep-link: Cloud Function reads this
+          'read': false,
+          'senderId': currentUser.uid,
+          'senderName': senderName,
+          'historyId': historyRef.id,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        // Stamp lastNotifAt on the player's user doc so the Firestore security
+        // rule can enforce the 5-second notification cooldown per recipient.
+        // This prevents a coach from flooding a player with notifications.
+        batch.update(_firestore.collection('users').doc(player.uid), {
+          'lastNotifAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
     }
-
-    await batch.commit();
   }
 
   Stream<List<CoachSentNotification>> getSentNotifications(String? uid) {
@@ -1000,65 +1034,4 @@ class CoachRepository {
 
     // 2. Payment record only if new money paid
     if (paidDelta > 0) {
-      final paymentRef = userRef.collection('payments').doc();
-      batch.set(paymentRef, {
-        'type': 'payment_update',
-        'planName': planName,
-        'amount': paidDelta,
-        'totalAmount': totalAmount,
-        'discountAmount': 0.0,
-        'amountRemaining': remaining,
-        'paymentMethod': paymentMethod,
-        'paymentDate': FieldValue.serverTimestamp(),
-        'startDate': Timestamp.fromDate(startDate),
-        'endDate': Timestamp.fromDate(endDate),
-        'durationDays': endDate.difference(startDate).inDays,
-        if (gymId.isNotEmpty) 'gymId': gymId,
-        if (coachUid.isNotEmpty) 'registeredBy': coachUid,
-        'playerUid': uid,
-        if (playerName.isNotEmpty) 'playerName': playerName,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
-  }
-
-  // ── Training Plan ──────────────────────────────────────────────────────────
-
-  /// Saves (or overwrites) a player's split setup from the coach side.
-  /// Writes to users/{playerUid}/appData/split_setup — same path the player app reads.
-  Future<void> savePlayerSplitSetup({
-    required String playerUid,
-    required int daysPerWeek,
-    required String splitType,
-    required List<String> trainingDays,
-    required DateTime planStartDate,
-  }) async {
-    final setupData = {
-      'daysPerWeek': daysPerWeek,
-      'splitType': splitType,
-      'trainingDays': trainingDays,
-      'planStartDate': planStartDate.toIso8601String(),
-      'swappedDates': <String, String>{},
-    };
-
-    await _firestore
-        .collection('users')
-        .doc(playerUid)
-        .collection('appData')
-        .doc('split_setup')
-        .set({
-      'setupData': setupData,
-      'isComplete': true,
-      'setByCoach': true,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-  }
-
-  /// Reads a player's current split setup. Returns null if not set.
-  Future<Map<String, dynamic>?> getPlayerSplitSetup(String playerUid) async {
-    final doc = await _firestore
-        .collection('users')
-        .doc(playerUid)
-        .collec
+      final paymentRef = userRef.collection('payments'
