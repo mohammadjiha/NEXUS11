@@ -436,7 +436,22 @@ class CoachRepository {
         ),
       );
 
-      await batch.commit();
+      try {
+        await batch.commit();
+      } catch (e) {
+        // Firestore write failed AFTER the Auth account was already created.
+        // Roll the account back so we don't leave an orphaned login whose
+        // email stays permanently reserved (which would block the player — or
+        // the coach retrying — from ever registering that email again, with
+        // no way to fix it from inside the app). Best-effort: if this cleanup
+        // itself fails, we still rethrow the ORIGINAL error so the coach sees
+        // the real cause. Happy path is completely unchanged — this only runs
+        // when the commit throws.
+        try {
+          await userCredential.user?.delete();
+        } catch (_) {/* leave rethrow of original error to surface */}
+        rethrow;
+      }
     } finally {
       await secondaryApp.delete();
     }
@@ -1046,26 +1061,4 @@ class CoachRepository {
     final doc = await _firestore
         .collection('users')
         .doc(playerUid)
-        .collection('appData')
-        .doc('split_setup')
-        .get();
-    final data = doc.data()?['setupData'];
-    return data is Map<String, dynamic> ? data : null;
-  }
-
-  /// Maps a notification [type] to its GoRouter deep-link path.
-  ///
-  /// The Cloud Function (functions/src/index.ts) embeds this in the FCM
-  /// message's data payload so the Flutter app can navigate directly to the
-  /// relevant screen when the user taps the notification.
-  static String _routeForType(String type) {
-    switch (type) {
-      case 'new_message':
-        return '/dashboard';
-      case 'payment_reminder':
-        return '/dashboard';
-      case 'subscription_alert':
-        return '/dashboard';
-      case 'community_comment':
-      case 'community_like':
-        return '/communit
+        .collec
