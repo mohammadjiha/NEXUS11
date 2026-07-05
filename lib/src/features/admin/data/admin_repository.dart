@@ -565,9 +565,20 @@ class AdminRepository {
         .collection('payments')
         .orderBy('paymentDate', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => PaymentRecord.fromFirestore(doc, '', uid))
-            .toList());
+        .map((snap) {
+      // Parse each doc defensively: one legacy/corrupt payment record (missing
+      // or wrong-typed field) must not throw and collapse the ENTIRE list —
+      // which would blank out the payment history in both the admin and super
+      // admin sheets. Skip the bad doc, keep the rest. Same fail-soft pattern
+      // as getMembers / coach_monitoring_provider (B2/B6).
+      final records = <PaymentRecord>[];
+      for (final doc in snap.docs) {
+        try {
+          records.add(PaymentRecord.fromFirestore(doc, '', uid));
+        } catch (_) {/* skip corrupt payment doc */}
+      }
+      return records;
+    });
   }
 
   /// Record a new payment for a player.

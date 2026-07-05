@@ -2201,6 +2201,25 @@ exports.broadcastToAllUsers = functions
       throw new functions.https.HttpsError("invalid-argument", "title and body required.");
     }
 
+    // Rate limit: at most one broadcast per 60s across all super admins. A
+    // broadcast fans a notification out to EVERY user, so an accidental
+    // double-tap (or a stuck retry) would otherwise spam the whole user base
+    // twice. The gate is a single doc updated transactionally with the send
+    // time; a second call inside the window is rejected before any write.
+    const gateRef = db.collection("sa_broadcasts").doc("_rateGate");
+    const MIN_GAP_MS = 60 * 1000;
+    await db.runTransaction(async (tx) => {
+      const gate = await tx.get(gateRef);
+      const last = gate.exists ? gate.data().lastSentAtMs || 0 : 0;
+      if (Date.now() - last < MIN_GAP_MS) {
+        throw new functions.https.HttpsError(
+          "resource-exhausted",
+          "تم إرسال إشعار عام قبل قليل — انتظر دقيقة قبل الإرسال مرة أخرى.",
+        );
+      }
+      tx.set(gateRef, { lastSentAtMs: Date.now(), lastSentBy: context.auth.uid });
+    });
+
     // O3: fetch ALL users and filter deleted ones in code. A Firestore
     // `where("isDeleted", "!=", true)` query silently EXCLUDES every document
     // that has no isDeleted field at all — which is most legacy accounts — so
