@@ -929,6 +929,10 @@ class _SuperAdminEditSubSheetState
       setState(() => _error = 'المبلغ لا يمكن أن يكون سالباً');
       return;
     }
+    if (!_endDate.isAfter(_startDate)) {
+      setState(() => _error = 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية');
+      return;
+    }
     setState(() { _saving = true; _error = ''; });
     try {
       await ref.read(adminRepositoryProvider).updatePlayerSubscription(

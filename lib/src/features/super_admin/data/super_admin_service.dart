@@ -57,7 +57,17 @@ class SuperAdminService {
   // is not affected (createUserWithEmailAndPassword would otherwise sign out
   // the current user on a single app instance).
 
-  Future<String> _createAuthUser({
+  // Returns BOTH the new uid and the still-signed-in secondary User, so the
+  // caller can roll the account back (user.delete()) if the Firestore writes
+  // that follow fail. The caller is responsible for signing the secondary
+  // app out once it's done (success or failure) — see createGym's finally.
+  //
+  // Previously this signed the secondary app out immediately and returned only
+  // the uid, which meant a failed Firestore write left an orphaned Auth
+  // account whose email stayed reserved forever ("email already in use") with
+  // no way to fix it from the app. Keeping the session open until the batch
+  // commits lets us clean it up, same pattern as coach_repository.addPlayer.
+  Future<({String uid, User user, FirebaseAuth auth})> _createAuthUser({
     required String email,
     required String password,
     required String displayName,
@@ -80,9 +90,11 @@ class SuperAdminService {
       password: password,
     );
     await credential.user?.updateDisplayName(displayName);
-    final uid = credential.user!.uid;
-    await secondaryAuth.signOut();
-    return uid;
+    return (
+      uid: credential.user!.uid,
+      user: credential.user!,
+      auth: secondaryAuth,
+    );
   }
 
   // ── Main: create a full gym with admin ──────────────────────────────────
@@ -104,104 +116,140 @@ class SuperAdminService {
     final displayName =
         '${adminFirstName.trim()} ${adminLastName.trim()}'.trim();
 
-    // 1. Firebase Auth user (secondary app)
-    final uid = await _createAuthUser(
+    // O2: reject a gymId that already exists BEFORE creating anything. The
+    // writes below use set(), which would otherwise silently overwrite an
+    // existing gym (wiping its name/owner/settings and orphaning all of its
+    // coaches and players). generateGymId() can collide, and the id field is
+    // hand-editable on the create screen, so this guard is essential.
+    final existingGym = await _db.collection('gyms').doc(gymId).get();
+    if (existingGym.exists) {
+      throw Exception(
+          'معرّف النادي "$gymId" مستخدم بالفعل — اختر رقماً آخر.');
+    }
+
+    // 1. Firebase Auth user (secondary app). Kept signed in on the secondary
+    //    app until the Firestore batch below commits, so we can roll it back
+    //    on failure (see catch) instead of leaking an orphaned account.
+    final created = await _createAuthUser(
       email: normalizedEmail,
       password: adminPassword,
       displayName: displayName,
     );
+    final uid = created.uid;
 
-    // 2. Gym document
-    // NOTE: this doc is publicly readable (get/list — see firestore.rules) so
-    // the pre-login onboarding screen can look up a gym by code. Never add
-    // owner PII (email, phone, etc.) to it — see step 2b below.
-    await _db.collection('gyms').doc(gymId).set({
-      'id': gymId,
-      'gymCode': gymId,
-      'name': gymName.trim(),
-      'city': gymCity.trim(),
-      'ownerId': uid,
-      'createdBy': superAdminUid,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-      'isActive': true,
-      'plan': 'standard',
-    });
+    try {
+      // 2–7. All gym/owner documents in ONE atomic batch — either every doc
+      // is written or none is. This closes the "gym exists but owner can't
+      // log in because memberEmails never got written" half-created state.
+      final gymRef = _db.collection('gyms').doc(gymId);
+      final batch = _db.batch();
 
-    // 2b. Owner PII — private subcollection, super-admin-only (see rules).
-    await _db
-        .collection('gyms')
-        .doc(gymId)
-        .collection('private')
-        .doc('owner')
-        .set({'ownerEmail': normalizedEmail});
+      // 2. Gym document
+      // NOTE: this doc is publicly readable (get/list — see firestore.rules) so
+      // the pre-login onboarding screen can look up a gym by code. Never add
+      // owner PII (email, phone, etc.) to it — see step 2b below.
+      batch.set(gymRef, {
+        'id': gymId,
+        'gymCode': gymId,
+        'name': gymName.trim(),
+        'city': gymCity.trim(),
+        'ownerId': uid,
+        'createdBy': superAdminUid,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'isActive': true,
+        'plan': 'standard',
+      });
 
-    // 3. Admin Firestore user doc
-    // emailVerified:true in Firestore so login bypass works (isPrelinkedVerifiedUser)
-    await _db.collection('users').doc(uid).set({
-      'uid': uid,
-      'email': normalizedEmail,
-      'firstName': adminFirstName.trim(),
-      'lastName': adminLastName.trim(),
-      'phone': normalizedPhone,
-      'gymId': gymId,
-      'gymCode': gymId,
-      'role': 'owner',
-      'isActive': true,
-      'emailVerified': true,
-      'authProvider': 'password',
-      'temporaryPasswordSet': false,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+      // 2b. Owner PII — private subcollection, super-admin-only (see rules).
+      batch.set(
+        gymRef.collection('private').doc('owner'),
+        {'ownerEmail': normalizedEmail},
+      );
 
-    // 4. memberEmails (auth gate for signup)
-    await _db
-        .collection('gyms')
-        .doc(gymId)
-        .collection('memberEmails')
-        .doc(normalizedEmail)
-        .set({
-      'role': 'owner',
-      'status': 'active',
-      'firstName': adminFirstName.trim(),
-      'lastName': adminLastName.trim(),
-      'phone': normalizedPhone,
-      'addedBy': superAdminUid,
-      'addedAt': FieldValue.serverTimestamp(),
-    });
-
-    // 5. members
-    await _db
-        .collection('gyms')
-        .doc(gymId)
-        .collection('members')
-        .doc(uid)
-        .set({
-      'uid': uid,
-      'email': normalizedEmail,
-      'gymId': gymId,
-      'role': 'owner',
-      'displayName': displayName,
-      'status': 'active',
-      'joinedAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    // 6. accountRecovery/{phoneKey} — enables phone-based password recovery
-    // for the new owner, same as coaches/players get on creation. Without
-    // this, gym owners created here have never had phone recovery working
-    // at all since account creation.
-    if (normalizedPhone.isNotEmpty) {
-      final recoveryKey = _phoneKey(normalizedPhone);
-      await _db.collection('accountRecovery').doc(recoveryKey).set({
+      // 3. Admin Firestore user doc
+      // emailVerified:true in Firestore so login bypass works (isPrelinkedVerifiedUser)
+      batch.set(_db.collection('users').doc(uid), {
         'uid': uid,
         'email': normalizedEmail,
+        'firstName': adminFirstName.trim(),
+        'lastName': adminLastName.trim(),
         'phone': normalizedPhone,
         'gymId': gymId,
+        'gymCode': gymId,
         'role': 'owner',
+        'isActive': true,
+        'emailVerified': true,
+        'authProvider': 'password',
+        'temporaryPasswordSet': false,
+        'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
+
+      // 4. memberEmails (auth gate for signup)
+      batch.set(
+        gymRef.collection('memberEmails').doc(normalizedEmail),
+        {
+          'role': 'owner',
+          'status': 'active',
+          'firstName': adminFirstName.trim(),
+          'lastName': adminLastName.trim(),
+          'phone': normalizedPhone,
+          'addedBy': superAdminUid,
+          'addedAt': FieldValue.serverTimestamp(),
+        },
+      );
+
+      // 5. members
+      batch.set(
+        gymRef.collection('members').doc(uid),
+        {
+          'uid': uid,
+          'email': normalizedEmail,
+          'gymId': gymId,
+          'role': 'owner',
+          'displayName': displayName,
+          'status': 'active',
+          'joinedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      );
+
+      // 6. accountRecovery/{phoneKey} — enables phone-based password recovery
+      // for the new owner, same as coaches/players get on creation. Without
+      // this, gym owners created here have never had phone recovery working
+      // at all since account creation.
+      if (normalizedPhone.isNotEmpty) {
+        final recoveryKey = _phoneKey(normalizedPhone);
+        batch.set(
+          _db.collection('accountRecovery').doc(recoveryKey),
+          {
+            'uid': uid,
+            'email': normalizedEmail,
+            'phone': normalizedPhone,
+            'gymId': gymId,
+            'role': 'owner',
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      }
+
+      await batch.commit();
+    } catch (e) {
+      // Firestore batch failed AFTER the Auth account was created — roll the
+      // account back so its email isn't reserved forever with no gym behind
+      // it. Best-effort: if the delete itself fails we still rethrow the
+      // ORIGINAL error so the super admin sees the real cause.
+      try {
+        await created.user.delete();
+      } catch (_) {/* leave rethrow of original error to surface */}
+      rethrow;
+    } finally {
+      // Always release the secondary session, success or failure.
+      try {
+        await created.auth.signOut();
+      } catch (_) {}
     }
 
     return GymCreationResult(

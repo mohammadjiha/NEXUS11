@@ -2201,7 +2201,13 @@ exports.broadcastToAllUsers = functions
       throw new functions.https.HttpsError("invalid-argument", "title and body required.");
     }
 
-    const usersSnap = await db.collection("users").where("isDeleted", "!=", true).get();
+    // O3: fetch ALL users and filter deleted ones in code. A Firestore
+    // `where("isDeleted", "!=", true)` query silently EXCLUDES every document
+    // that has no isDeleted field at all — which is most legacy accounts — so
+    // the "broadcast to everyone" was actually reaching only users who happen
+    // to carry an explicit isDeleted:false. Reading the whole collection and
+    // skipping only genuinely-deleted docs makes "everyone" mean everyone.
+    const usersSnap = await db.collection("users").get();
 
     const BATCH_LIMIT = 400;
     let batch = db.batch();
@@ -2217,6 +2223,7 @@ exports.broadcastToAllUsers = functions
     };
 
     for (const doc of usersSnap.docs) {
+      if (doc.data().isDeleted === true) continue; // skip only real deletes
       const uid = doc.id;
       const notifRef = db.collection("users").doc(uid).collection("notifications").doc();
 
