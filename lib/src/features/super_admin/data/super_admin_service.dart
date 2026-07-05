@@ -363,7 +363,14 @@ class SuperAdminService {
     await batch.commit();
   }
 
-  /// Broadcast to all gyms at once
+  /// Broadcast to all gyms at once.
+  ///
+  /// O5: was a sequential `for … await`, one network round-trip per gym — slow
+  /// with many gyms, and a failure mid-loop left the broadcast half-sent with
+  /// no way to know which gyms got it. Each gym's write is independent (its own
+  /// batch in sendMessageToGym), so they're fired in parallel with Future.wait.
+  /// eagerError:false lets the rest still send even if one gym fails, and the
+  /// failing gyms are collected and rethrown so the caller can surface them.
   Future<void> broadcastToAllGyms({
     required List<Map<String, dynamic>> gyms,
     required String title,
@@ -371,16 +378,31 @@ class SuperAdminService {
     required String type,
     required String superAdminUid,
   }) async {
-    for (final gym in gyms) {
-      await sendMessageToGym(
-        gymId:         gym['id'] as String? ?? '',
-        gymName:       gym['name'] as String? ?? '',
-        ownerUid:      gym['ownerId'] as String? ?? '',
-        title:         title,
-        body:          body,
-        type:          type,
-        superAdminUid: superAdminUid,
-      );
+    final failed = <String>[];
+
+    await Future.wait(
+      gyms.map((gym) async {
+        final gymId = gym['id'] as String? ?? '';
+        try {
+          await sendMessageToGym(
+            gymId:         gymId,
+            gymName:       gym['name'] as String? ?? '',
+            ownerUid:      gym['ownerId'] as String? ?? '',
+            title:         title,
+            body:          body,
+            type:          type,
+            superAdminUid: superAdminUid,
+          );
+        } catch (_) {
+          failed.add(gymId);
+        }
+      }),
+      eagerError: false,
+    );
+
+    if (failed.isNotEmpty) {
+      throw Exception(
+          'تعذّر إرسال الإشعار إلى ${failed.length} نادٍ: ${failed.join(', ')}');
     }
   }
 }
