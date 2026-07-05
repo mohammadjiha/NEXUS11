@@ -142,111 +142,13 @@ final gymInvitationsStreamProvider = StreamProvider<List<GymInvitation>>((ref) {
 });
 
 // ─── Admin Repository ─────────────────────────────────────────────────────────
-
-class AdminRepository {
-  final FirebaseFirestore _db;
-
-  const AdminRepository(this._db);
-
-  /// Adds a pre-registration entry so the user can sign up.
-  Future<void> inviteMember({
-    required String gymId,
-    required String email,
-    required String role,
-    String? firstName,
-    String? lastName,
-    String? phone,
-    String? notes,
-    required String addedByUid,
-  }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    final batch = _db.batch();
-
-    // 1. memberEmails — auth gate
-    final emailRef = _db
-        .collection('gyms')
-        .doc(gymId)
-        .collection('memberEmails')
-        .doc(normalizedEmail);
-    batch.set(emailRef, {
-      'role': role,
-      'status': 'active',
-      'firstName': firstName?.trim() ?? '',
-      'lastName': lastName?.trim() ?? '',
-      'phone': phone?.trim() ?? '',
-      'notes': notes?.trim() ?? '',
-      'addedBy': addedByUid,
-      'addedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
-    await batch.commit();
-    debugPrint('Invited member: $normalizedEmail to gym $gymId');
-  }
-
-  /// Revokes an invitation (removes from memberEmails).
-  Future<void> revokeInvitation({
-    required String gymId,
-    required String email,
-  }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    await _db
-        .collection('gyms')
-        .doc(gymId)
-        .collection('memberEmails')
-        .doc(normalizedEmail)
-        .delete();
-  }
-
-  /// Suspends or reactivates a member.
-  /// Syncs status to BOTH users/{uid}.isActive AND gyms/{gymId}/members/{uid}.status.
-  Future<void> updateMemberStatus({
-    required String gymId,
-    required String uid,
-    required String status, // 'active' | 'suspended'
-  }) async {
-    final isActive = status == 'active';
-    final batch = _db.batch();
-
-    // 1. Top-level user document
-    batch.update(_db.collection('users').doc(uid), {
-      'isActive': isActive,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    // 2. Gym members subcollection
-    batch.update(
-      _db.collection('gyms').doc(gymId).collection('members').doc(uid),
-      {'status': status, 'updatedAt': FieldValue.serverTimestamp()},
-    );
-
-    await batch.commit();
-  }
-
-  /// Updates the role of an active member.
-  /// Syncs to BOTH users/{uid}.role AND gyms/{gymId}/members/{uid}.role.
-  Future<void> updateMemberRole({
-    required String gymId,
-    required String uid,
-    required String role,
-  }) async {
-    final batch = _db.batch();
-
-    // 1. Top-level user document
-    batch.update(_db.collection('users').doc(uid), {
-      'role': role,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    // 2. Gym members subcollection
-    batch.update(
-      _db.collection('gyms').doc(gymId).collection('members').doc(uid),
-      {'role': role, 'updatedAt': FieldValue.serverTimestamp()},
-    );
-
-    await batch.commit();
-  }
-}
-
-final adminRepositoryProvider = Provider<AdminRepository>((ref) {
-  return AdminRepository(FirebaseFirestore.instance);
-});
+// The AdminRepository class and adminRepositoryProvider that used to live here
+// were a near-duplicate of the canonical implementation in
+// ../data/admin_repository.dart (same inviteMember, plus the real player /
+// coach / finance logic). Having two identical top-level names was a latent
+// trap: any file importing BOTH this file and data/admin_repository.dart would
+// hit an ambiguous-import compile error. The duplicate has been removed so
+// there is now a single source of truth. This file still owns the GymMember /
+// GymInvitation models and the gymMembersStreamProvider /
+// gymInvitationsStreamProvider streams above; import adminRepositoryProvider
+// from ../data/admin_repository.dart instead.

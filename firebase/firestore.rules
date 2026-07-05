@@ -369,6 +369,17 @@ service cloud.firestore {
         allow read, write: if canAdminGym() && gymId == currentUserGymId();
       }
 
+      // Gym expenses — admin/owner only (coach excluded, same "sensitive
+      // write" policy as plans/memberEmails, see canAdminGym() above). The
+      // recursive catch-all at the bottom of this file only covers docs that
+      // carry a gymId field via isSameGym(resource.data.gymId); expense docs
+      // are scoped by their gyms/{gymId} path instead, so they need this
+      // explicit block rather than relying on a per-doc gymId field.
+      match /expenses/{expenseId} {
+        allow read, write: if isSuperAdmin();
+        allow read, write: if canAdminGym() && gymId == currentUserGymId();
+      }
+
       // Commission invoices for this gym — admin/coach can read.
       match /commissionInvoices/{invoiceId} {
         allow read, write: if isSuperAdmin();

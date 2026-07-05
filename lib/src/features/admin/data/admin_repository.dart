@@ -500,12 +500,22 @@ class AdminRepository {
   /// before this change won't have `gymId` and therefore won't appear here;
   /// use the one-time migration helper or rely on addPaymentRecord going
   /// forward which always writes the field.
+  ///
+  /// NOTE: intentionally NOT capped with .limit(). admin_finance_view.dart
+  /// computes every financial figure (total/filtered revenue, per-plan
+  /// breakdown, monthly series for the PDF, CSV export) by folding over the
+  /// FULL list this stream emits, and it offers an "all periods" filter. A
+  /// previous .limit(500) here silently dropped the oldest payments once a
+  /// gym passed 500 lifetime records (descending order keeps only the newest
+  /// 500), under-reporting revenue with an error that grew over time. The cap
+  /// is removed so totals stay exact; the collectionGroup query is already
+  /// scoped to a single gym via the gymId equality filter, so the read volume
+  /// is bounded by that one gym's payment history.
   Stream<List<PaymentRecord>> getPaymentsStream(String gymId) {
     return _firestore
         .collectionGroup('payments')
         .where('gymId', isEqualTo: gymId)
         .orderBy('createdAt', descending: true)
-        .limit(500)
         .snapshots()
         .map((snap) =>
             snap.docs.map(PaymentRecord.fromFirestoreGroup).toList());
@@ -759,6 +769,7 @@ class AdminRepository {
         .doc(gymId)
         .collection('expenses')
         .add({
+      'gymId': gymId,
       'category': category,
       'description': description.trim(),
       'amount': amount,
@@ -782,49 +793,40 @@ class AdminRepository {
 
   // ── Delete Player ──────────────────────────────────────────────────────────
 
-  /// Permanently deletes a player from Firestore and removes them from the
-  /// gym's memberEmails allowlist.
-  /// Also sets deleted:true as a soft-delete marker so any cached/stream
-  /// queries that filter by that field also stop showing the player.
+  /// Permanently deletes a player everywhere, via the `deletePlayerAccount`
+  /// Cloud Function (Admin SDK).
+  ///
+  /// This used to run entirely client-side as a batch (soft-delete marker +
+  /// memberEmails + members) followed by a SEPARATE `userRef.delete()`. That
+  /// had three problems the client SDK simply can't fix on its own:
+  ///   • Not atomic — if the second delete threw, the account was left
+  ///     half-deleted (`deleted:true` but the doc still present, membership
+  ///     already gone).
+  ///   • Orphaned data — deleting a document does NOT delete its
+  ///     subcollections, so users/{uid}/payments, /credentials, /notifications
+  ///     etc. were left behind, and orphaned payments kept counting toward gym
+  ///     revenue through the collectionGroup('payments') query.
+  ///   • Left accountRecovery/{phoneKey} pointing at a now-deleted uid, which
+  ///     silently broke phone-based recovery for the next player to reuse that
+  ///     number (importPlayer's conflict guard skips a mismatched uid), and
+  ///     never freed the Firebase Auth account/email.
+  ///
+  /// The Cloud Function does a server-side recursiveDelete of the user doc and
+  /// all subcollections, removes the allow-list + member link, deletes the
+  /// accountRecovery entry only when it still points at this uid, and deletes
+  /// the Auth account — all in one operation.
   Future<void> deletePlayer({
     required String gymId,
     required String playerUid,
     required String playerEmail,
   }) async {
-    final batch = _firestore.batch();
-    final userRef = _firestore.collection('users').doc(playerUid);
-
-    // 1. Mark as deleted first (handles soft-delete case and stream filters)
-    batch.update(userRef, {
-      'deleted': true,
-      'deletedAt': FieldValue.serverTimestamp(),
+    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('deletePlayerAccount');
+    await callable.call(<String, dynamic>{
+      'gymId': gymId,
+      'playerUid': playerUid,
+      'playerEmail': playerEmail,
     });
-
-    // 2. Remove from gym memberEmails allowlist
-    final normalizedEmail = playerEmail.trim().toLowerCase();
-    if (normalizedEmail.isNotEmpty) {
-      batch.delete(
-        _firestore
-            .collection('gyms')
-            .doc(gymId)
-            .collection('memberEmails')
-            .doc(normalizedEmail),
-      );
-    }
-
-    // 3. Remove from gym members sub-collection (if present)
-    batch.delete(
-      _firestore
-          .collection('gyms')
-          .doc(gymId)
-          .collection('members')
-          .doc(playerUid),
-    );
-
-    await batch.commit();
-
-    // 4. Hard delete the user document after marking
-    await userRef.delete();
   }
 
   // ── Subscription Plans ─────────────────────────────────────────────────────

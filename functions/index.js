@@ -1791,6 +1791,127 @@ async function _assertCanManageGym(db, callerUid, gymId) {
   }
 }
 
+// ─── deletePlayerAccount ──────────────────────────────────────────────────────
+// Fully deletes a player, server-side, in a way the client SDK cannot:
+//   1. recursiveDelete() of users/{uid} INCLUDING every subcollection
+//      (payments, credentials, notifications, metrics, …). The old client-side
+//      deletePlayer() only deleted the top-level user doc, so all of those
+//      subcollections were left orphaned — and orphaned payments kept counting
+//      toward gym revenue via the collectionGroup('payments') query.
+//   2. Removes the gym allow-list entry (memberEmails) and the members link.
+//   3. Deletes accountRecovery/{phoneKey} — but ONLY when it still points at
+//      THIS uid. Leaving it behind made the phone number map to a deleted uid
+//      forever; the next player to reuse that number was then silently skipped
+//      by importPlayer()'s conflict guard (existing.uid != newUid) and never
+//      got phone-based recovery.
+//   4. Deletes the Firebase Auth account, freeing the email for reuse (the
+//      client SDK cannot delete another user's Auth account at all).
+//
+// Everything runs on the Admin SDK, so the whole thing is one server-side
+// operation with no half-deleted "deleted:true but doc still present" state
+// the previous two-step (batch.commit() then userRef.delete()) flow could
+// leave behind.
+//
+// Authorization mirrors the Firestore rules: any gym manager (coach/admin/
+// owner) may delete a player in their OWN gym; super admin may delete across
+// gyms. A player belonging to a different gym is rejected for non-super callers.
+exports.deletePlayerAccount = functions
+  .runWith({ timeoutSeconds: 120, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const gymId = data && data.gymId ? String(data.gymId) : "";
+    const playerUid = data && data.playerUid ? String(data.playerUid) : "";
+    let email = (data && data.playerEmail ? String(data.playerEmail) : "")
+      .trim()
+      .toLowerCase();
+    if (!gymId || !playerUid) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "gymId and playerUid are required."
+      );
+    }
+
+    const db = getFirestore();
+
+    // Caller must manage this gym (coach/admin/owner) or be super admin.
+    await _assertCanManageGym(db, context.auth.uid, gymId);
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const callerIsSuper = _isSuperAdminRole(
+      callerDoc.exists ? callerDoc.data().role : ""
+    );
+
+    // Load the target so we can (a) confirm same-gym scope and (b) resolve the
+    // email/phone needed for the allow-list + accountRecovery cleanup.
+    const targetRef = db.collection("users").doc(playerUid);
+    const targetSnap = await targetRef.get();
+    const target = targetSnap.exists ? targetSnap.data() : null;
+
+    if (target && !callerIsSuper && target.gymId !== gymId) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "That player belongs to a different gym."
+      );
+    }
+
+    let phone = "";
+    if (target) {
+      if (!email && target.email) email = String(target.email).trim().toLowerCase();
+      if (target.phone) phone = String(target.phone);
+    }
+
+    const result = { firestore: false, recovery: false, auth: false };
+
+    // 1. Recursively delete the user doc + ALL subcollections.
+    await db.recursiveDelete(targetRef);
+    result.firestore = true;
+
+    // 2. Remove gym allow-list entry + member link (best-effort batch).
+    const batch = db.batch();
+    if (email) {
+      batch.delete(
+        db.collection("gyms").doc(gymId).collection("memberEmails").doc(email)
+      );
+    }
+    batch.delete(
+      db.collection("gyms").doc(gymId).collection("members").doc(playerUid)
+    );
+    await batch.commit();
+
+    // 3. accountRecovery/{phoneKey} — delete only if it still points at THIS
+    //    uid, so a number already reassigned to someone else is never broken.
+    if (phone) {
+      const phoneKey = phone.replace(/\D/g, "");
+      if (phoneKey) {
+        const recRef = db.collection("accountRecovery").doc(phoneKey);
+        const recSnap = await recRef.get();
+        if (recSnap.exists && recSnap.data().uid === playerUid) {
+          await recRef.delete();
+          result.recovery = true;
+        }
+      }
+    }
+
+    // 4. Delete the Firebase Auth account (frees the email for reuse).
+    try {
+      await getAuth().deleteUser(playerUid);
+      result.auth = true;
+    } catch (e) {
+      // Already gone / never existed → not an error worth failing the whole
+      // delete over; the Firestore side is already clean.
+      if (e && e.code !== "auth/user-not-found") {
+        functions.logger.warn("deletePlayerAccount: Auth delete failed", {
+          playerUid,
+          code: e.code,
+          message: e.message,
+        });
+      }
+    }
+
+    return result;
+  });
+
 // ─── fixGymPlayerEmails ───────────────────────────────────────────────────────
 // Bulk-repairs every player in a gym whose Auth email is bad. Owner-triggered.
 exports.fixGymPlayerEmails = functions

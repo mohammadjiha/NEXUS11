@@ -4,6 +4,10 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/utils/role_utils.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../data/admin_repository.dart';
+// admin_provider.dart still provides the GymMember/GymInvitation models and the
+// gymMembersStreamProvider / gymInvitationsStreamProvider streams used below;
+// adminRepositoryProvider now comes from data/admin_repository.dart (above).
 import '../../providers/admin_provider.dart';
 
 /// Quick "manage gym members" panel reachable from the admin dashboard FAB.
