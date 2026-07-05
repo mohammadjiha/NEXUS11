@@ -1038,7 +1038,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               List.generate(
                 exercise.sets,
                 (i) => _EtSet(
-                  '${exercise.weight > 0 ? "${exercise.weight}kg" : "--"}',
+                  exercise.weight > 0 ? '${exercise.weight}kg' : '--',
                   '×${exercise.reps}',
                   _EtState.wait,
                 ),

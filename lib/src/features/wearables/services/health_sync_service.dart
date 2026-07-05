@@ -35,7 +35,7 @@ class HealthSyncService {
     }
 
     await doc.set({
-      if (heartRate != null) 'heartRateBpm': heartRate,
+      'heartRateBpm': ?heartRate,
       'heartRateSamples': samples
           .map((s) => {'t': Timestamp.fromDate(s.time), 'v': s.bpm})
           .toList(),

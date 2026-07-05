@@ -4,11 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
-import '../../../nutrition/domain/models/daily_meal_tracking.dart';
-import '../../../auth/data/auth_repository.dart';
 
 class MealTrackingScreen extends ConsumerWidget {
   const MealTrackingScreen({super.key});

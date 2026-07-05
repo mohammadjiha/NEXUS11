@@ -129,7 +129,7 @@ class CoachPlanRepository {
   }) async {
     await _coachPlanDoc(playerId).set({
       'days': {dayName: routine.toJson()},
-      if (coachId != null) 'coachId': coachId,
+      'coachId': ?coachId,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

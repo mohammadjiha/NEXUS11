@@ -6,13 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
-import 'admin_subscription_plans_view.dart';
 import 'admin_checkin_view.dart';
-import '../../../../core/widgets/spinning_dumbbell.dart';
+import 'admin_subscription_plans_view.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -466,7 +466,7 @@ class AdminMoreView extends ConsumerWidget {
                     'PENDING',
                   ),
                   _buildCoachStat(
-                    coach.phone?.trim().isNotEmpty == true
+                    coach.phone?.trim().isNotEmpty ?? false
                         ? coach.phone!
                         : '—',
                     'PHONE',
@@ -815,7 +815,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         ],
       ),
     );
-    return result == true;
+    return result ?? false;
   }
 
   void _snack(String msg) {
@@ -991,7 +991,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
       child: Column(
         children: [
           _infoRow('Phone',
-              widget.coach.phone?.trim().isNotEmpty == true
+              widget.coach.phone?.trim().isNotEmpty ?? false
                   ? widget.coach.phone!
                   : '—'),
           _infoRow('Gym ID', widget.gymId),
@@ -1137,7 +1137,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         final pName =
             '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
         final isExpired =
-            p.subscriptionEnd?.isBefore(DateTime.now()) == true;
+            p.subscriptionEnd?.isBefore(DateTime.now()) ?? false;
 
         return Container(
           margin: EdgeInsets.only(bottom: 1.2.h),
@@ -1401,13 +1401,13 @@ class _DumbbellLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return const Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SpinningDumbbell(size: 48, boxSize: 64),
-          const SizedBox(height: 16),
-          const Text(
+          SizedBox(height: 16),
+          Text(
             'جار تسجيل الخروج...',
             style: TextStyle(
               color: Colors.white70,
@@ -1838,7 +1838,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                         ),
                         onPressed: _adding ? null : _addInvite,
                         child: _adding
-                            ? SizedBox(
+                            ? const SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(

@@ -210,7 +210,7 @@ Future<void> printCommissionInvoice(CommissionInvoice invoice) async {
                     child: pw.Row(
                       children: [
                         _dataCell(operationDisplay, flex: 3,
-                            font: medium, color: _textDark),
+                            font: medium),
                         _dataCell(invoice.playerName.isEmpty
                             ? '—' : invoice.playerName,
                             flex: 2, font: regular),

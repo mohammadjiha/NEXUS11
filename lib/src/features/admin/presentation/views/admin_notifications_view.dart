@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../auth/data/auth_repository.dart';
-import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
 
@@ -29,7 +28,7 @@ class _AdminNotificationsViewState
   final _bodyController = TextEditingController();
   late final TabController _tab;
 
-  List<String> _selectedGroups = ['all_players'];
+  final List<String> _selectedGroups = ['all_players'];
   String _selectedType = 'general';
   bool _isSending = false;
 
@@ -563,7 +562,7 @@ class _AdminNotificationsViewState
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            (u['name']?.isNotEmpty == true) ? u['name']![0].toUpperCase() : '?',
+                            (u['name']?.isNotEmpty ?? false) ? u['name']![0].toUpperCase() : '?',
                             style: TextStyle(
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w700,
@@ -715,7 +714,7 @@ class _AdminNotificationsViewState
                     ? DateFormat('MMM d · HH:mm').format(ts.toDate())
                     : 'Just now';
                 // Map raw keys → human-readable Arabic labels
-                const _groupLabels = <String, String>{
+                const groupLabels = <String, String>{
                   'all_players':          'كل اللاعبين',
                   'active_players':       'اللاعبون النشطون',
                   'expiring_soon':        'الاشتراكات المنتهية قريباً',
@@ -726,7 +725,7 @@ class _AdminNotificationsViewState
                 };
                 final rawGroups = (doc['targetGroups'] as List?) ?? [];
                 final targets = rawGroups
-                    .map((g) => _groupLabels[g.toString()] ?? g.toString())
+                    .map((g) => groupLabels[g.toString()] ?? g.toString())
                     .join('، ');
                 return Container(
                   margin: EdgeInsets.only(

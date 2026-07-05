@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -962,8 +961,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     final dayDate = DateTime(date.year, date.month, date.day);
 
     String dayLabel;
-    if (dayDate == today)     dayLabel = 'اليوم';
-    else if (dayDate == yday) dayLabel = 'أمس';
+    if (dayDate == today) {
+      dayLabel = 'اليوم';
+    } else if (dayDate == yday) dayLabel = 'أمس';
     else                      dayLabel = DateFormat('EEE, d MMM yyyy').format(date);
 
     final dayTotal = dayPayments.fold(0.0, (s, p) => s + p.amount);
@@ -1587,7 +1587,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (trailing != null) trailing,
+          ?trailing,
           Padding(
             padding: EdgeInsets.fromLTRB(
                 4.w, trailing != null ? 0 : 3.h, 4.w, 2.h),
@@ -2234,9 +2234,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 1: const pw.FlexColumnWidth(1.5), // الهاتف
                 2: const pw.FlexColumnWidth(1.5), // الخطة
                 3: const pw.FlexColumnWidth(1.5), // كلمة المرور
-                4: const pw.FlexColumnWidth(1.0), // الإجمالي
-                5: const pw.FlexColumnWidth(1.0), // المدفوع
-                6: const pw.FlexColumnWidth(1.0), // المتبقي
+                4: const pw.FlexColumnWidth(), // الإجمالي
+                5: const pw.FlexColumnWidth(), // المدفوع
+                6: const pw.FlexColumnWidth(), // المتبقي
                 7: const pw.FlexColumnWidth(1.5), // نهاية الاشتراك
                 8: const pw.FlexColumnWidth(2.5), // البريد
               },
@@ -2260,7 +2260,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: pw.Container(
         padding: const pw.EdgeInsets.all(10),
         decoration: pw.BoxDecoration(
-          border: pw.Border.all(color: color, width: 1),
+          border: pw.Border.all(color: color),
           borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
         ),
         child: pw.Column(

@@ -6,9 +6,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../data/supplements_repository.dart';
 import '../../domain/models/supplement_model.dart';
 import '../../providers/supplements_provider.dart';
-import '../../data/supplements_repository.dart';
 
 class SupplementsTrackerScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;

@@ -10,9 +10,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:nexus/src/features/coach/data/coach_repository.dart';
 import 'package:nexus/src/features/admin/data/admin_repository.dart';
+import 'package:nexus/src/features/coach/data/coach_repository.dart';
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -62,7 +61,7 @@ void main() {
     setUp(() async {
       db   = FakeFirebaseFirestore();
       repo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
-      start = DateTime(2026, 7, 1);
+      start = DateTime(2026, 7);
       end   = DateTime(2026, 7, 31);
       await seedPlayer(db, amountPaid: 50, totalAmount: 100);
     });
@@ -188,7 +187,7 @@ void main() {
     });
 
     test('creates payment record only when new money is paid (delta > 0)', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       // New amountPaid = 80 → delta = 20 → record created
@@ -217,7 +216,7 @@ void main() {
     });
 
     test('no payment record when amountPaid stays the same', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       // Same amountPaid as before (60) → delta = 0 → no record
@@ -244,7 +243,7 @@ void main() {
     });
 
     test('user fields are SET (not incremented)', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       await repo.editSubscription(
@@ -276,11 +275,11 @@ void main() {
     setUp(() async {
       db   = FakeFirebaseFirestore();
       repo = AdminRepository(firestore: db);
-      await seedPlayer(db, amountPaid: 0, totalAmount: 100);
+      await seedPlayer(db, totalAmount: 100);
     });
 
     test('uses SET semantics — calling twice does NOT accumulate amountPaid', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       for (var i = 0; i < 2; i++) {
@@ -306,7 +305,7 @@ void main() {
     });
 
     test('payment record has full schema matching coach record', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       await repo.updatePlayerSubscription(
@@ -347,7 +346,7 @@ void main() {
     test('no payment record when no new money paid', () async {
       // Pre-seed player with 70 already paid
       await seedPlayer(db, amountPaid: 70, totalAmount: 100);
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       // Edit without adding money
@@ -387,7 +386,7 @@ void main() {
     });
 
     test('sees payment records from both coach and admin for the same gym', () async {
-      final start = DateTime(2026, 7, 1);
+      final start = DateTime(2026, 7);
       final end   = DateTime(2026, 7, 31);
 
       // Seed two players

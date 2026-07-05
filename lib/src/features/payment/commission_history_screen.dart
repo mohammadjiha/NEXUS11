@@ -142,7 +142,7 @@ class _CommissionHistoryScreenState
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          contentPadding: const EdgeInsets.symmetric(),
         ),
         onChanged: (v) => setState(() => _search = v.toLowerCase()),
       ),
@@ -238,7 +238,6 @@ class _CommissionHistoryScreenState
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: statusColor.withOpacity(0.25),
-          width: 1,
         ),
       ),
       child: Column(

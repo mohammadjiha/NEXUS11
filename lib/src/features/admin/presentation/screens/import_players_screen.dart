@@ -390,7 +390,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   /// Convert Excel column letters to 0-based index  (A→0, B→1, AA→26 …)
   int _colLetterIdx(String col) {
     int v = 0;
-    for (final ch in col.codeUnits) v = v * 26 + (ch - 64);
+    for (final ch in col.codeUnits) {
+      v = v * 26 + (ch - 64);
+    }
     return v - 1;
   }
 
@@ -402,7 +404,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       .replaceAll('&apos;', "'");
 
   List<_UpsertRow> _parseExcel(Uint8List bytes) {
-    final arc = ZipDecoder().decodeBytes(bytes, verify: false);
+    final arc = ZipDecoder().decodeBytes(bytes);
 
     // ── Shared strings ─────────────────────────────────────────────────────
     final sharedStrings = <String>[];
@@ -460,7 +462,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final grid = <int, Map<int, String>>{};
 
     // Small helpers — only used on short per-cell strings, so regex is fine.
-    String _attrVal(String attrs, String name) {
+    String attrVal(String attrs, String name) {
       final i = attrs.indexOf('$name="');
       if (i < 0) return '';
       final start = i + name.length + 2;
@@ -468,7 +470,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       return end < 0 ? '' : attrs.substring(start, end);
     }
 
-    String _between(String s, String open, String close) {
+    String between(String s, String open, String close) {
       final i = s.indexOf(open);
       if (i < 0) return '';
       final j = s.indexOf(close, i + open.length);
@@ -487,7 +489,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
           ? chunk.substring(gtIdx + 1)
           : chunk.substring(gtIdx + 1, rowEndIdx);
 
-      final rStr = _attrVal(rowAttrs, 'r');
+      final rStr = attrVal(rowAttrs, 'r');
       final rowNum = int.tryParse(rStr);
       if (rowNum == null) continue;
       final rowIdx = rowNum - 1; // 0-based
@@ -503,20 +505,22 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         final cAttrs = cc.substring(0, cgt);
 
         // Cell ref like r="B3"
-        final ref = _attrVal(cAttrs, 'r');
+        final ref = attrVal(cAttrs, 'r');
         if (ref.isEmpty) continue;
         // Extract column letters (leading alpha chars)
         int alphaEnd = 0;
-        while (alphaEnd < ref.length && ref.codeUnitAt(alphaEnd) >= 65) alphaEnd++;
+        while (alphaEnd < ref.length && ref.codeUnitAt(alphaEnd) >= 65) {
+          alphaEnd++;
+        }
         if (alphaEnd == 0) continue;
         final colIdx = _colLetterIdx(ref.substring(0, alphaEnd));
 
-        final type     = _attrVal(cAttrs, 't');
-        final styleStr = _attrVal(cAttrs, 's');
+        final type     = attrVal(cAttrs, 't');
+        final styleStr = attrVal(cAttrs, 's');
         final styleNum = int.tryParse(styleStr);
 
         // Value between <v>…</v>
-        final raw = _between(cc, '<v>', '</v>');
+        final raw = between(cc, '<v>', '</v>');
         if (raw.isEmpty) continue;
 
         String val;
@@ -1061,8 +1065,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final now  = DateTime.now();
     final diff = now.difference(e.uploadedAt);
     String timeAgo;
-    if (diff.inMinutes < 1)       timeAgo = 'الآن';
-    else if (diff.inMinutes < 60) timeAgo = 'منذ ${diff.inMinutes} دقيقة';
+    if (diff.inMinutes < 1) {
+      timeAgo = 'الآن';
+    } else if (diff.inMinutes < 60) timeAgo = 'منذ ${diff.inMinutes} دقيقة';
     else if (diff.inHours < 24)   timeAgo = 'منذ ${diff.inHours} ساعة';
     else if (diff.inDays == 1)     timeAgo = 'أمس';
     else                           timeAgo = 'منذ ${diff.inDays} يوم';
@@ -1156,7 +1161,6 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('✅ تم دمج وحذف $deleted سجل مكرر'),
           backgroundColor: const Color(0xFF34C759),
-          duration: const Duration(seconds: 4),
         ));
       }
     } catch (e) {
@@ -1290,7 +1294,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                           style: TextStyle(fontSize: 9.sp, color: isKeep ? const Color(0xFF34C759) : const Color(0xFFFF3B30))),
                         SizedBox(width: 2.w),
                         Expanded(child: Text(
-                          [if (phone != null) phone, if (plan != null) plan, date]
+                          [?phone, ?plan, date]
                               .join(' · '),
                           style: TextStyle(fontSize: 9.sp, color: Colors.white54),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -1380,18 +1384,22 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           firstName: r.firstName.isEmpty ? null : r.firstName,
           lastName:  r.lastName.isEmpty  ? null : r.lastName,
         );
-        if (mounted) setState(() {
+        if (mounted) {
+          setState(() {
           _pRows[i].checked      = true;
           _pRows[i].exists       = res.exists;
           _pRows[i].uid          = res.uid;
           _pRows[i].existingName = res.existingName;
           _checkedCount++;
         });
+        }
       } catch (_) {
-        if (mounted) setState(() {
+        if (mounted) {
+          setState(() {
           _pRows[i].checked = true;
           _checkedCount++;
         });
+        }
       }
     }
   }
@@ -1740,7 +1748,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                 hCell('الكلي',   wTotal),
                 hCell('دفع',     wPaid),
                 hCell('الحالة',  wStatus),
-                SizedBox(width: wEdit),
+                const SizedBox(width: wEdit),
               ]),
             ),
           ),
@@ -1889,22 +1897,30 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
     final buf = StringBuffer();
     if (created.isNotEmpty) {
       buf.writeln('=== مضافون جدد ===');
-      for (final r in created) buf.writeln('${r.name} | ${r.detail}');
+      for (final r in created) {
+        buf.writeln('${r.name} | ${r.detail}');
+      }
       buf.writeln();
     }
     if (updated.isNotEmpty) {
       buf.writeln('=== تم تحديثهم ===');
-      for (final r in updated) buf.writeln('${r.name} | ${r.detail}');
+      for (final r in updated) {
+        buf.writeln('${r.name} | ${r.detail}');
+      }
       buf.writeln();
     }
     if (existing.isNotEmpty) {
       buf.writeln('=== موجودون (بدون تغيير) ===');
-      for (final r in existing) buf.writeln('${r.name}');
+      for (final r in existing) {
+        buf.writeln(r.name);
+      }
       buf.writeln();
     }
     if (failed.isNotEmpty) {
       buf.writeln('=== فاشلون ===');
-      for (final r in failed) buf.writeln('${r.name} | ${r.error}');
+      for (final r in failed) {
+        buf.writeln('${r.name} | ${r.error}');
+      }
     }
     return buf.toString();
   }

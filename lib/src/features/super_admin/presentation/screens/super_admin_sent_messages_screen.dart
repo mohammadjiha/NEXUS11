@@ -165,7 +165,7 @@ class _SuperAdminSentMessagesScreenState
                       fontSize: 10.sp),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
-                      horizontal: 3.w, vertical: 0),
+                      horizontal: 3.w),
                   prefixIcon: Icon(Icons.search_rounded,
                       color: Colors.white38, size: 12.sp),
                 ),
@@ -252,9 +252,9 @@ class _SuperAdminSentMessagesScreenState
                 children: [
                   _headerCell('العنوان', flex: 3),
                   _headerCell('النادي', flex: 2),
-                  _headerCell('النوع', flex: 1),
+                  _headerCell('النوع'),
                   _headerCell('النص', flex: 3),
-                  _headerCell('قُرئت؟', flex: 1),
+                  _headerCell('قُرئت؟'),
                   _headerCell('التاريخ', flex: 2),
                 ],
               ),
@@ -344,7 +344,6 @@ class _SuperAdminSentMessagesScreenState
           ),
           // Type
           Expanded(
-            flex: 1,
             child: Center(
               child: Container(
                 padding: EdgeInsets.symmetric(
@@ -378,7 +377,6 @@ class _SuperAdminSentMessagesScreenState
           ),
           // Read
           Expanded(
-            flex: 1,
             child: Center(
               child: Icon(
                 isRead

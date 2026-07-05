@@ -557,7 +557,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 },
               ),
               if (current != null) ...[
-                Divider(color: _bg),
+                const Divider(color: _bg),
                 ListTile(
                   leading: const Icon(Icons.notifications_off_outlined, color: Color(0xFFFF3B30)),
                   title: Text(
@@ -633,7 +633,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   Navigator.pop(ctx);
                 },
               ),
-              Divider(color: _bg),
+              const Divider(color: _bg),
               ListTile(
                 title: Text(
                   'settings_arabic'.tr(context),
@@ -1167,7 +1167,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
         ),
         SizedBox(height: 0.8.h),
         DropdownButtonFormField<String>(
-          value: value,
+          initialValue: value,
           items: options.entries
               .map(
                 (entry) => DropdownMenuItem(

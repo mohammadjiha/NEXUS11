@@ -271,7 +271,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
     if (widget.existing != null) {
       _nameCtrl.text = widget.existing!['name'] as String? ?? '';
       _priceCtrl.text =
-          '${(widget.existing!['price'] as num?)?.toStringAsFixed(0) ?? '0'}';
+          (widget.existing!['price'] as num?)?.toStringAsFixed(0) ?? '0';
       _days = widget.existing!['durationDays'] as int? ?? 30;
     }
   }
@@ -413,7 +413,6 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
                           label,

@@ -29,7 +29,7 @@ class GeminiProxy {
       'prompt': prompt,
       if (fileBytes != null && mimeType != null)
         'fileBase64': base64Encode(fileBytes),
-      if (mimeType != null) 'mimeType': mimeType,
+      'mimeType': ?mimeType,
       if (model != null && model.isNotEmpty) 'model': model,
       'jsonOnly': jsonOnly,
     });
@@ -46,7 +46,7 @@ class GeminiProxy {
   }) async {
     final callable = _functions.httpsCallable(
       'geminiChat',
-      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+      options: HttpsCallableOptions(),
     );
     final res = await callable.call(<String, dynamic>{
       'message': message,

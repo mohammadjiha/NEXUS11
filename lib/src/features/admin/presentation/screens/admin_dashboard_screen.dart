@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
+import '../views/admin_finance_view.dart';
+import '../views/admin_more_view.dart';
+import '../views/admin_notifications_view.dart';
 import '../views/admin_overview_view.dart';
 import '../views/admin_players_view.dart';
-import '../views/admin_finance_view.dart';
-import '../views/admin_notifications_view.dart';
-import '../views/admin_more_view.dart';
 import '../widgets/gym_members_sheet.dart';
 
 class AdminBottomNavNotifier extends Notifier<int> {
@@ -68,7 +67,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
                 // Safe: showMembersFab already required gymId != null.
-                builder: (_) => GymMembersSheet(gymId: gymId!),
+                builder: (_) => GymMembersSheet(gymId: gymId),
               ),
               child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
             )

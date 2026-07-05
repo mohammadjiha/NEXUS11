@@ -153,12 +153,12 @@ class CoachRepository {
       final members = snapshot.docs
           .where((doc) {
             // Skip soft-deleted players
-            final data = doc.data() as Map<String, dynamic>;
+            final data = doc.data();
             return data['deleted'] != true;
           })
           .map((doc) {
             try {
-              return UserModel.fromMap(doc.data() as Map<String, dynamic>);
+              return UserModel.fromMap(doc.data());
             } catch (e) {
               return null;
             }
@@ -1143,4 +1143,11 @@ final coachMembersProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
 final coachSentNotificationsProvider =
     StreamProvider.autoDispose<List<CoachSentNotification>>((ref) {
       final user = ref.watch(authStateProvider).asData?.value;
-      if (user ==
+      if (user == null) return Stream.value([]);
+      return ref.watch(coachRepositoryProvider).getSentNotifications(user.uid);
+    });
+
+final coachPaymentsProvider =
+    StreamProvider.family<List<PaymentRecord>, String>((ref, uid) {
+      return ref.read(coachRepositoryProvider).getPaymentHistory(uid);
+    });

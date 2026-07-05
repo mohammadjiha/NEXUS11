@@ -188,7 +188,7 @@ class _SuperAdminInvoicesScreenState
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 0),
+        contentPadding: const EdgeInsets.symmetric(),
       ),
       onChanged: (v) => setState(() => _search = v.toLowerCase()),
     );

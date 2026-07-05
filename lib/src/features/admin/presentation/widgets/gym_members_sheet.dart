@@ -23,7 +23,7 @@ class GymMembersSheet extends ConsumerStatefulWidget {
 
 class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
   final _emailController = TextEditingController();
-  String _inviteRole = AppRole.player;
+  final String _inviteRole = AppRole.player;
   bool _isInviting = false;
   String? _error;
 

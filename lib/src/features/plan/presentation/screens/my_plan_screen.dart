@@ -19,7 +19,7 @@ class MyPlanScreen extends ConsumerWidget {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            "My Plan",
+            'My Plan',
             style: TextStyle(
               color: const Color(0xFF1C1C1E),
               fontSize: 20.sp,
@@ -54,9 +54,9 @@ class MyPlanScreen extends ConsumerWidget {
                 labelStyle: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
                 unselectedLabelStyle: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
                 tabs: const [
-                  Tab(text: "Favorites"),
-                  Tab(text: "Coach"),
-                  Tab(text: "AI Plan"),
+                  Tab(text: 'Favorites'),
+                  Tab(text: 'Coach'),
+                  Tab(text: 'AI Plan'),
                 ],
               ),
             ),
@@ -65,8 +65,8 @@ class MyPlanScreen extends ConsumerWidget {
         body: TabBarView(
           children: [
             _buildFavoritesTab(ref),
-            _buildComingSoonTab(Icons.sports_rounded, "Coach Plan Coming Soon", "Your personal trainer will assign your workouts here."),
-            _buildComingSoonTab(Icons.auto_awesome_rounded, "AI Plan Coming Soon", "Nexus AI will generate a personalized plan for you based on your goals."),
+            _buildComingSoonTab(Icons.sports_rounded, 'Coach Plan Coming Soon', 'Your personal trainer will assign your workouts here.'),
+            _buildComingSoonTab(Icons.auto_awesome_rounded, 'AI Plan Coming Soon', 'Nexus AI will generate a personalized plan for you based on your goals.'),
           ],
         ),
       ),
@@ -84,12 +84,12 @@ class MyPlanScreen extends ConsumerWidget {
             Icon(Icons.favorite_border_rounded, size: 40.sp, color: const Color(0xFFD1D1D6)),
             SizedBox(height: 2.h),
             Text(
-              "No Favorites Yet",
+              'No Favorites Yet',
               style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
             ),
             SizedBox(height: 1.h),
             Text(
-              "Start exploring exercises and add them\\nto your plan.",
+              r'Start exploring exercises and add them\nto your plan.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93), height: 1.5),
             ),
@@ -139,7 +139,7 @@ class MyPlanScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(4.w),
                     ),
                     child: Text(
-                      "${exercises.length}",
+                      '${exercises.length}',
                       style: TextStyle(fontSize: 14
                           .sp, fontWeight: FontWeight.w700, color: const Color(0xFF3A3A3C)),
                     ),

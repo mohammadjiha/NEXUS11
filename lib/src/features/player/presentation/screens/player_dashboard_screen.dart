@@ -14,9 +14,9 @@ import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
-import '../../../../features/community/presentation/screens/community_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
+import '../../../../features/community/presentation/screens/community_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
@@ -374,7 +374,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               time: 'dash_now'.tr(context),
               // No real unread-count source yet — don't fake one (BUG-7 fix).
               badgeCount: 0,
-              isOnline: true,
               avatarBg: const Color(0xFF1C1C1E),
               avatarWidget: Icon(
                 Icons.show_chart_rounded,
@@ -395,7 +394,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               final coachLastName = coach?.lastName?.trim() ?? '';
               final liveName = (coachFirstName.isNotEmpty || coachLastName.isNotEmpty)
                   ? '$coachFirstName $coachLastName'.trim()
-                  : (userModel?.assignedCoachName?.trim().isNotEmpty == true
+                  : (userModel?.assignedCoachName?.trim().isNotEmpty ?? false
                       ? userModel!.assignedCoachName!
                       : null);
 
@@ -422,7 +421,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
                 onTap: () {
                   final coachUid = userModel?.assignedCoachUid?.trim();
-                  final playerUid = userModel?.uid?.trim();
+                  final playerUid = userModel?.uid.trim();
                   if (coachUid != null &&
                       playerUid != null &&
                       coachUid.isNotEmpty &&

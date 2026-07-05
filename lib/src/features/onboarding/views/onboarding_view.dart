@@ -120,7 +120,6 @@ class _OnboardingViewState extends State<OnboardingView> {
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: const Color(0xFFD1D1D6),
-                                  width: 1,
                                 ),
                               ),
                               child: Icon(

@@ -4,8 +4,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
-import '../../data/food_repository.dart';
 import '../../data/favorite_foods_provider.dart';
+import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import 'ai_food_scanner_screen.dart';
 

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-import '../../../../../core/localization/app_localizations.dart';
-import '../../../nutrition/domain/models/daily_meal_tracking.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
+import '../../../nutrition/domain/models/daily_meal_tracking.dart';
 import '../../../user/models/user_model.dart';
 import 'coach_set_nutrition_screen.dart';
 

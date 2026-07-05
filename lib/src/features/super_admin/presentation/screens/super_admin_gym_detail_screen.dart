@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../data/super_admin_service.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
+import '../../data/super_admin_service.dart';
 
 /// Super Admin → Gym Detail
 /// Shows coaches + players for a specific gym.
@@ -93,7 +93,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               error: (e, _) => _ErrorTile('$e'),
               data: (coaches) {
                 if (coaches.isEmpty) {
-                  return _EmptyState(
+                  return const _EmptyState(
                       icon: '🧑‍💼', message: 'لا يوجد مدربون في هذا النادي');
                 }
                 return Column(
@@ -156,7 +156,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               error: (e, _) => _ErrorTile('$e'),
               data: (players) {
                 if (players.isEmpty) {
-                  return _EmptyState(
+                  return const _EmptyState(
                       icon: '🏋️', message: 'لا يوجد لاعبون في هذا النادي');
                 }
                 return Column(
@@ -734,9 +734,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                           fontWeight: FontWeight.w700)),
                                   SizedBox(height: 0.3.h),
                                   Text(
-                                    DateFormat('MMM dd, yyyy').format(p.date) +
-                                        '  •  ' +
-                                        p.paymentMethod,
+                                    '${DateFormat('MMM dd, yyyy').format(p.date)}  •  ${p.paymentMethod}',
                                     style: TextStyle(
                                         color: Colors.white54,
                                         fontSize: 9.sp),
@@ -783,7 +781,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                     ],
                                   ),
                                 );
-                                if (confirmed == true) {
+                                if (confirmed ?? false) {
                                   await adminRepo.deletePaymentRecord(
                                       uid, p.id);
                                 }
@@ -915,8 +913,11 @@ class _SuperAdminEditSubSheetState
     );
     if (picked == null) return;
     setState(() {
-      if (isStart) _startDate = picked;
-      else _endDate = picked;
+      if (isStart) {
+        _startDate = picked;
+      } else {
+        _endDate = picked;
+      }
     });
   }
 
@@ -980,7 +981,6 @@ class _SuperAdminEditSubSheetState
           borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.max,
           children: [
             Container(
               width: 12.w, height: 4,

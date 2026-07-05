@@ -360,21 +360,21 @@ final appRouter = GoRouter(
         await Future.delayed(const Duration(seconds: 2));
         if (context.mounted) context.go('/splash');
       });
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: Colors.white,
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: EdgeInsets.symmetric(horizontal: 32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   color: Color(0xFFE53935),
                   size: 40,
                 ),
-                const SizedBox(height: 16),
-                const Text(
+                SizedBox(height: 16),
+                Text(
                   'تعذر التحقق من هذا الجهاز. حاول مرة أخرى.',
                   textAlign: TextAlign.center,
                   style: TextStyle(

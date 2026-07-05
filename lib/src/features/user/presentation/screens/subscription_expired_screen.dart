@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 
 class SubscriptionExpiredScreen extends ConsumerWidget {
   const SubscriptionExpiredScreen({super.key});

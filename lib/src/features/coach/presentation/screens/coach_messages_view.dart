@@ -348,7 +348,7 @@ class _NewChatSheet extends ConsumerWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => HumanCoachChatScreen(
-                              chatId: '${player.uid.trim()}_${coachUid!.trim()}',
+                              chatId: '${player.uid.trim()}_${coachUid.trim()}',
                               participantName: name,
                               isCoachView: true,
                             ),

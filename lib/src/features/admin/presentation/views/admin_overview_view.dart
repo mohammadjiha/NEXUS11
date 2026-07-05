@@ -1272,11 +1272,11 @@ class AdminOverviewView extends ConsumerWidget {
       ));
     }
     if (alerts.isEmpty) {
-      alerts.add(_Alert(
+      alerts.add(const _Alert(
         icon: '🟢',
         title: 'All good — no action required',
         sub: 'Gym is running smoothly',
-        color: const Color(0xFF34C759),
+        color: Color(0xFF34C759),
       ));
     }
 

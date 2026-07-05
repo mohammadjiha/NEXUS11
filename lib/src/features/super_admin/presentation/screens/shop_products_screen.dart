@@ -143,7 +143,7 @@ class _ProductRow extends StatelessWidget {
             ),
             Switch(
               value: product.isActive,
-              activeColor: const Color(0xFF34C759),
+              activeThumbColor: const Color(0xFF34C759),
               onChanged: (v) => ShopService.setProductActive(product.id, v),
             ),
             GestureDetector(
@@ -374,7 +374,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(3.w),
-                border: Border.all(color: Colors.white24, style: BorderStyle.solid),
+                border: Border.all(color: Colors.white24),
               ),
               child: _uploadingImage
                   ? const Center(

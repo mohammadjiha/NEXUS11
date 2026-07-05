@@ -808,7 +808,6 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
           color: done ? const Color(0xFF34C759) : const Color(0xFFFFB020),
-          width: 1,
         ),
       ),
       child: Row(
@@ -1101,7 +1100,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFF4FFF6),
         borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: const Color(0xFF34C759), width: 1),
+        border: Border.all(color: const Color(0xFF34C759)),
       ),
       child: Row(
         children: [

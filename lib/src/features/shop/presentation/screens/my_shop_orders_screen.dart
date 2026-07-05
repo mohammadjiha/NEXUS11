@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
-import '../../../../../core/localization/app_localizations.dart';
 
 class MyShopOrdersScreen extends StatelessWidget {
   const MyShopOrdersScreen({super.key});
@@ -154,11 +154,11 @@ class _OrderCardState extends State<_OrderCard> {
                   color: const Color(0xFFF5F5F7),
                   child: order.productImage.isNotEmpty
                       ? Image.network(order.productImage, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
+                          errorBuilder: (_, __, ___) => const Icon(
                               Icons.shopping_bag_rounded,
-                              color: const Color(0xFFC7C7CC)))
-                      : Icon(Icons.shopping_bag_rounded,
-                          color: const Color(0xFFC7C7CC)),
+                              color: Color(0xFFC7C7CC)))
+                      : const Icon(Icons.shopping_bag_rounded,
+                          color: Color(0xFFC7C7CC)),
                 ),
               ),
               SizedBox(width: 3.w),

@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -9,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
@@ -76,8 +76,6 @@ void main() async {
     // App Attest normally.
     if (!kDebugMode) {
       await FirebaseAppCheck.instance.activate(
-        // Android was previously not protected — Play Integrity closes that gap.
-        androidProvider: AndroidProvider.playIntegrity,
         appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
       );
     }

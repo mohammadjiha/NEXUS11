@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/data/auth_repository.dart';
-import '../../../user/models/user_model.dart';
 
 enum BillingCycle { monthly, yearly }
 enum PlanType { basic, pro, elite }
@@ -100,7 +99,7 @@ class PaymentNotifier extends Notifier<PaymentState> {
   /// Writes the subscription + payment record to Firestore.
   /// Called when the user taps "Confirm" on the final step.
   Future<bool> confirmPayment(String playerUid) async {
-    state = state.copyWith(isConfirming: true, errorMessage: null);
+    state = state.copyWith(isConfirming: true);
 
     try {
       final db = FirebaseFirestore.instance;

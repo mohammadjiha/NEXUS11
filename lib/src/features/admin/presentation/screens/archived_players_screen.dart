@@ -235,7 +235,6 @@ class _ArchivedPlayersScreenState
           color: p.isDeleted
               ? Colors.red.withOpacity(0.4)
               : Colors.orange.withOpacity(0.4),
-          width: 1,
         ),
       ),
       child: Column(
@@ -432,12 +431,11 @@ class _ArchivedPlayersScreenState
       {PdfColor color = PdfColors.blueGrey800}) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: pw.BoxDecoration(
+      decoration: const pw.BoxDecoration(
         color: PdfColors.grey100,
-        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+        borderRadius: pw.BorderRadius.all(pw.Radius.circular(6)),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
           pw.Text(value,
               style: pw.TextStyle(

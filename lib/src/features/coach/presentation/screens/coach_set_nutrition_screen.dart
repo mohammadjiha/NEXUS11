@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
-import 'coach_player_nutrition_detail_screen.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
 import '../../../user/models/user_model.dart';
+import 'coach_player_nutrition_detail_screen.dart';
 
 class CoachSetNutritionScreen extends ConsumerStatefulWidget {
   final UserModel player;
@@ -371,7 +371,6 @@ class _CoachSetNutritionScreenState
 
   Widget _macroTile(String val, String lbl, Color color) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(val,
             style: TextStyle(
@@ -719,7 +718,7 @@ class _CoachSetNutritionScreenState
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: color, width: 1),
+                  borderSide: BorderSide(color: color),
                 ),
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -885,9 +884,9 @@ class _FoodDraft {
   })  : nameCtrl = TextEditingController(text: name),
         amountCtrl = TextEditingController(text: amount),
         caloriesCtrl = TextEditingController(text: calories == 0 ? '' : '$calories'),
-        proteinCtrl = TextEditingController(text: protein == 0 ? '' : '${protein.toStringAsFixed(0)}'),
-        carbsCtrl = TextEditingController(text: carbs == 0 ? '' : '${carbs.toStringAsFixed(0)}'),
-        fatCtrl = TextEditingController(text: fat == 0 ? '' : '${fat.toStringAsFixed(0)}');
+        proteinCtrl = TextEditingController(text: protein == 0 ? '' : protein.toStringAsFixed(0)),
+        carbsCtrl = TextEditingController(text: carbs == 0 ? '' : carbs.toStringAsFixed(0)),
+        fatCtrl = TextEditingController(text: fat == 0 ? '' : fat.toStringAsFixed(0));
 
   String get name => nameCtrl.text;
   String get amount => amountCtrl.text;

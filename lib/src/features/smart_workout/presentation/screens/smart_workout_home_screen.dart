@@ -79,7 +79,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       AlarmService().scheduleOneTimeAlarm(
         id: CoachSession.alarmId,
         title: isAr ? '⏰ جلستك مع الكوتش' : '⏰ Your coach session',
-        body: session.note?.isNotEmpty == true
+        body: session.note?.isNotEmpty ?? false
             ? session.note!
             : (isAr
                 ? 'حان وقت جلستك المجدولة مع الكوتش'
@@ -218,7 +218,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   if (planPrefs.isCoach && today != null) {
                     if (today.isRest) return _buildRestDayCard(context);
                     final coachRoutine =
-                        ref.watch(coachPlanProvider).asData?.value?.routineFor(today.dayName);
+                        ref.watch(coachPlanProvider).asData?.value.routineFor(today.dayName);
                     if (coachRoutine != null) {
                       return _buildTodayCard(
                           context, ref, coachRoutine, recoveryScore,

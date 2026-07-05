@@ -164,8 +164,7 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
       Map<String, dynamic> userData, {
       String languageCode = 'en',
       }) async {
-    final String prompt = '''
-  You are an elite, highly critical AI personal trainer and nutritionist. Create a personalized daily nutrition and workout plan based on the following detailed user data:
+    final String prompt = '''  You are an elite, highly critical AI personal trainer and nutritionist. Create a personalized daily nutrition and workout plan based on the following detailed user data:
   User Data:
   Age: ${userData['age']} years
   Gender: ${userData['gender']}
@@ -220,7 +219,7 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   }
 
   IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Use fun, relevant emojis for each food — but remember: the food choices themselves must stay simple, cheap, and available in any ordinary Arab household, never exotic or expensive.
-  ''' + _languageDirective(languageCode);
+  ${_languageDirective(languageCode)}''';
 
     try {
       final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);

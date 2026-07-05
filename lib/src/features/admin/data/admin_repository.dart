@@ -1217,12 +1217,12 @@ class AdminRepository {
       'totalAmount':      totalAmount ?? 0.0,
       'amountPaid':       amountPaid ?? 0.0,
       'amountRemaining':  remaining < 0 ? 0.0 : remaining,
-      if (discount      != null) 'discountAmount': discount,
+      'discountAmount': ?discount,
       if (paymentMethod != null && paymentMethod.trim().isNotEmpty) 'paymentMethod': paymentMethod.trim(),
-      if (weight        != null) 'weight':        weight,
-      if (height        != null) 'height':        height,
-      if (muscleMass    != null) 'muscleMass':    muscleMass,
-      if (fatPercentage != null) 'fatPercentage': fatPercentage,
+      'weight':        ?weight,
+      'height':        ?height,
+      'muscleMass':    ?muscleMass,
+      'fatPercentage': ?fatPercentage,
       'createdAt':        Timestamp.fromDate(now),
       'updatedAt':        Timestamp.fromDate(now),
     });
@@ -1253,10 +1253,10 @@ class AdminRepository {
             .collection('payments').doc()
             .set({
           'type':         'subscription',
-          'planName':     subscriptionPlan?.trim().isNotEmpty == true
+          'planName':     subscriptionPlan?.trim().isNotEmpty ?? false
                               ? subscriptionPlan!.trim() : 'standard',
           'amount':       amountPaid,
-          'paymentMethod': paymentMethod?.trim().isNotEmpty == true
+          'paymentMethod': paymentMethod?.trim().isNotEmpty ?? false
                               ? paymentMethod!.trim() : 'cash',
           'paymentDate':  Timestamp.fromDate(now),
           'createdAt':    Timestamp.fromDate(now),
@@ -1403,7 +1403,7 @@ class AdminRepository {
           .where('firstName', isEqualTo: first)
           .get();
       final match = nameSnap.docs.where((doc) {
-        final d  = doc.data() as Map<String, dynamic>;
+        final d  = doc.data();
         final lg = (d['lastName'] as String? ?? '').trim().toLowerCase();
         return lg == last;
       }).toList();
@@ -1415,16 +1415,16 @@ class AdminRepository {
         if (docSnap.exists) {
           // Wrap in a minimal-work approach: just use match.first directly
           final doc  = match.first;
-          final data = doc.data() as Map<String, dynamic>;
+          final data = doc.data();
           final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'.trim();
           final updates = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
           void maybeSet(String key, dynamic value) { if (value != null) updates[key] = value; }
-          maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty == true ? subscriptionPlan!.trim() : null);
+          maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null);
           if (subscriptionStart != null) updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
           if (subscriptionEnd   != null) updates['subscriptionEnd']   = Timestamp.fromDate(subscriptionEnd);
           maybeSet('totalAmount',     totalAmount);
           maybeSet('discountAmount',  discount);
-          maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty == true ? paymentMethod!.trim() : null);
+          maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null);
           maybeSet('weight',          weight);
           maybeSet('height',          height);
           maybeSet('muscleMass',      muscleMass);
@@ -1437,13 +1437,13 @@ class AdminRepository {
             updates['amountRemaining'] = remaining < 0 ? 0.0 : remaining;
           }
           final wasUpdated =
-            _fieldChanged(subscriptionPlan?.trim().isNotEmpty == true ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
+            _fieldChanged(subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
             _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
             _fieldChanged(subscriptionEnd,   data['subscriptionEnd']) ||
             _fieldChanged(totalAmount,       data['totalAmount']) ||
             _fieldChanged(amountPaid,        data['amountPaid']) ||
             _fieldChanged(discount,          data['discountAmount']) ||
-            _fieldChanged(paymentMethod?.trim().isNotEmpty == true ? paymentMethod!.trim() : null, data['paymentMethod']) ||
+            _fieldChanged(paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null, data['paymentMethod']) ||
             _fieldChanged(weight,            data['weight']) ||
             _fieldChanged(height,            data['height']) ||
             _fieldChanged(muscleMass,        data['muscleMass']) ||
@@ -1469,12 +1469,12 @@ class AdminRepository {
         if (value != null) updates[key] = value;
       }
 
-      maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty == true ? subscriptionPlan!.trim() : null);
+      maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null);
       if (subscriptionStart != null) updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
       if (subscriptionEnd   != null) updates['subscriptionEnd']   = Timestamp.fromDate(subscriptionEnd);
       maybeSet('totalAmount',     totalAmount);
       maybeSet('discountAmount',  discount);
-      maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty == true ? paymentMethod!.trim() : null);
+      maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null);
       maybeSet('weight',          weight);
       maybeSet('height',          height);
       maybeSet('muscleMass',      muscleMass);
@@ -1489,13 +1489,13 @@ class AdminRepository {
       }
 
       final wasUpdated =
-        _fieldChanged(subscriptionPlan?.trim().isNotEmpty == true ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
+        _fieldChanged(subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
         _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
         _fieldChanged(subscriptionEnd,   data['subscriptionEnd']) ||
         _fieldChanged(totalAmount,       data['totalAmount']) ||
         _fieldChanged(amountPaid,        data['amountPaid']) ||
         _fieldChanged(discount,          data['discountAmount']) ||
-        _fieldChanged(paymentMethod?.trim().isNotEmpty == true ? paymentMethod!.trim() : null, data['paymentMethod']) ||
+        _fieldChanged(paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null, data['paymentMethod']) ||
         _fieldChanged(weight,            data['weight']) ||
         _fieldChanged(height,            data['height']) ||
         _fieldChanged(muscleMass,        data['muscleMass']) ||
@@ -1580,12 +1580,12 @@ class AdminRepository {
           .where('firstName', isEqualTo: first)
           .get();
       final match = nSnap.docs.where((doc) {
-        final d = doc.data() as Map<String, dynamic>;
+        final d = doc.data();
         return (d['lastName'] as String? ?? '').trim().toLowerCase() == last;
       }).toList();
       if (match.isNotEmpty) {
         final doc = match.first;
-        final d   = doc.data() as Map<String, dynamic>;
+        final d   = doc.data();
         return (
           exists:       true,
           uid:          doc.id,
@@ -1706,7 +1706,7 @@ class AdminRepository {
 
     final byName = <String, List<QueryDocumentSnapshot>>{};
     for (final doc in snap.docs) {
-      final d     = doc.data() as Map<String, dynamic>;
+      final d     = doc.data();
       final first = (d['firstName'] ?? '').toString().trim();
       final last  = (d['lastName']  ?? '').toString().trim();
       final key   = '$first $last'.trim().toLowerCase();
@@ -1761,7 +1761,7 @@ class AdminRepository {
     // Group docs by normalised full name
     final byName = <String, List<QueryDocumentSnapshot>>{};
     for (final doc in snap.docs) {
-      final d     = doc.data() as Map<String, dynamic>;
+      final d     = doc.data();
       final first = (d['firstName'] ?? '').toString().trim();
       final last  = (d['lastName']  ?? '').toString().trim();
       final key   = '$first $last'.trim().toLowerCase();
@@ -2002,7 +2002,7 @@ class AdminRepository {
     int created = 0, skipped = 0;
 
     for (final playerDoc in playersSnap.docs) {
-      final data      = playerDoc.data() as Map<String, dynamic>;
+      final data      = playerDoc.data();
       final amountPaid = (data['amountPaid'] as num?)?.toDouble() ?? 0;
       if (amountPaid <= 0) { skipped++; continue; }
 
@@ -2206,4 +2206,11 @@ final importHistoryProvider =
 });
 
 final todayCheckInsProvider =
-    StreamProvider.family<List<Map<String, dynamic>>, S
+    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
+  return ref.watch(adminRepositoryProvider).getTodayCheckInsStream(gymId);
+});
+
+final superAdminMessagesProvider =
+    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
+  return ref.watch(adminRepositoryProvider).getSuperAdminMessagesStream(gymId);
+});

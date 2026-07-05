@@ -10,7 +10,6 @@ class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: Color(0xFF1C1C1E),
         secondary: Color(0xFF007AFF),
-        surface: Colors.white,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,

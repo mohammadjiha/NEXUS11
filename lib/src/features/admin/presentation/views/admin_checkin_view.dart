@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../data/admin_repository.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/admin_repository.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;
@@ -291,7 +291,7 @@ class _PlayerCheckinTile extends StatelessWidget {
     final name =
         '${player.firstName ?? ''} ${player.lastName ?? ''}'.trim();
     final initials =
-        '${player.firstName?.isNotEmpty == true ? player.firstName![0] : ''}${player.lastName?.isNotEmpty == true ? player.lastName![0] : ''}'
+        '${player.firstName?.isNotEmpty ?? false ? player.firstName![0] : ''}${player.lastName?.isNotEmpty ?? false ? player.lastName![0] : ''}'
             .toUpperCase();
 
     return Container(

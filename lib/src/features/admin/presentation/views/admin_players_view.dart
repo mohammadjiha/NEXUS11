@@ -1,20 +1,19 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
-import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
-import 'package:nexus/src/features/payment/commission_service.dart';
-import 'package:nexus/src/features/payment/commission_history_screen.dart';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/features/payment/commission_history_screen.dart';
+import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
+import 'package:nexus/src/features/payment/commission_service.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -24,8 +23,8 @@ import '../../../coach/presentation/screens/members_management_screen.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
-import '../screens/import_players_screen.dart';
 import '../screens/archived_players_screen.dart';
+import '../screens/import_players_screen.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -240,7 +239,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const CommissionHistoryScreen(
-                      title: 'Invoice History',
+                      
                     ),
                   ),
                 ),
@@ -971,10 +970,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text(
                 'Coach assigned successfully'),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: Color(0xFF34C759),
           ),
         );
       }
@@ -1043,7 +1042,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            '${player.firstName?.isNotEmpty == true ? player.firstName![0] : '?'}'.toUpperCase(),
+                            (player.firstName?.isNotEmpty ?? false ? player.firstName![0] : '?').toUpperCase(),
                             style: TextStyle(
                               fontSize: 19.sp,
                               fontWeight: FontWeight.w800,
@@ -1092,12 +1091,12 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                   SizedBox(width: 1.w),
                                   Flexible(
                                     child: Text(
-                                      player.assignedCoachName?.trim().isNotEmpty == true
+                                      player.assignedCoachName?.trim().isNotEmpty ?? false
                                           ? player.assignedCoachName!
                                           : 'No coach',
                                       style: TextStyle(
                                         fontSize: 13.sp,
-                                        color: player.assignedCoachName?.trim().isNotEmpty == true
+                                        color: player.assignedCoachName?.trim().isNotEmpty ?? false
                                             ? const Color(0xFF5BA8FF)
                                             : Colors.white38,
                                       ),
@@ -1278,7 +1277,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   Text('Freeze duration (days):',
                       style: TextStyle(
                           color: Colors.white70, fontSize: 14.sp)),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1301,11 +1300,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Text('Reason:',
                       style: TextStyle(
                           color: Colors.white70, fontSize: 14.sp)),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     children: ['travel', 'injury', 'personal', 'other']
@@ -1392,7 +1391,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         ],
       ),
     );
-    return result == true;
+    return result ?? false;
   }
 
   // ── Suspend / Reactivate ──────────────────────────────────────────────────────
@@ -1582,7 +1581,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final playerAsync = ref.watch(_adminPlayerDocProvider(widget.player.uid));
     final p = playerAsync.asData?.value ?? widget.player;
     final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
-    final isExpired = p.subscriptionEnd?.isBefore(DateTime.now()) == true;
+    final isExpired = p.subscriptionEnd?.isBefore(DateTime.now()) ?? false;
 
     // Compute real totals from payment records stream (not stale stored fields)
     final paymentsAsync = ref.watch(_adminPlayerPaymentsProvider(p.uid));
@@ -1968,7 +1967,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final rows = <MapEntry<String, String>>[
       MapEntry(
           'Coach',
-          p.assignedCoachName?.trim().isNotEmpty == true
+          p.assignedCoachName?.trim().isNotEmpty ?? false
               ? p.assignedCoachName!
               : 'Unassigned'),
       MapEntry('Plan', p.subscriptionPlan ?? 'None'),
@@ -2378,14 +2377,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             SizedBox(height: 1.5.h),
             // Divider with OR
             Row(children: [
-              Expanded(child: Divider(color: Colors.white12)),
+              const Expanded(child: Divider(color: Colors.white12)),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 3.w),
                 child: Text('أو',
                     style: TextStyle(
                         color: Colors.white30, fontSize: 14.sp)),
               ),
-              Expanded(child: Divider(color: Colors.white12)),
+              const Expanded(child: Divider(color: Colors.white12)),
             ]),
             SizedBox(height: 1.5.h),
             // Option 2: Set manual password
@@ -2677,9 +2676,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                                       fontWeight: FontWeight.w700)),
                               SizedBox(height: 0.3.h),
                               Text(
-                                DateFormat('MMM dd, yyyy').format(p.date) +
-                                    '  •  ' +
-                                    p.paymentMethod,
+                                '${DateFormat('MMM dd, yyyy').format(p.date)}  •  ${p.paymentMethod}',
                                 style: TextStyle(
                                     color: Colors.white54, fontSize: 12.sp),
                               ),
@@ -2722,7 +2719,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                                 ],
                               ),
                             );
-                            if (confirmed == true) {
+                            if (confirmed ?? false) {
                               await adminRepo.deletePaymentRecord(
                                   player.uid, p.id);
                             }
@@ -2820,10 +2817,12 @@ class _UpdateSubscriptionSheetState
     final storedMethod = p.paymentMethod ?? '';
     _paymentMethod   = _methodOptions.contains(storedMethod) ? storedMethod : 'cash';
     // Only show non-zero values; leave blank so user can type fresh if 0
-    if ((p.totalAmount ?? 0) > 0)
+    if ((p.totalAmount ?? 0) > 0) {
       _totalCtrl.text = p.totalAmount!.toStringAsFixed(0);
-    if ((p.amountPaid ?? 0) > 0)
+    }
+    if ((p.amountPaid ?? 0) > 0) {
       _paidCtrl.text  = p.amountPaid!.toStringAsFixed(0);
+    }
   }
 
   @override
@@ -2932,8 +2931,8 @@ class _UpdateSubscriptionSheetState
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (match != null) {
-            final days  = match!['durationDays'] as int? ?? 30;
-            final price = (match!['price'] as num?)?.toDouble() ?? 0.0;
+            final days  = match['durationDays'] as int? ?? 30;
+            final price = (match['price'] as num?)?.toDouble() ?? 0.0;
             setState(() {
               _selectedPlan  = match;
               _useCustomPlan = false;
@@ -3219,7 +3218,7 @@ class _UpdateSubscriptionSheetState
             _label('Payment Method'),
             SizedBox(height: 1.h),
             DropdownButtonFormField<String>(
-              value: _paymentMethod,
+              initialValue: _paymentMethod,
               dropdownColor: const Color(0xFF2C2C2E),
               style: TextStyle(color: Colors.white, fontSize: 14.sp),
               decoration: _inputDeco(),
@@ -3686,10 +3685,10 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   border: Border.all(color: const Color(0xFF007AFF).withOpacity(0.4)),
                 ),
                 child: _phoneChecking
-                    ? SizedBox(
+                    ? const SizedBox(
                         width: 18, height: 18,
                         child: CircularProgressIndicator(
-                          color: const Color(0xFF007AFF), strokeWidth: 2))
+                          color: Color(0xFF007AFF), strokeWidth: 2))
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -3749,10 +3748,10 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     border: Border.all(color: const Color(0xFF34C759).withOpacity(0.4)),
                   ),
                   child: _otpVerifying
-                      ? SizedBox(
+                      ? const SizedBox(
                           width: 18, height: 18,
                           child: CircularProgressIndicator(
-                              color: const Color(0xFF34C759), strokeWidth: 2))
+                              color: Color(0xFF34C759), strokeWidth: 2))
                       : Text('تحقق',
                           style: TextStyle(
                               color: const Color(0xFF34C759),
@@ -4515,7 +4514,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     title: Text('No coach',
                         style: TextStyle(
                             color: Colors.white54, fontSize: 14.sp)),
-                    onTap: () => Navigator.pop(ctx, null),
+                    onTap: () => Navigator.pop(ctx),
                   ),
                   if (coaches.isEmpty)
                     Padding(
@@ -4580,12 +4579,12 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
-                selectedName?.isNotEmpty == true
+                selectedName?.isNotEmpty ?? false
                     ? selectedName!
                     : 'No coach assigned (optional)',
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: selectedName?.isNotEmpty == true
+                  color: selectedName?.isNotEmpty ?? false
                       ? Colors.white
                       : Colors.white38,
                 ),

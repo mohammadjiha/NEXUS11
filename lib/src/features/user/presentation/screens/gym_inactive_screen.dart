@@ -23,8 +23,8 @@ class GymInactiveScreen extends ConsumerWidget {
               Container(
                 width: 28.w,
                 height: 28.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF950015),
+                decoration: const BoxDecoration(
+                  color: Color(0xffff950015),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(

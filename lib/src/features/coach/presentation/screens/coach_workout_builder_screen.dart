@@ -162,7 +162,7 @@ class _CoachWorkoutBuilderScreenState
         ],
       ),
     );
-    if (ok == true) {
+    if (ok ?? false) {
       setState(() {
         _exercises![i] = ex.copyWith(
           reps: repsCtrl.text.trim().isEmpty ? ex.reps : repsCtrl.text.trim(),

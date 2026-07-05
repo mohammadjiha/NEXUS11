@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../../core/providers/locale_provider.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../domain/models/ai_coach_report.dart';
 import '../services/ai_coach_service.dart';

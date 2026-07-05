@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
-import '../../../../../core/localization/app_localizations.dart';
 import 'my_shop_orders_screen.dart';
 
 class NexusShopScreen extends ConsumerWidget {

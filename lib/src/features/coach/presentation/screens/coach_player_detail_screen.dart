@@ -4,27 +4,26 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../nutrition/data/daily_meal_tracking_repository.dart';
+import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
-import '../../../smart_workout/providers/split_setup_provider.dart';
+import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
-import 'coach_workout_builder_screen.dart';
-import 'coach_set_nutrition_screen.dart';
-import 'coach_player_nutrition_detail_screen.dart';
+import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../user/models/user_model.dart';
-import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
+import '../../../wearables/providers/wearables_provider.dart';
 import '../../data/coach_repository.dart';
 import '../../models/payment_record.dart';
 import '../../providers/coach_monitoring_provider.dart';
-import '../../../wearables/providers/wearables_provider.dart';
+import 'coach_player_nutrition_detail_screen.dart';
+import 'coach_workout_builder_screen.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -2109,7 +2108,7 @@ class _RenewSubscriptionSheetState
                       ),
                       SizedBox(height: 0.5.h),
                       Text(
-                        '${widget.player.firstName ?? ''}',
+                        widget.player.firstName ?? '',
                         style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w600,

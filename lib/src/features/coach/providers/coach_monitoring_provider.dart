@@ -261,4 +261,22 @@ final playerNutritionHistoryProvider = StreamProvider.family<Map<String, dynamic
   // past midnight kept showing yesterday. Rebuild this provider just after
   // midnight so it re-targets the new day's document.
   final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-  final ro
+  final rollover = Timer(
+    nextMidnight.difference(now) + const Duration(seconds: 1),
+    () => ref.invalidateSelf(),
+  );
+  ref.onDispose(rollover.cancel);
+
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('daily_nutrition')
+      .doc(dateStr)
+      .snapshots()
+      .map((snapshot) {
+    if (snapshot.exists && snapshot.data() != null) {
+      return snapshot.data() as Map<String, dynamic>;
+    }
+    return null;
+  });
+});
