@@ -140,7 +140,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   width: 9.w,
                   height: 9.w,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.arrow_back_ios_new_rounded,
@@ -178,7 +178,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   padding: EdgeInsets.symmetric(
                       horizontal: 4.w, vertical: 1.2.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5BA8FF).withOpacity(0.12),
+                    color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: Row(
@@ -214,7 +214,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.2.h),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(0.12),
+                    color: Colors.amber.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: Row(
@@ -284,8 +284,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         height: 11.w,
         decoration: BoxDecoration(
           color: color != null
-              ? color.withOpacity(0.12)
-              : Colors.white.withOpacity(0.08),
+              ? color.withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.08),
           shape: BoxShape.circle,
         ),
         child: Icon(icon, color: iconColor, size: 18.sp),
@@ -318,7 +318,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                 )
               : null,
           filled: true,
-          fillColor: Colors.white.withOpacity(0.08),
+          fillColor: Colors.white.withValues(alpha: 0.08),
           contentPadding:
               EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
           border: OutlineInputBorder(
@@ -412,8 +412,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
           color: isSel
               ? baseColor
               : (baseColor == Colors.white
-                  ? Colors.white.withOpacity(0.07)
-                  : baseColor.withOpacity(0.15)),
+                  ? Colors.white.withValues(alpha: 0.07)
+                  : baseColor.withValues(alpha: 0.15)),
           borderRadius: BorderRadius.circular(6.w),
         ),
         child: Text(
@@ -426,7 +426,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                     ? const Color(0xFF0A0A0F)
                     : Colors.white)
                 : (baseColor == Colors.white
-                    ? Colors.white.withOpacity(0.5)
+                    ? Colors.white.withValues(alpha: 0.5)
                     : baseColor),
           ),
         ),
@@ -441,7 +441,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(0.5.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -465,7 +465,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
           padding: EdgeInsets.symmetric(vertical: 1.h),
           decoration: BoxDecoration(
             color: isSel
-                ? Colors.white.withOpacity(0.12)
+                ? Colors.white.withValues(alpha: 0.12)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(2.5.w),
           ),
@@ -476,7 +476,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
               color:
-                  isSel ? Colors.white : Colors.white.withOpacity(0.3),
+                  isSel ? Colors.white : Colors.white.withValues(alpha: 0.3),
             ),
           ),
         ),
@@ -654,7 +654,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
           child: LinearProgressIndicator(
             value: pct,
             minHeight: 8,
-            backgroundColor: Colors.white.withOpacity(0.08),
+            backgroundColor: Colors.white.withValues(alpha: 0.08),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -666,9 +666,9 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.5.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: color.withOpacity(0.2), width: 0.5),
+        border: Border.all(color: color.withValues(alpha: 0.2), width: 0.5),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(value,
@@ -804,9 +804,9 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(5.w),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(label,
           style: TextStyle(
@@ -838,19 +838,19 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: Colors.white.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(2.5.w),
         border: Border.all(
             color: onTap != null
-                ? tagColor.withOpacity(0.25)
-                : Colors.white.withOpacity(0.07),
+                ? tagColor.withValues(alpha: 0.25)
+                : Colors.white.withValues(alpha: 0.07),
             width: 0.5),
       ),
       child: Row(children: [
         Container(
           width: 12.w, height: 12.w,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -876,7 +876,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
           decoration: BoxDecoration(
-            color: tagColor.withOpacity(0.15),
+            color: tagColor.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(1.5.w),
           ),
           child: Text(tag,
@@ -927,7 +927,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   '${c.firstName ?? ''} ${c.lastName ?? ''}'.trim();
               return ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFF5BA8FF).withOpacity(0.15),
+                  backgroundColor: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                   child: Text(
                     cName.isNotEmpty ? cName[0].toUpperCase() : '?',
                     style: const TextStyle(
@@ -1014,8 +1014,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
+          color: Colors.white.withValues(alpha: 0.05),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: ClipRRect(
@@ -1037,7 +1037,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                           width: 13.w,
                           height: 13.w,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
@@ -1121,7 +1121,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 3.w, vertical: 0.8.h),
                                 decoration: BoxDecoration(
-                                  color: badgeColor.withOpacity(0.15),
+                                  color: badgeColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(2.w),
                                 ),
                                 child: Text(
@@ -1140,7 +1140,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                   : '',
                               style: TextStyle(
                                 fontSize: 13.sp,
-                                color: Colors.white.withOpacity(0.4),
+                                color: Colors.white.withValues(alpha: 0.4),
                               ),
                             ),
                             SizedBox(height: 0.5.h),
@@ -1663,9 +1663,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5BA8FF).withOpacity(0.15),
+                    color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(2.w),
-                    border: Border.all(color: const Color(0xFF5BA8FF).withOpacity(0.3)),
+                    border: Border.all(color: const Color(0xFF5BA8FF).withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1689,8 +1689,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     horizontal: 4.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: (p.isActive && !isExpired)
-                      ? Colors.green.withOpacity(0.15)
-                      : Colors.red.withOpacity(0.15),
+                      ? Colors.green.withValues(alpha: 0.15)
+                      : Colors.red.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Text(
@@ -1710,7 +1710,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           ),
 
           SizedBox(height: 2.h),
-          Divider(color: Colors.white.withOpacity(0.08)),
+          Divider(color: Colors.white.withValues(alpha: 0.08)),
           SizedBox(height: 2.h),
 
           // Info grid
@@ -1735,7 +1735,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
               borderRadius: BorderRadius.circular(1.w),
               child: LinearProgressIndicator(
                 value: pct,
-                backgroundColor: Colors.white.withOpacity(0.08),
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
                 valueColor: AlwaysStoppedAnimation(barColor),
                 minHeight: 6,
               ),
@@ -1808,12 +1808,12 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: widget.player.isFrozen
-                          ? const Color(0xFF34C759).withOpacity(0.12)
-                          : const Color(0xFF5BA8FF).withOpacity(0.12),
+                          ? const Color(0xFF34C759).withValues(alpha: 0.12)
+                          : const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                       side: BorderSide(
                         color: widget.player.isFrozen
-                            ? const Color(0xFF34C759).withOpacity(0.5)
-                            : const Color(0xFF5BA8FF).withOpacity(0.5),
+                            ? const Color(0xFF34C759).withValues(alpha: 0.5)
+                            : const Color(0xFF5BA8FF).withValues(alpha: 0.5),
                       ),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
@@ -1846,9 +1846,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   height: 6.h,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3B30).withOpacity(0.12),
+                      backgroundColor: const Color(0xFFFF3B30).withValues(alpha: 0.12),
                       side: BorderSide(
-                          color: const Color(0xFFFF3B30).withOpacity(0.5)),
+                          color: const Color(0xFFFF3B30).withValues(alpha: 0.5)),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
@@ -2118,9 +2118,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFFF9500).withOpacity(0.07),
+        color: const Color(0xFFFF9500).withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFFF9500).withOpacity(0.25)),
+        border: Border.all(color: const Color(0xFFFF9500).withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2174,9 +2174,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             width: double.infinity,
             padding: EdgeInsets.all(3.w),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.25),
+              color: Colors.black.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(2.w),
-              border: Border.all(color: Colors.white.withOpacity(0.07)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
             ),
             child: Text(
               msg,
@@ -2206,7 +2206,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 1.2.h),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
+                      color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(
@@ -2243,10 +2243,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 1.2.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF25D366).withOpacity(0.15),
+                      color: const Color(0xFF25D366).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                       border: Border.all(
-                          color: const Color(0xFF25D366).withOpacity(0.4)),
+                          color: const Color(0xFF25D366).withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -2272,10 +2272,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 1.2.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF9500).withOpacity(0.15),
+                      color: const Color(0xFFFF9500).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                       border: Border.all(
-                          color: const Color(0xFFFF9500).withOpacity(0.4)),
+                          color: const Color(0xFFFF9500).withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -2306,7 +2306,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       return Container(
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.04),
+          color: Colors.white.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(3.w),
           border: Border.all(color: Colors.white12),
         ),
@@ -2354,10 +2354,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 1.6.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF5BA8FF).withOpacity(0.1),
+                  color: const Color(0xFF5BA8FF).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(2.w),
                   border: Border.all(
-                      color: const Color(0xFF5BA8FF).withOpacity(0.3)),
+                      color: const Color(0xFF5BA8FF).withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2396,7 +2396,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 hintStyle:
                     TextStyle(color: Colors.white30, fontSize: 13.sp),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: Colors.white.withValues(alpha: 0.06),
                 contentPadding: EdgeInsets.symmetric(
                     horizontal: 3.w, vertical: 1.2.h),
                 border: OutlineInputBorder(
@@ -2474,10 +2474,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 1.3.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF34C759).withOpacity(0.12),
+                  color: const Color(0xFF34C759).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(2.w),
                   border: Border.all(
-                      color: const Color(0xFF34C759).withOpacity(0.35)),
+                      color: const Color(0xFF34C759).withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2520,9 +2520,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 2.h),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.12),
+          color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: color.withOpacity(0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
@@ -2580,7 +2580,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: Colors.white.withOpacity(0.08)),
+        Divider(color: Colors.white.withValues(alpha: 0.08)),
         SizedBox(height: 1.h),
         Row(
           children: [
@@ -2620,9 +2620,9 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                   margin: EdgeInsets.only(bottom: 2.h),
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(3.w),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: Row(
                     children: [
@@ -2655,10 +2655,10 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                     padding:
                         EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(3.w),
                       border:
-                          Border.all(color: Colors.white.withOpacity(0.08)),
+                          Border.all(color: Colors.white.withValues(alpha: 0.08)),
                     ),
                     child: Row(
                       children: [
@@ -2758,7 +2758,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
   Widget _vDivider() => Container(
         width: 1,
         height: 4.h,
-        color: Colors.white.withOpacity(0.12),
+        color: Colors.white.withValues(alpha: 0.12),
       );
 }
 
@@ -2980,12 +2980,12 @@ class _UpdateSubscriptionSheetState
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFFFF3B30)
-                        : Colors.white.withOpacity(0.07),
+                        : Colors.white.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
                           ? const Color(0xFFFF3B30)
-                          : Colors.white.withOpacity(0.15),
+                          : Colors.white.withValues(alpha: 0.15),
                     ),
                   ),
                   child: Column(
@@ -3020,13 +3020,13 @@ class _UpdateSubscriptionSheetState
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: _useCustomPlan
-                      ? Colors.white.withOpacity(0.15)
-                      : Colors.white.withOpacity(0.05),
+                      ? Colors.white.withValues(alpha: 0.15)
+                      : Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
                         ? Colors.white54
-                        : Colors.white.withOpacity(0.1),
+                        : Colors.white.withValues(alpha: 0.1),
                   ),
                 ),
                 child: Row(
@@ -3075,9 +3075,9 @@ class _UpdateSubscriptionSheetState
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF5BA8FF).withOpacity(0.1),
+              color: const Color(0xFF5BA8FF).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF5BA8FF).withOpacity(0.3)),
+              border: Border.all(color: const Color(0xFF5BA8FF).withValues(alpha: 0.3)),
             ),
             child: Row(children: [
               Icon(Icons.auto_awesome_rounded,
@@ -3100,9 +3100,9 @@ class _UpdateSubscriptionSheetState
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF34C759).withOpacity(0.08),
+              color: const Color(0xFF34C759).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF34C759).withOpacity(0.3)),
+              border: Border.all(color: const Color(0xFF34C759).withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -3128,7 +3128,7 @@ class _UpdateSubscriptionSheetState
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.4.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withOpacity(0.15),
+                    color: const Color(0xFF34C759).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(1.5.w),
                   ),
                   child: Text('تلقائي',
@@ -3264,7 +3264,7 @@ class _UpdateSubscriptionSheetState
               width: double.infinity,
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Row(
@@ -3293,10 +3293,10 @@ class _UpdateSubscriptionSheetState
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
                 margin: EdgeInsets.only(bottom: 1.5.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withOpacity(0.1),
+                  color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(3.w),
                   border: Border.all(
-                      color: const Color(0xFFFF3B30).withOpacity(0.5)),
+                      color: const Color(0xFFFF3B30).withValues(alpha: 0.5)),
                 ),
                 child: Row(
                   children: [
@@ -3353,7 +3353,7 @@ class _UpdateSubscriptionSheetState
         labelText: label,
         labelStyle: TextStyle(color: Colors.white54, fontSize: 12.sp),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.07),
+        fillColor: Colors.white.withValues(alpha: 0.07),
         contentPadding:
             EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
@@ -3381,7 +3381,7 @@ class _UpdateSubscriptionSheetState
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.07),
+          color: Colors.white.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: Column(
@@ -3655,8 +3655,8 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   labelStyle: TextStyle(color: Colors.white54, fontSize: 10.sp),
                   filled: true,
                   fillColor: _phoneVerified
-                      ? const Color(0xFF34C759).withOpacity(0.12)
-                      : Colors.white.withOpacity(0.07),
+                      ? const Color(0xFF34C759).withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.07),
                   contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(2.5.w),
@@ -3680,9 +3680,9 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF007AFF).withOpacity(0.15),
+                  color: const Color(0xFF007AFF).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(2.5.w),
-                  border: Border.all(color: const Color(0xFF007AFF).withOpacity(0.4)),
+                  border: Border.all(color: const Color(0xFF007AFF).withValues(alpha: 0.4)),
                 ),
                 child: _phoneChecking
                     ? const SizedBox(
@@ -3728,7 +3728,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     hintStyle: TextStyle(
                         color: Colors.white24, fontSize: 16.sp, letterSpacing: 8),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.07),
+                    fillColor: Colors.white.withValues(alpha: 0.07),
                     contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.5.w),
@@ -3743,9 +3743,9 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withOpacity(0.15),
+                    color: const Color(0xFF34C759).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(2.5.w),
-                    border: Border.all(color: const Color(0xFF34C759).withOpacity(0.4)),
+                    border: Border.all(color: const Color(0xFF34C759).withValues(alpha: 0.4)),
                   ),
                   child: _otpVerifying
                       ? const SizedBox(
@@ -3843,12 +3843,12 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFFFF3B30)
-                        : Colors.white.withOpacity(0.07),
+                        : Colors.white.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
                           ? const Color(0xFFFF3B30)
-                          : Colors.white.withOpacity(0.15),
+                          : Colors.white.withValues(alpha: 0.15),
                     ),
                   ),
                   child: Column(
@@ -3888,13 +3888,13 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: _useCustomPlan
-                      ? Colors.white.withOpacity(0.15)
-                      : Colors.white.withOpacity(0.05),
+                      ? Colors.white.withValues(alpha: 0.15)
+                      : Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
                         ? Colors.white54
-                        : Colors.white.withOpacity(0.1),
+                        : Colors.white.withValues(alpha: 0.1),
                   ),
                 ),
                 child: Row(
@@ -3935,9 +3935,9 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF34C759).withOpacity(0.08),
+              color: const Color(0xFF34C759).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF34C759).withOpacity(0.3)),
+              border: Border.all(color: const Color(0xFF34C759).withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -3989,13 +3989,13 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
               padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
               decoration: BoxDecoration(
                 color: _endDate != null
-                    ? const Color(0xFFFF3B30).withOpacity(0.08)
-                    : Colors.white.withOpacity(0.05),
+                    ? const Color(0xFFFF3B30).withValues(alpha: 0.08)
+                    : Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(2.5.w),
                 border: Border.all(
                   color: _endDate != null
-                      ? const Color(0xFFFF3B30).withOpacity(0.4)
-                      : Colors.white.withOpacity(0.1),
+                      ? const Color(0xFFFF3B30).withValues(alpha: 0.4)
+                      : Colors.white.withValues(alpha: 0.1),
                 ),
               ),
               child: Row(
@@ -4039,9 +4039,9 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF3B30).withOpacity(0.08),
+              color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFFFF3B30).withOpacity(0.25)),
+              border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
@@ -4239,7 +4239,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 IconButton(
                   onPressed: () => Navigator.pop(context),
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(0.08),
+                    backgroundColor: Colors.white.withValues(alpha: 0.08),
                   ),
                   icon: const Icon(Icons.arrow_back_ios_new_rounded,
                       color: Colors.white70, size: 18),
@@ -4290,7 +4290,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                       labelText: 'Temporary Password *',
                       labelStyle: TextStyle(color: Colors.white54, fontSize: 13.sp),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.07),
+                      fillColor: Colors.white.withValues(alpha: 0.07),
                       contentPadding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 1.5.h),
                       border: OutlineInputBorder(
@@ -4531,7 +4531,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                       leading: CircleAvatar(
                         radius: 5.w,
                         backgroundColor:
-                            const Color(0xFF5BA8FF).withOpacity(0.2),
+                            const Color(0xFF5BA8FF).withValues(alpha: 0.2),
                         child: Text(
                           name.isNotEmpty ? name[0].toUpperCase() : '?',
                           style: TextStyle(color: const Color(0xFF5BA8FF), fontSize: 14.sp, fontWeight: FontWeight.bold),
@@ -4566,7 +4566,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
+          color: Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: Row(
@@ -4632,7 +4632,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
           labelText: label,
           labelStyle: TextStyle(color: Colors.white54, fontSize: 13.sp),
           filled: true,
-          fillColor: Colors.white.withOpacity(0.07),
+          fillColor: Colors.white.withValues(alpha: 0.07),
           contentPadding:
               EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
           border: OutlineInputBorder(
@@ -4667,7 +4667,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.07),
+          color: Colors.white.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: Column(
@@ -4698,7 +4698,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.07),
+          color: Colors.white.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: DropdownButtonHideUnderline(
@@ -4774,10 +4774,10 @@ class _CredentialsDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF9500).withOpacity(0.10),
+              color: const Color(0xFFFF9500).withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                  color: const Color(0xFFFF9500).withOpacity(0.30)),
+                  color: const Color(0xFFFF9500).withValues(alpha: 0.30)),
             ),
             child: Row(
               children: [
@@ -4815,7 +4815,7 @@ class _CredentialsDialog extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

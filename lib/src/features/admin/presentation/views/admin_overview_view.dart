@@ -271,7 +271,7 @@ class AdminOverviewView extends ConsumerWidget {
         width: 10.w,
         height: 10.w,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
+          color: Colors.white.withValues(alpha: 0.08),
           shape: BoxShape.circle,
         ),
         child: Stack(
@@ -336,7 +336,7 @@ class AdminOverviewView extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       letterSpacing: 0.7,
                     ),
                   ),
@@ -357,7 +357,7 @@ class AdminOverviewView extends ConsumerWidget {
                       gymCity,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: Colors.white.withOpacity(0.6),
+                        color: Colors.white.withValues(alpha: 0.6),
                       ),
                     ),
                   ],
@@ -404,7 +404,7 @@ class AdminOverviewView extends ConsumerWidget {
             decoration: BoxDecoration(
               border: Border(
                   top: BorderSide(
-                      color: Colors.white.withOpacity(0.12))),
+                      color: Colors.white.withValues(alpha: 0.12))),
             ),
             child: Row(
               children: [
@@ -434,7 +434,7 @@ class AdminOverviewView extends ConsumerWidget {
             : BoxDecoration(
                 border: Border(
                     right: BorderSide(
-                        color: Colors.white.withOpacity(0.1))),
+                        color: Colors.white.withValues(alpha: 0.1))),
               ),
         child: Column(
           children: [
@@ -453,7 +453,7 @@ class AdminOverviewView extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
                 letterSpacing: 0.3,
               ),
             ),
@@ -578,12 +578,12 @@ class AdminOverviewView extends ConsumerWidget {
           color: (isPositive
                   ? const Color(0xFF5AC8FA)
                   : const Color(0xFFFF3B30))
-              .withOpacity(0.10),
+              .withValues(alpha: 0.10),
           border: Border.all(
             color: (isPositive
                     ? const Color(0xFF5AC8FA)
                     : const Color(0xFFFF3B30))
-                .withOpacity(0.3),
+                .withValues(alpha: 0.3),
           ),
           borderRadius: BorderRadius.circular(3.5.w),
         ),
@@ -643,9 +643,9 @@ class AdminOverviewView extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: Colors.white.withValues(alpha: 0.05),
           border: Border.all(
-              color: Colors.white.withOpacity(0.08), width: 0.5),
+              color: Colors.white.withValues(alpha: 0.08), width: 0.5),
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: Column(
@@ -749,7 +749,7 @@ class AdminOverviewView extends ConsumerWidget {
                     Container(
                       padding: EdgeInsets.all(2.w),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withOpacity(0.15),
+                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Icon(Icons.how_to_reg_rounded,
@@ -776,7 +776,7 @@ class AdminOverviewView extends ConsumerWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 0.8.h),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withOpacity(0.15),
+                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Text('${checkins.length}',
@@ -788,7 +788,7 @@ class AdminOverviewView extends ConsumerWidget {
                   ],
                 ),
               ),
-              Divider(color: Colors.white.withOpacity(0.07), height: 1),
+              Divider(color: Colors.white.withValues(alpha: 0.07), height: 1),
               // Table header
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
@@ -803,7 +803,7 @@ class AdminOverviewView extends ConsumerWidget {
                   ],
                 ),
               ),
-              Divider(color: Colors.white.withOpacity(0.05), height: 1),
+              Divider(color: Colors.white.withValues(alpha: 0.05), height: 1),
               // List
               Expanded(
                 child: checkins.isEmpty
@@ -849,11 +849,11 @@ class AdminOverviewView extends ConsumerWidget {
                             padding: EdgeInsets.symmetric(
                                 horizontal: 3.w, vertical: 1.2.h),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.04),
+                              color: Colors.white.withValues(alpha: 0.04),
                               borderRadius: BorderRadius.circular(2.5.w),
                               border: Border.all(
                                   color: const Color(0xFF34C759)
-                                      .withOpacity(0.1)),
+                                      .withValues(alpha: 0.1)),
                             ),
                             child: Row(
                               children: [
@@ -862,7 +862,7 @@ class AdminOverviewView extends ConsumerWidget {
                                   width: 8.w, height: 8.w,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF34C759)
-                                        .withOpacity(0.2),
+                                        .withValues(alpha: 0.2),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Center(
@@ -932,9 +932,9 @@ class AdminOverviewView extends ConsumerWidget {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         border: Border.all(
-            color: Colors.white.withOpacity(0.08), width: 0.5),
+            color: Colors.white.withValues(alpha: 0.08), width: 0.5),
         borderRadius: BorderRadius.circular(4.5.w),
       ),
       child: Column(
@@ -950,7 +950,7 @@ class AdminOverviewView extends ConsumerWidget {
                       width: 6.w,
                       height: 6.w,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withOpacity(0.2),
+                        color: const Color(0xFF34C759).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       alignment: Alignment.center,
@@ -963,7 +963,7 @@ class AdminOverviewView extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -1022,7 +1022,7 @@ class AdminOverviewView extends ConsumerWidget {
           decoration: BoxDecoration(
             color: isNow
                 ? const Color(0xFF34C759)
-                : Colors.white.withOpacity(0.1),
+                : Colors.white.withValues(alpha: 0.1),
             borderRadius: BorderRadius.vertical(top: Radius.circular(1.w)),
           ),
         ),
@@ -1066,9 +1066,9 @@ class AdminOverviewView extends ConsumerWidget {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         border: Border.all(
-            color: Colors.white.withOpacity(0.08), width: 0.5),
+            color: Colors.white.withValues(alpha: 0.08), width: 0.5),
         borderRadius: BorderRadius.circular(4.5.w),
       ),
       child: Column(
@@ -1084,7 +1084,7 @@ class AdminOverviewView extends ConsumerWidget {
                       width: 6.w,
                       height: 6.w,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withOpacity(0.15),
+                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       alignment: Alignment.center,
@@ -1099,7 +1099,7 @@ class AdminOverviewView extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -1159,7 +1159,7 @@ class AdminOverviewView extends ConsumerWidget {
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Colors.white.withOpacity(0.05), width: 0.5)),
+                color: Colors.white.withValues(alpha: 0.05), width: 0.5)),
       ),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
       child: Row(
@@ -1211,7 +1211,7 @@ class AdminOverviewView extends ConsumerWidget {
                   meta,
                   style: TextStyle(
                     fontSize: 11.sp,
-                    color: Colors.white.withOpacity(0.35),
+                    color: Colors.white.withValues(alpha: 0.35),
                   ),
                 ),
               ],
@@ -1221,7 +1221,7 @@ class AdminOverviewView extends ConsumerWidget {
             padding: EdgeInsets.symmetric(
                 horizontal: 2.w, vertical: 0.5.h),
             decoration: BoxDecoration(
-              color: badgeColor.withOpacity(0.15),
+              color: badgeColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Text(
@@ -1290,7 +1290,7 @@ class AdminOverviewView extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFFFF3B30).withOpacity(0.8),
+              color: const Color(0xFFFF3B30).withValues(alpha: 0.8),
               letterSpacing: 0.5,
             ),
           ),
@@ -1310,8 +1310,8 @@ class AdminOverviewView extends ConsumerWidget {
         margin: EdgeInsets.only(left: 4.w, right: 4.w, bottom: 1.5.h),
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color: a.color.withOpacity(0.1),
-          border: Border.all(color: a.color.withOpacity(tappable ? 0.4 : 0.2), width: 0.5),
+          color: a.color.withValues(alpha: 0.1),
+          border: Border.all(color: a.color.withValues(alpha: tappable ? 0.4 : 0.2), width: 0.5),
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: Row(
@@ -1336,7 +1336,7 @@ class AdminOverviewView extends ConsumerWidget {
                     a.sub,
                     style: TextStyle(
                       fontSize: 11.sp,
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.4),
                     ),
                   ),
                 ],
@@ -1345,7 +1345,7 @@ class AdminOverviewView extends ConsumerWidget {
             if (tappable) ...[
               SizedBox(width: 2.w),
               Icon(Icons.arrow_forward_ios_rounded,
-                  color: a.color.withOpacity(0.6), size: 12.sp),
+                  color: a.color.withValues(alpha: 0.6), size: 12.sp),
             ],
           ],
         ),

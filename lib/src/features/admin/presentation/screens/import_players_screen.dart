@@ -782,7 +782,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 child: Container(
                   width: 9.w, height: 9.w,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08), shape: BoxShape.circle),
+                    color: Colors.white.withValues(alpha: 0.08), shape: BoxShape.circle),
                   child: Icon(Icons.arrow_back_ios_new_rounded,
                       color: Colors.white, size: 12.sp),
                 ),
@@ -812,7 +812,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF34C759).withOpacity(0.15),
+                      color: const Color(0xFF34C759).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMigrating
@@ -832,7 +832,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF5BA8FF).withOpacity(0.15),
+                      color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMigrating
@@ -852,7 +852,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF9500).withOpacity(0.15),
+                      color: const Color(0xFFFF9500).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMerging
@@ -872,7 +872,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF453A).withOpacity(0.15),
+                      color: const Color(0xFFFF453A).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(children: [
@@ -894,7 +894,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30).withOpacity(0.15),
+                      color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(children: [
@@ -918,9 +918,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.04),
+          color: Colors.white.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(2.w),
-          border: Border.all(color: Colors.white.withOpacity(0.07)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
         ),
         child: Column(
           children: [
@@ -953,9 +953,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   Widget _badge(String t, Color c) => Container(
     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
     decoration: BoxDecoration(
-      color: c.withOpacity(0.12),
+      color: c.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(3.w),
-      border: Border.all(color: c.withOpacity(0.3)),
+      border: Border.all(color: c.withValues(alpha: 0.3)),
     ),
     child: Text(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: c)),
   );
@@ -963,9 +963,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   Widget _fileTypeBadge(String ext, Color c) => Container(
     padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
     decoration: BoxDecoration(
-      color: c.withOpacity(0.12),
+      color: c.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(2.w),
-      border: Border.all(color: c.withOpacity(0.4)),
+      border: Border.all(color: c.withValues(alpha: 0.4)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1078,12 +1078,12 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: Colors.white.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
           color: hasFailed
-              ? const Color(0xFFFF3B30).withOpacity(0.25)
-              : Colors.white.withOpacity(0.08),
+              ? const Color(0xFFFF3B30).withValues(alpha: 0.25)
+              : Colors.white.withValues(alpha: 0.08),
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1122,7 +1122,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   static Widget _histTag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: c.withOpacity(0.12),
+      color: c.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(t, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: c)),
@@ -1205,7 +1205,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
               onTap: () => Navigator.pop(context),
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.08), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), shape: BoxShape.circle),
                 child: Icon(Icons.close_rounded, color: Colors.white54, size: 14.sp),
               ),
             ),
@@ -1217,9 +1217,9 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF9500).withOpacity(0.1),
+              color: const Color(0xFFFF9500).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(2.w),
-              border: Border.all(color: const Color(0xFFFF9500).withOpacity(0.3)),
+              border: Border.all(color: const Color(0xFFFF9500).withValues(alpha: 0.3)),
             ),
             child: Row(children: [
               const Icon(Icons.info_outline_rounded, color: Color(0xFFFF9500), size: 16),
@@ -1245,9 +1245,9 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
               return Container(
                 margin: EdgeInsets.only(bottom: 1.h),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.04),
+                  color: Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: const Color(0xFFFF3B30).withOpacity(0.2)),
+                  border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.2)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   // Name row
@@ -1259,7 +1259,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30).withOpacity(0.12),
+                          color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Text('$count نسخ', style: TextStyle(fontSize: 9.sp, color: const Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
@@ -1281,8 +1281,8 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                       padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
                       decoration: BoxDecoration(
                         color: isKeep
-                            ? const Color(0xFF34C759).withOpacity(0.07)
-                            : const Color(0xFFFF3B30).withOpacity(0.05),
+                            ? const Color(0xFF34C759).withValues(alpha: 0.07)
+                            : const Color(0xFFFF3B30).withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(2.w),
                         border: Border(left: BorderSide(
                           color: isKeep ? const Color(0xFF34C759) : const Color(0xFFFF3B30),
@@ -1554,7 +1554,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                   labelText: label,
                   labelStyle: const TextStyle(color: Colors.white38, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.06),
+                  fillColor: Colors.white.withValues(alpha: 0.06),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
@@ -1574,7 +1574,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
                 child: Row(children: [
                   const Icon(Icons.calendar_today_rounded, color: Colors.white38, size: 14),
                   const SizedBox(width: 8),
@@ -1733,7 +1733,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
         // ── Horizontal-scrollable table ──────────────────────────────────
         // Header row
         Container(
-          color: Colors.white.withOpacity(0.05),
+          color: Colors.white.withValues(alpha: 0.05),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -1773,8 +1773,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
               return Container(
                 decoration: BoxDecoration(
-                  color: i.isOdd ? Colors.white.withOpacity(0.02) : Colors.transparent,
-                  border: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.04))),
+                  color: i.isOdd ? Colors.white.withValues(alpha: 0.02) : Colors.transparent,
+                  border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.04))),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SingleChildScrollView(
@@ -1804,7 +1804,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                           child: Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.07),
+                              color: Colors.white.withValues(alpha: 0.07),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(Icons.edit_rounded, size: 13.sp, color: Colors.white38),
@@ -1862,7 +1862,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
   static Widget _stag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(color: c.withOpacity(0.13), borderRadius: BorderRadius.circular(6)),
+    decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(6)),
     child: Text(t, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: c)),
   );
 }
@@ -2013,7 +2013,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                   labelText: label,
                   labelStyle: const TextStyle(color: Colors.white54, fontSize: 13),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.06),
+                  fillColor: Colors.white.withValues(alpha: 0.06),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -2038,7 +2038,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.06),
+                  color: Colors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(children: [
@@ -2066,7 +2066,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withOpacity(0.12),
+                    color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text('سيتم الرفع عند الضغط على زر "رفع المعدّلين"',
@@ -2357,7 +2357,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
           SizedBox(height: 1.h),
           // ── Table header ─────────────────────────────────────────────────
           Container(
-            color: Colors.white.withOpacity(0.04),
+            color: Colors.white.withValues(alpha: 0.04),
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
             child: Row(children: [
               _th('الاسم', flex: 3),
@@ -2385,11 +2385,11 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 return Container(
                   decoration: BoxDecoration(
                     color: r.isPendingEdit
-                        ? const Color(0xFFFF9500).withOpacity(0.06)
-                        : r.success ? Colors.transparent : Colors.red.withOpacity(0.06),
+                        ? const Color(0xFFFF9500).withValues(alpha: 0.06)
+                        : r.success ? Colors.transparent : Colors.red.withValues(alpha: 0.06),
                     border: Border(
                       left: BorderSide(color: leftColor, width: 3),
-                      bottom: BorderSide(color: Colors.white.withOpacity(0.04)),
+                      bottom: BorderSide(color: Colors.white.withValues(alpha: 0.04)),
                     ),
                   ),
                   padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
@@ -2407,7 +2407,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF9500).withOpacity(0.12),
+                                color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(Icons.edit_rounded, size: 14.sp, color: const Color(0xFFFF9500)),
@@ -2428,7 +2428,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.08),
+                                color: Colors.white.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(Icons.edit_rounded, size: 14.sp, color: Colors.white54),
@@ -2450,7 +2450,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF5BA8FF).withOpacity(0.12),
+                                color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(Icons.edit_rounded, size: 14.sp, color: const Color(0xFF5BA8FF)),
@@ -2471,7 +2471,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
 
   static Widget _tag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(color: c.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+    decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
     child: Text(t, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: c)),
   );
 
@@ -2480,7 +2480,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: color.withOpacity(0.13), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(10)),
         child: Row(children: [
           Icon(icon, color: color, size: 13.sp),
           const SizedBox(width: 5),

@@ -233,8 +233,8 @@ class _ArchivedPlayersScreenState
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: p.isDeleted
-              ? Colors.red.withOpacity(0.4)
-              : Colors.orange.withOpacity(0.4),
+              ? Colors.red.withValues(alpha: 0.4)
+              : Colors.orange.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -248,8 +248,8 @@ class _ArchivedPlayersScreenState
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: p.isDeleted
-                      ? Colors.red.withOpacity(0.15)
-                      : Colors.orange.withOpacity(0.15),
+                      ? Colors.red.withValues(alpha: 0.15)
+                      : Colors.orange.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(

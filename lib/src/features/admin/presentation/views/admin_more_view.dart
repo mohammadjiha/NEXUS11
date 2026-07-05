@@ -74,7 +74,7 @@ class AdminMoreView extends ConsumerWidget {
                   width: 9.w,
                   height: 9.w,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.arrow_back_ios_new_rounded,
@@ -99,10 +99,10 @@ class AdminMoreView extends ConsumerWidget {
               width: 9.w,
               height: 9.w,
               decoration: BoxDecoration(
-                color: const Color(0xFFFF3B30).withOpacity(0.15),
+                color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: const Color(0xFFFF3B30).withOpacity(0.4)),
+                    color: const Color(0xFFFF3B30).withValues(alpha: 0.4)),
               ),
               child: Icon(Icons.person_add_rounded,
                   color: const Color(0xFFFF3B30), size: 14.sp),
@@ -121,9 +121,9 @@ class AdminMoreView extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         border:
-            Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
+            Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
         borderRadius: BorderRadius.circular(4.5.w),
       ),
       child: Column(
@@ -137,7 +137,7 @@ class AdminMoreView extends ConsumerWidget {
               color: const Color(0xFF5BA8FF),
             ),
           ),
-          Divider(color: Colors.white.withOpacity(0.07), height: 3.h),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
           GestureDetector(
             onTap: () => Navigator.push(
               context,
@@ -153,7 +153,7 @@ class AdminMoreView extends ConsumerWidget {
               color: const Color(0xFFFF9500),
             ),
           ),
-          Divider(color: Colors.white.withOpacity(0.07), height: 3.h),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
           GestureDetector(
             onTap: () => Navigator.push(
               context,
@@ -169,7 +169,7 @@ class AdminMoreView extends ConsumerWidget {
               color: const Color(0xFF34C759),
             ),
           ),
-          Divider(color: Colors.white.withOpacity(0.07), height: 3.h),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
           GestureDetector(
             onTap: () => _signOutWithLoader(context, ref),
             child: Row(
@@ -196,7 +196,7 @@ class AdminMoreView extends ConsumerWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.7),
+      barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (_) => const _DumbbellLoader(),
     );
     await ref.read(authRepositoryProvider).signOut();
@@ -212,7 +212,7 @@ class AdminMoreView extends ConsumerWidget {
           width: 12.w,
           height: 12.w,
           decoration: BoxDecoration(
-            color: c.withOpacity(0.12),
+            color: c.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(2.w),
           ),
           alignment: Alignment.center,
@@ -232,7 +232,7 @@ class AdminMoreView extends ConsumerWidget {
               Text(sub,
                   style: TextStyle(
                       fontSize: 13.sp,
-                      color: Colors.white.withOpacity(0.5))),
+                      color: Colors.white.withValues(alpha: 0.5))),
             ],
           ),
         ),
@@ -263,7 +263,7 @@ class AdminMoreView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white.withOpacity(0.4),
+                  color: Colors.white.withValues(alpha: 0.4),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -271,7 +271,7 @@ class AdminMoreView extends ConsumerWidget {
                 data: (coaches) => Text(
                   '${coaches.length} total',
                   style: TextStyle(
-                      fontSize: 16.sp, color: Colors.white.withOpacity(0.3)),
+                      fontSize: 16.sp, color: Colors.white.withValues(alpha: 0.3)),
                 ),
                 loading: () => const SizedBox(),
                 error: (_, __) => const SizedBox(),
@@ -356,9 +356,9 @@ class AdminMoreView extends ConsumerWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF1C1C1E),
           border: Border(
-            top: BorderSide(color: Colors.white.withOpacity(0.08), width: 0.5),
-            right: BorderSide(color: Colors.white.withOpacity(0.08), width: 0.5),
-            bottom: BorderSide(color: Colors.white.withOpacity(0.08), width: 0.5),
+            top: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
+            right: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
+            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
             left: BorderSide(
                 color: isActive
                     ? const Color(0xFF34C759)
@@ -380,8 +380,8 @@ class AdminMoreView extends ConsumerWidget {
                     height: 16.w,
                     decoration: BoxDecoration(
                       color: isActive
-                          ? const Color(0xFF34C759).withOpacity(0.15)
-                          : const Color(0xFFFF3B30).withOpacity(0.15),
+                          ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                          : const Color(0xFFFF3B30).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -414,7 +414,7 @@ class AdminMoreView extends ConsumerWidget {
                             coach.email,
                             style: TextStyle(
                               fontSize: 15.sp,
-                              color: Colors.white.withOpacity(0.4),
+                              color: Colors.white.withValues(alpha: 0.4),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -427,8 +427,8 @@ class AdminMoreView extends ConsumerWidget {
                         horizontal: 2.5.w, vertical: 0.6.h),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? const Color(0xFF34C759).withOpacity(0.15)
-                          : const Color(0xFFFF3B30).withOpacity(0.15),
+                          ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                          : const Color(0xFFFF3B30).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
@@ -454,7 +454,7 @@ class AdminMoreView extends ConsumerWidget {
               decoration: BoxDecoration(
                 border: Border(
                     top: BorderSide(
-                        color: Colors.white.withOpacity(0.07), width: 0.5)),
+                        color: Colors.white.withValues(alpha: 0.07), width: 0.5)),
               ),
               child: Row(
                 children: [
@@ -489,7 +489,7 @@ class AdminMoreView extends ConsumerWidget {
             : BoxDecoration(
                 border: Border(
                     right: BorderSide(
-                        color: Colors.white.withOpacity(0.07), width: 0.5)),
+                        color: Colors.white.withValues(alpha: 0.07), width: 0.5)),
               ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -510,7 +510,7 @@ class AdminMoreView extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.35),
+                color: Colors.white.withValues(alpha: 0.35),
                 letterSpacing: 0.3,
               ),
             ),
@@ -911,7 +911,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           child: Container(
             padding: EdgeInsets.all(2.w),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Icon(Icons.edit_rounded,
@@ -923,8 +923,8 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
           decoration: BoxDecoration(
             color: widget.coach.isActive
-                ? Colors.green.withOpacity(0.15)
-                : Colors.red.withOpacity(0.15),
+                ? Colors.green.withValues(alpha: 0.15)
+                : Colors.red.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(2.w),
           ),
           child: Text(
@@ -945,7 +945,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
   Widget _buildTabBar() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -966,7 +966,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           padding: EdgeInsets.symmetric(vertical: 1.2.h),
           decoration: BoxDecoration(
             color: sel
-                ? Colors.white.withOpacity(0.12)
+                ? Colors.white.withValues(alpha: 0.12)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(3.w),
           ),
@@ -1002,7 +1002,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           ),
 
           SizedBox(height: 3.h),
-          Divider(color: Colors.white.withOpacity(0.08)),
+          Divider(color: Colors.white.withValues(alpha: 0.08)),
           SizedBox(height: 2.h),
 
           Row(
@@ -1036,7 +1036,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             height: 5.5.h,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.orange.withOpacity(0.4)),
+                side: BorderSide(color: Colors.orange.withValues(alpha: 0.4)),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w)),
               ),
@@ -1087,9 +1087,9 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 2.h),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.12),
+          color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: color.withOpacity(0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
@@ -1143,10 +1143,10 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           margin: EdgeInsets.only(bottom: 1.2.h),
           padding: EdgeInsets.all(3.w),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
+            color: Colors.white.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(3.w),
             border: Border.all(
-                color: Colors.white.withOpacity(0.07), width: 0.5),
+                color: Colors.white.withValues(alpha: 0.07), width: 0.5),
           ),
           child: Row(
             children: [
@@ -1154,7 +1154,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 width: 10.w,
                 height: 10.w,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: Colors.white.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -1183,7 +1183,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                           : (p.isActive ? '🟢 Active' : '🔴 Suspended'),
                       style: TextStyle(
                           fontSize: 11.sp,
-                          color: Colors.white.withOpacity(0.4)),
+                          color: Colors.white.withValues(alpha: 0.4)),
                     ),
                   ],
                 ),
@@ -1204,7 +1204,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                   Text('remaining',
                       style: TextStyle(
                           fontSize: 10.sp,
-                          color: Colors.white.withOpacity(0.3))),
+                          color: Colors.white.withValues(alpha: 0.3))),
                 ],
               ),
               SizedBox(width: 2.w),
@@ -1213,7 +1213,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 child: Container(
                   padding: EdgeInsets.all(1.5.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30).withOpacity(0.1),
+                    color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Icon(Icons.link_off_rounded,
@@ -1382,7 +1382,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
         labelText: label,
         labelStyle: TextStyle(color: Colors.white54, fontSize: 10.sp),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.07),
+        fillColor: Colors.white.withValues(alpha: 0.07),
         contentPadding:
             EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
@@ -1533,7 +1533,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                       Container(
                         padding: EdgeInsets.all(2.w),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF5BA8FF).withOpacity(0.15),
+                          color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Icon(Icons.settings_rounded,
@@ -1553,7 +1553,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 1.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.06),
+                        color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Row(
@@ -1622,7 +1622,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
         labelStyle:
             TextStyle(color: Colors.white54, fontSize: 12.sp),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.07),
+        fillColor: Colors.white.withValues(alpha: 0.07),
         contentPadding:
             EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
@@ -1763,7 +1763,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               Container(
                 padding: EdgeInsets.all(2.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFBF5AF2).withOpacity(0.15),
+                  color: const Color(0xFFBF5AF2).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Icon(Icons.group_add_rounded,
@@ -1783,10 +1783,10 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
           Container(
             padding: EdgeInsets.all(3.w),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(3.w),
               border: Border.all(
-                  color: Colors.white.withOpacity(0.08), width: 0.5),
+                  color: Colors.white.withValues(alpha: 0.08), width: 0.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1808,7 +1808,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                     hintStyle:
                         TextStyle(color: Colors.white24, fontSize: 11.sp),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.06),
+                    fillColor: Colors.white.withValues(alpha: 0.06),
                     contentPadding: EdgeInsets.symmetric(
                         horizontal: 3.w, vertical: 1.2.h),
                     border: OutlineInputBorder(
@@ -1903,10 +1903,10 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 1.2.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.04),
+                        color: Colors.white.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(2.5.w),
                         border: Border.all(
-                            color: Colors.white.withOpacity(0.07),
+                            color: Colors.white.withValues(alpha: 0.07),
                             width: 0.5),
                       ),
                       child: Row(
@@ -1915,7 +1915,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                             padding: EdgeInsets.symmetric(
                                 horizontal: 2.w, vertical: 0.3.h),
                             decoration: BoxDecoration(
-                              color: roleColor.withOpacity(0.15),
+                              color: roleColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(1.5.w),
                             ),
                             child: Text(
@@ -1943,7 +1943,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                               padding: EdgeInsets.all(1.5.w),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFF3B30)
-                                    .withOpacity(0.1),
+                                    .withValues(alpha: 0.1),
                                 borderRadius:
                                     BorderRadius.circular(1.5.w),
                               ),
@@ -1975,13 +1975,13 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
             EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
         decoration: BoxDecoration(
           color: sel
-              ? const Color(0xFFBF5AF2).withOpacity(0.2)
-              : Colors.white.withOpacity(0.06),
+              ? const Color(0xFFBF5AF2).withValues(alpha: 0.2)
+              : Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(2.w),
           border: Border.all(
               color: sel
-                  ? const Color(0xFFBF5AF2).withOpacity(0.5)
-                  : Colors.white.withOpacity(0.08)),
+                  ? const Color(0xFFBF5AF2).withValues(alpha: 0.5)
+                  : Colors.white.withValues(alpha: 0.08)),
         ),
         child: Text(label,
             style: TextStyle(
@@ -2197,7 +2197,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                   labelStyle:
                       TextStyle(color: Colors.white54, fontSize: 12.sp),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.07),
+                  fillColor: Colors.white.withValues(alpha: 0.07),
                   contentPadding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.5.h),
                   border: OutlineInputBorder(
@@ -2272,7 +2272,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
         labelText: label,
         labelStyle: TextStyle(color: Colors.white54, fontSize: 12.sp),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.07),
+        fillColor: Colors.white.withValues(alpha: 0.07),
         contentPadding:
             EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(

@@ -99,9 +99,9 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               child: Container(
                 padding: EdgeInsets.all(3.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withOpacity(0.08),
+                  color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: const Color(0xFFFF3B30).withOpacity(0.3)),
+                  border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.3)),
                 ),
                 child: Row(children: [
                   const Icon(Icons.warning_amber_rounded,
@@ -122,20 +122,20 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    const Color(0xFF34C759).withOpacity(0.15),
-                    const Color(0xFF34C759).withOpacity(0.05),
+                    const Color(0xFF34C759).withValues(alpha: 0.15),
+                    const Color(0xFF34C759).withValues(alpha: 0.05),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(4.w),
                 border: Border.all(
-                    color: const Color(0xFF34C759).withOpacity(0.25)),
+                    color: const Color(0xFF34C759).withValues(alpha: 0.25)),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF34C759).withOpacity(0.2),
+                      color: const Color(0xFF34C759).withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.how_to_reg_rounded,
@@ -184,7 +184,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                 prefixIcon: const Icon(Icons.search_rounded,
                     color: Colors.white38),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: Colors.white.withValues(alpha: 0.06),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.w),
                   borderSide: BorderSide.none,
@@ -299,13 +299,13 @@ class _PlayerCheckinTile extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
       decoration: BoxDecoration(
         color: isCheckedIn
-            ? const Color(0xFF34C759).withOpacity(0.06)
-            : Colors.white.withOpacity(0.04),
+            ? const Color(0xFF34C759).withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
           color: isCheckedIn
-              ? const Color(0xFF34C759).withOpacity(0.3)
-              : Colors.white.withOpacity(0.07),
+              ? const Color(0xFF34C759).withValues(alpha: 0.3)
+              : Colors.white.withValues(alpha: 0.07),
         ),
       ),
       child: Row(
@@ -313,8 +313,8 @@ class _PlayerCheckinTile extends StatelessWidget {
           CircleAvatar(
             radius: 7.w,
             backgroundColor: isCheckedIn
-                ? const Color(0xFF34C759).withOpacity(0.2)
-                : const Color(0xFFFF3B30).withOpacity(0.15),
+                ? const Color(0xFF34C759).withValues(alpha: 0.2)
+                : const Color(0xFFFF3B30).withValues(alpha: 0.15),
             child: Text(
               initials.isNotEmpty ? initials : '?',
               style: TextStyle(
@@ -347,7 +347,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 5.w, vertical: 1.5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withOpacity(0.15),
+                    color: const Color(0xFF34C759).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(

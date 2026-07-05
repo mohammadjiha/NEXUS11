@@ -746,7 +746,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   color: isSelected
                       ? const Color(0xFF007AFF)
                       : isToday
-                          ? const Color(0xFF007AFF).withOpacity(0.4)
+                          ? const Color(0xFF007AFF).withValues(alpha: 0.4)
                           : const Color(0xFFE5E5EA),
                 ),
               ),
@@ -844,7 +844,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -864,7 +864,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 '${session.durationMinutes} min · ${session.completedSets}/${session.totalSets} sets',
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: Colors.white.withOpacity(0.4),
+                  color: Colors.white.withValues(alpha: 0.4),
                 ),
               ),
             ],
@@ -982,7 +982,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -1003,7 +1003,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   'exercises_planned_count'.trP(context, {'count': routine.exercises.length}),
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: Colors.white.withOpacity(0.4),
+                    color: Colors.white.withValues(alpha: 0.4),
                   ),
                 ),
               ],
@@ -1223,9 +1223,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
                   color: state == _EtState.active
-                      ? const Color(0xFF34C759).withOpacity(0.12)
+                      ? const Color(0xFF34C759).withValues(alpha: 0.12)
                       : state == _EtState.skip
-                          ? const Color(0xFFFF3B30).withOpacity(0.10)
+                          ? const Color(0xFFFF3B30).withValues(alpha: 0.10)
                           : const Color(0xFFF5F5F7),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
@@ -1264,11 +1264,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     if (s.state == _EtState.active) {
       chipColor = const Color(0xFF34C759);
       chipBg = const Color(0xFFE8FFF0);
-      borderColor = const Color(0xFF34C759).withOpacity(0.4);
+      borderColor = const Color(0xFF34C759).withValues(alpha: 0.4);
     } else if (s.state == _EtState.skip) {
       chipColor = const Color(0xFFFF3B30);
       chipBg = const Color(0xFFFFEEED);
-      borderColor = const Color(0xFFFF3B30).withOpacity(0.35);
+      borderColor = const Color(0xFFFF3B30).withValues(alpha: 0.35);
     } else {
       chipColor = const Color(0xFFC7C7CC);
       chipBg = const Color(0xFFF5F5F7);

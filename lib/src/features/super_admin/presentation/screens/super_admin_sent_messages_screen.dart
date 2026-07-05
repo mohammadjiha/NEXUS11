@@ -53,7 +53,7 @@ class _SuperAdminSentMessagesScreenState
               width: 9.w,
               height: 9.w,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.arrow_back_ios_new_rounded,
@@ -77,7 +77,7 @@ class _SuperAdminSentMessagesScreenState
                 Text(
                   'كل الرسائل التي أرسلها Super Admin للأندية',
                   style: TextStyle(
-                      fontSize: 9.sp, color: Colors.white.withOpacity(0.4)),
+                      fontSize: 9.sp, color: Colors.white.withValues(alpha: 0.4)),
                 ),
               ],
             ),
@@ -88,7 +88,7 @@ class _SuperAdminSentMessagesScreenState
               padding:
                   EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF3B30).withOpacity(0.15),
+                color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Row(
@@ -149,10 +149,10 @@ class _SuperAdminSentMessagesScreenState
             child: Container(
               height: 5.h,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(2.w),
                 border:
-                    Border.all(color: Colors.white.withOpacity(0.08)),
+                    Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: TextField(
                 style:
@@ -161,7 +161,7 @@ class _SuperAdminSentMessagesScreenState
                 decoration: InputDecoration(
                   hintText: 'ابحث بالعنوان...',
                   hintStyle: TextStyle(
-                      color: Colors.white.withOpacity(0.3),
+                      color: Colors.white.withValues(alpha: 0.3),
                       fontSize: 10.sp),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
@@ -187,9 +187,9 @@ class _SuperAdminSentMessagesScreenState
       height: 5.h,
       padding: EdgeInsets.symmetric(horizontal: 2.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(2.w),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -245,7 +245,7 @@ class _SuperAdminSentMessagesScreenState
           children: [
             // Header row
             Container(
-              color: Colors.white.withOpacity(0.04),
+              color: Colors.white.withValues(alpha: 0.04),
               padding: EdgeInsets.symmetric(
                   horizontal: 4.w, vertical: 1.h),
               child: Row(
@@ -289,7 +289,7 @@ class _SuperAdminSentMessagesScreenState
         style: TextStyle(
           fontSize: 9.sp,
           fontWeight: FontWeight.w700,
-          color: Colors.white.withOpacity(0.4),
+          color: Colors.white.withValues(alpha: 0.4),
           letterSpacing: 0.3,
         ),
       ),
@@ -309,9 +309,9 @@ class _SuperAdminSentMessagesScreenState
       decoration: BoxDecoration(
         color: index.isEven
             ? Colors.transparent
-            : Colors.white.withOpacity(0.02),
+            : Colors.white.withValues(alpha: 0.02),
         border: Border(
-            bottom: BorderSide(color: Colors.white.withOpacity(0.05))),
+            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
       ),
       padding:
           EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
@@ -337,7 +337,7 @@ class _SuperAdminSentMessagesScreenState
               m['gymName'] as String? ?? '—',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 9.sp, color: Colors.white.withOpacity(0.6)),
+                  fontSize: 9.sp, color: Colors.white.withValues(alpha: 0.6)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -349,7 +349,7 @@ class _SuperAdminSentMessagesScreenState
                 padding: EdgeInsets.symmetric(
                     horizontal: 1.5.w, vertical: 0.3.h),
                 decoration: BoxDecoration(
-                  color: typeColor.withOpacity(0.15),
+                  color: typeColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(1.w),
                 ),
                 child: Text(
@@ -370,7 +370,7 @@ class _SuperAdminSentMessagesScreenState
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 9.sp,
-                  color: Colors.white.withOpacity(0.45)),
+                  color: Colors.white.withValues(alpha: 0.45)),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -397,7 +397,7 @@ class _SuperAdminSentMessagesScreenState
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 8.sp,
-                  color: Colors.white.withOpacity(0.3)),
+                  color: Colors.white.withValues(alpha: 0.3)),
             ),
           ),
         ],

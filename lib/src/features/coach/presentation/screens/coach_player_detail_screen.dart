@@ -2174,11 +2174,11 @@ class _RenewSubscriptionSheetState
                           padding: EdgeInsets.symmetric(
                               horizontal: 4.w, vertical: 1.2.h),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF34C759).withOpacity(0.08),
+                            color: const Color(0xFF34C759).withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(3.w),
                             border: Border.all(
                                 color:
-                                    const Color(0xFF34C759).withOpacity(0.3)),
+                                    const Color(0xFF34C759).withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             children: [
@@ -2595,19 +2595,19 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               child: Column(
                 children: [
                   _configRow('split_label'.tr(context), splitTypeDisplayLabel(context, setup.splitType), Icons.fitness_center_rounded),
-                  Divider(color: Colors.white.withOpacity(0.08), height: 2.5.h),
+                  Divider(color: Colors.white.withValues(alpha: 0.08), height: 2.5.h),
                   _configRow(
                     'days_per_week_label'.tr(context),
                     'n_days'.trP(context, {'n': setup.daysPerWeek}),
                     Icons.calendar_today_rounded,
                   ),
-                  Divider(color: Colors.white.withOpacity(0.08), height: 2.5.h),
+                  Divider(color: Colors.white.withValues(alpha: 0.08), height: 2.5.h),
                   _configRow(
                     'training_days_label'.tr(context),
                     setup.trainingDays.join(' · '),
                     Icons.event_available_rounded,
                   ),
-                  Divider(color: Colors.white.withOpacity(0.08), height: 2.5.h),
+                  Divider(color: Colors.white.withValues(alpha: 0.08), height: 2.5.h),
                   _configRow(
                     'start_date_label'.tr(context),
                     setup.planStartDate != null
@@ -2823,7 +2823,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
           width: 8.w,
           height: 8.w,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: Colors.white.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(2.w),
           ),
           alignment: Alignment.center,
@@ -2869,7 +2869,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               border: Border.all(
                 color: isRest
                     ? const Color(0xFFE5E5EA)
-                    : const Color(0xFF1C1C1E).withOpacity(0.15),
+                    : const Color(0xFF1C1C1E).withValues(alpha: 0.15),
                 width: isRest ? 0.5 : 1.5,
               ),
             ),

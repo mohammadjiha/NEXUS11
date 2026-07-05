@@ -97,7 +97,7 @@ class AdminDashboardScreen extends ConsumerWidget {
       end: 0,
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0A0F).withOpacity(0.95),
+          color: const Color(0xFF0A0A0F).withValues(alpha: 0.95),
           border: const Border(top: BorderSide(color: Colors.white12, width: 0.5)),
         ),
         padding: EdgeInsets.only(

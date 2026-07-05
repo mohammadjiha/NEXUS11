@@ -148,7 +148,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                   onPressed: _retrying ? null : () => _goHome(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1C1C1E),
-                    disabledBackgroundColor: const Color(0xFF1C1C1E).withOpacity(0.4),
+                    disabledBackgroundColor: const Color(0xFF1C1C1E).withValues(alpha: 0.4),
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),

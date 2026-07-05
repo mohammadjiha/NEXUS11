@@ -501,7 +501,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                     padding: EdgeInsets.all(2.w),
                     decoration: BoxDecoration(
                       color: isSelected 
-                          ? (isDark ? activeBlue.withOpacity(0.2) : const Color(0xFFE8F5FF)) 
+                          ? (isDark ? activeBlue.withValues(alpha: 0.2) : const Color(0xFFE8F5FF)) 
                           : cardBg,
                       borderRadius: BorderRadius.circular(2.w),
                       border: Border.all(

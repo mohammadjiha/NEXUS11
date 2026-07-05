@@ -78,7 +78,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 8.sp,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFFFF3B30).withOpacity(0.7),
+                  color: const Color(0xFFFF3B30).withValues(alpha: 0.7),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -105,7 +105,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withOpacity(0.12),
+                    color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
@@ -138,7 +138,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5BA8FF).withOpacity(0.12),
+                    color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
@@ -171,7 +171,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withOpacity(0.12),
+                    color: const Color(0xFF34C759).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
@@ -204,7 +204,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withOpacity(0.12),
+                    color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
@@ -230,7 +230,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 child: Container(
                   padding: EdgeInsets.all(2.5.w),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -347,8 +347,8 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
-        border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
+        color: Colors.white.withValues(alpha: 0.05),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Row(
@@ -357,7 +357,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             width: 11.w,
             height: 11.w,
             decoration: BoxDecoration(
-              color: const Color(0xFFFF3B30).withOpacity(0.15),
+              color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(3.w),
             ),
             alignment: Alignment.center,
@@ -397,12 +397,12 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
               decoration: BoxDecoration(
                 color: commissionOn
-                    ? const Color(0xFF5BA8FF).withOpacity(0.18)
-                    : Colors.white.withOpacity(0.06),
+                    ? const Color(0xFF5BA8FF).withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: commissionOn
-                      ? const Color(0xFF5BA8FF).withOpacity(0.5)
+                      ? const Color(0xFF5BA8FF).withValues(alpha: 0.5)
                       : Colors.white24,
                 ),
               ),
@@ -424,8 +424,8 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
             decoration: BoxDecoration(
               color: isActive
-                  ? const Color(0xFF34C759).withOpacity(0.15)
-                  : Colors.red.withOpacity(0.15),
+                  ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                  : Colors.red.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -585,7 +585,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
             Container(
               padding: EdgeInsets.all(2.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF9500).withOpacity(0.12),
+                color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Icon(Icons.campaign_rounded,
@@ -621,10 +621,10 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF9500).withOpacity(0.08),
+              color: const Color(0xFFFF9500).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.w),
               border: Border.all(
-                  color: const Color(0xFFFF9500).withOpacity(0.2)),
+                  color: const Color(0xFFFF9500).withValues(alpha: 0.2)),
             ),
             child: Row(children: [
               Icon(Icons.warning_amber_rounded,
@@ -634,7 +634,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                 child: Text(
                   'سيتلقى هذا الإشعار جميع المدربين والمشرفين والمشتركين في جميع الأندية.',
                   style: TextStyle(
-                      color: const Color(0xFFFF9500).withOpacity(0.8),
+                      color: const Color(0xFFFF9500).withValues(alpha: 0.8),
                       fontSize: 9.sp,
                       height: 1.4),
                 ),
@@ -693,16 +693,16 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
           hintStyle:
               TextStyle(color: Colors.white24, fontSize: 11.sp),
           filled: true,
-          fillColor: Colors.white.withOpacity(0.06),
+          fillColor: Colors.white.withValues(alpha: 0.06),
           contentPadding:
               EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),

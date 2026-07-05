@@ -912,6 +912,8 @@ class CoachRepository {
       'totalAmount': totalAmount,
       'amountPaid': amountPaid,
       'amountRemaining': amountRemaining,
+      // Keep the user doc's paymentMethod in sync, matching editSubscription.
+      'paymentMethod': paymentMethod,
       'isActive': true,
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -1147,7 +1149,7 @@ final coachSentNotificationsProvider =
       return ref.watch(coachRepositoryProvider).getSentNotifications(user.uid);
     });
 
-final coachPaymentsProvider =
-    StreamProvider.family<List<PaymentRecord>, String>((ref, uid) {
-      return ref.read(coachRepositoryProvider).getPaymentHistory(uid);
+final coachPaymentsProvider = StreamProvider.autoDispose
+    .family<List<PaymentRecord>, String>((ref, uid) {
+      return ref.watch(coachRepositoryProvider).getPaymentHistory(uid);
     });

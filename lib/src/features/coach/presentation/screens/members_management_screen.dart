@@ -802,12 +802,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFF007AFF)
-                        : Colors.grey.withOpacity(0.1),
+                        : Colors.grey.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
                           ? const Color(0xFF007AFF)
-                          : Colors.grey.withOpacity(0.3),
+                          : Colors.grey.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Column(
@@ -846,12 +846,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 decoration: BoxDecoration(
                   color: _useCustomPlan
                       ? const Color(0xFF1C1C1E)
-                      : Colors.grey.withOpacity(0.08),
+                      : Colors.grey.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
                         ? const Color(0xFF1C1C1E)
-                        : Colors.grey.withOpacity(0.2),
+                        : Colors.grey.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Row(
@@ -894,9 +894,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.07),
+              color: Colors.green.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: Colors.green.withOpacity(0.3)),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -938,13 +938,13 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
               decoration: BoxDecoration(
                 color: _endDate != null
-                    ? const Color(0xFF007AFF).withOpacity(0.07)
-                    : Colors.grey.withOpacity(0.05),
+                    ? const Color(0xFF007AFF).withValues(alpha: 0.07)
+                    : Colors.grey.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(2.5.w),
                 border: Border.all(
                   color: _endDate != null
-                      ? const Color(0xFF007AFF).withOpacity(0.4)
-                      : Colors.grey.withOpacity(0.2),
+                      ? const Color(0xFF007AFF).withValues(alpha: 0.4)
+                      : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -986,9 +986,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF007AFF).withOpacity(0.08),
+              color: const Color(0xFF007AFF).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF007AFF).withOpacity(0.25)),
+              border: Border.all(color: const Color(0xFF007AFF).withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
@@ -1455,10 +1455,10 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       horizontal: 4.w, vertical: 1.2.h),
                   margin: EdgeInsets.only(bottom: 1.5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30).withOpacity(0.08),
+                    color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(3.w),
                     border: Border.all(
-                        color: const Color(0xFFFF3B30).withOpacity(0.4)),
+                        color: const Color(0xFFFF3B30).withValues(alpha: 0.4)),
                   ),
                   child: Row(
                     children: [

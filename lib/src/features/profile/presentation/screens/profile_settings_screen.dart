@@ -330,7 +330,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 showDialog(
                   context: context,
                   barrierDismissible: false,
-                  barrierColor: Colors.black.withOpacity(0.7),
+                  barrierColor: Colors.black.withValues(alpha: 0.7),
                   builder: (_) => Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

@@ -195,16 +195,16 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
         margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: const Color(0xFF34C759).withOpacity(0.12),
+          color: const Color(0xFF34C759).withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFF34C759).withOpacity(0.3)),
+          border: Border.all(color: const Color(0xFF34C759).withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF34C759).withOpacity(0.2),
+                color: const Color(0xFF34C759).withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.how_to_reg_rounded,
@@ -225,7 +225,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                   Text(
                     '$myCheckins of ${coachPlayerUids.length} players checked in',
                     style: TextStyle(
-                        color: const Color(0xFF1C1C1E).withOpacity(0.5),
+                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
                         fontSize: 11.sp),
                   ),
                 ],

@@ -39,7 +39,7 @@ class AccountFrozenScreen extends ConsumerWidget {
                 width: 28.w,
                 height: 28.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF5BA8FF).withOpacity(0.1),
+                  color: const Color(0xFF5BA8FF).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -67,10 +67,10 @@ class AccountFrozenScreen extends ConsumerWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5BA8FF).withOpacity(0.12),
+                    color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(3.w),
                     border: Border.all(
-                      color: const Color(0xFF5BA8FF).withOpacity(0.3),
+                      color: const Color(0xFF5BA8FF).withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
@@ -113,9 +113,9 @@ class AccountFrozenScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.04),
+                  color: Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Row(
                   children: [
@@ -147,7 +147,7 @@ class AccountFrozenScreen extends ConsumerWidget {
                   },
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(color: Colors.white.withOpacity(0.15)),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
                     ),

@@ -24,7 +24,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 width: 28.w,
                 height: 28.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withOpacity(0.12),
+                  color: const Color(0xFFFF9500).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -64,10 +64,10 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withOpacity(0.07),
+                  color: const Color(0xFFFF9500).withValues(alpha: 0.07),
                   borderRadius: BorderRadius.circular(3.w),
                   border: Border.all(
-                      color: const Color(0xFFFF9500).withOpacity(0.2)),
+                      color: const Color(0xFFFF9500).withValues(alpha: 0.2)),
                 ),
                 child: Row(
                   children: [
@@ -79,7 +79,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                         'renew_contact_gym'.tr(context),
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: const Color(0xFFFF9500).withOpacity(0.8),
+                          color: const Color(0xFFFF9500).withValues(alpha: 0.8),
                           height: 1.5,
                         ),
                       ),
@@ -102,7 +102,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
                   },
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(color: Colors.white.withOpacity(0.15)),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
                     ),

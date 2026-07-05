@@ -68,7 +68,7 @@ class _SplashScreenState extends State<SplashScreen>
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF1C1C1E).withOpacity(0.08),
+                          color: const Color(0xFF1C1C1E).withValues(alpha: 0.08),
                           blurRadius: 100,
                           spreadRadius: 40,
                         ),

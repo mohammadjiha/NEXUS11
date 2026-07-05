@@ -208,7 +208,7 @@ class _CommissionHistoryScreenState
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _cyan.withOpacity(0.2)),
+        border: Border.all(color: _cyan.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -237,7 +237,7 @@ class _CommissionHistoryScreenState
         color: _card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: statusColor.withOpacity(0.25),
+          color: statusColor.withValues(alpha: 0.25),
         ),
       ),
       child: Column(
@@ -247,7 +247,7 @@ class _CommissionHistoryScreenState
             padding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.08),
+              color: statusColor.withValues(alpha: 0.08),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(13)),
             ),
@@ -259,7 +259,7 @@ class _CommissionHistoryScreenState
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.18),
+                    color: statusColor.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(statusLabel,
@@ -314,7 +314,7 @@ class _CommissionHistoryScreenState
                 if (inv.creditUsed > 0)
                   _row(Icons.account_balance_wallet_outlined,
                       'Credit used: ${inv.creditUsed.toStringAsFixed(3)} JOD',
-                      Colors.greenAccent.withOpacity(0.8)),
+                      Colors.greenAccent.withValues(alpha: 0.8)),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

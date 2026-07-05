@@ -55,8 +55,8 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                 EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
             decoration: BoxDecoration(
               color: isActive
-                  ? const Color(0xFF34C759).withOpacity(0.15)
-                  : Colors.red.withOpacity(0.15),
+                  ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                  : Colors.red.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -129,7 +129,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF5BA8FF).withOpacity(0.12),
+                      color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(
@@ -275,7 +275,7 @@ class _SectionHeader extends StatelessWidget {
             padding:
                 EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.2.h),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
+              color: Colors.white.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text('$count',
@@ -315,9 +315,9 @@ class _CoachCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         border: Border.all(
-            color: const Color(0xFFFF3B30).withOpacity(0.2), width: 0.5),
+            color: const Color(0xFFFF3B30).withValues(alpha: 0.2), width: 0.5),
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Column(
@@ -330,7 +330,7 @@ class _CoachCard extends StatelessWidget {
                 width: 12.w,
                 height: 12.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withOpacity(0.15),
+                  color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -368,8 +368,8 @@ class _CoachCard extends StatelessWidget {
                     horizontal: 2.5.w, vertical: 0.4.h),
                 decoration: BoxDecoration(
                   color: isActive
-                      ? const Color(0xFF34C759).withOpacity(0.15)
-                      : Colors.red.withOpacity(0.15),
+                      ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                      : Colors.red.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -388,7 +388,7 @@ class _CoachCard extends StatelessWidget {
 
           if (assignedPlayers.isNotEmpty) ...[
             SizedBox(height: 1.5.h),
-            Divider(color: Colors.white.withOpacity(0.06)),
+            Divider(color: Colors.white.withValues(alpha: 0.06)),
             SizedBox(height: 1.h),
             Text('اللاعبون المسندون (${assignedPlayers.length})',
                 style: TextStyle(
@@ -408,10 +408,10 @@ class _CoachCard extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 2.5.w, vertical: 0.5.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.07),
+                    color: Colors.white.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: Colors.white.withOpacity(0.1), width: 0.5),
+                        color: Colors.white.withValues(alpha: 0.1), width: 0.5),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -478,9 +478,9 @@ class _PlayerTile extends ConsumerWidget {
         margin: EdgeInsets.only(bottom: 1.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.04),
+          color: Colors.white.withValues(alpha: 0.04),
           border: Border.all(
-              color: Colors.white.withOpacity(0.07), width: 0.5),
+              color: Colors.white.withValues(alpha: 0.07), width: 0.5),
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Row(
@@ -489,7 +489,7 @@ class _PlayerTile extends ConsumerWidget {
               width: 10.w,
               height: 10.w,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -622,10 +622,10 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 0.8.h),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF5BA8FF).withOpacity(0.15),
+                        color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2.w),
                         border: Border.all(
-                            color: const Color(0xFF5BA8FF).withOpacity(0.3)),
+                            color: const Color(0xFF5BA8FF).withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -646,7 +646,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
               ),
             ),
             SizedBox(height: 1.5.h),
-            Divider(color: Colors.white.withOpacity(0.08)),
+            Divider(color: Colors.white.withValues(alpha: 0.08)),
             // List
             Expanded(
               child: paymentsAsync.when(
@@ -682,10 +682,10 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                           padding: EdgeInsets.symmetric(
                               horizontal: 4.w, vertical: 1.5.h),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
+                            color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(3.w),
                             border: Border.all(
-                                color: Colors.white.withOpacity(0.1)),
+                                color: Colors.white.withValues(alpha: 0.1)),
                           ),
                           child: Row(
                             children: [
@@ -713,10 +713,10 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                         padding: EdgeInsets.symmetric(
                             horizontal: 4.w, vertical: 2.h),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.05),
+                          color: Colors.white.withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(3.w),
                           border: Border.all(
-                              color: Colors.white.withOpacity(0.08)),
+                              color: Colors.white.withValues(alpha: 0.08)),
                         ),
                         child: Row(
                           children: [
@@ -825,7 +825,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
   Widget _vLine() => Container(
         width: 1,
         height: 4.h,
-        color: Colors.white.withOpacity(0.12),
+        color: Colors.white.withValues(alpha: 0.12),
       );
 }
 
@@ -998,7 +998,7 @@ class _SuperAdminEditSubSheetState
                       style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800)),
                 ]),
                 SizedBox(height: 2.h),
-                Divider(color: Colors.white.withOpacity(0.08)),
+                Divider(color: Colors.white.withValues(alpha: 0.08)),
 
                 // Plan name
                 TextField(
@@ -1009,7 +1009,7 @@ class _SuperAdminEditSubSheetState
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1022,9 +1022,9 @@ class _SuperAdminEditSubSheetState
 
                 // Dates
                 _dateTile('تاريخ البداية', _startDate, true),
-                Divider(color: Colors.white.withOpacity(0.06)),
+                Divider(color: Colors.white.withValues(alpha: 0.06)),
                 _dateTile('تاريخ الانتهاء', _endDate, false),
-                Divider(color: Colors.white.withOpacity(0.06)),
+                Divider(color: Colors.white.withValues(alpha: 0.06)),
 
                 SizedBox(height: 1.h),
 
@@ -1038,7 +1038,7 @@ class _SuperAdminEditSubSheetState
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1059,7 +1059,7 @@ class _SuperAdminEditSubSheetState
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1075,7 +1075,7 @@ class _SuperAdminEditSubSheetState
                   width: double.infinity,
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(

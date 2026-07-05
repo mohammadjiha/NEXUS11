@@ -212,7 +212,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           child: Container(
             margin: EdgeInsets.all(2.w),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -277,7 +277,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                     margin: EdgeInsets.only(top: 2.h),
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
+                      color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -344,10 +344,10 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: const Color(0xFF34C759).withOpacity(0.1),
+                color: const Color(0xFF34C759).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: const Color(0xFF34C759).withOpacity(0.2),
+                  color: const Color(0xFF34C759).withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -377,7 +377,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               Container(
                 padding: EdgeInsets.all(3.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withOpacity(0.1),
+                  color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -476,14 +476,14 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               fontSize: 11.sp,
             ),
             filled: true,
-            fillColor: Colors.white.withOpacity(0.06),
+            fillColor: Colors.white.withValues(alpha: 0.06),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),

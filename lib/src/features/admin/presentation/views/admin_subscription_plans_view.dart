@@ -102,7 +102,7 @@ class _AdminSubscriptionPlansViewState
             icon: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF3B30).withOpacity(0.15),
+                color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.add_rounded,
@@ -154,10 +154,10 @@ class _AdminSubscriptionPlansViewState
                 margin: EdgeInsets.only(bottom: 2.h),
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
+                  color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(4.w),
                   border: Border.all(
-                      color: Colors.white.withOpacity(0.08)),
+                      color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Row(
                   children: [
@@ -165,7 +165,7 @@ class _AdminSubscriptionPlansViewState
                       width: 16.w,
                       height: 16.w,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B30).withOpacity(0.12),
+                        color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4.w),
                       ),
                       child: const Icon(Icons.card_membership_rounded,
@@ -404,7 +404,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                     decoration: BoxDecoration(
                       color: selected
                           ? const Color(0xFFFF3B30)
-                          : Colors.white.withOpacity(0.07),
+                          : Colors.white.withValues(alpha: 0.07),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                           color: selected
@@ -484,7 +484,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
         hintText: hint,
         hintStyle: TextStyle(color: Colors.white38, fontSize: 14.sp),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.07),
+        fillColor: Colors.white.withValues(alpha: 0.07),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(3.w),
           borderSide: BorderSide.none,

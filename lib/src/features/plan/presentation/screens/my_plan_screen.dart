@@ -43,7 +43,7 @@ class MyPlanScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(2.5.w),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     )
@@ -121,7 +121,7 @@ class MyPlanScreen extends ConsumerWidget {
                   Container(
                     padding: EdgeInsets.all(2.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A64B0).withOpacity(0.1),
+                      color: const Color(0xFF0A64B0).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Icon(Icons.accessibility_new_rounded, color: const Color(0xFF0A64B0), size: 20.sp),
@@ -168,7 +168,7 @@ class MyPlanScreen extends ConsumerWidget {
           border: Border.all(color: const Color(0xFFEBEBF0), width: 0.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 4),
             )
@@ -233,7 +233,7 @@ class MyPlanScreen extends ConsumerWidget {
                 color: const Color(0xFF1C1C1E),
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(color: const Color(0xFF8CFB17).withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10)),
+                  BoxShadow(color: const Color(0xFF8CFB17).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10)),
                 ],
               ),
               child: Icon(icon, size: 35.sp, color: const Color(0xFF8CFB17)),
