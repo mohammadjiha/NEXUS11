@@ -465,6 +465,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         : 'dash_good_morning'.tr(context);
     final todayStr = DateFormat(
       'EEEE, MMM d',
+      Localizations.localeOf(context).languageCode,
     ).format(DateTime.now()).toUpperCase();
     final hasMissingProfileData = !metrics.hasRequiredProfileData;
     return Row(

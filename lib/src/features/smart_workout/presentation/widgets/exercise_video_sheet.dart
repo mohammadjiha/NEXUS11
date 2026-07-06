@@ -64,6 +64,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
   @override
   Widget build(BuildContext context) {
     final allExercisesAsync = ref.watch(allExercisesProvider);
+    final locale = Localizations.localeOf(context).languageCode;
 
     return Container(
       height: 70.h,
@@ -128,7 +129,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                widget.exerciseName,
+                _foundExercise?.localizedName(locale) ?? widget.exerciseName,
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
@@ -163,6 +164,12 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                     _initPlayer(_foundExercise!);
                   }
                   _searched = true;
+                  // Refresh so the header shows the Arabic name once found.
+                  if (_foundExercise != null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) setState(() {});
+                    });
+                  }
                 }
 
                 if (_foundExercise == null) {
@@ -301,9 +308,10 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                       ),
                       SizedBox(height: 1.5.h),
                       Text(
-                        _foundExercise!.warnings != 'None'
-                            ? _foundExercise!.warnings
-                            : 'Focus on proper form and controlled movement.',
+                        (_foundExercise!.localizedWarnings(locale).isNotEmpty &&
+                                _foundExercise!.localizedWarnings(locale) != 'None')
+                            ? _foundExercise!.localizedWarnings(locale)
+                            : 'form_focus_fallback'.tr(context),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: const Color(0xFF3A3A3C),

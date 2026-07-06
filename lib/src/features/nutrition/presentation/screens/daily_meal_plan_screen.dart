@@ -11,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../domain/models/diet_template_model.dart';
+import '../../utils/meal_labels.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'nutrition_history_screen.dart';
@@ -842,7 +843,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        meal.mealName,
+                        localizeMealName(meal.mealName,
+                            Localizations.localeOf(context).languageCode),
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w800,

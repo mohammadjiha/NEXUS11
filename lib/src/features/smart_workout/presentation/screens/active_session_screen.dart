@@ -10,6 +10,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../models/routine_model.dart';
+import '../../utils/workout_labels.dart';
 import '../../providers/active_session_timer_provider.dart';
 import '../../providers/exercise_history_provider.dart';
 import '../../providers/workout_history_provider.dart';
@@ -583,7 +584,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ),
           ),
           Text(
-            widget.routine.category,
+            localizeWorkoutLabel(widget.routine.category,
+                Localizations.localeOf(context).languageCode),
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
@@ -662,7 +664,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${'ai_coach_day'.tr(context)}${widget.routine.category.toUpperCase()}',
+                      '${'ai_coach_day'.tr(context)}${Localizations.localeOf(context).languageCode.startsWith('ar') ? localizeWorkoutLabel(widget.routine.category, 'ar') : widget.routine.category.toUpperCase()}',
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w700,
@@ -672,7 +674,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ),
                     SizedBox(height: 0.5.h),
                     Text(
-                      widget.routine.routineName,
+                      localizeWorkoutLabel(widget.routine.routineName,
+                          Localizations.localeOf(context).languageCode),
                       style: TextStyle(
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w800,

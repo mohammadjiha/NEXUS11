@@ -94,14 +94,31 @@ class _SplitSetupWizardScreenState
       'Upper Body': 'الجزء العلوي',
       'Lower Body': 'الجزء السفلي',
       'Leg Day': 'يوم الأرجل',
+      'Legs Day': 'يوم الأرجل',
       'Arms Day': 'يوم الذراعين',
       'Shoulders & Arms Day': 'أكتاف وذراعين',
+      'Shoulders & Arms': 'أكتاف وذراعين',
       'Push Day': 'يوم الدفع',
       'Pull Day': 'يوم السحب',
+      'Chest Day': 'يوم الصدر',
+      'Back Day': 'يوم الظهر',
+      'Shoulders Day': 'يوم الأكتاف',
+      'Biceps Day': 'يوم البايسبس',
+      'Triceps Day': 'يوم الترايسبس',
+      'Core Day': 'يوم البطن',
       'Full Body': 'تمرين كامل الجسم',
+      'Full Body Day': 'يوم كامل الجسم',
       'Rest Day': 'راحة',
+      'Recovery Day': 'يوم استشفاء',
     };
-    return exact[value] ?? _categoryLabel(value);
+    // Also handle a trailing " Day" the exact map didn't cover (e.g. a new
+    // muscle) → "يوم <muscle>" instead of leaving "Day" in English.
+    if (exact[value] != null) return exact[value]!;
+    if (value.endsWith(' Day')) {
+      final base = value.substring(0, value.length - 4);
+      return 'يوم ${_categoryLabel(base)}';
+    }
+    return _categoryLabel(value);
   }
 
   String _splitTitle(String id, String fallback) {
@@ -592,9 +609,11 @@ class _SplitSetupWizardScreenState
           ),
           SizedBox(height: 3.h),
           _buildAIInsight(
-            'For fat loss + muscle gain, ',
-            '4 days',
-            ' is optimal. Enough volume with proper recovery time.',
+            _isAr ? 'لخسارة الدهون وبناء العضل، ' : 'For fat loss + muscle gain, ',
+            _isAr ? '4 أيام' : '4 days',
+            _isAr
+                ? ' هي الأمثل. حجم كافٍ مع وقت استشفاء مناسب.'
+                : ' is optimal. Enough volume with proper recovery time.',
           ),
         ],
       ),
@@ -608,9 +627,10 @@ class _SplitSetupWizardScreenState
     options.add({
       'id': 'ai_decide',
       'icon': Icons.auto_awesome,
-      'title': 'Let AI Decide',
-      'desc':
-          'Not sure what split to use? Let the AI build the perfect routine for you.',
+      'title': _isAr ? 'دع الذكاء يقرّر' : 'Let AI Decide',
+      'desc': _isAr
+          ? 'مش متأكد أي تقسيم تختار؟ خلّي الذكاء يبني لك الروتين المثالي.'
+          : 'Not sure what split to use? Let the AI build the perfect routine for you.',
       'bg': const Color(0xFFE8F5FF),
       'ai': true,
     });
@@ -620,18 +640,20 @@ class _SplitSetupWizardScreenState
         {
           'id': 'fb',
           'icon': Icons.loop_rounded,
-          'title': 'Full Body 2x',
-          'desc':
-              'Hit every muscle group each session. Great for beginners and busy schedules.',
+          'title': _isAr ? 'الجسم كامل ×2' : 'Full Body 2x',
+          'desc': _isAr
+              ? 'تمرّن كل مجموعة عضلية بكل جلسة. ممتاز للمبتدئين والجداول المزحومة.'
+              : 'Hit every muscle group each session. Great for beginners and busy schedules.',
           'bg': const Color(0xFFFFF8E8),
           'ai': false,
         },
         {
           'id': 'ul',
           'icon': Icons.swap_vert_rounded,
-          'title': 'Upper / Lower',
-          'desc':
-              'Day 1: chest, back, shoulders, arms. Day 2: quads, hamstrings, glutes, calves.',
+          'title': _isAr ? 'علوي / سفلي' : 'Upper / Lower',
+          'desc': _isAr
+              ? 'اليوم 1: صدر، ظهر، أكتاف، ذراعين. اليوم 2: رباعية، خلفية، مؤخرة، سمانة.'
+              : 'Day 1: chest, back, shoulders, arms. Day 2: quads, hamstrings, glutes, calves.',
           'bg': const Color(0xFFE8FFF0),
           'ai': false,
         },
@@ -641,18 +663,20 @@ class _SplitSetupWizardScreenState
         {
           'id': 'ppl',
           'icon': Icons.fitness_center_rounded,
-          'title': 'Push / Pull / Legs',
-          'desc':
-              'Push = chest & shoulders. Pull = back & biceps. Legs = quads, hamstrings, glutes. Best split for 3 days.',
+          'title': _isAr ? 'دفع / سحب / أرجل' : 'Push / Pull / Legs',
+          'desc': _isAr
+              ? 'دفع = صدر وأكتاف. سحب = ظهر وباي. أرجل = رباعية، خلفية، مؤخرة. أفضل تقسيم لـ3 أيام.'
+              : 'Push = chest & shoulders. Pull = back & biceps. Legs = quads, hamstrings, glutes. Best split for 3 days.',
           'bg': const Color(0xFFE8F5FF),
           'ai': false,
         },
         {
           'id': 'fb',
           'icon': Icons.loop_rounded,
-          'title': 'Full Body 3x',
-          'desc':
-              'Train every muscle 3× per week at lower volume per session. Ideal for beginners.',
+          'title': _isAr ? 'الجسم كامل ×3' : 'Full Body 3x',
+          'desc': _isAr
+              ? 'تمرّن كل عضلة 3 مرات بالأسبوع بحجم أقل لكل جلسة. مثالي للمبتدئين.'
+              : 'Train every muscle 3× per week at lower volume per session. Ideal for beginners.',
           'bg': const Color(0xFFFFF8E8),
           'ai': false,
         },
@@ -662,18 +686,20 @@ class _SplitSetupWizardScreenState
         {
           'id': 'ul',
           'icon': Icons.swap_vert_rounded,
-          'title': 'Upper / Lower 2x',
-          'desc':
-              'Upper body twice and lower body twice per week. Optimal frequency for muscle growth.',
+          'title': _isAr ? 'علوي / سفلي ×2' : 'Upper / Lower 2x',
+          'desc': _isAr
+              ? 'الجزء العلوي مرتين والسفلي مرتين بالأسبوع. أفضل تكرار لنمو العضلات.'
+              : 'Upper body twice and lower body twice per week. Optimal frequency for muscle growth.',
           'bg': const Color(0xFFE8FFF0),
           'ai': false,
         },
         {
           'id': 'bro_split',
           'icon': Icons.sports_gymnastics,
-          'title': 'Bro Split',
-          'desc':
-              'One muscle group per day — e.g. Monday chest, Tuesday back, Wednesday shoulders, Thursday legs.',
+          'title': _isAr ? 'برو سبليت' : 'Bro Split',
+          'desc': _isAr
+              ? 'عضلة وحدة كل يوم — مثلاً الاثنين صدر، الثلاثاء ظهر، الأربعاء أكتاف، الخميس أرجل.'
+              : 'One muscle group per day — e.g. Monday chest, Tuesday back, Wednesday shoulders, Thursday legs.',
           'bg': const Color(0xFFF9E8FF),
           'ai': false,
         },
@@ -683,18 +709,20 @@ class _SplitSetupWizardScreenState
         {
           'id': 'bro_split',
           'icon': Icons.sports_gymnastics,
-          'title': 'Bro Split',
-          'desc':
-              'Classic bodybuilding split. Each session targets one muscle group with high volume.',
+          'title': _isAr ? 'برو سبليت' : 'Bro Split',
+          'desc': _isAr
+              ? 'تقسيم كمال الأجسام الكلاسيكي. كل جلسة تستهدف عضلة وحدة بحجم عالٍ.'
+              : 'Classic bodybuilding split. Each session targets one muscle group with high volume.',
           'bg': const Color(0xFFF9E8FF),
           'ai': false,
         },
         {
           'id': 'ppl_ul',
           'icon': Icons.fitness_center_rounded,
-          'title': 'PPL + Upper/Lower',
-          'desc':
-              'Push/Pull/Legs plus two upper-lower days. High frequency for advanced lifters.',
+          'title': _isAr ? 'دفع/سحب/أرجل + علوي/سفلي' : 'PPL + Upper/Lower',
+          'desc': _isAr
+              ? 'دفع/سحب/أرجل زائد يومين علوي-سفلي. تكرار عالٍ للمتقدّمين.'
+              : 'Push/Pull/Legs plus two upper-lower days. High frequency for advanced lifters.',
           'bg': const Color(0xFFE8F5FF),
           'ai': false,
         },
@@ -704,9 +732,10 @@ class _SplitSetupWizardScreenState
         {
           'id': 'ppl',
           'icon': Icons.fitness_center_rounded,
-          'title': 'PPL 2x',
-          'desc':
-              'Full Push/Pull/Legs cycle twice per week. Maximum volume for experienced lifters only.',
+          'title': _isAr ? 'دفع/سحب/أرجل ×2' : 'PPL 2x',
+          'desc': _isAr
+              ? 'دورة دفع/سحب/أرجل كاملة مرتين بالأسبوع. أقصى حجم للمتمرّسين فقط.'
+              : 'Full Push/Pull/Legs cycle twice per week. Maximum volume for experienced lifters only.',
           'bg': const Color(0xFFE8F5FF),
           'ai': false,
         },
@@ -716,9 +745,10 @@ class _SplitSetupWizardScreenState
         {
           'id': 'advanced',
           'icon': Icons.emoji_events_rounded,
-          'title': 'Advanced Split',
-          'desc':
-              'No rest days. Designed for competitive athletes with a coach-guided recovery plan.',
+          'title': _isAr ? 'تقسيم متقدّم' : 'Advanced Split',
+          'desc': _isAr
+              ? 'بدون أيام راحة. مصمّم للرياضيين المنافسين مع خطة استشفاء بإشراف مدرّب.'
+              : 'No rest days. Designed for competitive athletes with a coach-guided recovery plan.',
           'bg': const Color(0xFFFFEEEE),
           'ai': false,
         },
@@ -760,8 +790,10 @@ class _SplitSetupWizardScreenState
                 _buildSplitCard(
                   'custom',
                   Icons.tune_rounded,
-                  'Build My Own',
-                  'Choose exactly which muscles you train each day. Full custom control.',
+                  _isAr ? 'ابنِ خطتك بنفسك' : 'Build My Own',
+                  _isAr
+                      ? 'اختر بالضبط أي عضلات تتمرّن كل يوم. تحكّم كامل.'
+                      : 'Choose exactly which muscles you train each day. Full custom control.',
                   const Color(0xFFF0EEFF),
                   false,
                 ),
@@ -958,13 +990,15 @@ class _SplitSetupWizardScreenState
                         ),
                         children: [
                           TextSpan(
-                            text:
-                                '${setupData.trainingDays.length} training days selected. ',
+                            text: _isAr
+                                ? '${setupData.trainingDays.length} أيام تدريب مختارة. '
+                                : '${setupData.trainingDays.length} training days selected. ',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
-                          const TextSpan(
-                            text:
-                                'AI has generated the ideal split based on your choices.',
+                          TextSpan(
+                            text: _isAr
+                                ? 'أنشأ الذكاء التقسيم المثالي بناءً على اختياراتك.'
+                                : 'AI has generated the ideal split based on your choices.',
                           ),
                         ],
                       ),
@@ -1546,9 +1580,9 @@ class _SplitSetupWizardScreenState
                       } catch (_) {}
                     }
                     return _buildWeekBreakdownRow(
-                      workoutDay.dayName,
-                      workoutDay.title,
-                      workoutDay.categories.join(' · '),
+                      _dayName(workoutDay.dayName),
+                      _workoutTitle(workoutDay.title),
+                      workoutDay.categories.map(_categoryLabel).join(' · '),
                       estTime,
                       true,
                       _getCategoryBgColor(
@@ -1560,7 +1594,7 @@ class _SplitSetupWizardScreenState
                     );
                   } else {
                     return _buildWeekBreakdownRow(
-                      workoutDay.dayName,
+                      _dayName(workoutDay.dayName),
                       _isAr ? 'راحة' : 'Rest Day',
                       _isAr ? 'استشفاء' : 'Recovery',
                       '',
@@ -1823,9 +1857,9 @@ class _SplitSetupWizardScreenState
                   height: 1.55,
                 ),
                 children: [
-                  const TextSpan(
-                    text: 'AI Coach: ',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  TextSpan(
+                    text: _isAr ? 'المدرب الذكي: ' : 'AI Coach: ',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   TextSpan(text: p1),
                   TextSpan(
@@ -1969,7 +2003,7 @@ class _SplitSetupWizardScreenState
                     children: [
                       // FIX: withOpacity → withValues
                       Text(
-                        routine.category,
+                        _workoutTitle(routine.category),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
@@ -1979,7 +2013,7 @@ class _SplitSetupWizardScreenState
                       ),
                       SizedBox(height: 0.5.h),
                       Text(
-                        routine.routineName,
+                        _workoutTitle(routine.routineName),
                         style: TextStyle(
                           fontSize: 19.sp,
                           fontWeight: FontWeight.w800,

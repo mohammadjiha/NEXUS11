@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../utils/meal_labels.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
@@ -1695,7 +1696,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        mealName,
+                        localizeMealName(
+                            mealName, Localizations.localeOf(context).languageCode),
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
