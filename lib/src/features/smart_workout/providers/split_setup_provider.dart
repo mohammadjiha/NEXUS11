@@ -153,6 +153,12 @@ class SplitSetupData {
   final int? reminderHour;
   final int? reminderMinute;
 
+  /// Bumped every time the player asks to REBUILD the plan ("restart"). Mixed
+  /// into the generation seed, so each rebuild produces a different — but
+  /// still level-safe and score-ranked — set of exercises without redoing
+  /// the whole setup wizard.
+  final int planVariant;
+
   SplitSetupData({
     this.daysPerWeek = 4,
     this.splitType = '',
@@ -163,6 +169,7 @@ class SplitSetupData {
     this.customDayMuscles = const {},
     this.reminderHour,
     this.reminderMinute,
+    this.planVariant = 0,
   });
 
   SplitSetupData copyWith({
@@ -176,6 +183,7 @@ class SplitSetupData {
     int? reminderHour,
     int? reminderMinute,
     bool clearReminder = false,
+    int? planVariant,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -188,6 +196,7 @@ class SplitSetupData {
       reminderHour: clearReminder ? null : (reminderHour ?? this.reminderHour),
       reminderMinute:
           clearReminder ? null : (reminderMinute ?? this.reminderMinute),
+      planVariant: planVariant ?? this.planVariant,
     );
   }
 
@@ -202,6 +211,7 @@ class SplitSetupData {
       'customDayMuscles': customDayMuscles,
       'reminderHour': reminderHour,
       'reminderMinute': reminderMinute,
+      'planVariant': planVariant,
     };
   }
 
@@ -234,6 +244,7 @@ class SplitSetupData {
           const {},
       reminderHour: json['reminderHour'] as int?,
       reminderMinute: json['reminderMinute'] as int?,
+      planVariant: json['planVariant'] as int? ?? 0,
     );
   }
 }
@@ -424,6 +435,21 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _saveData(data);
   }
 
+  /// REBUILD ("restart") the plan: bumps [SplitSetupData.planVariant], which
+  /// reshuffles the score-ranked exercise picks into a fresh — but equally
+  /// safe and personalized — weekly plan. Keeps split/days/level untouched,
+  /// and clears day swaps so the new week starts clean.
+  Future<void> regeneratePlan() async {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final data = current.copyWith(
+      planVariant: current.planVariant + 1,
+      swappedDates: const {},
+    );
+    state = AsyncData(data);
+    await _saveData(data);
+  }
+
   void addSwap(String date1, String date2) {
     final current =
         state.value ?? SplitSetupData(planStartDate: DateTime.now());
@@ -441,6 +467,26 @@ final splitSetupDataProvider =
       return SplitSetupDataNotifier();
     });
 
+/// The player's personalization profile: InBody/body-composition metrics, a
+/// stable per-player seed (mixed with [SplitSetupData.planVariant] so a plan
+/// REBUILD produces different picks), and lifting history for progressive
+/// overload. Shared by plan generation AND single-exercise replacement so
+/// both use the exact same personalization.
+final trainingProfileProvider = Provider<TrainingProfile>((ref) {
+  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+  final metrics = ref.watch(bodyMetricsProvider).asData?.value;
+  final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
+  final history = {
+    for (final e in records.entries) e.key: e.value.weight,
+  };
+  final variant = ref.watch(splitSetupDataProvider).value?.planVariant ?? 0;
+  // Golden-ratio mixing keeps consecutive variants well spread out.
+  final seed = uid.hashCode ^ (variant * 0x9E3779B9);
+  return metrics != null
+      ? TrainingProfile.fromMetrics(metrics, seed: seed, history: history)
+      : TrainingProfile(seed: seed, history: history);
+});
+
 /// Full generated plan: the 7-day schedule plus the level-aware routines it
 /// references, built from the real Firebase exercise database.
 final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
@@ -450,18 +496,7 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
   final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? {};
   if (catalog.isEmpty) return WorkoutPlanResult.empty;
 
-  // Personalize via the player's InBody/body-composition metrics + a stable
-  // per-player seed, plus their lifting history for progressive overload — so
-  // the plan depends on goal/body-fat and keeps progressing, not just on level.
-  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
-  final metrics = ref.watch(bodyMetricsProvider).asData?.value;
-  final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
-  final history = {
-    for (final e in records.entries) e.key: e.value.weight,
-  };
-  final profile = metrics != null
-      ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
-      : TrainingProfile(seed: uid.hashCode, history: history);
+  final profile = ref.watch(trainingProfileProvider);
 
   return WorkoutPlanEngine.generate(
     experienceLevel: setupData.experienceLevel,

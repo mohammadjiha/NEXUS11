@@ -298,7 +298,9 @@ class WorkoutPlanEngine {
     return true;
   }
 
-  // Per-level training volume.
+  // Per-level training volume. Evidence-based session budgets: ~15-25 hard
+  // sets/session ceiling; 2-3 exercises per muscle per session is the
+  // productive range (10-20 weekly sets/muscle spread over the split).
   static int _dayTarget(String level) {
     switch (normalizeLevel(level)) {
       case 'advanced':
@@ -306,20 +308,28 @@ class WorkoutPlanEngine {
       case 'intermediate':
         return 8;
       default:
-        return 6;
+        return 7;
     }
   }
+
+  /// Max exercises on a SINGLE-muscle day (bro split). 4-8 hard sets per
+  /// muscle per session is where per-session gains plateau — 4-5 exercises
+  /// × 3-4 sets already covers it; 6+ is junk volume.
+  static int _singleMuscleCap(String level) =>
+      normalizeLevel(level) == 'beginner' ? 4 : 5;
 
   static int _perMuscleCap(String level) {
     switch (normalizeLevel(level)) {
       case 'advanced':
         return 4;
-      case 'intermediate':
-        return 3;
       default:
-        return 2;
+        return 3;
     }
   }
+
+  /// Small assistance muscles never need a big slice of the day — cap them so
+  /// the leftover volume flows to the big movers instead.
+  static const Set<String> _accessoryMuscles = {'Traps', 'Forearms', 'Abs'};
 
   static int _focalSets(String level) {
     switch (normalizeLevel(level)) {
@@ -345,27 +355,30 @@ class WorkoutPlanEngine {
   //  * fat_loss     -> higher reps, shorter rest (more density / conditioning)
   //  * muscle_gain  -> moderate/heavier reps, longer rest
   //  * recomp/maintain -> level default
-  static String _reps(String level, String goal, bool focal) {
+  // Isolation moves get a higher rep band than compounds at the same slot so
+  // the session isn't one flat rep-range from start to finish.
+  static String _reps(String level, String goal, bool focal,
+      {bool isolation = false}) {
     switch (goal) {
       case 'fat_loss':
         return focal ? '12-15' : '15-20';
       case 'muscle_gain':
         switch (normalizeLevel(level)) {
           case 'advanced':
-            return focal ? '6-8' : '8-12';
+            return focal ? '6-8' : (isolation ? '10-15' : '8-12');
           case 'intermediate':
-            return focal ? '8-10' : '10-12';
+            return focal ? '8-10' : (isolation ? '12-15' : '10-12');
           default:
-            return focal ? '10-12' : '12-15';
+            return focal ? '8-12' : (isolation ? '12-15' : '10-12');
         }
       default: // recomp / maintain
         switch (normalizeLevel(level)) {
           case 'advanced':
-            return '6-10';
+            return focal ? '6-10' : (isolation ? '10-12' : '8-12');
           case 'intermediate':
-            return '8-12';
+            return focal ? '8-12' : (isolation ? '12-15' : '10-12');
           default:
-            return '10-12';
+            return focal ? '10-12' : (isolation ? '12-15' : '10-12');
         }
     }
   }
@@ -459,12 +472,245 @@ class WorkoutPlanEngine {
 
   static String _weekdayName(int weekday) => _weekdays[weekday - 1];
 
-  /// Orders a muscle's exercise pool: compound movements first (good focal
-  /// lifts), then the rest. Deterministic — preserves catalog order otherwise.
+  // ──────────────────────────────────────────────────────────────────────
+  // Exercise-selection scoring: rank every candidate by how good it is FOR
+  // THIS PLAYER instead of taking whatever sits first in the catalog.
+  // ──────────────────────────────────────────────────────────────────────
+
+  /// Name tokens that mark technique-heavy / bar-drop-risk variations a
+  /// brand-new player shouldn't be assigned (complex grips like close/reverse
+  /// grip, Olympic-lift derivatives, advanced skill work). Hard-excluded for
+  /// beginners ONLY — the catalog tags several of these "Beginner" anyway.
+  static const List<String> _beginnerBlockedTokens = [
+    'close grip', 'close-grip', 'reverse grip', 'reverse-grip',
+    'behind the neck', 'deficit', 'zercher', 'guillotine', 'jefferson',
+    'muscle up', 'muscle-up', 'pistol', 'nordic', 'dragon flag',
+    'snatch', 'clean', 'jerk', 'windmill', 'get up', 'get-up',
+    'paused ', 'pause ', 'tempo', 'dead stop', 'deadstop', 'suitcase',
+    'one arm barbell', 'single arm barbell',
+  ];
+
+  /// Specialty implements a beginner plan should never assign.
+  static const Set<String> _beginnerBlockedEquipment = {
+    'chains', 'rings', 'tire', 'fat bar', 'safety bar', 'landmine',
+  };
+
+  /// Warmup / mobility / recovery entries that shouldn't compete for the main
+  /// strength slots of a session.
+  static const Set<String> _auxiliaryTypes = {
+    'warmup', 'smr', 'stretching', 'activation', 'conditioning',
+  };
+
+  /// Evidence-based exercise tiers (S=3.0, A=2.2, B=1.2, C=0.3, D=-2.0),
+  /// distilled from EMG/hypertrophy literature: stimulus-to-fatigue ratio,
+  /// stretch-mediated hypertrophy, resistance profile, stability demand,
+  /// long-term joint health, and progressive-overload potential.
+  /// ORDER MATTERS: specific tokens must precede generic ones
+  /// ('romanian deadlift' before 'deadlift', 'preacher curl' before 'curl').
+  static const Map<String, double> _evidenceTiers = {
+    // ── S tier: best stimulus-to-fatigue, loadable, joint-friendly.
+    'bench press': 3.0, 'chest press': 3.0,
+    'lat pulldown': 3.0, 'pull up': 3.0, 'chin up': 3.0,
+    'chest supported row': 3.0, 'seated row': 3.0, 'cable row': 3.0,
+    'shoulder press': 3.0, 'overhead press': 3.0,
+    'lateral raise': 3.0,
+    'leg press': 3.0, 'hack squat': 3.0, 'squat': 3.0,
+    'romanian deadlift': 3.0, 'hip thrust': 3.0,
+    'leg curl': 3.0,
+    'preacher curl': 3.0, 'incline dumbbell curl': 3.0,
+    'overhead tricep extension': 3.0, 'overhead extension': 3.0,
+    'cable crunch': 3.0,
+    // ── A tier: excellent with minor limitations.
+    'machine row': 2.2, 'dumbbell row': 2.2, 't-bar row': 2.2,
+    'pulldown': 2.2, 'pec deck': 2.2, 'crossover': 2.2, 'push up': 2.2,
+    'arnold press': 2.2, 'face pull': 2.2, 'rear delt': 2.2,
+    'reverse fly': 2.2, 'fly': 2.2, 'dip': 2.2,
+    'leg extension': 2.2, 'split squat': 2.2, 'lunge': 2.2, 'step up': 2.2,
+    'stiff leg': 2.2, 'calf raise': 2.2, 'glute bridge': 2.2,
+    'hammer curl': 2.2, 'skullcrusher': 2.2, 'skull crusher': 2.2,
+    'pushdown': 2.2, 'push down': 2.2, 'tricep extension': 2.2,
+    'shrug': 2.2, 'wrist curl': 2.2, 'farmer': 2.2,
+    'hanging leg raise': 2.2, 'curl': 2.2,
+    // ── B tier: good but less efficient (fatigue/stability/resistance curve).
+    'bent over row': 1.2, 'pullover': 1.2, 'front raise': 1.2,
+    'good morning': 1.2, 'back extension': 1.2, 'hyperextension': 1.2,
+    'concentration curl': 1.2, 'reverse curl': 1.2,
+    'crunch': 1.2, 'plank': 1.2, 'leg raise': 1.2,
+    // ── C tier: situational (poor resistance profile, redundancy, or
+    // joint-stress concerns: upright row = impingement risk; conventional
+    // deadlift = strength tool with poor SFR for hypertrophy sessions).
+    'upright row': 0.3, 'kickback': 0.3, 'sit up': 0.3,
+    'russian twist': 0.3, 'deadlift': 0.3,
+  };
+
+  /// Exercises excluded for EVERYONE: unnecessary injury risk with no unique
+  /// stimulus benefit (scientific consensus, not popularity).
+  static const List<String> _avoidTierTokens = [
+    'behind the neck', 'guillotine', 'bench dip',
+  ];
+
+  static bool _isAvoidTier(ExerciseModel e) {
+    final n = e.name.toLowerCase();
+    return _avoidTierTokens.any(n.contains);
+  }
+
+  /// Tier score for [name]; unlisted exercises default to 0 (C-ish) and rely
+  /// on equipment/mechanics scoring to surface.
+  static double _tierScore(String name) {
+    final padded = ' ${name.toLowerCase()} ';
+    for (final entry in _evidenceTiers.entries) {
+      final t = entry.key;
+      // Single-word tokens get a leading space so 'row' can't match 'narrow'.
+      final needle = t.contains(' ') ? t : ' $t';
+      if (padded.contains(needle)) return entry.value;
+    }
+    return 0.0;
+  }
+
+  /// Movement-pattern classifier: two exercises with the same pattern are
+  /// near-interchangeable (flat DB press vs Smith bench press), so a single
+  /// session should not contain two of them. ORDER MATTERS (specific first).
+  static const Map<String, String> _movementPatternTokens = {
+    'incline bench': 'incline_press', 'incline press': 'incline_press',
+    'incline chest': 'incline_press', 'incline dumbbell bench': 'incline_press',
+    'split squat': 'lunge', 'lunge': 'lunge', 'step up': 'lunge',
+    'decline': 'decline_press',
+    'bench press': 'flat_press', 'chest press': 'flat_press',
+    'floor press': 'flat_press', 'push up': 'flat_press',
+    'pec deck': 'fly', 'crossover': 'fly', 'fly': 'fly',
+    'pullover': 'pullover',
+    'pulldown': 'vertical_pull', 'pull up': 'vertical_pull',
+    'chin up': 'vertical_pull',
+    'shrug': 'shrug', 'upright row': 'upright_row',
+    'face pull': 'rear_delt', 'rear delt': 'rear_delt',
+    'reverse fly': 'rear_delt',
+    'row': 'row',
+    'shoulder press': 'overhead_press', 'overhead press': 'overhead_press',
+    'military press': 'overhead_press', 'arnold press': 'overhead_press',
+    'lateral raise': 'lateral_raise', 'front raise': 'front_raise',
+    'leg press': 'squat', 'hack squat': 'squat', 'squat': 'squat',
+    'romanian deadlift': 'hinge', 'stiff leg': 'hinge', 'deadlift': 'hinge',
+    'good morning': 'hinge', 'pull through': 'hinge',
+    'back extension': 'hinge', 'hyperextension': 'hinge',
+    'hip thrust': 'glute_bridge', 'glute bridge': 'glute_bridge',
+    'leg extension': 'leg_extension', 'leg curl': 'leg_curl', 'calf': 'calf',
+    'hammer curl': 'curl_neutral', 'reverse curl': 'curl_reverse',
+    'wrist': 'wrist', 'curl': 'curl',
+    'pushdown': 'tri_pushdown', 'push down': 'tri_pushdown',
+    'overhead tricep': 'tri_overhead', 'overhead extension': 'tri_overhead',
+    'skull': 'tri_skull', 'kickback': 'tri_kickback', 'dip': 'dip',
+    'tricep extension': 'tri_extension',
+    'crunch': 'ab_flexion', 'sit up': 'ab_flexion',
+    'leg raise': 'ab_raise', 'knee raise': 'ab_raise',
+    'plank': 'ab_iso', 'pallof': 'ab_iso', 'twist': 'ab_rotation',
+    'farmer': 'carry',
+  };
+
+  /// Pattern key for [name]. Unclassified exercises get a unique key so they
+  /// never block each other.
+  static String movementPatternOf(String name) {
+    final padded = ' ${name.toLowerCase()} ';
+    for (final entry in _movementPatternTokens.entries) {
+      final t = entry.key;
+      final needle = t.contains(' ') ? t : ' $t';
+      if (padded.contains(needle)) return entry.value;
+    }
+    return 'x_${name.hashCode}';
+  }
+
+  /// Coordination/complexity friction — soft penalty (heavier for beginners).
+  static const List<String> _complexityTokens = [
+    'single leg', 'single arm', 'one arm', 'one leg', 'alternating',
+    'isometric', 'partial', 'banded', 'chain', 'eccentric',
+    'stability ball', 'swiss ball', 'bosu', 'valslide',
+  ];
+
+  /// Equipment on which weight can be measurably increased week to week —
+  /// what progressive overload needs.
+  static const Set<String> _loadableEquipment = {
+    'barbell', 'dumbbell', 'machine', 'cable', 'ez bar', 'trap bar',
+  };
+
+  static bool _passesBeginnerGate(ExerciseModel e, String level) {
+    if (normalizeLevel(level) != 'beginner') return true;
+    if (_beginnerBlockedEquipment
+        .contains(e.equipmentRequired.trim().toLowerCase())) {
+      return false;
+    }
+    final n = e.name.toLowerCase();
+    for (final t in _beginnerBlockedTokens) {
+      if (n.contains(t)) return false;
+    }
+    return true;
+  }
+
+  /// How suitable this equipment is for the player's level. Beginners are
+  /// steered to machines/cables/dumbbells (guided path, no bar to drop);
+  /// free barbell work grows in priority as the level rises.
+  static const Map<String, double> _beginnerEquipScores = {
+    'machine': 3.0, 'cable': 2.8, 'dumbbell': 2.6, 'bodyweight': 2.2,
+    'bench': 2.0, 'ez bar': 1.8, 'bands': 1.5, 'barbell': 1.0,
+    'exercise ball': 0.8, 'medicine ball': 0.8, 'kettle bells': 0.6,
+  };
+  static const Map<String, double> _intermediateEquipScores = {
+    'barbell': 2.6, 'dumbbell': 2.6, 'machine': 2.4, 'cable': 2.4,
+    'ez bar': 2.2, 'bodyweight': 2.0, 'trap bar': 1.8,
+    'kettle bells': 1.4, 'bands': 1.2,
+  };
+  static const Map<String, double> _advancedEquipScores = {
+    'barbell': 2.8, 'dumbbell': 2.6, 'cable': 2.3, 'machine': 2.2,
+    'bodyweight': 2.0, 'trap bar': 2.0, 'ez bar': 2.0,
+    'kettle bells': 1.6,
+  };
+
+  static double _equipmentScore(String equipment, String level) {
+    final eq = equipment.trim().toLowerCase();
+    switch (normalizeLevel(level)) {
+      case 'beginner':
+        return _beginnerEquipScores[eq] ?? 0.4;
+      case 'intermediate':
+        return _intermediateEquipScores[eq] ?? 0.8;
+      default:
+        return _advancedEquipScores[eq] ?? 1.0;
+    }
+  }
+
+  /// Fitness score of [e] for a player at [level] with [goal] — higher is
+  /// better. Deterministic (no seed here; jitter is added at pool build).
+  static double scoreExercise(
+    ExerciseModel e, {
+    required String level,
+    required String goal,
+  }) {
+    double s = _equipmentScore(e.equipmentRequired, level);
+    final name = e.name.toLowerCase();
+    final isCompound = e.mechanics.trim().toLowerCase() == 'compound';
+    // Evidence tier (S/A/B/C): the dominant quality signal.
+    s += _tierScore(e.name);
+    // Big compound movers anchor the session.
+    if (isCompound) s += 1.2;
+    // Goal fit: muscle gain wants loadable implements (trackable overload);
+    // fat loss wants big multi-joint calorie movers.
+    if (goal == 'muscle_gain' &&
+        _loadableEquipment.contains(e.equipmentRequired.trim().toLowerCase())) {
+      s += 0.5;
+    }
+    if (goal == 'fat_loss' && isCompound) s += 0.5;
+    // Complexity friction.
+    final complexHits = _complexityTokens.where(name.contains).length;
+    s -= complexHits * (normalizeLevel(level) == 'beginner' ? 1.2 : 0.5);
+    return s;
+  }
+
+  /// Builds a muscle's candidate pool ranked by [scoreExercise], best first.
+  /// A small seeded jitter varies picks BETWEEN players (and between plan
+  /// rebuilds via the seed) without ever letting a clearly weaker exercise
+  /// outrank a much better one.
   static List<ExerciseModel> _pool(
     Map<String, List<ExerciseModel>> catalog,
     String muscle,
     String level, {
+    String goal = 'recomp',
     int seed = 0,
     bool highAdiposity = false,
     int age = 0,
@@ -473,25 +719,22 @@ class WorkoutPlanEngine {
     final all = catalog[muscle] ?? const <ExerciseModel>[];
     final filtered = all
         .where((e) => allowed.contains(_normalizeExpLevel(e.experienceLevel)))
+        .where((e) =>
+            !_auxiliaryTypes.contains(e.exerciseType.trim().toLowerCase()))
+        .where((e) => !_isAvoidTier(e))
         .where((e) => _passesSafetyGate(e, level))
+        .where((e) => _passesBeginnerGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .toList();
-    final compound = filtered
-        .where((e) => e.mechanics.toLowerCase() == 'compound')
-        .toList();
-    final other = filtered
-        .where((e) => e.mechanics.toLowerCase() != 'compound')
-        .toList();
-    // Per-player variety: shuffle WITHIN the compound and isolation groups using
-    // the player's seed. Compounds still come first (good focal lifts), but two
-    // players get different exercise picks even at the same level.
-    if (seed != 0) {
-      final rnd = Random(seed ^ muscle.hashCode);
-      compound.shuffle(rnd);
-      other.shuffle(rnd);
-    }
-    return [...compound, ...other];
+    final rnd = seed != 0 ? Random(seed ^ muscle.hashCode) : null;
+    final scored = <ExerciseModel, double>{
+      for (final e in filtered)
+        e: scoreExercise(e, level: level, goal: goal) +
+            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5),
+    };
+    filtered.sort((a, b) => scored[b]!.compareTo(scored[a]!));
+    return filtered;
   }
 
   static String _normalizeExpLevel(String raw) {
@@ -530,7 +773,8 @@ class WorkoutPlanEngine {
     return RoutineExercise(
       name: ex.name,
       sets: focal ? _focalSets(level) : _normalSets(level),
-      reps: _reps(level, goal, focal),
+      reps: _reps(level, goal, focal,
+          isolation: ex.mechanics.trim().toLowerCase() != 'compound'),
       restTime: _rest(level, goal, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
       weight: _progressiveWeight(ex.name, history, focal),
@@ -551,6 +795,7 @@ class WorkoutPlanEngine {
     final level = normalizeLevel(experienceLevel);
     final goal = profile.normalizedGoal;
     final pool = _pool(catalog, muscle, level,
+        goal: goal,
         seed: profile.seed,
         highAdiposity: profile.isHighAdiposity,
         age: profile.age);
@@ -590,10 +835,13 @@ class WorkoutPlanEngine {
   };
 
   /// Level-filters an arbitrary exercise list (used for pseudo-categories like
-  /// Glutes/Cardio that aren't their own Firebase MuscleGroup).
+  /// Glutes/Cardio that aren't their own Firebase MuscleGroup). Strength pools
+  /// ([compoundFirst] = true) are score-ranked like [_pool]; cardio pools keep
+  /// a seeded shuffle (variety matters more than ranking there).
   static List<ExerciseModel> _filterByLevel(
     List<ExerciseModel> source,
     String level, {
+    String goal = 'recomp',
     int seed = 0,
     bool compoundFirst = true,
     bool highAdiposity = false,
@@ -602,7 +850,9 @@ class WorkoutPlanEngine {
     final allowed = _allowedExperienceLevels(level).toSet();
     final filtered = source
         .where((e) => allowed.contains(_normalizeExpLevel(e.experienceLevel)))
+        .where((e) => !_isAvoidTier(e))
         .where((e) => _passesSafetyGate(e, level))
+        .where((e) => _passesBeginnerGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .toList();
@@ -610,18 +860,18 @@ class WorkoutPlanEngine {
       if (seed != 0) filtered.shuffle(Random(seed));
       return filtered;
     }
-    final compound = filtered
-        .where((e) => e.mechanics.toLowerCase() == 'compound')
+    final strength = filtered
+        .where((e) =>
+            !_auxiliaryTypes.contains(e.exerciseType.trim().toLowerCase()))
         .toList();
-    final other = filtered
-        .where((e) => e.mechanics.toLowerCase() != 'compound')
-        .toList();
-    if (seed != 0) {
-      final r = Random(seed);
-      compound.shuffle(r);
-      other.shuffle(r);
-    }
-    return [...compound, ...other];
+    final rnd = seed != 0 ? Random(seed) : null;
+    final scored = <ExerciseModel, double>{
+      for (final e in strength)
+        e: scoreExercise(e, level: level, goal: goal) +
+            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5),
+    };
+    strength.sort((a, b) => scored[b]!.compareTo(scored[a]!));
+    return strength;
   }
 
   /// Generic routine-option builder from a ready exercise pool.
@@ -698,6 +948,7 @@ class WorkoutPlanEngine {
             .toList();
         return _optionsFromPool(
           _filterByLevel(glutes, level,
+              goal: goal,
               seed: seed,
               highAdiposity: profile.isHighAdiposity,
               age: profile.age),
@@ -779,6 +1030,7 @@ class WorkoutPlanEngine {
       final exercises = <RoutineExercise>[];
       for (final mg in groups) {
         final pool = _pool(catalog, mg, level,
+            goal: 'fat_loss',
             seed: seed == 0 ? 0 : seed + v,
             highAdiposity: highAdiposity,
             age: age);
@@ -891,28 +1143,76 @@ class WorkoutPlanEngine {
             : _titleForCategories(cats);
 
         final nMuscles = muscles.isEmpty ? 1 : muscles.length;
-        final base = (target ~/ nMuscles).clamp(1, cap);
+        // Focused days (1-2 muscles) may exceed the broad-day per-muscle cap,
+        // but stay inside the evidence-based per-session ceiling for one
+        // muscle (4-5 exercises) — more than that is junk volume.
+        final effCap = nMuscles == 1
+            ? _singleMuscleCap(level)
+            : (nMuscles == 2 ? max(cap, 4) : cap);
+        final base = (target ~/ nMuscles).clamp(1, effCap);
         final remainder = (target - base * nMuscles).clamp(0, nMuscles);
 
+        // Allocate per-muscle counts: accessory muscles (Traps/Forearms/Abs)
+        // stay small, and any leftover volume flows to the big movers.
+        final counts = List<int>.filled(muscles.length, 0);
+        for (int m = 0; m < muscles.length; m++) {
+          final want = base + (m < remainder ? 1 : 0);
+          counts[m] = _accessoryMuscles.contains(muscles[m])
+              ? min(want, 2)
+              : min(want, effCap);
+        }
+        int leftover = target - counts.fold(0, (a, b) => a + b);
+        int guard = 0;
+        while (leftover > 0 && guard < 12) {
+          bool placed = false;
+          for (int m = 0; m < muscles.length && leftover > 0; m++) {
+            if (_accessoryMuscles.contains(muscles[m])) continue;
+            if (counts[m] < effCap) {
+              counts[m]++;
+              leftover--;
+              placed = true;
+            }
+          }
+          if (!placed) break;
+          guard++;
+        }
+
         final exercises = <RoutineExercise>[];
+        // Movement patterns already placed today: never program two
+        // near-identical movements in one session (e.g. two flat presses) —
+        // variety of stimulus, not repetition.
+        final dayPatterns = <String>{};
         for (int m = 0; m < muscles.length; m++) {
           final mg = muscles[m];
-          final count = (base + (m < remainder ? 1 : 0)).clamp(1, cap);
+          final count = counts[m].clamp(1, effCap);
           final pool = _pool(exerciseCatalog, mg, level,
+              goal: goal,
               seed: seed,
               highAdiposity: profile.isHighAdiposity,
               age: profile.age);
           if (pool.isEmpty) continue;
 
-          // Prefer not-yet-used exercises; fall back if a muscle is thin.
-          final fresh = pool.where((e) => !used.contains(e.name)).toList();
+          // Pass 1: unused this week AND a movement pattern new to this day.
           final chosen = <ExerciseModel>[];
-          chosen.addAll(fresh.take(count));
-          if (chosen.length < count) {
-            for (final e in pool) {
-              if (chosen.length >= count) break;
-              if (!chosen.contains(e)) chosen.add(e);
-            }
+          for (final e in pool) {
+            if (chosen.length >= count) break;
+            if (used.contains(e.name)) continue;
+            final p = movementPatternOf(e.name);
+            if (dayPatterns.contains(p)) continue;
+            chosen.add(e);
+            dayPatterns.add(p);
+          }
+          // Pass 2: relax the pattern rule (muscle pool too thin).
+          for (final e in pool) {
+            if (chosen.length >= count) break;
+            if (used.contains(e.name) || chosen.contains(e)) continue;
+            chosen.add(e);
+            dayPatterns.add(movementPatternOf(e.name));
+          }
+          // Pass 3: relax the weekly-dedupe rule as a last resort.
+          for (final e in pool) {
+            if (chosen.length >= count) break;
+            if (!chosen.contains(e)) chosen.add(e);
           }
           for (int k = 0; k < chosen.length; k++) {
             used.add(chosen[k].name);
@@ -957,6 +1257,7 @@ class WorkoutPlanEngine {
       for (final mg in allMuscles) {
         if (coveredMuscles.contains(mg)) continue;
         final pool = _pool(exerciseCatalog, mg, level,
+            goal: goal,
             seed: seed,
             highAdiposity: profile.isHighAdiposity,
             age: profile.age);
@@ -1034,6 +1335,63 @@ class WorkoutPlanEngine {
     }
 
     return WorkoutPlanResult(days: plan, routines: routines);
+  }
+
+  /// Replaces ONE exercise the player doesn't like inside a routine with the
+  /// next-best catalog alternative for the SAME muscle group — level-safe,
+  /// score-ranked, and never a duplicate of anything in the routine or in
+  /// [usedNames] (pass the rest of the week's exercises to keep the whole
+  /// plan duplicate-free). Returns null when no suitable alternative exists.
+  static RoutineModel? replaceExercise({
+    required RoutineModel routine,
+    required String exerciseName,
+    required Map<String, List<ExerciseModel>> catalog,
+    required String experienceLevel,
+    TrainingProfile profile = TrainingProfile.none,
+    Set<String> usedNames = const {},
+  }) {
+    final idx = routine.exercises.indexWhere((e) => e.name == exerciseName);
+    if (idx == -1) return null;
+    final old = routine.exercises[idx];
+    final oldMuscle = old.muscleGroup ?? '';
+    final muscle = catalog.containsKey(oldMuscle)
+        ? oldMuscle
+        : (catalog.containsKey(routine.category) ? routine.category : '');
+    if (muscle.isEmpty) return null;
+    final level = normalizeLevel(experienceLevel);
+    // Twist the seed per exercise so replacing the same exercise repeatedly
+    // cycles through different (still high-scoring) alternatives.
+    final pool = _pool(catalog, muscle, level,
+        goal: profile.normalizedGoal,
+        seed: (profile.seed == 0 ? 1 : profile.seed) ^ exerciseName.hashCode,
+        highAdiposity: profile.isHighAdiposity,
+        age: profile.age);
+    final routineNames = routine.exercises.map((e) => e.name).toSet();
+    bool eligible(ExerciseModel e) =>
+        e.name != exerciseName &&
+        !routineNames.contains(e.name) &&
+        !usedNames.contains(e.name);
+    // Prefer an alternative with the SAME movement pattern (a true
+    // substitute: another flat press for a flat press); otherwise take the
+    // best-scored eligible exercise of the muscle.
+    final targetPattern = movementPatternOf(exerciseName);
+    ExerciseModel? pick;
+    for (final e in pool) {
+      if (eligible(e) && movementPatternOf(e.name) == targetPattern) {
+        pick = e;
+        break;
+      }
+    }
+    for (final e in pool) {
+      if (pick != null) break;
+      if (eligible(e)) pick = e;
+    }
+    if (pick == null) return null;
+    final replacement = _toRoutineExercise(pick, level, profile.normalizedGoal,
+        focal: idx == 0, muscle: muscle, history: profile.history);
+    final newExercises = [...routine.exercises];
+    newExercises[idx] = replacement;
+    return routine.copyWith(exercises: newExercises);
   }
 
   static String _levelLabel(String level) {

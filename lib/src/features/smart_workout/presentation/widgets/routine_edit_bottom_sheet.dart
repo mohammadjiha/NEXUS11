@@ -9,12 +9,15 @@ import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/workout_plan_engine.dart';
 
 class RoutineEditBottomSheet extends StatelessWidget {
   final VoidCallback onAdjustTime;
   final VoidCallback onAdjustIntensity;
   final VoidCallback onChangeMuscle;
   final VoidCallback onSwapExercises;
+  final VoidCallback onReplaceExercise;
+  final VoidCallback onRebuildPlan;
 
   const RoutineEditBottomSheet({
     super.key,
@@ -22,6 +25,8 @@ class RoutineEditBottomSheet extends StatelessWidget {
     required this.onAdjustIntensity,
     required this.onChangeMuscle,
     required this.onSwapExercises,
+    required this.onReplaceExercise,
+    required this.onRebuildPlan,
   });
 
   static Future<void> show(
@@ -50,6 +55,206 @@ class RoutineEditBottomSheet extends StatelessWidget {
           Navigator.pop(context);
           context.push('/routine_overview', extra: routine);
         },
+        onReplaceExercise: () {
+          Navigator.pop(context);
+          _showReplaceExerciseSheet(context, ref, routine);
+        },
+        onRebuildPlan: () {
+          Navigator.pop(context);
+          _showRebuildPlanDialog(context, ref);
+        },
+      ),
+    );
+  }
+
+  /// Lets the player pick ONE exercise they don't like; the engine swaps it
+  /// for the next-best same-muscle alternative (level-safe, score-ranked,
+  /// no duplicates anywhere in the week).
+  static void _showReplaceExerciseSheet(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel routine,
+  ) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 2.h),
+              Text(
+                isArabic ? 'استبدال تمرين' : 'Replace an exercise',
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 0.5.h),
+              Text(
+                isArabic
+                    ? 'اختر التمرين اللي ما بيناسبك وبنبدله بأفضل بديل لنفس العضلة'
+                    : "Pick the one that doesn't suit you — we'll swap in the best alternative for the same muscle",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: const Color(0xFF8E8E93),
+                ),
+              ),
+              SizedBox(height: 1.h),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: routine.exercises.length,
+                  itemBuilder: (itemContext, index) {
+                    final ex = routine.exercises[index];
+                    return ListTile(
+                      leading: Icon(
+                        Icons.swap_horiz_rounded,
+                        color: const Color(0xFF007AFF),
+                        size: 20.sp,
+                      ),
+                      title: Text(
+                        ex.name,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${ex.muscleGroup ?? routine.category} · ${ex.sets} × ${ex.reps}',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: const Color(0xFF8E8E93),
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _replaceExercise(context, ref, routine, ex.name);
+                      },
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 2.h),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static void _replaceExercise(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel routine,
+    String exerciseName,
+  ) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
+    final level =
+        ref.read(splitSetupDataProvider).value?.experienceLevel ?? '';
+    final profile = ref.read(trainingProfileProvider);
+
+    // Keep the WHOLE week duplicate-free: collect every exercise already
+    // assigned in the other generated routines.
+    final used = <String>{};
+    for (final r in ref.read(generatedRoutinesProvider).values) {
+      if (r.id == routine.id) continue;
+      used.addAll(r.exercises.map((e) => e.name));
+    }
+
+    final newRoutine = WorkoutPlanEngine.replaceExercise(
+      routine: routine,
+      exerciseName: exerciseName,
+      catalog: catalog,
+      experienceLevel: level,
+      profile: profile,
+      usedNames: used,
+    );
+
+    if (newRoutine == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'ما لقينا بديل مناسب لهذا التمرين'
+                : 'No suitable alternative found for this exercise',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final idx = routine.exercises.indexWhere((e) => e.name == exerciseName);
+    final newName = newRoutine.exercises[idx].name;
+    ref.read(msRoutinesProvider.notifier).updateRoutine(routine.id, newRoutine);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'تم الاستبدال: $newName بدل $exerciseName'
+              : 'Replaced $exerciseName with $newName',
+        ),
+      ),
+    );
+  }
+
+  /// Confirms then REBUILDS the whole weekly plan with a fresh exercise
+  /// variant (same split/days/level, different — equally safe — picks).
+  static void _showRebuildPlanDialog(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          isArabic ? 'إعادة بناء الجدول؟' : 'Rebuild your plan?',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          isArabic
+              ? 'بنولّد لك جدول أسبوعي جديد بتمارين مختلفة، بنفس مستواك وأيام تمرينك. تعديلاتك السابقة على الجدول بتنمسح.'
+              : "We'll generate a fresh weekly plan with different exercises, keeping your level and training days. Your previous plan edits will be cleared.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              isArabic ? 'إلغاء' : 'Cancel',
+              style: const TextStyle(color: Colors.grey),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              await ref
+                  .read(msRoutinesProvider.notifier)
+                  .clearGeneratedModifications();
+              await ref
+                  .read(splitSetupDataProvider.notifier)
+                  .regeneratePlan();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isArabic
+                          ? 'تم! جدولك الجديد جاهز 💪'
+                          : 'Done! Your new plan is ready 💪',
+                    ),
+                  ),
+                );
+              }
+            },
+            child: Text(
+              isArabic ? 'إعادة البناء' : 'Rebuild',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -793,6 +998,28 @@ class RoutineEditBottomSheet extends StatelessWidget {
             title: 'swap_reorder_exercises'.tr(context),
             subtitle: 'change_exercises_based_equipment'.tr(context),
             onTap: onSwapExercises,
+          ),
+          _buildOptionTile(
+            context,
+            icon: Icons.swap_horiz_rounded,
+            title: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'استبدال تمرين'
+                : 'Replace an exercise',
+            subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'ما بتحب تمرين؟ بنبدله بأفضل بديل لنفس العضلة'
+                : "Don't like one? We'll swap in the best same-muscle alternative",
+            onTap: onReplaceExercise,
+          ),
+          _buildOptionTile(
+            context,
+            icon: Icons.restart_alt_rounded,
+            title: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'إعادة بناء الجدول'
+                : 'Rebuild my plan',
+            subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'جدول أسبوعي جديد بتمارين مختلفة، بدون إعادة الإعداد'
+                : 'Fresh weekly plan with different exercises, no setup redo',
+            onTap: onRebuildPlan,
             isLast: true,
           ),
         ],

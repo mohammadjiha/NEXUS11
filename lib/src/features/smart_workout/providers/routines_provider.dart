@@ -138,6 +138,33 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
     }
   }
 
+  /// Removes saved modifications for generated (gen_*/ql_*) plan routines.
+  /// Called when the player REBUILDS the plan — the new variant reuses the
+  /// same routine ids, so stale edits would otherwise override it.
+  Future<void> clearGeneratedModifications() async {
+    try {
+      final user = ref.read(authStateProvider).asData?.value;
+      if (user == null) return;
+      final docRef = FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('appData')
+          .doc('modified_routines');
+      final doc = await docRef.get();
+      final decoded = doc.data()?['routines'];
+      if (decoded is! Map<String, dynamic>) return;
+      final updates = <String, dynamic>{};
+      for (final id in decoded.keys) {
+        if (id.startsWith('gen_') || id.startsWith('ql_')) {
+          updates['routines.$id'] = FieldValue.delete();
+        }
+      }
+      if (updates.isNotEmpty) await docRef.update(updates);
+    } catch (e) {
+      debugPrint('Error clearing generated modifications: $e');
+    }
+  }
+
   void quick30Routine(String id) {
     final routine = _pristineRoutine(id);
     if (routine == null) return;
