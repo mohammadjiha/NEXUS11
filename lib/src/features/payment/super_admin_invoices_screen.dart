@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -78,7 +79,7 @@ class _SuperAdminInvoicesScreenState
       appBar: AppBar(
         backgroundColor: _bg,
         foregroundColor: Colors.white,
-        title: Text('All Gym Invoices',
+        title: Text('all_gym_invoices'.tr(context),
             style: TextStyle(
                 fontSize: 15.sp, fontWeight: FontWeight.bold)),
         bottom: PreferredSize(
@@ -95,7 +96,7 @@ class _SuperAdminInvoicesScreenState
           }
           if (snap.hasError) {
             return Center(
-                child: Text('Error: ${snap.error}',
+                child: Text('error_with_detail'.trP(context, {'e': snap.error}),
                     style: const TextStyle(color: Colors.red)));
           }
 
@@ -196,7 +197,7 @@ class _SuperAdminInvoicesScreenState
 
   Widget _buildGymDropdown(Map<String, String> gymMap) {
     final items = <DropdownMenuItem<String>>[
-      const DropdownMenuItem(value: 'all', child: Text('All Gyms')),
+      DropdownMenuItem(value: 'all', child: Text('all_gyms'.tr(context))),
       ...gymMap.entries.map(
         (e) => DropdownMenuItem(
           value: e.key,

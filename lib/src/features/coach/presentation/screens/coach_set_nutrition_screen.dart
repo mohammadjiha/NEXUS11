@@ -665,7 +665,7 @@ class _CoachSetNutritionScreenState
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   onChanged: (_) => setState(() {}),
                 ),
-                Text('kcal',
+                Text('coach_kcal'.tr(context),
                     style: TextStyle(
                         fontSize: 12.sp, color: const Color(0xFF8E8E93))),
               ],

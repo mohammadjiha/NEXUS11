@@ -525,7 +525,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 final canOpenAdmin = AppRole.isAdminLevel(role);
                 if (!canOpenAdmin) return const SizedBox.shrink();
                 return Padding(
-                  padding: EdgeInsets.only(right: 2.2.w),
+                  // Directional so it mirrors correctly in Arabic (RTL):
+                  // end == right in LTR, left in RTL.
+                  padding: EdgeInsetsDirectional.only(end: 2.2.w),
                   child: GestureDetector(
                     onTap: () => context.push('/admin'),
                     child: Container(

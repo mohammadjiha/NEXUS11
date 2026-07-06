@@ -11,14 +11,27 @@ final aiFoodServiceProvider = Provider<AIFoodService>((ref) {
 /// Analyzes food images via the secure server-side Gemini proxy. The API key
 /// never reaches the client.
 class AIFoodService {
-  Future<Map<String, dynamic>?> analyzeFoodImage(Uint8List imageBytes) async {
-    const prompt = '''
+  Future<Map<String, dynamic>?> analyzeFoodImage(
+    Uint8List imageBytes, {
+    String languageCode = 'en',
+  }) async {
+    // When the app is in Arabic, the human-readable "food_name" must come back
+    // in Arabic. Numbers/units and JSON keys always stay as specified.
+    final bool ar = languageCode == 'ar';
+    final String foodNameNote =
+        ar ? 'Name of the food in Arabic (العربية)' : 'Name of the food in English';
+    final String langDirective = ar
+        ? '\n\nLANGUAGE INSTRUCTION: The user\'s app is set to Arabic. Write the '
+            '"food_name" VALUE in natural Arabic (العربية). Keep every JSON key '
+            'and all numeric values exactly as specified.'
+        : '';
+    final prompt = '''
 You are an expert nutritionist. Analyze this image of food.
 Identify the food and estimate its nutritional values.
 If there are reference objects in the image, use them to estimate the total weight in grams.
 Provide the output strictly in the following JSON format without markdown wrapping:
 {
-  "food_name": "Name of the food in English",
+  "food_name": "$foodNameNote",
   "estimated_weight_g": 250,
   "per_100g": {
     "calories": 150,
@@ -33,8 +46,7 @@ Provide the output strictly in the following JSON format without markdown wrappi
     "fat_g": 12.5
   }
 }
-If it is not food, return an error JSON: {"error": "No food detected"}
-''';
+If it is not food, return an error JSON: {"error": "No food detected"}$langDirective''';
 
     try {
       final text = await GeminiProxy.generate(

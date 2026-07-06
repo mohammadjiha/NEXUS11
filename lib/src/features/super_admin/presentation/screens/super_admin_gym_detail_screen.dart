@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -654,7 +655,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                     child: CircularProgressIndicator(
                         color: Color(0xFFFF9500))),
                 error: (e, _) => Center(
-                    child: Text('Error: $e',
+                    child: Text('error_with_detail'.trP(context, {'e': e}),
                         style: const TextStyle(color: Colors.red))),
                 data: (payments) {
                   if (payments.isEmpty) {

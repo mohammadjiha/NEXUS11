@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
@@ -202,7 +203,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                   child: CircularProgressIndicator(
                       color: Color(0xFF34C759))),
               error: (e, _) => Center(
-                  child: Text('Error: $e',
+                  child: Text('error_with_detail'.trP(context, {'e': e}),
                       style:
                           const TextStyle(color: Colors.white54))),
               data: (players) {
@@ -374,7 +375,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: onCheckIn,
-                  child: Text('Check In',
+                  child: Text('check_in_btn'.tr(context),
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 14.sp,

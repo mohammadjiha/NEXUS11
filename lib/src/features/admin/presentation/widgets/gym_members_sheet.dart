@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
@@ -60,7 +61,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
       _emailController.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Invited $email')),
+          SnackBar(content: Text('invited_email'.trP(context, {'email': email}))),
         );
       }
     } catch (e) {
@@ -149,7 +150,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Invite'),
+                        : Text('invite_btn'.tr(context)),
                   ),
                 ],
               ),

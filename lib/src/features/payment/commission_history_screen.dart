@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../core/localization/app_localizations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -159,7 +160,7 @@ class _CommissionHistoryScreenState
         }
         if (snap.hasError) {
           return Center(
-              child: Text('Error: ${snap.error}',
+              child: Text('error_with_detail'.trP(context, {'e': snap.error}),
                   style: const TextStyle(color: Colors.red)));
         }
         final all = snap.data ?? [];
@@ -213,9 +214,9 @@ class _CommissionHistoryScreenState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('$count invoice${count == 1 ? '' : 's'}',
+          Text('invoices_count'.trP(context, {'n': count}),
               style: TextStyle(color: Colors.white54, fontSize: 11.sp)),
-          Text('Total: ${totalJod.toStringAsFixed(3)} JOD',
+          Text('total_jod'.trP(context, {'v': totalJod.toStringAsFixed(3)}),
               style: TextStyle(
                   color: _cyan,
                   fontSize: 12.sp,
@@ -326,7 +327,7 @@ class _CommissionHistoryScreenState
                       onPressed: () => printCommissionInvoice(inv),
                       icon: const Icon(Icons.picture_as_pdf,
                           color: _cyan, size: 16),
-                      label: Text('Print',
+                      label: Text('print_btn'.tr(context),
                           style: TextStyle(
                               color: _cyan, fontSize: 10.sp)),
                       style: TextButton.styleFrom(

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../services/ai_food_service.dart';
 
 final aiFoodScanStateProvider = AsyncNotifierProvider<AIFoodScanNotifier, Map<String, dynamic>?>(() {
@@ -16,7 +17,10 @@ class AIFoodScanNotifier extends AsyncNotifier<Map<String, dynamic>?> {
     state = const AsyncValue.loading();
     try {
       final service = ref.read(aiFoodServiceProvider);
-      final result = await service.analyzeFoodImage(imageBytes);
+      final result = await service.analyzeFoodImage(
+        imageBytes,
+        languageCode: ref.read(localeProvider).languageCode,
+      );
       state = AsyncValue.data(result);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

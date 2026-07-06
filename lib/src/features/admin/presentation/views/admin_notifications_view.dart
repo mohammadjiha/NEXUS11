@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -66,8 +67,8 @@ class _AdminNotificationsViewState
     if (_titleController.text.trim().isEmpty ||
         _bodyController.text.trim().isEmpty ||
         _selectedGroups.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please fill all fields and select a group.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('notif_fill_all_fields'.tr(context))));
       return;
     }
     if (_selectedGroups.contains('specific') && _specificUsers.isEmpty) {
@@ -105,13 +106,13 @@ class _AdminNotificationsViewState
         _bodyController.clear();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Sent to $sent member(s) ✅')));
+              content: Text('notif_sent_count'.trP(context, {'n': sent}))));
         }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+            .showSnackBar(SnackBar(content: Text('error_with_detail'.trP(context, {'e': e}))));
       }
     } finally {
       if (mounted) setState(() => _isSending = false);
@@ -161,7 +162,7 @@ class _AdminNotificationsViewState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Super Admin Inbox',
+                      Text('super_admin_inbox'.tr(context),
                           style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700)),
@@ -778,7 +779,7 @@ class _AdminNotificationsViewState
           loading: () =>
               const Center(child: CircularProgressIndicator()),
           error: (e, _) =>
-              Center(child: Text('Error: $e')),
+              Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         ),
       ],
     );
@@ -878,7 +879,7 @@ class _AdminNotificationsViewState
                           Row(
                             children: [
                               Text(
-                                'NEXUS Super Admin',
+                                'nexus_super_admin'.tr(context),
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
@@ -940,7 +941,7 @@ class _AdminNotificationsViewState
       loading: () =>
           const Center(child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
       error: (e, _) => Center(
-          child: Text('Error: $e',
+          child: Text('error_with_detail'.trP(context, {'e': e}),
               style: const TextStyle(color: Colors.white54))),
     );
   }
@@ -988,7 +989,7 @@ class _MessageDetailSheet extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('NEXUS Super Admin',
+                  Text('nexus_super_admin'.tr(context),
                       style: TextStyle(
                           fontSize: 10.sp,
                           fontWeight: FontWeight.w700,
