@@ -312,7 +312,7 @@ class _SplitSetupWizardScreenState
           GestureDetector(
             onTap: () => _handleSkip(context),
             child: Text(
-              'Skip →',
+              _isAr ? 'تخطّي ←' : 'Skip →',
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
@@ -1880,11 +1880,11 @@ class _SplitSetupWizardScreenState
 
   Widget _buildBottomCTA() {
     String btnText = _isAr ? 'متابعة' : 'Continue';
-    if (_currentPage == 0) btnText = 'Continue → Choose Days';
-    if (_currentPage == 1) btnText = 'Continue → Choose Split';
-    if (_currentPage == 2) btnText = 'Continue → Pick Days';
-    if (_currentPage == 3) btnText = 'Continue → AI Confirmation';
-    if (_currentPage == 4) btnText = "Let's Go — Open Dashboard";
+    if (_currentPage == 0) btnText = _isAr ? 'متابعة ← اختر الأيام' : 'Continue → Choose Days';
+    if (_currentPage == 1) btnText = _isAr ? 'متابعة ← اختر التقسيم' : 'Continue → Choose Split';
+    if (_currentPage == 2) btnText = _isAr ? 'متابعة ← حدّد الأيام' : 'Continue → Pick Days';
+    if (_currentPage == 3) btnText = _isAr ? 'متابعة ← تأكيد الذكاء' : 'Continue → AI Confirmation';
+    if (_currentPage == 4) btnText = _isAr ? 'يلا نبدأ — افتح اللوحة 🚀' : "Let's Go — Open Dashboard";
 
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();

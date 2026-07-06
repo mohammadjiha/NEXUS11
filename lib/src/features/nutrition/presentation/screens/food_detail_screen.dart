@@ -89,7 +89,7 @@ class FoodDetailScreen extends StatelessWidget {
         ),
       ),
       bottomSheet: Container(
-        padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 4.h),
+        padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 6.5.h),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.bottomCenter,
