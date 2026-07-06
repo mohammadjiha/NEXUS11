@@ -814,7 +814,8 @@ class AdminRepository {
     await batch.commit();
   }
 
-  /// Notification history for the gym.
+  /// Notification history for the gym (doc id included so entries can be
+  /// deleted from the UI).
   Stream<List<Map<String, dynamic>>> getNotificationHistory(String gymId) {
     return _firestore
         .collection('gyms')
@@ -822,7 +823,46 @@ class AdminRepository {
         .collection('admin_notifications')
         .orderBy('sentAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => d.data()).toList());
+        .map((snap) =>
+            snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
+  }
+
+  /// Deletes ONE sent-notification history entry (the admin's log only —
+  /// notifications already delivered to players are not affected).
+  Future<void> deleteNotificationHistoryItem(String gymId, String docId) {
+    return _firestore
+        .collection('gyms')
+        .doc(gymId)
+        .collection('admin_notifications')
+        .doc(docId)
+        .delete();
+  }
+
+  /// Auto-cleanup: removes history entries older than [maxAge] (default 30
+  /// days) so the sent list never grows unbounded. Called opportunistically
+  /// when the notifications screen opens; failures are silently ignored.
+  Future<void> pruneOldNotificationHistory(
+    String gymId, {
+    Duration maxAge = const Duration(days: 30),
+  }) async {
+    try {
+      final cutoff = Timestamp.fromDate(DateTime.now().subtract(maxAge));
+      final old = await _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('admin_notifications')
+          .where('sentAt', isLessThan: cutoff)
+          .limit(400)
+          .get();
+      if (old.docs.isEmpty) return;
+      final batch = _firestore.batch();
+      for (final d in old.docs) {
+        batch.delete(d.reference);
+      }
+      await batch.commit();
+    } catch (_) {
+      // Best-effort cleanup — never block the screen on it.
+    }
   }
 
   // ── Super Admin Messages ───────────────────────────────────────────────────

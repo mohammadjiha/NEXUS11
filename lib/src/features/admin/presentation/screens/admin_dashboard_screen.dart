@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
@@ -11,7 +13,6 @@ import '../views/admin_more_view.dart';
 import '../views/admin_notifications_view.dart';
 import '../views/admin_overview_view.dart';
 import '../views/admin_players_view.dart';
-import '../widgets/gym_members_sheet.dart';
 
 class AdminBottomNavNotifier extends Notifier<int> {
   @override
@@ -51,30 +52,14 @@ class AdminDashboardScreen extends ConsumerWidget {
       );
     }
 
-    // Quick "invite a member" FAB — only for roles that can manage gym
-    // membership, and only once a gym is actually assigned.
-    final gymId = ref.watch(currentGymIdProvider);
-    final role = ref.watch(currentUserRoleProvider);
-    final showMembersFab = AppRole.isPrivileged(role) && gymId != null;
-
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0F),
-      floatingActionButton: showMembersFab
-          ? FloatingActionButton(
-              backgroundColor: const Color(0xFFFF3B30),
-              onPressed: () => showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                // Safe: showMembersFab already required gymId != null.
-                builder: (_) => GymMembersSheet(gymId: gymId),
-              ),
-              child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
-            )
-          : null,
       body: Stack(
         children: [
           IndexedStack(
+            // Re-create children when the locale changes so kept-alive tabs
+            // don't keep showing the previous language (L.t strings).
+            key: ValueKey(ref.watch(localeProvider).languageCode),
             index: currentIndex,
             children: const [
               AdminOverviewView(),
@@ -109,11 +94,11 @@ class AdminDashboardScreen extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: Icons.dashboard_rounded, label: 'Overview'),
-            _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: Icons.people_alt_rounded, label: 'Players'),
-            _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: Icons.account_balance_wallet_rounded, label: 'Finance'),
-            _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: Icons.notifications_rounded, label: 'Notifs'),
-            _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: Icons.grid_view_rounded, label: 'More'),
+            _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: Icons.dashboard_rounded, label: 'admin_nav_overview'.tr(context)),
+            _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: Icons.people_alt_rounded, label: 'admin_nav_players'.tr(context)),
+            _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: Icons.account_balance_wallet_rounded, label: 'admin_nav_finance'.tr(context)),
+            _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: Icons.notifications_rounded, label: 'admin_nav_notifs'.tr(context)),
+            _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: Icons.grid_view_rounded, label: 'admin_nav_more'.tr(context)),
           ],
         ),
       ),
@@ -141,7 +126,7 @@ class AdminDashboardScreen extends ConsumerWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.sp,
+              fontSize: 12.sp,
               fontWeight: FontWeight.w600,
               color: color,
             ),

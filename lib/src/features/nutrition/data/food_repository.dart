@@ -57,7 +57,12 @@ class FoodRepository {
         .where((food) {
           if (useArabic) {
             final ar = (food.nameAr ?? '').toLowerCase();
-            return ar.contains(normalized) || ar.startsWith(token);
+            // Also match Arabic tags so category searches like
+            // "تضخيم" / "تنشيف" / "دايت" return their tagged foods.
+            final tagsAr = food.tags.join(' ').toLowerCase();
+            return ar.contains(normalized) ||
+                ar.startsWith(token) ||
+                tagsAr.contains(token);
           }
           final haystack = '${food.name} ${food.tags.join(' ')}'.toLowerCase();
           return haystack.contains(normalized) ||

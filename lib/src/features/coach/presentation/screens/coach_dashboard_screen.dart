@@ -139,7 +139,7 @@ class CoachDashboardScreen extends ConsumerWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11.sp,
+                fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
                 color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF8E8E93),
               ),

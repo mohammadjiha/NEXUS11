@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -25,6 +26,7 @@ import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../screens/archived_players_screen.dart';
 import '../screens/import_players_screen.dart';
+import '../../../../../core/localization/app_localizations.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -149,7 +151,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
               ),
               SizedBox(width: 3.w),
               Text(
-                'Players ($totalPlayers)',
+                L.t('Players ($totalPlayers)', 'اللاعبون ($totalPlayers)'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
@@ -186,7 +188,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                       Icon(Icons.upload_file_rounded,
                           color: const Color(0xFF5BA8FF), size: 15.sp),
                       SizedBox(width: 2.w),
-                      Text('استيراد',
+                      Text(L.t('Import', 'استيراد'),
                           style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
@@ -205,7 +207,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                     MaterialPageRoute(
                       builder: (_) => ArchivedPlayersScreen(
                         gymId: gymId,
-                        gymName: user?.gymId ?? 'النادي',
+                        gymName: user?.gymId ?? L.t('Gym', 'النادي'),
                       ),
                     ),
                   );
@@ -222,7 +224,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                       Icon(Icons.archive_rounded,
                           color: Colors.amber, size: 15.sp),
                       SizedBox(width: 1.5.w),
-                      Text('الأرشيف',
+                      Text(L.t('Archive', 'الأرشيف'),
                           style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
@@ -301,7 +303,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         autofocus: true,
         style: TextStyle(color: Colors.white, fontSize: 16.sp),
         decoration: InputDecoration(
-          hintText: 'Search by name or email…',
+          hintText: L.t('Search by name or email…', 'ابحث بالاسم أو الإيميل…'),
           hintStyle:
               TextStyle(color: Colors.white54, fontSize: 16.sp),
           prefixIcon:
@@ -372,13 +374,13 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       child: Row(
         children: [
           _buildFilterChip(ref, 'all', currentFilter,
-              'All (${allPlayers.length})', const Color(0xFFFF3B30)),
-          _buildFilterChip(ref, 'active', currentFilter, 'Active ($cActive)',
+              L.t('All (${allPlayers.length})', 'الكل (${allPlayers.length})'), const Color(0xFFFF3B30)),
+          _buildFilterChip(ref, 'active', currentFilter, L.t('Active ($cActive)', 'نشط ($cActive)'),
               Colors.white),
           _buildFilterChip(ref, 'expiring', currentFilter,
-              'Expiring ($cExpiring)', const Color(0xFFFF9500)),
+              L.t('Expiring ($cExpiring)', 'ينتهي قريباً ($cExpiring)'), const Color(0xFFFF9500)),
           _buildFilterChip(ref, 'suspended', currentFilter,
-              'Suspended ($cSuspended)', const Color(0xFFFF3B30)),
+              L.t('Suspended ($cSuspended)', 'موقوف ($cSuspended)'), const Color(0xFFFF3B30)),
           // Dynamic plan chips
           ...planNames.asMap().entries.map((entry) {
             final planName = entry.value;
@@ -446,9 +448,9 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       ),
       child: Row(
         children: [
-          _buildTab(ref, 0, tabIndex, 'All Players'),
-          _buildTab(ref, 1, tabIndex, 'Performance'),
-          _buildTab(ref, 2, tabIndex, 'Issues'),
+          _buildTab(ref, 0, tabIndex, L.t('All Players', 'كل اللاعبين')),
+          _buildTab(ref, 1, tabIndex, L.t('Performance', 'الأداء')),
+          _buildTab(ref, 2, tabIndex, L.t('Issues', 'المشاكل')),
         ],
       ),
     );
@@ -491,7 +493,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     if (tabIndex == 0) {
       if (players.isEmpty) {
         return Center(
-          child: Text('No players found',
+          child: Text(L.t('No players found', 'لا يوجد لاعبون'),
               style:
                   TextStyle(color: Colors.white54, fontSize: 14.sp)),
         );
@@ -514,7 +516,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
   Widget _buildPerformanceTab(List<UserModel> players) {
     if (players.isEmpty) {
       return Center(
-          child: Text('No player data yet',
+          child: Text(L.t('No player data yet', 'لا توجد بيانات لاعبين بعد'),
               style: TextStyle(color: Colors.white54, fontSize: 12.sp)));
     }
 
@@ -555,41 +557,41 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
       children: [
         // ── Status breakdown ───────────────────────────────────────────────
-        _perfSection('MEMBERSHIP STATUS'),
-        _statBar('Active',   active,   total, const Color(0xFF34C759)),
-        _statBar('Inactive', inactive, total, const Color(0xFFFF3B30)),
-        _statBar('Expired',  expired,  total, const Color(0xFFFF9500)),
-        _statBar('Expiring ≤7d', expiring, total, const Color(0xFFFFCC00)),
+        _perfSection(L.t('MEMBERSHIP STATUS', 'حالة العضوية')),
+        _statBar(L.t('Active', 'نشط'),   active,   total, const Color(0xFF34C759)),
+        _statBar(L.t('Inactive', 'غير نشط'), inactive, total, const Color(0xFFFF3B30)),
+        _statBar(L.t('Expired', 'منتهي'),  expired,  total, const Color(0xFFFF9500)),
+        _statBar(L.t('Expiring ≤7d', 'ينتهي ≤7 أيام'), expiring, total, const Color(0xFFFFCC00)),
         SizedBox(height: 2.h),
 
         // ── Financial snapshot ─────────────────────────────────────────────
-        _perfSection('FINANCIAL SNAPSHOT'),
+        _perfSection(L.t('FINANCIAL SNAPSHOT', 'لمحة مالية')),
         Row(children: [
-          Expanded(child: _kpiCard('Total Debt',
+          Expanded(child: _kpiCard(L.t('Total Debt', 'إجمالي الديون'),
               '${totalDebt.toStringAsFixed(0)} JD',
               const Color(0xFFFF9500))),
           SizedBox(width: 3.w),
-          Expanded(child: _kpiCard('Avg / Player',
+          Expanded(child: _kpiCard(L.t('Avg / Player', 'متوسط / لاعب'),
               '${avgDebt.toStringAsFixed(0)} JD',
               const Color(0xFF5BA8FF))),
         ]),
         SizedBox(height: 2.h),
 
         // ── Coach coverage ─────────────────────────────────────────────────
-        _perfSection('COACH COVERAGE'),
-        _statBar('Assigned', total - noCoach, total, const Color(0xFF5BA8FF)),
-        _statBar('No coach', noCoach, total, Colors.white30),
+        _perfSection(L.t('COACH COVERAGE', 'تغطية الكوتشات')),
+        _statBar(L.t('Assigned', 'معيّن'), total - noCoach, total, const Color(0xFF5BA8FF)),
+        _statBar(L.t('No coach', 'بدون كوتش'), noCoach, total, Colors.white30),
         SizedBox(height: 2.h),
 
         // ── Goal distribution ──────────────────────────────────────────────
         if (goalCounts.isNotEmpty) ...[
-          _perfSection('GOAL DISTRIBUTION'),
+          _perfSection(L.t('GOAL DISTRIBUTION', 'توزيع الأهداف')),
           ...goalCounts.entries.map((e) {
             final label = {
-              'build_muscle': 'Build Muscle 💪',
-              'lose_fat':     'Lose Fat 🔥',
-              'maintain':     'Maintain ⚖️',
-              'get_fit':      'Get Fit 🏃',
+              'build_muscle': L.t('Build Muscle 💪', 'بناء عضل 💪'),
+              'lose_fat':     L.t('Lose Fat 🔥', 'خسارة دهون 🔥'),
+              'maintain':     L.t('Maintain ⚖️', 'محافظة ⚖️'),
+              'get_fit':      L.t('Get Fit 🏃', 'لياقة 🏃'),
             }[e.key] ?? e.key;
             return _statBar(label, e.value, total, const Color(0xFFBF5AF2));
           }),
@@ -598,13 +600,13 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
         // ── Avg body metrics ───────────────────────────────────────────────
         if (withWeight.isNotEmpty) ...[
-          _perfSection('AVG BODY METRICS'),
+          _perfSection(L.t('AVG BODY METRICS', 'متوسط قياسات الجسم')),
           Row(children: [
-            Expanded(child: _kpiCard('Avg Weight',
+            Expanded(child: _kpiCard(L.t('Avg Weight', 'متوسط الوزن'),
                 '${avgWeight.toStringAsFixed(1)} kg',
                 Colors.white70)),
             SizedBox(width: 3.w),
-            Expanded(child: _kpiCard('Avg BMI',
+            Expanded(child: _kpiCard(L.t('Avg BMI', 'متوسط BMI'),
                 withBMI.isEmpty ? '—' : avgBMI.toStringAsFixed(1),
                 _bmiColor(avgBMI))),
           ]),
@@ -672,6 +674,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(value,
+            // Keep amounts like "-1211 JD" LTR even in Arabic mode.
+            textDirection: ui.TextDirection.ltr,
             style: TextStyle(
                 color: color, fontSize: 22.sp, fontWeight: FontWeight.w800)),
         SizedBox(height: 0.6.h),
@@ -710,13 +714,13 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('✅', style: TextStyle(fontSize: 48.sp)),
           SizedBox(height: 2.h),
-          Text('No issues found',
+          Text(L.t('No issues found', 'لا توجد مشاكل'),
               style: TextStyle(
                   color: Colors.white,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700)),
           SizedBox(height: 0.5.h),
-          Text('All players are in good standing',
+          Text(L.t('All players are in good standing', 'كل اللاعبين وضعهم سليم'),
               style:
                   TextStyle(color: Colors.white38, fontSize: 11.sp)),
         ]),
@@ -729,36 +733,36 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         // ── Summary chips ──────────────────────────────────────────────────
         Wrap(spacing: 2.w, runSpacing: 1.h, children: [
           if (expired.isNotEmpty)
-            _issueChip('${expired.length} Expired', const Color(0xFFFF3B30)),
+            _issueChip(L.t('${expired.length} Expired', '${expired.length} منتهي'), const Color(0xFFFF3B30)),
           if (expiringSoon.isNotEmpty)
-            _issueChip('${expiringSoon.length} Expiring', const Color(0xFFFF9500)),
+            _issueChip(L.t('${expiringSoon.length} Expiring', '${expiringSoon.length} ينتهي قريباً'), const Color(0xFFFF9500)),
           if (unpaid.isNotEmpty)
-            _issueChip('${unpaid.length} Unpaid', const Color(0xFFFFCC00)),
+            _issueChip(L.t('${unpaid.length} Unpaid', '${unpaid.length} غير مدفوع'), const Color(0xFFFFCC00)),
           if (noCoach.isNotEmpty)
-            _issueChip('${noCoach.length} No Coach', const Color(0xFF5BA8FF)),
+            _issueChip(L.t('${noCoach.length} No Coach', '${noCoach.length} بدون كوتش'), const Color(0xFF5BA8FF)),
           if (suspended.isNotEmpty)
-            _issueChip('${suspended.length} Suspended', Colors.white38),
+            _issueChip(L.t('${suspended.length} Suspended', '${suspended.length} موقوف'), Colors.white38),
         ]),
         SizedBox(height: 2.h),
 
         // ── Expired subscriptions ──────────────────────────────────────────
         if (expired.isNotEmpty) ...[
-          _issueSection('🔴 EXPIRED SUBSCRIPTIONS', expired.length),
+          _issueSection(L.t('🔴 EXPIRED SUBSCRIPTIONS', '🔴 اشتراكات منتهية'), expired.length),
           ...expired.map((p) => _issuePlayerRow(
               p,
-              '${p.subscriptionEnd!.difference(now).inDays.abs()}d ago',
+              L.t('${p.subscriptionEnd!.difference(now).inDays.abs()}d ago', 'قبل ${p.subscriptionEnd!.difference(now).inDays.abs()} يوم'),
               const Color(0xFFFF3B30))),
           SizedBox(height: 1.5.h),
         ],
 
         // ── Expiring soon ──────────────────────────────────────────────────
         if (expiringSoon.isNotEmpty) ...[
-          _issueSection('🟠 EXPIRING IN ≤ 7 DAYS', expiringSoon.length),
+          _issueSection(L.t('🟠 EXPIRING IN ≤ 7 DAYS', '🟠 تنتهي خلال ≤ 7 أيام'), expiringSoon.length),
           ...expiringSoon.map((p) {
             final days = p.subscriptionEnd!.difference(now).inDays;
             return _issuePlayerRow(
                 p,
-                days == 0 ? 'today' : 'in $days day${days == 1 ? '' : 's'}',
+                days == 0 ? L.t('today', 'اليوم') : L.t('in $days day${days == 1 ? '' : 's'}', 'خلال $days يوم'),
                 const Color(0xFFFF9500));
           }),
           SizedBox(height: 1.5.h),
@@ -766,15 +770,15 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
         // ── Unpaid balances ────────────────────────────────────────────────
         if (unpaid.isNotEmpty) ...[
-          _issueSection('💰 UNPAID BALANCES', unpaid.length),
+          _issueSection(L.t('💰 UNPAID BALANCES', '💰 مبالغ غير مدفوعة'), unpaid.length),
           ...unpaid.take(10).map((p) => _issuePlayerRow(
               p,
-              '${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD owed',
+              L.t('${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD owed', 'عليه ${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD'),
               const Color(0xFFFFCC00))),
           if (unpaid.length > 10)
             Padding(
               padding: EdgeInsets.only(left: 2.w, bottom: 0.5.h),
-              child: Text('+ ${unpaid.length - 10} more',
+              child: Text(L.t('+ ${unpaid.length - 10} more', '+ ${unpaid.length - 10} إضافي'),
                   style:
                       TextStyle(color: Colors.white38, fontSize: 10.sp)),
             ),
@@ -783,18 +787,18 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
         // ── No coach ──────────────────────────────────────────────────────
         if (noCoach.isNotEmpty) ...[
-          _issueSection('👤 NO COACH ASSIGNED', noCoach.length),
+          _issueSection(L.t('👤 NO COACH ASSIGNED', '👤 بدون كوتش معيّن'), noCoach.length),
           ...noCoach.map((p) =>
-              _issuePlayerRow(p, 'Assign +', const Color(0xFF5BA8FF),
+              _issuePlayerRow(p, L.t('Assign +', 'تعيين +'), const Color(0xFF5BA8FF),
                   onTap: () => _showAssignCoachDialog(context, p, gymId))),
           SizedBox(height: 1.5.h),
         ],
 
         // ── Suspended ─────────────────────────────────────────────────────
         if (suspended.isNotEmpty) ...[
-          _issueSection('⛔ SUSPENDED ACCOUNTS', suspended.length),
+          _issueSection(L.t('⛔ SUSPENDED ACCOUNTS', '⛔ حسابات موقوفة'), suspended.length),
           ...suspended.map((p) =>
-              _issuePlayerRow(p, 'Suspended', Colors.white38)),
+              _issuePlayerRow(p, L.t('Suspended', 'موقوف'), Colors.white38)),
         ],
       ],
     );
@@ -898,7 +902,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
     if (coaches.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No coaches available')),
+        SnackBar(content: Text(L.t('No coaches available', 'لا يوجد كوتشات'))),
       );
       return;
     }
@@ -910,7 +914,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(4.w)),
         title: Text(
-          'Assign Coach',
+          L.t('Assign Coach', 'تعيين كوتش'),
           style: TextStyle(
               color: Colors.white,
               fontSize: 14.sp,
@@ -948,7 +952,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel',
+            child: Text(L.t('Cancel', 'إلغاء'),
                 style: TextStyle(color: Colors.white54)),
           ),
         ],
@@ -970,10 +974,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'Coach assigned successfully'),
-            backgroundColor: Color(0xFF34C759),
+                L.t('Coach assigned successfully', 'تم تعيين الكوتش بنجاح')),
+            backgroundColor: const Color(0xFF34C759),
           ),
         );
       }
@@ -1072,8 +1076,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                               SizedBox(height: 0.3.h),
                               Text(
                                 isExpiring
-                                    ? 'Expires in $daysLeft days ⚠️'
-                                    : (player.isActive ? 'Active' : 'Suspended'),
+                                    ? L.t('Expires in $daysLeft days ⚠️', 'ينتهي خلال $daysLeft يوم ⚠️')
+                                    : (player.isActive ? L.t('Active', 'نشط') : 'Suspended'),
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   color: isExpiring
@@ -1093,7 +1097,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                     child: Text(
                                       player.assignedCoachName?.trim().isNotEmpty ?? false
                                           ? player.assignedCoachName!
-                                          : 'No coach',
+                                          : L.t('No coach', 'بدون كوتش'),
                                       style: TextStyle(
                                         fontSize: 13.sp,
                                         color: player.assignedCoachName?.trim().isNotEmpty ?? false
@@ -1235,8 +1239,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     if (p.isFrozen) {
       // Unfreeze
       final confirm = await _confirm(
-        'Unfreeze Subscription?',
-        'Subscription end date will be extended by ${p.freezeDays} day(s) to compensate.',
+        L.t('Unfreeze Subscription?', 'إلغاء تجميد الاشتراك؟'),
+        L.t('Subscription end date will be extended by ${p.freezeDays} day(s) to compensate.', 'سيتم تمديد تاريخ نهاية الاشتراك ${p.freezeDays} يوم كتعويض.'),
       );
       if (!confirm) return;
       setState(() => _loading = true);
@@ -1249,7 +1253,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         );
         widget.onRefresh();
         if (mounted) Navigator.pop(context);
-        _snack('Subscription unfrozen ✅ — end date extended by ${p.freezeDays} days');
+        _snack(L.t('Subscription unfrozen ✅ — end date extended by ${p.freezeDays} days', 'تم إلغاء تجميد الاشتراك ✅ — تم تمديد النهاية ${p.freezeDays} يوم'));
       } catch (e) {
         _snack('Error: $e');
       } finally {
@@ -1265,7 +1269,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           return StatefulBuilder(
             builder: (ctx, setDlg) => AlertDialog(
               backgroundColor: const Color(0xFF1C1C1E),
-              title: Text('Freeze Subscription',
+              title: Text(L.t('Freeze Subscription', 'تجميد الاشتراك'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 20.sp,
@@ -1274,7 +1278,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Freeze duration (days):',
+                  Text(L.t('Freeze duration (days):', 'مدة التجميد (أيام):'),
                       style: TextStyle(
                           color: Colors.white70, fontSize: 14.sp)),
                   const SizedBox(height: 8),
@@ -1301,7 +1305,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text('Reason:',
+                  Text(L.t('Reason:', 'السبب:'),
                       style: TextStyle(
                           color: Colors.white70, fontSize: 14.sp)),
                   const SizedBox(height: 8),
@@ -1334,11 +1338,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: Text('Cancel',
+                    child: Text(L.t('Cancel', 'إلغاء'),
                         style: TextStyle(color: Colors.white54, fontSize: 15.sp))),
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: Text('Freeze',
+                    child: Text(L.t('Freeze', 'تجميد'),
                         style: TextStyle(color: const Color(0xFF5BA8FF), fontSize: 15.sp))),
               ],
             ),
@@ -1356,7 +1360,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           );
           widget.onRefresh();
           if (mounted) Navigator.pop(context);
-          _snack('Subscription frozen ❄️ for $days day(s)');
+          _snack(L.t('Subscription frozen ❄️ for $days day(s)', 'تم تجميد الاشتراك ❄️ لمدة $days يوم'));
         } catch (e) {
           _snack('Error: $e');
         } finally {
@@ -1382,11 +1386,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel',
+              child: Text(L.t('Cancel', 'إلغاء'),
                   style: TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Confirm',
+              child: Text(L.t('Confirm', 'تأكيد'),
                   style: TextStyle(color: Color(0xFFFF3B30)))),
         ],
       ),
@@ -1415,10 +1419,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
           .collection('notifications')
           .add({
         'type':      suspending ? 'account_suspended' : 'account_reactivated',
-        'title':     suspending ? 'Account Suspended'  : 'Account Reactivated',
+        'title':     suspending ? L.t('Account Suspended', 'تم إيقاف الحساب')  : L.t('Account Reactivated', 'تمت إعادة تفعيل الحساب'),
         'body':      suspending
-            ? 'Your gym account has been temporarily suspended. Please contact your gym admin for more information.'
-            : 'Your gym account has been reactivated. Welcome back! 🎉',
+            ? L.t('Your gym account has been temporarily suspended. Please contact your gym admin for more information.', 'تم إيقاف حسابك بالنادي مؤقتًا. يرجى التواصل مع إدارة النادي لمزيد من المعلومات.')
+            : L.t('Your gym account has been reactivated. Welcome back! 🎉', 'تمت إعادة تفعيل حسابك بالنادي. أهلاً بعودتك! 🎉'),
         'senderId':  adminUid,
         'isRead':    false,
         'createdAt': FieldValue.serverTimestamp(),
@@ -1426,7 +1430,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
 
       widget.onRefresh();
       if (mounted) Navigator.pop(context);
-      _snack(newActive ? 'Player reactivated ✅' : 'Player suspended 🔴');
+      _snack(newActive ? L.t('Player reactivated ✅', 'تمت إعادة تفعيل اللاعب ✅') : L.t('Player suspended 🔴', 'تم إيقاف اللاعب 🔴'));
     } catch (e) {
       _snack('Error: $e');
     } finally {
@@ -1442,7 +1446,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final coaches = coachesAsync.asData?.value ?? [];
 
     if (coaches.isEmpty) {
-      _snack('No coaches found in this gym');
+      _snack(L.t('No coaches found in this gym', 'لا يوجد كوتشات بهذا النادي'));
       return;
     }
 
@@ -1450,7 +1454,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
-        title: Text('Assign Coach',
+        title: Text(L.t('Assign Coach', 'تعيين كوتش'),
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 18.sp,
@@ -1488,7 +1492,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel',
+            child: Text(L.t('Cancel', 'إلغاء'),
                 style: TextStyle(color: Colors.white54)),
           ),
           if (widget.player.assignedCoachUid != null)
@@ -1498,9 +1502,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 await widget.adminRepo.removeCoachFromPlayer(
                     playerUid: widget.player.uid, gymId: widget.gymId);
                 widget.onRefresh();
-                _snack('Coach removed');
+                _snack(L.t('Coach removed', 'تمت إزالة الكوتش'));
               },
-              child: const Text('Remove Coach',
+              child: Text(L.t('Remove Coach', 'إزالة الكوتش'),
                   style: TextStyle(color: Color(0xFFFF3B30))),
             ),
         ],
@@ -1520,7 +1524,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       );
       widget.onRefresh();
       if (mounted) Navigator.pop(context);
-      _snack('Coach assigned ✅');
+      _snack(L.t('Coach assigned ✅', 'تم تعيين الكوتش ✅'));
     } catch (e) {
       _snack('Error: $e');
     } finally {
@@ -1673,7 +1677,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       Icon(Icons.edit_rounded,
                           color: const Color(0xFF5BA8FF), size: 15.sp),
                       SizedBox(width: 1.w),
-                      Text('Edit',
+                      Text(L.t('Edit', 'تعديل'),
                           style: TextStyle(
                               color: const Color(0xFF5BA8FF),
                               fontSize: 14.sp,
@@ -1695,8 +1699,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 ),
                 child: Text(
                   isExpired
-                      ? 'Expired'
-                      : (p.isActive ? 'Active' : 'Suspended'),
+                      ? L.t('Expired', 'منتهي')
+                      : (p.isActive ? L.t('Active', 'نشط') : 'Suspended'),
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
@@ -1764,7 +1768,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     Expanded(
                         child: _actionBtn(
                             icon: Icons.swap_horiz_rounded,
-                            label: 'Assign Coach',
+                            label: L.t('Assign Coach', 'تعيين كوتش'),
                             color: const Color(0xFF5BA8FF),
                             onTap: _showAssignCoach)),
                     SizedBox(width: 3.w),
@@ -1774,7 +1778,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                                 ? Icons.block_rounded
                                 : Icons.check_circle_rounded,
                             label:
-                                p.isActive ? 'Suspend' : 'Reactivate',
+                                p.isActive ? L.t('Suspend', 'إيقاف') : L.t('Reactivate', 'إعادة تفعيل'),
                             color: p.isActive
                                 ? const Color(0xFFFF3B30)
                                 : const Color(0xFF34C759),
@@ -1794,7 +1798,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     onPressed: _showUpdateSubscription,
                     icon: const Icon(Icons.credit_card_rounded,
                         color: Color(0xFFFF9500)),
-                    label: Text('تعديل الاشتراك',
+                    label: Text(L.t('Edit Subscription', 'تعديل الاشتراك'),
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 14.sp,
@@ -1829,8 +1833,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     ),
                     label: Text(
                       widget.player.isFrozen
-                          ? 'Unfreeze (${widget.player.freezeDays}d frozen)'
-                          : 'Freeze Subscription ❄️',
+                          ? L.t('Unfreeze (${widget.player.freezeDays}d frozen)', 'إلغاء التجميد (مجمّد ${widget.player.freezeDays} يوم)')
+                          : L.t('Freeze Subscription ❄️', 'تجميد الاشتراك ❄️'),
                       style: TextStyle(
                           color: widget.player.isFrozen
                               ? const Color(0xFF34C759)
@@ -1855,7 +1859,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     onPressed: _deletePlayer,
                     icon: const Icon(Icons.delete_forever_rounded,
                         color: Color(0xFFFF3B30)),
-                    label: Text('حذف المستخدم',
+                    label: Text(L.t('Delete User', 'حذف المستخدم'),
                         style: TextStyle(
                             color: const Color(0xFFFF3B30),
                             fontSize: 14.sp,
@@ -1892,23 +1896,23 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
-        title: Text('حذف المستخدم',
+        title: Text(L.t('Delete User', 'حذف المستخدم'),
             style: TextStyle(
                 color: const Color(0xFFFF3B30),
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700)),
         content: Text(
-          'هل أنت متأكد من حذف "${name.isEmpty ? p.email : name}" نهائياً؟\n\nسيتم حذف بيانات اللاعب من النظام ولا يمكن التراجع عن هذا الإجراء.',
+          L.t('Permanently delete "${name.isEmpty ? p.email : name}"?\n\nThe player\'s data will be removed from the system and this cannot be undone.', 'هل أنت متأكد من حذف "${name.isEmpty ? p.email : name}" نهائياً؟\n\nسيتم حذف بيانات اللاعب من النظام ولا يمكن التراجع عن هذا الإجراء.'),
           style: TextStyle(color: Colors.white70, fontSize: 11.sp),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء',
+              child: Text(L.t('Cancel', 'إلغاء'),
                   style: TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف نهائياً',
+              child: Text(L.t('Delete permanently', 'حذف نهائياً'),
                   style: TextStyle(
                       color: Color(0xFFFF3B30),
                       fontWeight: FontWeight.w700))),
@@ -1966,18 +1970,18 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       double realPaid, double realRemaining) {
     final rows = <MapEntry<String, String>>[
       MapEntry(
-          'Coach',
+          L.t('Coach', 'الكوتش'),
           p.assignedCoachName?.trim().isNotEmpty ?? false
               ? p.assignedCoachName!
-              : 'Unassigned'),
-      MapEntry('Plan', p.subscriptionPlan ?? 'None'),
+              : L.t('Unassigned', 'غير معيّن')),
+      MapEntry(L.t('Plan', 'الخطة'), p.subscriptionPlan ?? L.t('None', 'لا يوجد')),
       MapEntry(
-          'Expires',
+          L.t('Expires', 'ينتهي'),
           p.subscriptionEnd != null
               ? DateFormat('MMM d, yyyy').format(p.subscriptionEnd!)
               : '—'),
-      MapEntry('Paid', '${realPaid.toStringAsFixed(0)} JD'),
-      MapEntry('Remaining', '${realRemaining.toStringAsFixed(0)} JD'),
+      MapEntry(L.t('Paid', 'المدفوع'), '${realPaid.toStringAsFixed(0)} JD'),
+      MapEntry(L.t('Remaining', 'المتبقي'), '${realRemaining.toStringAsFixed(0)} JD'),
     ];
     return Column(
       children: rows
@@ -2707,7 +2711,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                                   TextButton(
                                       onPressed: () =>
                                           Navigator.pop(ctx, false),
-                                      child: const Text('إلغاء',
+                                      child: Text(L.t('Cancel', 'إلغاء'),
                                           style: TextStyle(
                                               color: Colors.white54))),
                                   TextButton(
@@ -3178,7 +3182,7 @@ class _UpdateSubscriptionSheetState
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            Text('تعديل الاشتراك',
+            Text(L.t('Edit Subscription', 'تعديل الاشتراك'),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 18.sp,
@@ -3191,7 +3195,7 @@ class _UpdateSubscriptionSheetState
             SizedBox(height: 3.h),
 
             // Plan chips (from Firestore, pre-selects existing plan)
-            _label('Plan'),
+            _label(L.t('Plan', 'الخطة')),
             SizedBox(height: 1.h),
             _buildPlanPicker(),
 
@@ -3200,12 +3204,12 @@ class _UpdateSubscriptionSheetState
             // Dates — end date is manual only when using custom plan / no auto date
             Row(
               children: [
-                Expanded(child: _datePicker('Start', _startDate, (d) {
+                Expanded(child: _datePicker(L.t('Start', 'البداية'), _startDate, (d) {
                   setState(() { _startDate = d; _recalcEndDate(); });
                 })),
                 if (_useCustomPlan || _selectedPlan == null) ...[
                   SizedBox(width: 3.w),
-                  Expanded(child: _datePicker('End', effectiveEnd, (d) {
+                  Expanded(child: _datePicker(L.t('End', 'النهاية'), effectiveEnd, (d) {
                     setState(() => _endDate = d);
                   })),
                 ],
@@ -3215,7 +3219,7 @@ class _UpdateSubscriptionSheetState
             SizedBox(height: 2.h),
 
             // Payment method
-            _label('Payment Method'),
+            _label(L.t('Payment Method', 'طريقة الدفع')),
             SizedBox(height: 1.h),
             DropdownButtonFormField<String>(
               initialValue: _paymentMethod,
@@ -3225,7 +3229,14 @@ class _UpdateSubscriptionSheetState
               items: _methodOptions
                   .map((v) => DropdownMenuItem(
                       value: v,
-                      child: Text(v,
+                      child: Text(
+                          {
+                            'cash': L.t('Cash', 'كاش'),
+                            'visa': L.t('Visa', 'فيزا'),
+                            'bank_transfer': L.t('Bank Transfer', 'حوالة بنكية'),
+                            'cliq': 'CliQ',
+                            'wallet': L.t('Wallet', 'محفظة'),
+                          }[v] ?? v,
                           style: const TextStyle(color: Colors.white))))
                   .toList(),
               onChanged: (v) =>
@@ -3242,7 +3253,7 @@ class _UpdateSubscriptionSheetState
                     controller: _totalCtrl,
                     keyboardType: TextInputType.number,
                     style: TextStyle(color: Colors.white, fontSize: 14.sp),
-                    decoration: _inputDeco(label: 'Total Amount (JD)'),
+                    decoration: _inputDeco(label: L.t('Total Amount (JD)', 'المبلغ الكلي (دينار)')),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -3252,7 +3263,7 @@ class _UpdateSubscriptionSheetState
                     controller: _paidCtrl,
                     keyboardType: TextInputType.number,
                     style: TextStyle(color: Colors.white, fontSize: 14.sp),
-                    decoration: _inputDeco(label: 'Amount Paid (JD)'),
+                    decoration: _inputDeco(label: L.t('Amount Paid (JD)', 'المبلغ المدفوع (دينار)')),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -3270,7 +3281,7 @@ class _UpdateSubscriptionSheetState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Remaining',
+                  Text(L.t('Remaining', 'المتبقي'),
                       style: TextStyle(
                           color: Colors.white54, fontSize: 13.sp)),
                   Text('${_remaining.toStringAsFixed(0)} JD',
@@ -3330,7 +3341,7 @@ class _UpdateSubscriptionSheetState
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : Text('Save Changes',
+                    : Text(L.t('Save Changes', 'حفظ التغييرات'),
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 15.sp,
@@ -3628,7 +3639,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _field(_phoneCtrl, 'Phone *', type: TextInputType.phone),
+          _field(_phoneCtrl, L.t('Phone *', 'الهاتف *'), type: TextInputType.phone),
           SizedBox(height: 0.4.h),
           Text('التحقق عبر OTP غير متاح على الويب',
               style: TextStyle(color: Colors.white38, fontSize: 9.sp)),
@@ -3651,7 +3662,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   if (_phoneVerified) setState(() { _phoneVerified = false; _otpSent = false; });
                 },
                 decoration: InputDecoration(
-                  labelText: 'Phone *',
+                  labelText: L.t('Phone *', 'الهاتف *'),
                   labelStyle: TextStyle(color: Colors.white54, fontSize: 10.sp),
                   filled: true,
                   fillColor: _phoneVerified
@@ -4088,7 +4099,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('اختر خطة اشتراك أو اختر "مخصص"'),
-          backgroundColor: Color(0xFFFF3B30),
+          backgroundColor: const Color(0xFFFF3B30),
         ),
       );
       return;
@@ -4098,7 +4109,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('اختر تاريخ انتهاء الاشتراك'),
-          backgroundColor: Color(0xFFFF3B30),
+          backgroundColor: const Color(0xFFFF3B30),
         ),
       );
       return;
@@ -4112,9 +4123,9 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
         muscleMass == null || muscleMass < 0 ||
         duration == null || duration <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill all required fields (*)'),
-          backgroundColor: Color(0xFFFF3B30),
+        SnackBar(
+          content: Text(L.t('Please fill all required fields (*)', 'يرجى تعبئة كل الحقول المطلوبة (*)')),
+          backgroundColor: const Color(0xFFFF3B30),
         ),
       );
       return;
@@ -4124,7 +4135,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('يجب التحقق من رقم الهاتف أولاً'),
-          backgroundColor: Color(0xFFFF3B30),
+          backgroundColor: const Color(0xFFFF3B30),
         ),
       );
       return;
@@ -4249,12 +4260,12 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Register New Player',
+                      Text(L.t('Register New Player', 'تسجيل لاعب جديد'),
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w800)),
-                      Text('Full registration — creates login account',
+                      Text(L.t('Full registration — creates login account', 'تسجيل كامل — ينشئ حساب دخول'),
                           style: TextStyle(
                               color: Colors.white38, fontSize: 12.sp)),
                     ],
@@ -4272,13 +4283,13 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Account ──────────────────────────────────────────────
-                  _section('Account'),
+                  _section(L.t('Account', 'الحساب')),
                   _row([
-                    _field(_firstCtrl, 'First Name *'),
-                    _field(_lastCtrl, 'Last Name'),
+                    _field(_firstCtrl, L.t('First Name *', 'الاسم الأول *')),
+                    _field(_lastCtrl, L.t('Last Name', 'اسم العائلة')),
                   ]),
                   SizedBox(height: 1.5.h),
-                  _field(_emailCtrl, 'Email *',
+                  _field(_emailCtrl, L.t('Email *', 'البريد الإلكتروني *'),
                       type: TextInputType.emailAddress),
                   SizedBox(height: 1.5.h),
                   // ── Password field — show/hide + regenerate ──────────────
@@ -4287,7 +4298,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     obscureText: _obscurePassword,
                     style: TextStyle(color: Colors.white, fontSize: 15.sp),
                     decoration: InputDecoration(
-                      labelText: 'Temporary Password *',
+                      labelText: L.t('Temporary Password *', 'كلمة مرور مؤقتة *'),
                       labelStyle: TextStyle(color: Colors.white54, fontSize: 13.sp),
                       filled: true,
                       fillColor: Colors.white.withValues(alpha: 0.07),
@@ -4314,7 +4325,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                           IconButton(
                             icon: const Icon(Icons.refresh_rounded,
                                 color: Color(0xFFFF9500), size: 18),
-                            tooltip: 'Generate new password',
+                            tooltip: L.t('Generate new password', 'توليد كلمة مرور جديدة'),
                             onPressed: () => setState(
                                 () => _passwordCtrl.text = _generatePassword()),
                           ),
@@ -4324,7 +4335,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   ),
                   SizedBox(height: 0.6.h),
                   Text(
-                    'Auto-generated — player must change on first login.',
+                    L.t('Auto-generated — player must change on first login.', 'مولّدة تلقائيًا — على اللاعب تغييرها عند أول دخول.'),
                     style: TextStyle(color: Colors.white38, fontSize: 12.sp),
                   ),
                   SizedBox(height: 1.5.h),
@@ -4332,7 +4343,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   _buildPhoneOtpWidget(),
                   SizedBox(height: 1.5.h),
                   _datePicker(
-                    label: 'Date of Birth *',
+                    label: L.t('Date of Birth *', 'تاريخ الميلاد *'),
                     value: _birthDate,
                     firstDate: DateTime(1940),
                     lastDate: DateTime.now(),
@@ -4340,59 +4351,59 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   ),
 
                   // ── Coach ────────────────────────────────────────────────
-                  _section('Assigned Coach'),
+                  _section(L.t('Assigned Coach', 'المدرب المعيّن')),
                   _buildCoachPicker(),
 
                   // ── Body Metrics ─────────────────────────────────────────
-                  _section('Body Metrics'),
+                  _section(L.t('Body Metrics', 'قياسات الجسم')),
                   _row([
-                    _field(_weightCtrl, 'Weight kg *',
+                    _field(_weightCtrl, L.t('Weight kg *', 'الوزن كغم *'),
                         type: TextInputType.number),
-                    _field(_heightCtrl, 'Height cm *',
+                    _field(_heightCtrl, L.t('Height cm *', 'الطول سم *'),
                         type: TextInputType.number),
                   ]),
                   SizedBox(height: 1.5.h),
                   _row([
-                    _field(_bodyFatCtrl, 'Body Fat % *',
+                    _field(_bodyFatCtrl, L.t('Body Fat % *', 'نسبة الدهون % *'),
                         type: TextInputType.number),
-                    _field(_muscleMassCtrl, 'Muscle Mass kg *',
+                    _field(_muscleMassCtrl, L.t('Muscle Mass kg *', 'الكتلة العضلية كغم *'),
                         type: TextInputType.number),
                   ]),
 
                   // ── Goal & Training ───────────────────────────────────────
-                  _section('Goal & Training'),
+                  _section(L.t('Goal & Training', 'الهدف والتدريب')),
                   _row([
-                    _dropdown('Goal', _goal, {
-                      'build_muscle': 'Build Muscle',
-                      'lose_fat': 'Lose Fat',
-                      'maintain': 'Maintain',
-                      'get_fit': 'Get Fit',
+                    _dropdown(L.t('Goal', 'الهدف'), _goal, {
+                      'build_muscle': L.t('Build Muscle', 'بناء عضل'),
+                      'lose_fat': L.t('Lose Fat', 'خسارة دهون'),
+                      'maintain': L.t('Maintain', 'محافظة'),
+                      'get_fit': L.t('Get Fit', 'لياقة'),
                     }, (v) => setState(() => _goal = v)),
-                    _dropdown('Gender', _gender, {
-                      'male': 'Male',
-                      'female': 'Female',
+                    _dropdown(L.t('Gender', 'الجنس'), _gender, {
+                      'male': L.t('Male', 'ذكر'),
+                      'female': L.t('Female', 'أنثى'),
                     }, (v) => setState(() => _gender = v)),
                   ]),
                   SizedBox(height: 1.5.h),
                   _row([
-                    _dropdown('Level', _fitnessLevel, {
-                      'beginner': 'Beginner',
-                      'intermediate': 'Intermediate',
-                      'advanced': 'Advanced',
+                    _dropdown(L.t('Level', 'المستوى'), _fitnessLevel, {
+                      'beginner': L.t('Beginner', 'مبتدئ'),
+                      'intermediate': L.t('Intermediate', 'متوسط'),
+                      'advanced': L.t('Advanced', 'متقدم'),
                     }, (v) => setState(() => _fitnessLevel = v)),
-                    _dropdown('Training', _trainingMode, {
-                      'gym_only': 'Gym Only',
-                      'home_only': 'Home Only',
-                      'hybrid': 'Hybrid',
+                    _dropdown(L.t('Training', 'التدريب'), _trainingMode, {
+                      'gym_only': L.t('Gym Only', 'نادي فقط'),
+                      'home_only': L.t('Home Only', 'منزل فقط'),
+                      'hybrid': L.t('Hybrid', 'مختلط'),
                     }, (v) => setState(() => _trainingMode = v)),
                   ]),
 
                   // ── Subscription & Payment ────────────────────────────────
-                  _section('Subscription & Payment'),
+                  _section(L.t('Subscription & Payment', 'الاشتراك والدفع')),
                   _buildPlanPicker(),
                   SizedBox(height: 1.5.h),
                   _datePicker(
-                    label: 'Start Date',
+                    label: L.t('Start Date', 'تاريخ البداية'),
                     value: _startDate,
                     firstDate: DateTime(2020),
                     lastDate: DateTime(2040),
@@ -4404,25 +4415,25 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   SizedBox(height: 1.5.h),
                   _row([
                     // Duration field — shown always for context / fallback
-                    _field(_durationCtrl, 'Duration (months) *',
+                    _field(_durationCtrl, L.t('Duration (months) *', 'المدة (أشهر) *'),
                         type: TextInputType.number),
-                    _field(_totalCtrl, 'Total Amount',
+                    _field(_totalCtrl, L.t('Total Amount', 'المبلغ الكلي'),
                         type: TextInputType.number),
                   ]),
                   SizedBox(height: 1.5.h),
                   _row([
-                    _field(_discountCtrl, 'Discount',
+                    _field(_discountCtrl, L.t('Discount', 'الخصم'),
                         type: TextInputType.number),
-                    _field(_paidCtrl, 'Paid Now',
+                    _field(_paidCtrl, L.t('Paid Now', 'المدفوع الآن'),
                         type: TextInputType.number),
                   ]),
                   SizedBox(height: 1.5.h),
-                  _dropdown('Payment Method', _paymentMethod, {
-                    'cash': 'Cash',
-                    'zain_cash': 'Zain Cash',
+                  _dropdown(L.t('Payment Method', 'طريقة الدفع'), _paymentMethod, {
+                    'cash': L.t('Cash', 'كاش'),
+                    'zain_cash': L.t('Zain Cash', 'زين كاش'),
                     'cliq': 'CliQ',
-                    'card': 'Card',
-                    'bank_transfer': 'Bank Transfer',
+                    'card': L.t('Card', 'بطاقة'),
+                    'bank_transfer': L.t('Bank Transfer', 'حوالة بنكية'),
                   }, (v) => setState(() => _paymentMethod = v)),
 
                   SizedBox(height: 3.h),
@@ -4453,8 +4464,8 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                                   ),
                                 Text(
                                   (!kIsWeb && !_phoneVerified)
-                                      ? 'تحقق من الهاتف أولاً'
-                                      : 'Register Player',
+                                      ? L.t('Verify phone first', 'تحقق من الهاتف أولاً')
+                                      : L.t('Register Player', 'تسجيل اللاعب'),
                                   style: TextStyle(
                                       color: (!kIsWeb && !_phoneVerified)
                                           ? Colors.white54
@@ -4492,7 +4503,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: const Color(0xFF1C1C1E),
-            title: Text('Assign Coach',
+            title: Text(L.t('Assign Coach', 'تعيين كوتش'),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 18.sp,
@@ -4511,7 +4522,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                       child: Icon(Icons.person_off_rounded,
                           color: Colors.white54, size: 20.sp),
                     ),
-                    title: Text('No coach',
+                    title: Text(L.t('No coach', 'بدون كوتش'),
                         style: TextStyle(
                             color: Colors.white54, fontSize: 14.sp)),
                     onTap: () => Navigator.pop(ctx),
@@ -4519,7 +4530,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   if (coaches.isEmpty)
                     Padding(
                       padding: EdgeInsets.all(4.w),
-                      child: Text('No coaches available',
+                      child: Text(L.t('No coaches available', 'لا يوجد كوتشات'),
                           style: TextStyle(
                               color: Colors.white38, fontSize: 13.sp)),
                     ),
@@ -4552,7 +4563,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel',
+                child: Text(L.t('Cancel', 'إلغاء'),
                     style: TextStyle(color: Colors.white54)),
               ),
             ],
@@ -4581,7 +4592,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
               child: Text(
                 selectedName?.isNotEmpty ?? false
                     ? selectedName!
-                    : 'No coach assigned (optional)',
+                    : L.t('No coach assigned (optional)', 'لا يوجد مدرب معيّن (اختياري)'),
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: selectedName?.isNotEmpty ?? false
@@ -4650,7 +4661,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     required void Function(DateTime) onPick,
   }) {
     final display = value == null
-        ? 'Tap to select'
+        ? L.t('Tap to select', 'اضغط للاختيار')
         : DateFormat('MMM d, yyyy').format(value);
     return GestureDetector(
       onTap: () async {
@@ -4749,7 +4760,7 @@ class _CredentialsDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Player Registered',
+              L.t('Player Registered', 'تم تسجيل اللاعب'),
               style: TextStyle(
                   color: Colors.white,
                   fontSize: 14.sp,
@@ -4763,13 +4774,13 @@ class _CredentialsDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Share these credentials with $name:',
+            L.t('Share these credentials with $name:', 'شارك بيانات الدخول هذه مع $name:'),
             style: TextStyle(color: Colors.white60, fontSize: 10.sp),
           ),
           const SizedBox(height: 12),
-          _credRow(context, 'Email', email),
+          _credRow(context, L.t('Email', 'البريد الإلكتروني'), email),
           const SizedBox(height: 8),
-          _credRow(context, 'Password', password),
+          _credRow(context, L.t('Password', 'كلمة المرور'), password),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(10),
@@ -4786,7 +4797,7 @@ class _CredentialsDialog extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Player must change this password on first login.',
+                    L.t('Player must change this password on first login.', 'على اللاعب تغيير كلمة المرور عند أول دخول.'),
                     style:
                         TextStyle(color: const Color(0xFFFF9500), fontSize: 9.sp),
                   ),
@@ -4800,7 +4811,7 @@ class _CredentialsDialog extends StatelessWidget {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            'Done',
+            L.t('Done', 'تم'),
             style: TextStyle(
                 color: const Color(0xFFFF3B30),
                 fontSize: 12.sp,

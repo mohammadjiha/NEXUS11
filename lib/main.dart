@@ -115,6 +115,9 @@ class NexusApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
+    // Keep the context-free translation helper in sync with the app locale
+    // (whole tree rebuilds on locale change, so L.t() values stay fresh).
+    L.code = appLocale.languageCode;
 
     return Sizer(
       builder: (context, orientation, deviceType) {

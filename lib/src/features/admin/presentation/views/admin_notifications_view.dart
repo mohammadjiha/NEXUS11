@@ -11,7 +11,11 @@ import '../screens/admin_dashboard_screen.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getNotificationHistory(gymId);
+  final repo = ref.watch(adminRepositoryProvider);
+  // Auto-cleanup: entries older than 30 days are pruned every time the
+  // screen opens (fire-and-forget; the stream below reflects the result).
+  repo.pruneOldNotificationHistory(gymId);
+  return repo.getNotificationHistory(gymId);
 });
 
 class AdminNotificationsView extends ConsumerStatefulWidget {
@@ -157,7 +161,7 @@ class _AdminNotificationsViewState
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white38,
               tabs: [
-                const Tab(text: 'Broadcast'),
+                Tab(text: L.t('Broadcast', 'إرسال جماعي')),
                 Tab(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -236,7 +240,7 @@ class _AdminNotificationsViewState
               ),
               SizedBox(width: 3.w),
               Text(
-                'Notifications',
+                L.t('Notifications', 'الإشعارات'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
@@ -282,7 +286,7 @@ class _AdminNotificationsViewState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Broadcast Message',
+                      L.t('Broadcast Message', 'رسالة جماعية'),
                       style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
@@ -290,7 +294,7 @@ class _AdminNotificationsViewState
                     ),
                     SizedBox(height: 0.2.h),
                     Text(
-                      'Send push notifications instantly',
+                      L.t('Send push notifications instantly', 'أرسل إشعارات فورية'),
                       style: TextStyle(
                           fontSize: 12.sp,
                           color: Colors.white.withValues(alpha: 0.4)),
@@ -306,15 +310,15 @@ class _AdminNotificationsViewState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildLabel('TO (RECIPIENTS)'),
+                _buildLabel(L.t('TO (RECIPIENTS)', 'إلى (المستلمون)')),
                 Wrap(
                   spacing: 2.w,
                   runSpacing: 1.h,
                   children: [
-                    _buildGroupChip('all_players', 'All Players'),
-                    _buildGroupChip('active', 'Active'),
-                    _buildGroupChip('expiring', 'Expiring Soon'),
-                    _buildGroupChip('all_coaches', 'All Coaches'),
+                    _buildGroupChip('all_players', L.t('All Players', 'كل اللاعبين')),
+                    _buildGroupChip('active', L.t('Active', 'النشطون')),
+                    _buildGroupChip('expiring', L.t('Expiring Soon', 'ينتهي قريبًا')),
+                    _buildGroupChip('all_coaches', L.t('All Coaches', 'كل المدربين')),
                     _buildGroupChip('specific', '🔍 محددين'),
                   ],
                 ),
@@ -323,19 +327,19 @@ class _AdminNotificationsViewState
                   _buildSpecificPicker(),
                 ],
                 SizedBox(height: 2.h),
-                _buildLabel('MESSAGE TYPE'),
+                _buildLabel(L.t('MESSAGE TYPE', 'نوع الرسالة')),
                 Wrap(
                   spacing: 2.w,
                   runSpacing: 1.h,
                   children: [
-                    _buildTypePill('general', 'General'),
-                    _buildTypePill('alert', 'Alert'),
-                    _buildTypePill('payment', 'Payment'),
-                    _buildTypePill('event', 'Event'),
+                    _buildTypePill('general', L.t('General', 'عام')),
+                    _buildTypePill('alert', L.t('Alert', 'تنبيه')),
+                    _buildTypePill('payment', L.t('Payment', 'دفع')),
+                    _buildTypePill('event', L.t('Event', 'فعالية')),
                   ],
                 ),
                 SizedBox(height: 2.h),
-                _buildLabel('CONTENT'),
+                _buildLabel(L.t('CONTENT', 'المحتوى')),
                 TextField(
                   controller: _titleController,
                   style: TextStyle(
@@ -343,7 +347,7 @@ class _AdminNotificationsViewState
                       color: Colors.white,
                       fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
-                    hintText: 'Notification Title',
+                    hintText: L.t('Notification Title', 'عنوان الإشعار'),
                     hintStyle:
                         TextStyle(color: Colors.white.withValues(alpha: 0.2)),
                     filled: true,
@@ -361,7 +365,7 @@ class _AdminNotificationsViewState
                   style: TextStyle(fontSize: 11.sp, color: Colors.white),
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Write message...',
+                    hintText: L.t('Write message...', 'اكتب الرسالة...'),
                     hintStyle:
                         TextStyle(color: Colors.white.withValues(alpha: 0.2)),
                     filled: true,
@@ -388,7 +392,7 @@ class _AdminNotificationsViewState
                         ? const CircularProgressIndicator(
                             color: Colors.white)
                         : Text(
-                            'Send Now',
+                            L.t('Send Now', 'إرسال الآن'),
                             style: TextStyle(
                                 fontSize: 12.sp,
                                 fontWeight: FontWeight.w800,
@@ -647,6 +651,49 @@ class _AdminNotificationsViewState
     );
   }
 
+  Future<void> _confirmDeleteHistoryItem(String? docId) async {
+    if (docId == null) return;
+    final gymId =
+        ref.read(currentUserModelProvider).asData?.value?.gymId ?? '';
+    if (gymId.isEmpty) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1C1E),
+        title: Text(
+          isArabic ? 'حذف الإشعار؟' : 'Delete notification?',
+          style: const TextStyle(
+              color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          isArabic
+              ? 'بينحذف من سجل الإرسال عندك فقط — اللاعبين اللي وصلهم ما بيتأثروا.'
+              : 'Removes it from your sent history only — players who already received it are not affected.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel',
+                style: const TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isArabic ? 'حذف' : 'Delete',
+                style: const TextStyle(color: Color(0xFFFF3B30))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await ref
+        .read(adminRepositoryProvider)
+        .deleteNotificationHistoryItem(gymId, docId);
+  }
+
   Widget _buildHistory(
       AsyncValue<List<Map<String, dynamic>>> historyAsync) {
     return Column(
@@ -656,7 +703,7 @@ class _AdminNotificationsViewState
           padding:
               EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.h),
           child: Text(
-            'SENT HISTORY',
+            L.t('SENT HISTORY', 'سجل الإرسال'),
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
@@ -670,7 +717,7 @@ class _AdminNotificationsViewState
             if (history.isEmpty) {
               return Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4.5.w),
-                child: Text('No sent notifications yet.',
+                child: Text(L.t('No sent notifications yet.', 'لا توجد إشعارات مرسلة بعد.'),
                     style:
                         TextStyle(color: Colors.white38, fontSize: 11.sp)),
               );
@@ -680,16 +727,16 @@ class _AdminNotificationsViewState
                 final ts = doc['sentAt'] as Timestamp?;
                 final dateStr = ts != null
                     ? DateFormat('MMM d · HH:mm').format(ts.toDate())
-                    : 'Just now';
+                    : L.t('Just now', 'الآن');
                 // Map raw keys → human-readable Arabic labels
-                const groupLabels = <String, String>{
-                  'all_players':          'كل اللاعبين',
-                  'active_players':       'اللاعبون النشطون',
-                  'expiring_soon':        'الاشتراكات المنتهية قريباً',
-                  'unpaid':               'غير المدفوعين',
-                  'no_coach':             'بدون كوتش',
-                  'coaches':              'الكوتشات',
-                  'specific_players':     'لاعبون محددون',
+                final groupLabels = <String, String>{
+                  'all_players':          L.t('All players', 'كل اللاعبين'),
+                  'active_players':       L.t('Active players', 'اللاعبون النشطون'),
+                  'expiring_soon':        L.t('Expiring soon', 'الاشتراكات المنتهية قريباً'),
+                  'unpaid':               L.t('Unpaid', 'غير المدفوعين'),
+                  'no_coach':             L.t('No coach', 'بدون كوتش'),
+                  'coaches':              L.t('Coaches', 'الكوتشات'),
+                  'specific_players':     L.t('Specific players', 'لاعبون محددون'),
                 };
                 final rawGroups = (doc['targetGroups'] as List?) ?? [];
                 final targets = rawGroups
@@ -768,6 +815,18 @@ class _AdminNotificationsViewState
                                   color: const Color(0xFF34C759)),
                             ),
                           ),
+                          SizedBox(height: 0.8.h),
+                          GestureDetector(
+                            onTap: () => _confirmDeleteHistoryItem(
+                                doc['id'] as String?),
+                            child: Padding(
+                              padding: EdgeInsets.all(1.w),
+                              child: Icon(Icons.delete_outline_rounded,
+                                  size: 16.sp,
+                                  color: const Color(0xFFFF3B30)
+                                      .withValues(alpha: 0.7)),
+                            ),
+                          ),
                         ],
                       )
                     ],
@@ -799,7 +858,7 @@ class _AdminNotificationsViewState
                 Text('📬', style: TextStyle(fontSize: 48.sp)),
                 SizedBox(height: 2.h),
                 Text(
-                  'No messages from Super Admin',
+                  L.t('No messages from Super Admin', 'لا توجد رسائل من السوبر أدمن'),
                   style: TextStyle(
                       color: Colors.white54,
                       fontSize: 13.sp,
@@ -807,7 +866,7 @@ class _AdminNotificationsViewState
                 ),
                 SizedBox(height: 0.5.h),
                 Text(
-                  'System messages will appear here',
+                  L.t('System messages will appear here', 'ستظهر رسائل النظام هنا'),
                   style: TextStyle(
                       color: Colors.white30, fontSize: 11.sp),
                 ),
@@ -861,15 +920,15 @@ class _AdminNotificationsViewState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 13.w,
-                      height: 13.w,
+                      width: 14.w,
+                      height: 14.w,
                       decoration: BoxDecoration(
                         color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child:
-                          Text('🛡️', style: TextStyle(fontSize: 18.sp)),
+                          Text('🛡️', style: TextStyle(fontSize: 22.sp)),
                     ),
                     SizedBox(width: 4.w),
                     Expanded(
@@ -881,7 +940,7 @@ class _AdminNotificationsViewState
                               Text(
                                 'nexus_super_admin'.tr(context),
                                 style: TextStyle(
-                                  fontSize: 12.sp,
+                                  fontSize: 14.sp,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF5BA8FF),
                                 ),
@@ -903,7 +962,7 @@ class _AdminNotificationsViewState
                           Text(
                             msg['title'] ?? '',
                             style: TextStyle(
-                              fontSize: 14.sp,
+                              fontSize: 16.sp,
                               fontWeight: isUnread
                                   ? FontWeight.w700
                                   : FontWeight.w600,
@@ -914,7 +973,7 @@ class _AdminNotificationsViewState
                           Text(
                             msg['body'] ?? '',
                             style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 14.sp,
                                 color: Colors.white.withValues(alpha: 0.45)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -923,14 +982,14 @@ class _AdminNotificationsViewState
                           Text(
                             dateStr,
                             style: TextStyle(
-                                fontSize: 11.sp,
+                                fontSize: 12.sp,
                                 color: Colors.white.withValues(alpha: 0.25)),
                           ),
                         ],
                       ),
                     ),
                     Icon(Icons.chevron_right_rounded,
-                        color: Colors.white30, size: 16.sp),
+                        color: Colors.white30, size: 18.sp),
                   ],
                 ),
               ),
@@ -984,19 +1043,19 @@ class _MessageDetailSheet extends StatelessWidget {
           ),
           Row(
             children: [
-              Text('🛡️', style: TextStyle(fontSize: 18.sp)),
+              Text('🛡️', style: TextStyle(fontSize: 24.sp)),
               SizedBox(width: 2.w),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('nexus_super_admin'.tr(context),
                       style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF5BA8FF))),
                   Text(dateStr,
                       style: TextStyle(
-                          fontSize: 9.sp,
+                          fontSize: 11.sp,
                           color: Colors.white.withValues(alpha: 0.3))),
                 ],
               ),
@@ -1007,14 +1066,14 @@ class _MessageDetailSheet extends StatelessWidget {
             msg['title'] ?? '',
             style: TextStyle(
                 color: Colors.white,
-                fontSize: 16.sp,
+                fontSize: 19.sp,
                 fontWeight: FontWeight.w800),
           ),
           SizedBox(height: 1.5.h),
           Text(
             msg['body'] ?? '',
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7), fontSize: 12.sp, height: 1.5),
+                color: Colors.white.withValues(alpha: 0.7), fontSize: 15.sp, height: 1.5),
           ),
         ],
       ),

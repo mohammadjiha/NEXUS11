@@ -41,7 +41,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
   Future<void> _sendInvite() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _error = 'Enter a valid email address.');
+      setState(() => _error = L.t('Enter a valid email address.', 'أدخل بريدًا إلكترونيًا صحيحًا.'));
       return;
     }
     final addedByUid = ref.read(currentUserModelProvider).asData?.value?.uid;
@@ -65,7 +65,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
         );
       }
     } catch (e) {
-      setState(() => _error = 'Could not send invite. Please try again.');
+      setState(() => _error = L.t('Could not send invite. Please try again.', 'تعذّر إرسال الدعوة. حاول مرة أخرى.'));
     } finally {
       if (mounted) setState(() => _isInviting = false);
     }
@@ -103,7 +103,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
               ),
               SizedBox(height: 2.h),
               Text(
-                'Gym Members',
+                L.t('Gym Members', 'أعضاء النادي'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
@@ -121,7 +121,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
-                        hintText: 'Email to invite',
+                        hintText: L.t('Email to invite', 'البريد الإلكتروني للدعوة'),
                         hintStyle: const TextStyle(color: Colors.white38),
                         filled: true,
                         fillColor: Colors.white10,
@@ -165,7 +165,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                   controller: scrollController,
                   children: [
                     Text(
-                      'MEMBERS',
+                      L.t('MEMBERS', 'الأعضاء'),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
@@ -176,7 +176,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                     SizedBox(height: 1.h),
                     membersAsync.when(
                       data: (members) => members.isEmpty
-                          ? const _EmptyRow(text: 'No members yet.')
+                          ? _EmptyRow(text: L.t('No members yet.', 'لا يوجد أعضاء بعد.'))
                           : Column(
                               children: members
                                   .map((m) => _MemberTile(
@@ -187,12 +187,12 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                                       ))
                                   .toList(),
                             ),
-                      loading: () => const _EmptyRow(text: 'Loading…'),
-                      error: (_, __) => const _EmptyRow(text: 'Could not load members.'),
+                      loading: () => _EmptyRow(text: L.t('Loading…', 'جارٍ التحميل…')),
+                      error: (_, __) => _EmptyRow(text: L.t('Could not load members.', 'تعذّر تحميل الأعضاء.')),
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      'PENDING INVITES',
+                      L.t('PENDING INVITES', 'الدعوات المعلّقة'),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
@@ -203,7 +203,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                     SizedBox(height: 1.h),
                     invitationsAsync.when(
                       data: (invites) => invites.isEmpty
-                          ? const _EmptyRow(text: 'No pending invitations.')
+                          ? _EmptyRow(text: L.t('No pending invitations.', 'لا توجد دعوات معلّقة.'))
                           : Column(
                               children: invites
                                   .map((i) => _MemberTile(
@@ -214,8 +214,8 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                                       ))
                                   .toList(),
                             ),
-                      loading: () => const _EmptyRow(text: 'Loading…'),
-                      error: (_, __) => const _EmptyRow(text: 'Could not load invitations.'),
+                      loading: () => _EmptyRow(text: L.t('Loading…', 'جارٍ التحميل…')),
+                      error: (_, __) => _EmptyRow(text: L.t('Could not load invitations.', 'تعذّر تحميل الدعوات.')),
                     ),
                   ],
                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
@@ -28,7 +29,7 @@ class AdminOverviewView extends ConsumerWidget {
             Expanded(
               child: Center(
                 child: Text(
-                  'No gym assigned.',
+                  L.t('No gym assigned.', 'لا يوجد نادٍ معيّن.'),
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w600,
@@ -82,7 +83,7 @@ class AdminOverviewView extends ConsumerWidget {
     String revenueTrend;
     Color revenueTrendColor;
     if (lastMonthRevenue == 0) {
-      revenueTrend = 'New';
+      revenueTrend = 'admin_trend_new'.tr(context);
       revenueTrendColor = const Color(0xFF5BA8FF);
     } else {
       final pct =
@@ -124,7 +125,7 @@ class AdminOverviewView extends ConsumerWidget {
     // Gym info
     final gymName = gymInfo['name'] as String? ??
         gymInfo['gymName'] as String? ??
-        'My Gym';
+        L.t('My Gym', 'ناديي');
     final gymCity = gymInfo['city'] as String? ??
         gymInfo['location'] as String? ??
         '';
@@ -147,6 +148,7 @@ class AdminOverviewView extends ConsumerWidget {
                 padding: EdgeInsets.only(bottom: 12.h),
                 children: [
                   _buildGymHero(
+                    context,
                     activePlayers,
                     coaches.length,
                     thisMonthRevenue,
@@ -172,15 +174,17 @@ class AdminOverviewView extends ConsumerWidget {
                   ),
                   SizedBox(height: 2.w),
                   _buildActualNetBanner(
+                    context: context,
                     players: players,
                     thisMonthRevenue: thisMonthRevenue,
                   ),
                   SizedBox(height: 2.h),
-                  _buildRevenueChartCard(ref, monthlyRevenue, now),
+                  _buildRevenueChartCard(context, ref, monthlyRevenue, now),
                   SizedBox(height: 1.5.h),
-                  _buildLiveActivityCard(ref, livePlayers, players),
+                  _buildLiveActivityCard(context, ref, livePlayers, players),
                   SizedBox(height: 1.5.h),
-                  _buildAlerts(expiringSoon, suspended, unassigned, ref),
+                  _buildAlerts(
+                      context, expiringSoon, suspended, unassigned, ref),
                 ],
               ),
             ),
@@ -220,7 +224,7 @@ class AdminOverviewView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'ADMIN PANEL',
+                'admin_panel'.tr(context),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
@@ -229,7 +233,7 @@ class AdminOverviewView extends ConsumerWidget {
                 ),
               ),
               Text(
-                'Command Center 🔐',
+                'admin_command_center'.tr(context),
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w800,
@@ -302,6 +306,7 @@ class AdminOverviewView extends ConsumerWidget {
   // ── Hero card ─────────────────────────────────────────────────────────────
 
   Widget _buildGymHero(
+    BuildContext context,
     int numPlayers,
     int numCoaches,
     double revenue,
@@ -332,7 +337,7 @@ class AdminOverviewView extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'GYM OWNER DASHBOARD',
+                    'admin_gym_owner_dashboard'.tr(context),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
@@ -386,7 +391,9 @@ class AdminOverviewView extends ConsumerWidget {
                     ),
                     SizedBox(width: 1.5.w),
                     Text(
-                      numLive > 0 ? '$numLive LIVE' : 'OFFLINE',
+                      numLive > 0
+                          ? '$numLive ${'admin_live_count'.tr(context)}'
+                          : 'admin_offline'.tr(context),
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w800,
@@ -408,14 +415,17 @@ class AdminOverviewView extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                _buildHeroStat(numPlayers.toString(), 'ACTIVE'),
-                _buildHeroStat(numCoaches.toString(), 'COACHES'),
-                _buildHeroStat('${revenue.toInt()} JD', 'THIS MONTH'),
+                _buildHeroStat(
+                    numPlayers.toString(), 'admin_stat_active'.tr(context)),
+                _buildHeroStat(
+                    numCoaches.toString(), 'admin_stat_coaches'.tr(context)),
+                _buildHeroStat('${revenue.toInt()} JD',
+                    'admin_stat_this_month'.tr(context)),
                 _buildHeroStat(
                   avgAdherence != null
                       ? '${avgAdherence.toInt()}%'
                       : '—',
-                  'ADHERENCE',
+                  'admin_stat_adherence'.tr(context),
                   isLast: true,
                 ),
               ],
@@ -495,16 +505,18 @@ class AdminOverviewView extends ConsumerWidget {
             '💰',
             revenueTrend,
             '${revenue.toInt()} JD',
-            'REVENUE · THIS MONTH',
+            'admin_revenue_this_month'.tr(context),
             revenueTrendColor,
             null,
             () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
           ),
           _buildStatCard(
             '🏋️',
-            numLive > 0 ? '● Live' : '○ Offline',
+            numLive > 0
+                ? 'admin_live_chip'.tr(context)
+                : 'admin_offline_chip'.tr(context),
             '$numLive',
-            'ACTIVE NOW',
+            'admin_active_now'.tr(context),
             numLive > 0
                 ? const Color(0xFF34C759)
                 : Colors.white30,
@@ -513,9 +525,11 @@ class AdminOverviewView extends ConsumerWidget {
           ),
           _buildStatCard(
             '⚠️',
-            expiringSoon > 0 ? '! Urgent' : '✓ Clear',
+            expiringSoon > 0
+                ? 'admin_urgent_chip'.tr(context)
+                : 'admin_clear_chip'.tr(context),
             '$expiringSoon',
-            'EXPIRING ≤7 DAYS',
+            'admin_expiring_7d'.tr(context),
             expiringSoon > 0
                 ? const Color(0xFFFF3B30)
                 : const Color(0xFF34C759),
@@ -524,9 +538,11 @@ class AdminOverviewView extends ConsumerWidget {
           ),
           _buildStatCard(
             '🚫',
-            suspended > 0 ? '! Review' : '✓ Good',
+            suspended > 0
+                ? 'admin_review_chip'.tr(context)
+                : 'admin_good_chip'.tr(context),
             '$suspended',
-            'SUSPENDED',
+            'admin_suspended'.tr(context),
             suspended > 0
                 ? const Color(0xFFFF3B30)
                 : const Color(0xFF34C759),
@@ -535,9 +551,11 @@ class AdminOverviewView extends ConsumerWidget {
           ),
           _buildStatCard(
             '📋',
-            checkins.isNotEmpty ? '▲ اضغط للتفاصيل' : '○ لا يوجد',
+            checkins.isNotEmpty
+                ? 'admin_tap_details_chip'.tr(context)
+                : 'admin_none_chip'.tr(context),
             '${checkins.length}',
-            'حضور اليوم',
+            'admin_attendance_today'.tr(context),
             checkins.isNotEmpty
                 ? const Color(0xFF34C759)
                 : Colors.white30,
@@ -546,9 +564,11 @@ class AdminOverviewView extends ConsumerWidget {
           ),
           _buildStatCard(
             '👤',
-            unassigned > 0 ? '! Unassigned' : '✓ All set',
+            unassigned > 0
+                ? 'admin_unassigned_chip'.tr(context)
+                : 'admin_all_set_chip'.tr(context),
             '$unassigned',
-            'NO COACH YET',
+            'admin_no_coach_yet'.tr(context),
             unassigned > 0
                 ? const Color(0xFFFF9500)
                 : const Color(0xFF34C759),
@@ -561,6 +581,7 @@ class AdminOverviewView extends ConsumerWidget {
   }
 
   Widget _buildActualNetBanner({
+    required BuildContext context,
     required List<UserModel> players,
     required double thisMonthRevenue,
   }) {
@@ -594,7 +615,7 @@ class AdminOverviewView extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'الصافي الفعلي',
+                  'admin_net_actual'.tr(context),
                   style: TextStyle(
                     fontSize: 16.sp,
                     color: Colors.white54,
@@ -602,7 +623,7 @@ class AdminOverviewView extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  'إيرادات الشهر − المستحقات',
+                  'admin_net_actual_sub'.tr(context),
                   style: TextStyle(fontSize: 12.sp, color: Colors.white30),
                 ),
               ],
@@ -760,12 +781,14 @@ class AdminOverviewView extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('حضور اليوم',
+                          Text('admin_attendance_today'.tr(context),
                               style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.sp,
                                   fontWeight: FontWeight.w800)),
-                          Text('${checkins.length} لاعب حضر اليوم',
+                          Text(
+                              'admin_players_checked_in'.trP(
+                                  context, {'count': checkins.length}),
                               style: TextStyle(
                                   color: Colors.white54,
                                   fontSize: 10.sp)),
@@ -795,11 +818,11 @@ class AdminOverviewView extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(flex: 3,
-                        child: Text('اللاعب', style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
+                        child: Text('admin_col_player'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
                     Expanded(flex: 2,
-                        child: Text('الخطة', style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
+                        child: Text('admin_col_plan'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
                     Expanded(flex: 2,
-                        child: Text('وقت الحضور', style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700), textAlign: TextAlign.end)),
+                        child: Text('admin_checkin_time'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700), textAlign: TextAlign.end)),
                   ],
                 ),
               ),
@@ -813,7 +836,7 @@ class AdminOverviewView extends ConsumerWidget {
                           children: [
                             Text('📋', style: TextStyle(fontSize: 28.sp)),
                             SizedBox(height: 1.h),
-                            Text('لا يوجد حضور اليوم',
+                            Text('admin_no_attendance_today'.tr(context),
                                 style: TextStyle(
                                     color: Colors.white38,
                                     fontSize: 12.sp)),
@@ -922,6 +945,7 @@ class AdminOverviewView extends ConsumerWidget {
   // ── Revenue chart — real monthly data ────────────────────────────────────
 
   Widget _buildRevenueChartCard(
+    BuildContext context,
     WidgetRef ref,
     List<_MonthStat> monthlyRevenue,
     DateTime now,
@@ -959,7 +983,7 @@ class AdminOverviewView extends ConsumerWidget {
                     ),
                     SizedBox(width: 2.w),
                     Text(
-                      'Revenue — Last 6 Months',
+                      'admin_revenue_6mo'.tr(context),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
@@ -972,7 +996,7 @@ class AdminOverviewView extends ConsumerWidget {
                   onTap: () =>
                       ref.read(adminBottomNavProvider.notifier).setIndex(2),
                   child: Text(
-                    'Detail →',
+                    'admin_detail_link'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
@@ -1005,10 +1029,11 @@ class AdminOverviewView extends ConsumerWidget {
   }
 
   static String _monthLabel(DateTime d) {
-    const months = [
-      'Jan','Feb','Mar','Apr','May','Jun',
-      'Jul','Aug','Sep','Oct','Nov','Dec',
-    ];
+    final months = L.isAr
+        ? const ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+        : const ['Jan','Feb','Mar','Apr','May','Jun',
+                 'Jul','Aug','Sep','Oct','Nov','Dec'];
     return months[d.month - 1];
   }
 
@@ -1042,6 +1067,7 @@ class AdminOverviewView extends ConsumerWidget {
   // ── Live activity card — real active players ──────────────────────────────
 
   Widget _buildLiveActivityCard(
+    BuildContext context,
     WidgetRef ref,
     List<UserModel> livePlayers,
     List<UserModel> allPlayers,
@@ -1094,8 +1120,8 @@ class AdminOverviewView extends ConsumerWidget {
                     SizedBox(width: 2.w),
                     Text(
                       isLive
-                          ? 'Live Now (${livePlayers.length})'
-                          : 'Active Today (${displayList.length})',
+                          ? '${'admin_live_now'.tr(context)} (${livePlayers.length})'
+                          : '${'admin_active_today'.tr(context)} (${displayList.length})',
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
@@ -1108,7 +1134,7 @@ class AdminOverviewView extends ConsumerWidget {
                   onTap: () =>
                       ref.read(adminBottomNavProvider.notifier).setIndex(1),
                   child: Text(
-                    'All →',
+                    'admin_all_link'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
@@ -1123,7 +1149,7 @@ class AdminOverviewView extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.all(4.w),
               child: Text(
-                'No players active recently.',
+                'admin_no_active_players'.tr(context),
                 style:
                     TextStyle(color: Colors.white30, fontSize: 13.sp),
               ),
@@ -1134,9 +1160,9 @@ class AdminOverviewView extends ConsumerWidget {
                   ? p.email
                   : '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim(),
               p.lastLogin != null
-                  ? _timeAgo(p.lastLogin!)
-                  : 'Active member',
-              p.subscriptionPlan ?? 'Member',
+                  ? _timeAgo(context, p.lastLogin!)
+                  : 'admin_active_member'.tr(context),
+              p.subscriptionPlan ?? 'admin_member_fallback'.tr(context),
               isLive && livePlayers.contains(p)
                   ? const Color(0xFF34C759)
                   : const Color(0xFF5BA8FF),
@@ -1146,11 +1172,15 @@ class AdminOverviewView extends ConsumerWidget {
     );
   }
 
-  static String _timeAgo(DateTime dt) {
+  static String _timeAgo(BuildContext context, DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 60) {
+      return 'admin_minutes_ago'.trP(context, {'n': diff.inMinutes});
+    }
+    if (diff.inHours < 24) {
+      return 'admin_hours_ago'.trP(context, {'n': diff.inHours});
+    }
+    return 'admin_days_ago'.trP(context, {'n': diff.inDays});
   }
 
   Widget _buildLiveRow(
@@ -1241,14 +1271,16 @@ class AdminOverviewView extends ConsumerWidget {
 
   // ── Alerts — real conditions ──────────────────────────────────────────────
 
-  Widget _buildAlerts(int expiringSoon, int suspended, int unassigned, WidgetRef ref) {
+  Widget _buildAlerts(BuildContext context, int expiringSoon, int suspended,
+      int unassigned, WidgetRef ref) {
     final alerts = <_Alert>[];
 
     if (expiringSoon > 0) {
       alerts.add(_Alert(
         icon: '🔴',
-        title: '$expiringSoon subscription${expiringSoon > 1 ? 's' : ''} expiring this week',
-        sub: 'Go to Players → renew before they lapse',
+        title: 'admin_alert_expiring_title'
+            .trP(context, {'count': expiringSoon}),
+        sub: 'admin_alert_expiring_sub'.tr(context),
         color: const Color(0xFFFF3B30),
         navIndex: 1, // Players tab
       ));
@@ -1256,8 +1288,9 @@ class AdminOverviewView extends ConsumerWidget {
     if (suspended > 0) {
       alerts.add(_Alert(
         icon: '🟠',
-        title: '$suspended player${suspended > 1 ? 's' : ''} suspended',
-        sub: 'Check Players tab to review or reactivate',
+        title:
+            'admin_alert_suspended_title'.trP(context, {'count': suspended}),
+        sub: 'admin_alert_suspended_sub'.tr(context),
         color: const Color(0xFFFF9500),
         navIndex: 1, // Players tab
       ));
@@ -1265,18 +1298,19 @@ class AdminOverviewView extends ConsumerWidget {
     if (unassigned > 0) {
       alerts.add(_Alert(
         icon: '🟡',
-        title: '$unassigned player${unassigned > 1 ? 's' : ''} without a coach',
-        sub: 'Go to Coaches → assign a coach',
+        title:
+            'admin_alert_no_coach_title'.trP(context, {'count': unassigned}),
+        sub: 'admin_alert_no_coach_sub'.tr(context),
         color: const Color(0xFFFFCC00),
         navIndex: 4, // More tab (Coaches & Settings)
       ));
     }
     if (alerts.isEmpty) {
-      alerts.add(const _Alert(
+      alerts.add(_Alert(
         icon: '🟢',
-        title: 'All good — no action required',
-        sub: 'Gym is running smoothly',
-        color: Color(0xFF34C759),
+        title: 'admin_alert_all_good_title'.tr(context),
+        sub: 'admin_alert_all_good_sub'.tr(context),
+        color: const Color(0xFF34C759),
       ));
     }
 
@@ -1286,7 +1320,7 @@ class AdminOverviewView extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.h),
           child: Text(
-            '⚠️ ALERTS',
+            'admin_alerts'.tr(context),
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,

@@ -43,7 +43,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                '${player.firstName ?? player.email} checked in ✅'),
+                L.t('${player.firstName ?? player.email} checked in ✅', 'تم تسجيل حضور ${player.firstName ?? player.email} ✅')),
             backgroundColor: const Color(0xFF34C759),
           ),
         );
@@ -83,8 +83,8 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
         ),
         title: Text(
             widget.coachUid != null
-                ? 'My Players Check-in'
-                : 'Attendance / Check-in',
+                ? L.t('My Players Check-in', 'تسجيل حضور لاعبيّ')
+                : L.t('Attendance / Check-in', 'الحضور / تسجيل الدخول'),
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 16.sp,
@@ -146,10 +146,10 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Today's Attendance",
+                      Text(L.t("Today's Attendance", 'حضور اليوم'),
                           style: TextStyle(
                               color: Colors.white54, fontSize: 10.sp)),
-                      Text('${checkins.length} checked in',
+                      Text(L.t('${checkins.length} checked in', 'حضر ${checkins.length}'),
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 15.sp,
@@ -179,7 +179,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               style:
                   TextStyle(color: Colors.white, fontSize: 12.sp),
               decoration: InputDecoration(
-                hintText: 'Search player...',
+                hintText: L.t('Search player...', 'ابحث عن لاعب...'),
                 hintStyle:
                     const TextStyle(color: Colors.white38),
                 prefixIcon: const Icon(Icons.search_rounded,
@@ -221,7 +221,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
 
                 if (active.isEmpty) {
                   return Center(
-                    child: Text('No active players found',
+                    child: Text(L.t('No active players found', 'لا يوجد لاعبون نشطون'),
                         style: TextStyle(
                             color: Colors.white38,
                             fontSize: 12.sp)),
@@ -254,10 +254,11 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
 
   String _todayDate() {
     final now = DateTime.now();
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
+    final months = L.isAr
+        ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+           'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+        : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${months[now.month - 1]} ${now.day}';
   }
 
@@ -356,7 +357,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                       Icon(Icons.check_rounded,
                           color: const Color(0xFF34C759), size: 18.sp),
                       SizedBox(width: 1.w),
-                      Text('In',
+                      Text(L.t('In', 'حضر'),
                           style: TextStyle(
                               color: const Color(0xFF34C759),
                               fontSize: 14.sp,

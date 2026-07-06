@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
+import '../../../../../core/localization/app_localizations.dart';
 
 class AdminFinanceView extends ConsumerStatefulWidget {
   const AdminFinanceView({super.key});
@@ -29,12 +31,12 @@ enum _PFilter { today, w1, w2, w3, month, custom }
 extension _PFilterX on _PFilter {
   String get label {
     switch (this) {
-      case _PFilter.today:  return 'اليوم';
-      case _PFilter.w1:     return 'أسبوع';
-      case _PFilter.w2:     return 'أسبوعان';
-      case _PFilter.w3:     return '3 أسابيع';
-      case _PFilter.month:  return 'شهر';
-      case _PFilter.custom: return 'مخصص';
+      case _PFilter.today:  return L.t('Today', 'اليوم');
+      case _PFilter.w1:     return L.t('Week', 'أسبوع');
+      case _PFilter.w2:     return L.t('2 Weeks', 'أسبوعان');
+      case _PFilter.w3:     return L.t('3 Weeks', '3 أسابيع');
+      case _PFilter.month:  return L.t('Month', 'شهر');
+      case _PFilter.custom: return L.t('Custom', 'مخصص');
     }
   }
 
@@ -226,7 +228,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               ),
               SizedBox(width: 3.w),
               Text(
-                'Finance',
+                L.t('Finance', 'المالية'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
@@ -257,7 +259,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       color: const Color(0xFF34C759), size: 16.sp),
                   SizedBox(width: 2.w),
                   Text(
-                    'Export PDF',
+                    L.t('Export PDF', 'تصدير PDF'),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
@@ -328,7 +330,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: Row(
         children: [
           Expanded(child: _dateTap(
-            label: 'من',
+            label: L.t('From', 'من'),
             value: _customFrom != null ? fmt.format(_customFrom!) : '—',
             onTap: () async {
               final d = await showDatePicker(
@@ -352,7 +354,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           )),
           SizedBox(width: 3.w),
           Expanded(child: _dateTap(
-            label: 'إلى',
+            label: L.t('To', 'إلى'),
             value: _customTo != null ? fmt.format(_customTo!) : '—',
             onTap: () async {
               final d = await showDatePicker(
@@ -402,7 +404,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     final periodTitle = _pFilter == _PFilter.custom
         ? (_customFrom != null && _customTo != null
             ? '${DateFormat('d MMM').format(_customFrom!)} – ${DateFormat('d MMM').format(_customTo!)}'
-            : 'مخصص')
+            : L.t('Custom', 'مخصص'))
         : _pFilter.label.toUpperCase();
 
     return Container(
@@ -422,7 +424,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'إيرادات · $periodTitle',
+                    L.t('Revenue · $periodTitle', 'إيرادات · $periodTitle'),
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
@@ -433,6 +435,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   SizedBox(height: 0.3.h),
                   Text(
                     '${filteredRevenue.toStringAsFixed(0)} JD',
+                    textDirection: ui.TextDirection.ltr,
                     style: TextStyle(
                       fontSize: 30.sp,
                       fontWeight: FontWeight.w900,
@@ -459,13 +462,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             children: [
               _summaryMini(
                 '${filteredExpenses.toStringAsFixed(0)} JD',
-                'EXPENSES',
+                L.t('EXPENSES', 'المصاريف'),
                 const Color(0xFFFF3B30),
               ),
               _vDivider(),
               _summaryMini(
                 '${filteredProfit.toStringAsFixed(0)} JD',
-                'NET PROFIT',
+                L.t('NET PROFIT', 'صافي الربح'),
                 filteredProfit >= 0
                     ? const Color(0xFF34C759)
                     : const Color(0xFFFF3B30),
@@ -473,13 +476,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               _vDivider(),
               _summaryMini(
                 '${totalPending.toStringAsFixed(0)} JD',
-                'PENDING',
+                L.t('PENDING', 'المستحقات'),
                 const Color(0xFFFF9500),
               ),
               _vDivider(),
               _summaryMini(
                 '${(filteredProfit - totalPending).toStringAsFixed(0)} JD',
-                'الصافي الفعلي',
+                L.t('ACTUAL NET', 'الصافي الفعلي'),
                 (filteredProfit - totalPending) >= 0
                     ? const Color(0xFF5AC8FA)
                     : const Color(0xFFFF3B30),
@@ -500,6 +503,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             child: Text(
               val,
               maxLines: 1,
+              // Force LTR so negative amounts render as "-1211 JD" and not
+              // "JD 1211-" when the app is in Arabic (RTL) mode.
+              textDirection: ui.TextDirection.ltr,
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w800,
@@ -557,10 +563,10 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
         labelColor: Colors.white,
         unselectedLabelColor: Colors.white38,
-        tabs: const [
-          Tab(text: 'Revenue'),
-          Tab(text: 'Expenses'),
-          Tab(text: 'Players'),
+        tabs: [
+          Tab(text: L.t('Revenue', 'الإيرادات')),
+          Tab(text: L.t('Expenses', 'المصاريف')),
+          Tab(text: L.t('Players', 'اللاعبون')),
         ],
       ),
     );
@@ -618,7 +624,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         // Chart
         _sectionCard(
           icon: '📊',
-          title: 'الإيرادات والمصاريف — هذا الأسبوع',
+          title: L.t('Revenue & Expenses — This Week', 'الإيرادات والمصاريف — هذا الأسبوع'),
           trailing: _legendRow(),
           child: Padding(
             padding: EdgeInsets.fromLTRB(2.w, 0, 2.w, 2.h),
@@ -646,7 +652,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         if (planMap.isNotEmpty)
           _sectionCard(
             icon: '📋',
-            title: 'Revenue by Plan',
+            title: L.t('Revenue by Plan', 'الإيرادات حسب الخطة'),
             child: Column(
               children: planMap.entries.map((e) {
                 final total = planMap.values.fold(0.0, (s, v) => s + v);
@@ -661,14 +667,14 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         // ── Recent Payments with filter ─────────────────────────────────
         _sectionCard(
           icon: '💳',
-          title: 'المدفوعات',
+          title: L.t('Payments', 'المدفوعات'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (filtered.isEmpty)
                 Padding(
                   padding: EdgeInsets.all(4.w),
-                  child: Text('لا توجد مدفوعات في هذه الفترة.',
+                  child: Text(L.t('No payments in this period.', 'لا توجد مدفوعات في هذه الفترة.'),
                       style: TextStyle(color: Colors.white38, fontSize: 13.sp)),
                 )
               else
@@ -679,7 +685,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   padding: EdgeInsets.symmetric(vertical: 2.h),
                   child: Center(
                     child: Text(
-                      '↓ اسحب للمزيد',
+                      L.t('↓ Pull for more', '↓ اسحب للمزيد'),
                       style: TextStyle(color: Colors.white24, fontSize: 11.sp),
                     ),
                   ),
@@ -693,7 +699,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         if (expiring.isNotEmpty)
           _sectionCard(
             icon: '⚠️',
-            title: 'Expiring This Week (${expiring.length})',
+            title: L.t('Expiring This Week (${expiring.length})', 'تنتهي هذا الأسبوع (${expiring.length})'),
             child: Column(
               children: expiring.map((p) {
                 final name =
@@ -714,9 +720,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          _legendDot(const Color(0xFF34C759), 'Revenue'),
+          _legendDot(const Color(0xFF34C759), L.t('Revenue', 'الإيرادات')),
           SizedBox(width: 3.w),
-          _legendDot(const Color(0xFFFF3B30), 'Expenses'),
+          _legendDot(const Color(0xFFFF3B30), L.t('Expenses', 'المصاريف')),
         ],
       ),
     );
@@ -962,8 +968,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
 
     String dayLabel;
     if (dayDate == today) {
-      dayLabel = 'اليوم';
-    } else if (dayDate == yday) dayLabel = 'أمس';
+      dayLabel = L.t('Today', 'اليوم');
+    } else if (dayDate == yday) dayLabel = L.t('Yesterday', 'أمس');
     else                      dayLabel = DateFormat('EEE, d MMM yyyy').format(date);
 
     final dayTotal = dayPayments.fold(0.0, (s, p) => s + p.amount);
@@ -1030,7 +1036,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.playerName.isEmpty ? 'Player' : p.playerName,
+                Text(p.playerName.isEmpty ? L.t('Player', 'لاعب') : p.playerName,
                     style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
@@ -1088,7 +1094,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Text(
-              days == 0 ? 'TODAY' : '${days}d',
+              days == 0 ? L.t('TODAY', 'اليوم') : '${days}d',
               style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
@@ -1105,7 +1111,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           ),
           if (remaining > 0)
             Text(
-              '${remaining.toStringAsFixed(0)} JD due',
+              L.t('${remaining.toStringAsFixed(0)} JD due', 'مستحق ${remaining.toStringAsFixed(0)} JD'),
               style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
@@ -1149,7 +1155,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     color: const Color(0xFFFF3B30), size: 16.sp),
                 SizedBox(width: 2.w),
                 Text(
-                  'Add Expense',
+                  L.t('Add Expense', 'إضافة مصروف'),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -1164,12 +1170,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         if (catTotals.isNotEmpty)
           _sectionCard(
             icon: '📂',
-            title: 'By Category',
+            title: L.t('By Category', 'حسب الفئة'),
             child: Column(
               children: catTotals.entries.map((e) {
                 final pct = totalExp == 0 ? 0.0 : (e.value / totalExp * 100);
                 return _buildExpCatRow(
-                    e.key, e.value, pct, _catIcon(e.key), _catColor(e.key));
+                    _catLabel(e.key), e.value, pct, _catIcon(e.key), _catColor(e.key));
               }).toList(),
             ),
           ),
@@ -1177,11 +1183,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         _sectionCard(
           icon: '🧾',
           title:
-              'All Expenses${totalExp > 0 ? ' · ${totalExp.toStringAsFixed(0)} JD' : ''}',
+              '${L.t('All Expenses', 'كل المصاريف')}${totalExp > 0 ? ' · ${totalExp.toStringAsFixed(0)} JD' : ''}',
           child: expenses.isEmpty
               ? Padding(
                   padding: EdgeInsets.all(4.w),
-                  child: Text('No expenses recorded.',
+                  child: Text(L.t('No expenses recorded.', 'لا توجد مصاريف مسجلة.'),
                       style: TextStyle(
                           color: Colors.white38, fontSize: 11.sp)),
                 )
@@ -1270,7 +1276,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  desc.isNotEmpty ? desc : cat,
+                  desc.isNotEmpty ? desc : _catLabel(cat),
                   style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w700,
@@ -1278,7 +1284,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
-                  '$cat${date != null ? ' · ${DateFormat('MMM d').format(date)}' : ''}',
+                  '${_catLabel(cat)}${date != null ? ' · ${DateFormat('MMM d').format(date)}' : ''}',
                   style: TextStyle(
                       fontSize: 9.sp,
                       color: Colors.white.withValues(alpha: 0.35)),
@@ -1340,7 +1346,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             style: TextStyle(fontSize: 13.sp, color: Colors.white),
             onChanged: (v) => setState(() => _playerQuery = v),
             decoration: InputDecoration(
-              hintText: 'ابحث عن لاعب...',
+              hintText: L.t('Search player...', 'ابحث عن لاعب...'),
               hintStyle: TextStyle(color: Colors.white38, fontSize: 13.sp),
               prefixIcon:
                   Icon(Icons.search, color: Colors.white38, size: 18.sp),
@@ -1373,7 +1379,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               ? Padding(
                   padding: EdgeInsets.all(4.w),
                   child: Text(
-                    q.isEmpty ? 'No players.' : 'لا يوجد نتائج لـ "$q"',
+                    q.isEmpty ? L.t('No players.', 'لا يوجد لاعبون.') : L.t('No results for "$q"', 'لا يوجد نتائج لـ "$q"'),
                     style: TextStyle(color: Colors.white38, fontSize: 11.sp),
                   ),
                 )
@@ -1408,12 +1414,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 : const Color(0xFFFF9500); // orange
 
     final String statusLabel = noData
-        ? 'لا يوجد اشتراك'
+        ? L.t('No subscription', 'لا يوجد اشتراك')
         : isFullyPaid
-            ? '✅ مدفوع بالكامل'
+            ? L.t('✅ Fully paid', '✅ مدفوع بالكامل')
             : isUnpaid
-                ? '🔴 لم يدفع'
-                : '🟠 باقي ${remaining.toStringAsFixed(0)} JD';
+                ? L.t('🔴 Unpaid', '🔴 لم يدفع')
+                : L.t('🟠 ${remaining.toStringAsFixed(0)} JD left', '🟠 باقي ${remaining.toStringAsFixed(0)} JD');
 
     return GestureDetector(
       onTap: noData ? null : () => _showAddPaymentSheet(p, gymId, adminUid),
@@ -1439,7 +1445,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                               fontWeight: FontWeight.w800,
                               color: Colors.white)),
                       SizedBox(height: 0.2.h),
-                      Text(p.subscriptionPlan ?? 'No plan',
+                      Text(p.subscriptionPlan ?? L.t('No plan', 'بدون خطة'),
                           style: TextStyle(
                               fontSize: 13.sp, color: Colors.white60)),
                       SizedBox(height: 0.3.h),
@@ -1449,7 +1455,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                           Clipboard.setData(ClipboardData(text: p.email));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('تم نسخ الإيميل',
+                              content: Text(L.t('Email copied', 'تم نسخ الإيميل'),
                                   style: TextStyle(fontSize: 12.sp)),
                               duration: const Duration(seconds: 1),
                               backgroundColor: Colors.blueGrey[800],
@@ -1490,7 +1496,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                               Clipboard.setData(ClipboardData(text: pw));
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('تم نسخ كلمة المرور',
+                                  content: Text(L.t('Password copied', 'تم نسخ كلمة المرور'),
                                       style: TextStyle(fontSize: 12.sp)),
                                   duration: const Duration(seconds: 1),
                                   backgroundColor: Colors.blueGrey[800],
@@ -1556,7 +1562,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     Icon(Icons.add_circle_outline,
                         size: 14.sp, color: Colors.white38),
                     SizedBox(width: 1.w),
-                    Text('اضغط لتسجيل دفعة',
+                    Text(L.t('Tap to record a payment', 'اضغط لتسجيل دفعة'),
                         style: TextStyle(
                             fontSize: 12.sp, color: Colors.white38)),
                   ],
@@ -1701,13 +1707,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            Text('تصدير التقرير',
+            Text(L.t('Export Report', 'تصدير التقرير'),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 0.5.h),
-            Text('الفترة: $periodTitle',
+            Text(L.t('Period: $periodTitle', 'الفترة: $periodTitle'),
                 style: TextStyle(color: Colors.white54, fontSize: 11.sp)),
             SizedBox(height: 2.h),
             Row(
@@ -1761,7 +1767,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                         children: [
                           Text('📊', style: TextStyle(fontSize: 22.sp)),
                           SizedBox(height: 0.5.h),
-                          Text('Excel (CSV)',
+                          Text(L.t('Excel (CSV)', 'إكسل (CSV)'),
                               style: TextStyle(
                                   color: const Color(0xFF34C759),
                                   fontSize: 13.sp,
@@ -2065,16 +2071,16 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           pw.SizedBox(height: 8),
           // Row 1: Revenue, Expenses, Net Profit
           pw.Row(children: [
-            _pdfStatBox('Revenue',
+            _pdfStatBox(L.t('Revenue', 'الإيرادات'),
                 '${revPeriod.toStringAsFixed(0)} JD', PdfColors.green800,
                 font: arabicFont),
             pw.SizedBox(width: 12),
-            _pdfStatBox('Expenses',
+            _pdfStatBox(L.t('Expenses', 'المصاريف'),
                 '${expPeriod.toStringAsFixed(0)} JD', PdfColors.red700,
                 font: arabicFont),
             pw.SizedBox(width: 12),
             _pdfStatBox(
-                'Net Profit',
+                L.t('Net Profit', 'صافي الربح'),
                 '${netProfit.toStringAsFixed(0)} JD',
                 netProfit >= 0 ? PdfColors.green900 : PdfColors.red900,
                 font: arabicFont),
@@ -2082,12 +2088,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           pw.SizedBox(height: 8),
           // Row 2: Pending, Actual Net
           pw.Row(children: [
-            _pdfStatBox('Pending',
+            _pdfStatBox(L.t('Pending', 'المستحقات'),
                 '${totalPending.toStringAsFixed(0)} JD', PdfColors.orange700,
                 font: arabicFont),
             pw.SizedBox(width: 12),
             _pdfStatBox(
-                'الصافي الفعلي',
+                L.t('ACTUAL NET', 'الصافي الفعلي'),
                 '${(netProfit - totalPending).toStringAsFixed(0)} JD',
                 (netProfit - totalPending) >= 0
                     ? PdfColors.lightBlue700
@@ -2401,11 +2407,25 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   static String _arabicDay(DateTime d) => _arDays[d.weekday % 7];
 
   static String _monthLabel(DateTime d) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
+    final months = L.isAr
+        ? const ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+        : const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return months[d.month - 1];
+  }
+
+  /// Localized display label for a stored (English) expense category.
+  static String _catLabel(String cat) {
+    switch (cat.toLowerCase()) {
+      case 'salary':      return L.t('Salary', 'رواتب');
+      case 'rent':        return L.t('Rent', 'إيجار');
+      case 'electricity': return L.t('Electricity', 'كهرباء');
+      case 'maintenance': return L.t('Maintenance', 'صيانة');
+      case 'equipment':   return L.t('Equipment', 'معدات');
+      case 'other':       return L.t('Other', 'أخرى');
+      default:            return cat;
+    }
   }
 
   static String _catIcon(String cat) {
@@ -2484,7 +2504,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     final amount = double.tryParse(_amountCtrl.text.trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter a valid amount')));
+          SnackBar(content: Text(L.t('Enter a valid amount', 'أدخل مبلغًا صحيحًا'))));
       return;
     }
     setState(() => _saving = true);
@@ -2550,13 +2570,13 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            Text('Add Expense',
+            Text(L.t('Add Expense', 'إضافة مصروف'),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 3.h),
-            Text('CATEGORY',
+            Text(L.t('CATEGORY', 'الفئة'),
                 style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -2583,7 +2603,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                               ? const Color(0xFFFF3B30)
                               : Colors.white.withValues(alpha: 0.1)),
                     ),
-                    child: Text(c,
+                    child: Text(_AdminFinanceViewState._catLabel(c),
                         style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
@@ -2593,11 +2613,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               }).toList(),
             ),
             SizedBox(height: 2.h),
-            _field(_amountCtrl, 'Amount (JD)',
+            _field(_amountCtrl, L.t('Amount (JD)', 'المبلغ (دينار)'),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true)),
             SizedBox(height: 2.h),
-            _field(_descCtrl, 'Description (optional)'),
+            _field(_descCtrl, L.t('Description (optional)', 'الوصف (اختياري)')),
             SizedBox(height: 2.h),
             GestureDetector(
               onTap: _pickDate,
@@ -2636,7 +2656,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : Text('Add Expense',
+                    : Text(L.t('Add Expense', 'إضافة مصروف'),
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 16.sp,
@@ -2829,7 +2849,12 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                               ? const Color(0xFF34C759)
                               : Colors.white.withValues(alpha: 0.1)),
                     ),
-                    child: Text(m,
+                    child: Text(
+                        {
+                          'Cash': L.t('Cash', 'كاش'),
+                          'Card': L.t('Card', 'بطاقة'),
+                          'Transfer': L.t('Transfer', 'حوالة'),
+                        }[m] ?? m,
                         style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
