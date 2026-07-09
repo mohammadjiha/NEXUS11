@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<!--
+  ══════════════════════════════════════════════════════════════════
+  موقع NEXUS التسويقي  —  ملف مستقل تماماً (Standalone)
+  ──────────────────────────────────────────────────────────────────
+  • هذا الملف منفصل كلياً عن تطبيق NEXUS ولا يؤثر عليه إطلاقاً.
+  • كل شيء (التصميم، الصور، الخطوط، الأكواد) داخل هذا الملف الواحد.
+  • ارفعه على أي سيرفر أو استضافة كـ index.html وسيعمل مباشرة.
+
+  ✎ أماكن التعديل السريعة (ابحث عن الكلمة EDIT:):
+     EDIT:APPSTORE     → رابط App Store
+     EDIT:GOOGLEPLAY   → رابط Google Play
+     EDIT:WHATSAPP     → رقم واتساب
+     EDIT:EMAIL        → البريد الإلكتروني
+     EDIT:SOCIAL       → روابط التواصل الاجتماعي
+  ══════════════════════════════════════════════════════════════════
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — منصة اللياقة والأندية الرياضية الذكية</title>
+<meta name="description" content="NEXUS منصة متكاملة للياقة البدنية وإدارة الأندية: مدرب ذكي بالذكاء الاصطناعي، خطط تغذية وتمارين مخصصة، متابعة الأجهزة القابلة للارتداء، إدارة كاملة للاعبين والمدربين والأندية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1C1C1E;
+  --ink-2:#3A3A3C;
+  --muted:#6E6E73;
+  --bg:#F5F5F7;
+  --card:#FFFFFF;
+  --line:#E5E5EA;
+  --blue:#007AFF;
+  --blue-d:#0A84FF;
+  --black:#000000;
+  --radius:20px;
+  --shadow:0 10px 40px rgba(0,0,0,.08);
+  --shadow-sm:0 4px 18px rgba(0,0,0,.06);
+  --grad:linear-gradient(135deg,#007AFF 0%,#0A84FF 45%,#1C1C1E 120%);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Tajawal',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.75;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+a{text-decoration:none;color:inherit}
+.container{max-width:1180px;margin:0 auto;padding:0 24px}
+.section{padding:96px 0}
+.eyebrow{color:var(--blue);font-weight:700;font-size:.95rem;letter-spacing:.5px;margin-bottom:14px}
+h1,h2,h3{line-height:1.25;font-weight:800}
+.section-title{font-size:clamp(1.8rem,4vw,2.9rem);font-weight:900;margin-bottom:16px;letter-spacing:-.5px}
+.section-sub{font-size:1.12rem;color:var(--muted);max-width:640px;margin-bottom:56px}
+.center{text-align:center}
+.center .section-sub{margin-inline:auto}
+
+/* ── Nav ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:66px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:1.35rem;letter-spacing:.5px}
+.brand img{width:38px;height:38px;border-radius:10px}
+.nav-links{display:flex;gap:30px;font-weight:500;font-size:.98rem}
+.nav-links a{color:var(--ink-2);transition:color .2s}
+.nav-links a:hover{color:var(--blue)}
+.nav-cta{background:var(--ink);color:#fff;padding:9px 22px;border-radius:12px;font-weight:700;font-size:.95rem;transition:transform .2s,background .2s}
+.nav-cta:hover{background:var(--blue);transform:translateY(-1px)}
+.burger{display:none;flex-direction:column;gap:5px;cursor:pointer}
+.burger span{width:24px;height:2.5px;background:var(--ink);border-radius:2px;transition:.3s}
+
+/* ── Hero ── */
+.hero{position:relative;padding:90px 0 70px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center}
+.hero h1{font-size:clamp(2.3rem,5.4vw,4rem);font-weight:900;letter-spacing:-1px;margin-bottom:22px}
+.hero h1 .accent{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:1.25rem;color:var(--ink-2);margin-bottom:34px;max-width:540px}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:30px}
+.store-btn{display:flex;align-items:center;gap:11px;background:var(--ink);color:#fff;padding:12px 22px;border-radius:14px;font-weight:700;transition:transform .2s,box-shadow .2s}
+.store-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.store-btn svg{width:26px;height:26px;fill:#fff}
+.store-btn small{display:block;font-size:.68rem;font-weight:400;opacity:.8;line-height:1}
+.store-btn b{font-size:1.05rem;line-height:1.2}
+.hero-trust{display:flex;gap:26px;flex-wrap:wrap;color:var(--muted);font-size:.95rem;font-weight:500}
+.hero-trust b{color:var(--ink);font-weight:800}
+.hero-bg-glow{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.hero-bg-glow::before{content:"";position:absolute;top:-140px;left:-120px;width:520px;height:520px;background:radial-gradient(circle,rgba(0,122,255,.18),transparent 65%);border-radius:50%}
+
+/* Phone mockup */
+.phone-wrap{display:flex;justify-content:center;position:relative}
+.phone{
+  width:300px;height:610px;background:var(--black);border-radius:44px;
+  padding:13px;box-shadow:0 30px 70px rgba(0,0,0,.35);position:relative;
+}
+.phone::before{content:"";position:absolute;top:22px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#000;border-radius:16px;z-index:3}
+.phone-screen{width:100%;height:100%;background:linear-gradient(180deg,#000 0%,#0d0d10 100%);border-radius:33px;overflow:hidden;position:relative;color:#fff;padding:52px 20px 20px}
+.ps-hi{font-size:.8rem;color:#8E8E93}
+.ps-name{font-size:1.5rem;font-weight:900;margin-bottom:18px}
+.ps-ring{width:150px;height:150px;margin:6px auto 20px;border-radius:50%;background:conic-gradient(var(--blue-d) 0% 72%,#2a2a2e 72% 100%);display:flex;align-items:center;justify-content:center}
+.ps-ring div{width:118px;height:118px;border-radius:50%;background:#0d0d10;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ps-ring b{font-size:1.9rem;font-weight:900}
+.ps-ring span{font-size:.72rem;color:#8E8E93}
+.ps-card{background:#1C1C1E;border-radius:16px;padding:13px 15px;margin-bottom:11px;display:flex;align-items:center;gap:12px}
+.ps-card .ic{width:38px;height:38px;border-radius:11px;background:var(--blue-d);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.ps-card .t b{font-size:.92rem;display:block}
+.ps-card .t span{font-size:.72rem;color:#8E8E93}
+.float-badge{position:absolute;background:#fff;border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;font-weight:700;font-size:.9rem;animation:floaty 4s ease-in-out infinite}
+.float-badge .dot{width:34px;height:34px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.fb-1{top:60px;right:-20px;animation-delay:0s}
+.fb-2{bottom:90px;left:-30px;animation-delay:1.5s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* ── Logos / stats strip ── */
+.stats{background:var(--ink);color:#fff}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;text-align:center}
+.stat b{font-size:clamp(2rem,4vw,2.8rem);font-weight:900;background:linear-gradient(120deg,#fff,#0A84FF);-webkit-background-clip:text;background-clip:text;color:transparent;display:block}
+.stat span{color:#8E8E93;font-weight:500}
+
+/* ── Features grid ── */
+.grid{display:grid;gap:24px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px;transition:transform .3s,box-shadow .3s,border-color .3s}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:transparent}
+.card .icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin-bottom:18px;background:rgba(0,122,255,.1)}
+.card h3{font-size:1.28rem;margin-bottom:10px}
+.card p{color:var(--muted);font-size:1rem}
+.card ul{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.card ul li{position:relative;padding-inline-start:24px;color:var(--ink-2);font-size:.96rem}
+.card ul li::before{content:"✓";position:absolute;right:0;color:var(--blue);font-weight:900}
+
+/* ── Audience tabs ── */
+.aud{background:#fff}
+.tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:44px}
+.tab{padding:12px 26px;border-radius:14px;border:1px solid var(--line);font-weight:700;cursor:pointer;background:var(--bg);transition:.25s;font-size:1rem}
+.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab-panel{display:none;animation:fade .4s ease}
+.tab-panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.aud-inner{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.aud-inner h3{font-size:2rem;margin-bottom:16px}
+.aud-inner p{color:var(--muted);margin-bottom:22px;font-size:1.08rem}
+.aud-list{list-style:none;display:flex;flex-direction:column;gap:16px}
+.aud-list li{display:flex;gap:14px;align-items:flex-start}
+.aud-list .n{width:34px;height:34px;border-radius:11px;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;font-size:1.1rem}
+.aud-list b{display:block;font-size:1.05rem}
+.aud-list span{color:var(--muted);font-size:.95rem}
+.aud-visual{background:var(--grad);border-radius:26px;min-height:360px;display:flex;align-items:center;justify-content:center;color:#fff;padding:36px;position:relative;overflow:hidden}
+.aud-visual .big{font-size:4.5rem}
+.aud-visual .glass{position:absolute;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:12px 16px;font-weight:700;font-size:.9rem}
+
+/* ── Deep dive alt rows ── */
+.dive-row{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:90px}
+.dive-row:last-child{margin-bottom:0}
+.dive-row.rev .dive-text{order:2}
+.dive-tag{display:inline-block;background:rgba(0,122,255,.1);color:var(--blue);font-weight:800;padding:6px 16px;border-radius:20px;font-size:.85rem;margin-bottom:16px}
+.dive-text h3{font-size:1.9rem;margin-bottom:14px}
+.dive-text p{color:var(--muted);font-size:1.08rem;margin-bottom:18px}
+.dive-text ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.dive-text ul li{padding-inline-start:26px;position:relative;color:var(--ink-2)}
+.dive-text ul li::before{content:"→";position:absolute;right:0;color:var(--blue);font-weight:900}
+.dive-visual{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:var(--shadow-sm)}
+
+/* mini AI chat mock */
+.chat b.hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:1.05rem}
+.chat b.hdr .av{width:34px;height:34px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff}
+.bubble{max-width:82%;padding:12px 16px;border-radius:18px;margin-bottom:12px;font-size:.95rem;line-height:1.6}
+.bubble.ai{background:var(--bg);border-top-right-radius:4px}
+.bubble.me{background:var(--blue);color:#fff;margin-inline-start:auto;border-top-left-radius:4px}
+/* macro bars */
+.macro{margin-bottom:16px}
+.macro .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600;margin-bottom:6px}
+.macro .bar{height:9px;background:var(--bg);border-radius:6px;overflow:hidden}
+.macro .fill{height:100%;border-radius:6px}
+
+/* ── Steps ── */
+.steps{background:var(--ink);color:#fff}
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;counter-reset:s}
+.step{position:relative;padding-top:20px}
+.step .num{width:52px;height:52px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;margin-bottom:18px}
+.step h3{font-size:1.2rem;margin-bottom:8px}
+.step p{color:#8E8E93;font-size:.96rem}
+
+/* ── Pricing ── */
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.price{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:34px 30px;display:flex;flex-direction:column;transition:.3s}
+.price:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.price.pop{background:var(--ink);color:#fff;border-color:var(--ink);position:relative}
+.price.pop .p-price{color:#fff}
+.pop-tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;padding:5px 18px;border-radius:20px;font-size:.82rem;font-weight:800}
+.price h3{font-size:1.3rem;margin-bottom:6px}
+.price .sub{color:var(--muted);font-size:.92rem;margin-bottom:18px}
+.price.pop .sub{color:#8E8E93}
+.p-price{font-size:2.6rem;font-weight:900;margin-bottom:4px}
+.p-price small{font-size:1rem;font-weight:500;color:var(--muted)}
+.price ul{list-style:none;margin:20px 0 26px;display:flex;flex-direction:column;gap:12px;flex:1}
+.price ul li{padding-inline-start:26px;position:relative;font-size:.96rem}
+.price ul li::before{content:"✓";position:absolute;right:0;color:var(--blue);font-weight:900}
+.price.pop ul li::before{color:var(--blue-d)}
+.p-btn{text-align:center;padding:13px;border-radius:13px;font-weight:800;background:var(--ink);color:#fff;transition:.25s}
+.price.pop .p-btn{background:#fff;color:var(--ink)}
+.p-btn:hover{background:var(--blue);color:#fff}
+
+/* ── FAQ ── */
+.faq-item{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.faq-q{padding:20px 24px;font-weight:700;font-size:1.08rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.faq-q .pl{color:var(--blue);font-size:1.5rem;transition:transform .3s;flex-shrink:0}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease;color:var(--muted)}
+.faq-a p{padding:0 24px 22px}
+.faq-item.open .faq-a{max-height:320px}
+.faq-item.open .pl{transform:rotate(45deg)}
+
+/* ── Testimonials ── */
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.tcard .stars{color:#FFB800;margin-bottom:14px;letter-spacing:2px}
+.tcard p{font-size:1.02rem;margin-bottom:20px;color:var(--ink-2)}
+.tcard .who{display:flex;align-items:center;gap:12px}
+.tcard .who .av{width:46px;height:46px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.tcard .who b{display:block}
+.tcard .who span{color:var(--muted);font-size:.88rem}
+
+/* ── CTA banner ── */
+.cta-band{background:var(--grad);border-radius:32px;padding:64px 40px;text-align:center;color:#fff;position:relative;overflow:hidden}
+.cta-band h2{font-size:clamp(1.9rem,4vw,2.8rem);font-weight:900;margin-bottom:14px}
+.cta-band p{font-size:1.15rem;opacity:.92;margin-bottom:30px;max-width:560px;margin-inline:auto}
+.cta-band .hero-cta{justify-content:center}
+.cta-band .store-btn{background:#fff;color:var(--ink)}
+.cta-band .store-btn svg{fill:var(--ink)}
+
+/* ── Contact ── */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.contact-info h3{font-size:1.9rem;margin-bottom:14px}
+.contact-info p{color:var(--muted);margin-bottom:26px;font-size:1.06rem}
+.ci-item{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.ci-item .ic{width:50px;height:50px;border-radius:14px;background:rgba(0,122,255,.1);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+.ci-item b{display:block;font-size:1.02rem}
+.ci-item a,.ci-item span{color:var(--muted)}
+.ci-item a:hover{color:var(--blue)}
+.socials{display:flex;gap:12px;margin-top:26px}
+.socials a{width:46px;height:46px;border-radius:13px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;transition:.25s}
+.socials a:hover{background:var(--blue);transform:translateY(-3px)}
+form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:32px}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:700;margin-bottom:8px;font-size:.96rem}
+.field input,.field textarea{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:1rem;background:var(--bg);transition:border-color .2s}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--blue)}
+.field textarea{resize:vertical;min-height:120px}
+form button{width:100%;padding:15px;background:var(--ink);color:#fff;border:none;border-radius:13px;font-family:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;transition:.25s}
+form button:hover{background:var(--blue)}
+
+/* ── Footer ── */
+footer{background:var(--ink);color:#8E8E93;padding:60px 0 30px}
+.foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:34px;margin-bottom:40px}
+.foot-brand{display:flex;align-items:center;gap:11px;color:#fff;font-weight:900;font-size:1.35rem;margin-bottom:14px}
+.foot-brand img{width:36px;height:36px;border-radius:9px}
+.foot-col p{font-size:.96rem;max-width:290px}
+.foot-col h4{color:#fff;font-size:1.05rem;margin-bottom:16px}
+.foot-col a{display:block;color:#8E8E93;margin-bottom:11px;transition:color .2s;font-size:.95rem}
+.foot-col a:hover{color:#fff}
+.foot-bottom{border-top:1px solid #2c2c2e;padding-top:24px;text-align:center;font-size:.9rem}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.show{opacity:1;transform:none}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .hero-grid,.aud-inner,.dive-row,.dive-row.rev .dive-text,.contact-grid{grid-template-columns:1fr}
+  .dive-row.rev .dive-text{order:0}
+  .phone-wrap{margin-top:20px}
+  .g3,.g4{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:34px}
+  .steps-grid,.price-grid,.tgrid{grid-template-columns:1fr}
+  .nav-links{display:none;position:absolute;top:66px;right:0;left:0;background:#fff;flex-direction:column;padding:20px 24px;gap:18px;border-bottom:1px solid var(--line)}
+  .nav-links.open{display:flex}
+  .burger{display:flex}
+  .foot-grid{grid-template-columns:1fr 1fr}
+  .section{padding:70px 0}
+}
+@media(max-width:560px){
+  .g3,.g4,.foot-grid{grid-template-columns:1fr}
+  .aud-visual{min-height:240px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav>
+  <div class="container nav-in">
+    <a href="#top" class="brand"><img src="data:image/png;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFD1L8U4KTTUrCwAAAABJRU5ErkJggg==" alt="NEXUS">NEXUS</a>
+    <div class="nav-links" id="navLinks">
+      <a href="#features">المميزات</a>
+      <a href="#audience">لمن NEXUS؟</a>
+      <a href="#deep">الخدمات</a>
+      <a href="#pricing">الباقات</a>
+      <a href="#faq">الأسئلة</a>
+      <a href="#contact">تواصل معنا</a>
+    </div>
+    <a href="#contact" class="nav-cta">حمّل التطبيق</a>
+    <div class="burger" id="burger"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<header class="hero" id="top">
+  <div class="hero-bg-glow"></div>
+  <div class="container hero-grid">
+    <div class="reveal">
+      <div class="eyebrow">منصة اللياقة والأندية الرياضية الذكية</div>
+      <h1>حوّل لياقتك وناديك إلى <span class="accent">تجربة رقمية متكاملة</span></h1>
+      <p class="lead">NEXUS يجمع المدرّب الذكي بالذكاء الاصطناعي، وخطط التمارين والتغذية المخصّصة، وإدارة كاملة للاعبين والمدربين والأندية — كل ذلك في تطبيق واحد أنيق وسهل.</p>
+      <div class="hero-cta">
+        <!-- EDIT:APPSTORE -->
+        <a href="#" class="store-btn" aria-label="App Store">
+          <svg viewBox="0 0 24 24"><path d="M16.5 1.6c.1 1-.3 2-1 2.8-.7.8-1.7 1.4-2.7 1.3-.1-1 .4-2 1-2.7.7-.8 1.8-1.4 2.7-1.4zM20 17.4c-.5 1.2-.8 1.7-1.5 2.7-1 1.5-2.4 3.3-4.1 3.3-1.5 0-1.9-1-4-1-2 0-2.5 1-4 1-1.7 0-3-1.6-4-3.1-2.8-4.2-3.1-9.2-1.4-11.8 1-1.6 2.6-2.5 4.1-2.5 1.6 0 2.6 1 4 1 1.3 0 2.1-1 4-1 1.4 0 2.9.8 3.9 2.1-3.4 1.9-2.9 6.8.5 8.4z"/></svg>
+          <span><small>حمّل من</small><b>App Store</b></span>
+        </a>
+        <!-- EDIT:GOOGLEPLAY -->
+        <a href="#" class="store-btn" aria-label="Google Play">
+          <svg viewBox="0 0 24 24"><path d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l.1.1L13 12.1v-.2L3.7 2.2l-.1.1zM16.3 15.2 13.2 12.1l3.1-3.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.7 2zM12.5 12.7l-9 9c.3.3.9.4 1.5 0l10.6-6-3.1-3zM4 2.1c-.6-.3-1.2-.3-1.5 0l9 9 3.1-3.1L4 2.1z"/></svg>
+          <span><small>حمّل من</small><b>Google Play</b></span>
+        </a>
+      </div>
+      <div class="hero-trust">
+        <span><b>+90</b> خطة غذائية جاهزة</span>
+        <span><b>+500</b> تمرين مفصّل</span>
+        <span><b>4.9★</b> تقييم المستخدمين</span>
+      </div>
+    </div>
+
+    <div class="phone-wrap reveal">
+      <div class="float-badge fb-1"><div class="dot">🔥</div>هدفك اليوم مكتمل</div>
+      <div class="float-badge fb-2"><div class="dot">🤖</div>المدرب الذكي جاهز</div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="ps-hi">مساء الخير 👋</div>
+          <div class="ps-name">أهلاً بك في NEXUS</div>
+          <div class="ps-ring"><div><b>72%</b><span>هدف اليوم</span></div></div>
+          <div class="ps-card"><div class="ic">🏋️</div><div class="t"><b>تمرين اليوم</b><span>صدر + ترايسبس · 45 دقيقة</span></div></div>
+          <div class="ps-card"><div class="ic">🥗</div><div class="t"><b>خطة التغذية</b><span>1,850 سعرة · 4 وجبات</span></div></div>
+          <div class="ps-card"><div class="ic">❤️</div><div class="t"><b>معدل النبض</b><span>متصل بساعتك الذكية</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ STATS ═══════════ -->
+<section class="stats section" style="padding:56px 0">
+  <div class="container stats-grid">
+    <div class="stat reveal"><b>3</b><span>أدوار متكاملة: لاعب · مدرب · نادٍ</span></div>
+    <div class="stat reveal"><b>+20</b><span>خدمة داخل التطبيق</span></div>
+    <div class="stat reveal"><b>AI</b><span>مدرب ذكي وماسح غذائي</span></div>
+    <div class="stat reveal"><b>24/7</b><span>متابعة ودعم مستمر</span></div>
+  </div>
+</section>
+
+<!-- ═══════════ FEATURES ═══════════ -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal">لماذا NEXUS؟</div>
+      <h2 class="section-title reveal">كل ما تحتاجه اللياقة في مكان واحد</h2>
+      <p class="section-sub reveal">منظومة كاملة صُمّمت لتخدم المتدرب والمدرب وصاحب النادي، بتقنيات ذكية وتصميم عصري بسيط.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card reveal">
+        <div class="icon">🤖</div>
+        <h3>المدرّب الذكي (AI Coach)</h3>
+        <p>مدرب شخصي بالذكاء الاصطناعي يحلّل بياناتك ويبني خططك ويجيب على أسئلتك على مدار الساعة.</p>
+        <ul><li>محادثة فورية وتحليل مباشر</li><li>خطط تُبنى تلقائياً حسب هدفك</li><li>تقارير أداء ذكية</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🥗</div>
+        <h3>تغذية ذكية</h3>
+        <p>خطط غذائية مخصّصة، حاسبة سعرات، وماسح طعام بالذكاء الاصطناعي لتسجيل وجباتك بلمسة.</p>
+        <ul><li>+90 خطة غذائية جاهزة</li><li>ماسح طعام AI وبحث غذائي</li><li>تتبّع الوجبات والمكمّلات</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🏋️</div>
+        <h3>تمارين ذكية</h3>
+        <p>مكتبة تمارين ضخمة، ومعالج تقسيم أسبوعي، وباني روتين يناسب مستواك وأهدافك.</p>
+        <ul><li>+500 تمرين بالشرح والفيديو</li><li>قوالب وبرامج جاهزة</li><li>ابنِ روتينك الخاص</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">⌚</div>
+        <h3>الأجهزة القابلة للارتداء</h3>
+        <p>اربط ساعتك الذكية لمتابعة معدل النبض والنشاط والسعرات المحروقة لحظة بلحظة.</p>
+        <ul><li>مزامنة معدل ضربات القلب</li><li>لوحة بيانات صحية</li><li>متابعة النشاط اليومي</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🏆</div>
+        <h3>التحفيز والمكافآت</h3>
+        <p>نظام نقاط وإنجازات (Gamma Club) يحوّل التزامك إلى تحدٍّ ممتع ومكافآت حقيقية.</p>
+        <ul><li>نقاط وإنجازات وشارات</li><li>تحديات وترتيب</li><li>مكافآت للأعضاء</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🛒</div>
+        <h3>متجر NEXUS</h3>
+        <p>متجر مدمج للمكمّلات والمنتجات الرياضية مع إدارة طلبات سهلة داخل التطبيق.</p>
+        <ul><li>منتجات ومكمّلات</li><li>طلبات وتتبّع مباشر</li><li>عروض للأعضاء</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">👥</div>
+        <h3>مجتمع وتفاعل</h3>
+        <p>مجتمع داخل التطبيق للتحفيز وتبادل الخبرات والتواصل بين اللاعبين والمدربين.</p>
+        <ul><li>منشورات وتفاعل</li><li>دعم بين الأعضاء</li><li>تواصل مع مدربك</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🏢</div>
+        <h3>إدارة الأندية</h3>
+        <p>لوحة تحكم كاملة لإدارة اللاعبين والاشتراكات والمدربين والتقارير المالية.</p>
+        <ul><li>إدارة الأعضاء والاشتراكات</li><li>استيراد اللاعبين دفعة واحدة</li><li>تقارير وإحصائيات</li></ul>
+      </div>
+      <div class="card reveal">
+        <div class="icon">🔒</div>
+        <h3>أمان وموثوقية</h3>
+        <p>تسجيل دخول آمن (Google / Apple)، تحقّق ثنائي، وبنية سحابية موثوقة تحمي بياناتك.</p>
+        <ul><li>تحقّق ثنائي 2FA</li><li>تشفير وحماية للبيانات</li><li>بنية سحابية موثوقة</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ AUDIENCE ═══════════ -->
+<section class="section aud" id="audience">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal">مصمّم لك أنت</div>
+      <h2 class="section-title reveal">NEXUS يناسب كل الأطراف</h2>
+      <p class="section-sub reveal">سواء كنت متدرباً تبحث عن نتائج، أو مدرباً يدير عملاءه، أو صاحب نادٍ يدير منشأة كاملة.</p>
+    </div>
+
+    <div class="tabs reveal">
+      <div class="tab active" data-tab="t1">💪 للمتدربين</div>
+      <div class="tab" data-tab="t2">🎯 للمدربين</div>
+      <div class="tab" data-tab="t3">🏢 لأصحاب الأندية</div>
+    </div>
+
+    <!-- Panel 1 -->
+    <div class="tab-panel active" id="t1">
+      <div class="aud-inner">
+        <div>
+          <h3>تجربة تدريب شخصية بالكامل</h3>
+          <p>كل ما تحتاجه لتحقيق هدفك — من بناء الجسم إلى خسارة الوزن — بين يديك وبمتابعة ذكية مستمرة.</p>
+          <ul class="aud-list">
+            <li><span class="n">1</span><div><b>خطة مخصّصة لهدفك</b><span>خطط تمارين وتغذية تُبنى حسب مستواك وأهدافك تلقائياً.</span></div></li>
+            <li><span class="n">2</span><div><b>مدرب ذكي في جيبك</b><span>اسأل، حلّل، وعدّل خطتك في أي وقت عبر الذكاء الاصطناعي.</span></div></li>
+            <li><span class="n">3</span><div><b>تتبّع كل شيء</b><span>وجباتك، سعراتك، تمارينك، ونبضك من ساعتك الذكية.</span></div></li>
+            <li><span class="n">4</span><div><b>تحفيز يومي</b><span>نقاط وإنجازات ومجتمع يبقيك ملتزماً حتى النهاية.</span></div></li>
+          </ul>
+        </div>
+        <div class="aud-visual"><span class="big">💪</span>
+          <div class="glass" style="top:26px;right:26px">هدف اليوم 72%</div>
+          <div class="glass" style="bottom:30px;left:26px">🔥 1,850 سعرة</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 2 -->
+    <div class="tab-panel" id="t2">
+      <div class="aud-inner">
+        <div>
+          <h3>أدِر عملاءك باحتراف</h3>
+          <p>وفّر وقتك وضاعف عدد عملائك عبر أدوات بناء ومتابعة قوية، مع نظام عمولات واضح.</p>
+          <ul class="aud-list">
+            <li><span class="n">1</span><div><b>باني الخطط والتمارين</b><span>ابنِ برامج تمارين وتغذية لعملائك في دقائق.</span></div></li>
+            <li><span class="n">2</span><div><b>متابعة لحظية</b><span>راقب التزام كل لاعب ونتائجه وتقدّمه من لوحة واحدة.</span></div></li>
+            <li><span class="n">3</span><div><b>تواصل مباشر</b><span>محادثة مع عملائك وإرسال التعديلات فوراً.</span></div></li>
+            <li><span class="n">4</span><div><b>عمولات وأرباح</b><span>سجل عمولات شفّاف وتتبّع لأرباحك داخل التطبيق.</span></div></li>
+          </ul>
+        </div>
+        <div class="aud-visual"><span class="big">🎯</span>
+          <div class="glass" style="top:26px;left:26px">12 عميل نشط</div>
+          <div class="glass" style="bottom:30px;right:26px">✅ التزام 88%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 3 -->
+    <div class="tab-panel" id="t3">
+      <div class="aud-inner">
+        <div>
+          <h3>نادٍ رقمي متكامل</h3>
+          <p>حوّل إدارة ناديك من الورق والجداول إلى منظومة ذكية واحدة توفّر الوقت وتزيد الإيرادات.</p>
+          <ul class="aud-list">
+            <li><span class="n">1</span><div><b>إدارة الأعضاء</b><span>ملفات اللاعبين، الاشتراكات، والتجديدات في مكان واحد.</span></div></li>
+            <li><span class="n">2</span><div><b>استيراد سريع</b><span>أضِف مئات اللاعبين دفعة واحدة عبر ملف واحد.</span></div></li>
+            <li><span class="n">3</span><div><b>تقارير مالية</b><span>إيرادات، فواتير، واشتراكات بلوحة تحكم واضحة.</span></div></li>
+            <li><span class="n">4</span><div><b>فريق المدربين</b><span>أضِف مدربيك ووزّع اللاعبين وتابع الأداء.</span></div></li>
+          </ul>
+        </div>
+        <div class="aud-visual"><span class="big">🏢</span>
+          <div class="glass" style="top:26px;right:26px">248 عضو</div>
+          <div class="glass" style="bottom:30px;left:26px">📈 اشتراكات +18%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ DEEP DIVES ═══════════ -->
+<section class="section" id="deep">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal">نظرة أعمق</div>
+      <h2 class="section-title reveal">تقنيات تصنع الفرق</h2>
+      <p class="section-sub reveal">ليست مجرد ميزات، بل أدوات ذكية تعمل من أجلك خطوة بخطوة.</p>
+    </div>
+
+    <!-- Dive 1: AI Coach -->
+    <div class="dive-row reveal">
+      <div class="dive-text">
+        <span class="dive-tag">مدعوم بالذكاء الاصطناعي</span>
+        <h3>مدرّب ذكي يفهم هدفك</h3>
+        <p>تحدّث مع مدربك الذكي مثل شخص حقيقي — يحلّل بياناتك، يبني خططك، ويجيب أسئلتك في أي لحظة، مع تقارير أداء دورية.</p>
+        <ul>
+          <li>محادثة حية وتحليل مباشر لحالتك</li>
+          <li>بناء خطة تمارين وتغذية تلقائياً</li>
+          <li>تقارير تقدّم ذكية وتوصيات مخصّصة</li>
+          <li>ماسح طعام يتعرّف على وجبتك من صورة</li>
+        </ul>
+      </div>
+      <div class="dive-visual chat">
+        <b class="hdr"><span class="av">🤖</span> المدرّب الذكي · NEXUS AI</b>
+        <div class="bubble ai">أهلاً 👋 هدفك خسارة 5 كجم خلال شهرين. جهّزت لك خطة اليوم!</div>
+        <div class="bubble me">كم سعرة أحتاج اليوم؟</div>
+        <div class="bubble ai">1,850 سعرة موزّعة على 4 وجبات: 140غ بروتين، 180غ كارب، 55غ دهون. أضِفها لخطتك؟</div>
+        <div class="bubble me">نعم أضِفها 👍</div>
+      </div>
+    </div>
+
+    <!-- Dive 2: Nutrition -->
+    <div class="dive-row rev reveal">
+      <div class="dive-text">
+        <span class="dive-tag">تغذية دقيقة</span>
+        <h3>تحكّم كامل في تغذيتك</h3>
+        <p>خطط غذائية جاهزة ومخصّصة، حاسبة ماكروز دقيقة، وتتبّع سهل للوجبات والمكمّلات مع تذكيرات بمواعيدها.</p>
+        <ul>
+          <li>+90 خطة غذائية مفصّلة جاهزة للاستخدام</li>
+          <li>ماسح طعام بالذكاء الاصطناعي وبحث غذائي واسع</li>
+          <li>تتبّع الماكروز والسعرات لحظياً</li>
+          <li>تذكير بمواعيد الوجبات والمكمّلات</li>
+        </ul>
+      </div>
+      <div class="dive-visual">
+        <b class="hdr" style="display:flex;justify-content:space-between;margin-bottom:20px"><span>وجبات اليوم</span><span style="color:var(--blue)">1,850 سعرة</span></b>
+        <div class="macro"><div class="lab"><span>البروتين</span><span>140غ</span></div><div class="bar"><div class="fill" style="width:78%;background:var(--blue)"></div></div></div>
+        <div class="macro"><div class="lab"><span>الكربوهيدرات</span><span>180غ</span></div><div class="bar"><div class="fill" style="width:62%;background:#34C759"></div></div></div>
+        <div class="macro"><div class="lab"><span>الدهون</span><span>55غ</span></div><div class="bar"><div class="fill" style="width:45%;background:#FF9500"></div></div></div>
+        <div class="ps-card" style="background:var(--bg);color:var(--ink);margin-top:18px"><div class="ic" style="background:var(--blue)">📷</div><div class="t"><b style="color:var(--ink)">ماسح الطعام الذكي</b><span style="color:var(--muted)">صوّر وجبتك واحصل على سعراتها فوراً</span></div></div>
+      </div>
+    </div>
+
+    <!-- Dive 3: Workouts -->
+    <div class="dive-row reveal">
+      <div class="dive-text">
+        <span class="dive-tag">تمارين ذكية</span>
+        <h3>برنامج تدريبي يناسبك</h3>
+        <p>معالج تقسيم أسبوعي يبني جدولك حسب أيامك ومستواك، مع مكتبة تمارين ضخمة بالشرح والفيديو، وإمكانية بناء روتينك الخاص.</p>
+        <ul>
+          <li>+500 تمرين بالصور والفيديو والشرح</li>
+          <li>معالج تقسيم أسبوعي ذكي (Split Wizard)</li>
+          <li>قوالب وبرامج جاهزة لكل الأهداف</li>
+          <li>ابنِ روتينك الخاص من الصفر</li>
+        </ul>
+      </div>
+      <div class="dive-visual">
+        <b class="hdr" style="margin-bottom:16px">برنامج الأسبوع</b>
+        <div class="ps-card" style="background:var(--bg);color:var(--ink)"><div class="ic" style="background:var(--blue)">1</div><div class="t"><b style="color:var(--ink)">السبت · صدر وترايسبس</b><span style="color:var(--muted)">6 تمارين · 45 دقيقة</span></div></div>
+        <div class="ps-card" style="background:var(--bg);color:var(--ink)"><div class="ic" style="background:#34C759">2</div><div class="t"><b style="color:var(--ink)">الأحد · ظهر وبايسبس</b><span style="color:var(--muted)">6 تمارين · 50 دقيقة</span></div></div>
+        <div class="ps-card" style="background:var(--bg);color:var(--ink)"><div class="ic" style="background:#FF9500">3</div><div class="t"><b style="color:var(--ink)">الاثنين · أرجل وكتف</b><span style="color:var(--muted)">7 تمارين · 55 دقيقة</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ STEPS ═══════════ -->
+<section class="section steps">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal" style="color:var(--blue-d)">البداية سهلة</div>
+      <h2 class="section-title reveal">ابدأ خلال أربع خطوات</h2>
+      <p class="section-sub reveal" style="color:#8E8E93;margin-inline:auto">من التحميل إلى أول تمرين في دقائق معدودة.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step reveal"><div class="num">1</div><h3>حمّل التطبيق</h3><p>من App Store أو Google Play مجاناً وسجّل دخولك بأمان.</p></div>
+      <div class="step reveal"><div class="num">2</div><h3>حدّد هدفك</h3><p>أجب عن أسئلة بسيطة ليعرف NEXUS مستواك وهدفك.</p></div>
+      <div class="step reveal"><div class="num">3</div><h3>استلم خطتك</h3><p>خطة تمارين وتغذية جاهزة تُبنى خصيصاً لك.</p></div>
+      <div class="step reveal"><div class="num">4</div><h3>تابِع وتقدّم</h3><p>تدرّب، سجّل، وشاهد تقدّمك مع متابعة ذكية مستمرة.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PRICING ═══════════ -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal">باقات مرنة</div>
+      <h2 class="section-title reveal">اختر ما يناسبك</h2>
+      <p class="section-sub reveal">خطط واضحة لكل الاحتياجات. الأسعار تقديرية — عدّلها بما يناسب خطتك التجارية.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price reveal">
+        <h3>المتدرب</h3>
+        <p class="sub">للأفراد الباحثين عن نتائج</p>
+        <div class="p-price">مجاني<small></small></div>
+        <ul>
+          <li>خطط تمارين وتغذية أساسية</li>
+          <li>مكتبة التمارين والوجبات</li>
+          <li>تتبّع السعرات والتقدّم</li>
+          <li>الوصول للمجتمع</li>
+        </ul>
+        <a href="#contact" class="p-btn">ابدأ الآن</a>
+      </div>
+      <div class="price pop reveal">
+        <div class="pop-tag">الأكثر رواجاً</div>
+        <h3>برو (Pro)</h3>
+        <p class="sub">للمتدرب الجاد والمدربين</p>
+        <div class="p-price">$—<small>/شهرياً</small></div>
+        <ul>
+          <li>كل مزايا الباقة المجانية</li>
+          <li>المدرّب الذكي (AI Coach) الكامل</li>
+          <li>ماسح الطعام الذكي</li>
+          <li>ربط الأجهزة القابلة للارتداء</li>
+          <li>خطط مخصّصة غير محدودة</li>
+        </ul>
+        <a href="#contact" class="p-btn">اشترك الآن</a>
+      </div>
+      <div class="price reveal">
+        <h3>النادي</h3>
+        <p class="sub">للأندية والصالات الرياضية</p>
+        <div class="p-price">تواصل معنا<small></small></div>
+        <ul>
+          <li>لوحة تحكم كاملة للنادي</li>
+          <li>إدارة غير محدودة للاعبين</li>
+          <li>حسابات المدربين والعمولات</li>
+          <li>تقارير مالية وإحصائيات</li>
+          <li>متجر ودعم مخصّص</li>
+        </ul>
+        <a href="#contact" class="p-btn">اطلب عرضاً</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TESTIMONIALS ═══════════ -->
+<section class="section aud">
+  <div class="container">
+    <div class="center">
+      <div class="eyebrow reveal">آراء المستخدمين</div>
+      <h2 class="section-title reveal">قصص نجاح حقيقية</h2>
+    </div>
+    <div class="tgrid">
+      <div class="tcard reveal">
+        <div class="stars">★★★★★</div>
+        <p>«خسرت 8 كيلو في شهرين. المدرب الذكي كان يعدّل خطتي أول بأول — تجربة ما جربت مثلها.»</p>
+        <div class="who"><div class="av">أ</div><div><b>أحمد م.</b><span>متدرب</span></div></div>
+      </div>
+      <div class="tcard reveal">
+        <div class="stars">★★★★★</div>
+        <p>«صرت أدير 20 عميل من مكان واحد. باني الخطط والمتابعة اللحظية وفّروا عليّ ساعات كل يوم.»</p>
+        <div class="who"><div class="av">س</div><div><b>سارة ك.</b><span>مدرّبة لياقة</span></div></div>
+      </div>
+      <div class="tcard reveal">
+        <div class="stars">★★★★★</div>
+        <p>«حوّلنا إدارة النادي بالكامل من الجداول إلى NEXUS. الاشتراكات والتقارير صارت أسهل بكثير.»</p>
+        <div class="who"><div class="av">خ</div><div><b>خالد ع.</b><span>صاحب نادٍ رياضي</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FAQ ═══════════ -->
+<section class="section" id="faq">
+  <div class="container" style="max-width:820px">
+    <div class="center">
+      <div class="eyebrow reveal">أسئلة شائعة</div>
+      <h2 class="section-title reveal">كل ما تريد معرفته</h2>
+    </div>
+    <div class="faq-item reveal"><div class="faq-q">هل التطبيق متوفر للأندية والأفراد معاً؟ <span class="pl">+</span></div><div class="faq-a"><p>نعم. NEXUS مصمّم بثلاثة أدوار متكاملة: المتدرب الفرد، المدرب، وصاحب النادي — كل دور له لوحته وأدواته الخاصة داخل نفس التطبيق.</p></div></div>
+    <div class="faq-item reveal"><div class="faq-q">كيف يعمل المدرّب الذكي (AI)؟ <span class="pl">+</span></div><div class="faq-a"><p>يحلّل بياناتك وهدفك ليبني خطط تمارين وتغذية تلقائياً، ويجيب على أسئلتك عبر محادثة فورية، ويقدّم تقارير أداء وتوصيات مخصّصة على مدار الساعة.</p></div></div>
+    <div class="faq-item reveal"><div class="faq-q">هل يدعم الأجهزة القابلة للارتداء؟ <span class="pl">+</span></div><div class="faq-a"><p>نعم، يمكنك ربط ساعتك الذكية لمتابعة معدل ضربات القلب والنشاط والسعرات المحروقة، وعرضها في لوحة بيانات صحية داخل التطبيق.</p></div></div>
+    <div class="faq-item reveal"><div class="faq-q">هل بياناتي آمنة؟ <span class="pl">+</span></div><div class="faq-a"><p>بالتأكيد. نعتمد تسجيل دخول آمن عبر Google وApple، وتحقّق ثنائي (2FA)، وبنية سحابية موثوقة مع تشفير لحماية بياناتك.</p></div></div>
+    <div class="faq-item reveal"><div class="faq-q">هل يمكنني تجربته مجاناً؟ <span class="pl">+</span></div><div class="faq-a"><p>نعم، تبدأ مجاناً بالمزايا الأساسية، ويمكنك الترقية إلى باقة Pro للوصول للمدرّب الذكي والمزايا المتقدمة في أي وقت.</p></div></div>
+    <div class="faq-item reveal"><div class="faq-q">كيف أبدأ كصاحب نادٍ؟ <span class="pl">+</span></div><div class="faq-a"><p>تواصل معنا عبر النموذج أو واتساب، وسنجهّز حساب ناديك، ونساعدك في استيراد اللاعبين وإعداد المدربين خلال وقت قصير.</p></div></div>
+  </div>
+</section>
+
+<!-- ═══════════ CTA BAND ═══════════ -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2>جاهز لبدء رحلتك مع NEXUS؟</h2>
+      <p>انضم إلى المتدربين والمدربين والأندية الذين نقلوا تجربتهم إلى مستوى جديد كلياً.</p>
+      <div class="hero-cta">
+        <!-- EDIT:APPSTORE -->
+        <a href="#" class="store-btn"><svg viewBox="0 0 24 24"><path d="M16.5 1.6c.1 1-.3 2-1 2.8-.7.8-1.7 1.4-2.7 1.3-.1-1 .4-2 1-2.7.7-.8 1.8-1.4 2.7-1.4zM20 17.4c-.5 1.2-.8 1.7-1.5 2.7-1 1.5-2.4 3.3-4.1 3.3-1.5 0-1.9-1-4-1-2 0-2.5 1-4 1-1.7 0-3-1.6-4-3.1-2.8-4.2-3.1-9.2-1.4-11.8 1-1.6 2.6-2.5 4.1-2.5 1.6 0 2.6 1 4 1 1.3 0 2.1-1 4-1 1.4 0 2.9.8 3.9 2.1-3.4 1.9-2.9 6.8.5 8.4z"/></svg><span><small>حمّل من</small><b>App Store</b></span></a>
+        <!-- EDIT:GOOGLEPLAY -->
+        <a href="#" class="store-btn"><svg viewBox="0 0 24 24"><path d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l.1.1L13 12.1v-.2L3.7 2.2l-.1.1zM16.3 15.2 13.2 12.1l3.1-3.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.7 2zM12.5 12.7l-9 9c.3.3.9.4 1.5 0l10.6-6-3.1-3zM4 2.1c-.6-.3-1.2-.3-1.5 0l9 9 3.1-3.1L4 2.1z"/></svg><span><small>حمّل من</small><b>Google Play</b></span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CONTACT ═══════════ -->
+<section class="section aud" id="contact">
+  <div class="container">
+    <div class="contact-grid">
+      <div class="contact-info reveal">
+        <div class="eyebrow">تواصل معنا</div>
+        <h3>لنبدأ الحديث</h3>
+        <p>عندك سؤال، أو تريد إضافة ناديك إلى NEXUS؟ فريقنا جاهز لمساعدتك.</p>
+        <!-- EDIT:EMAIL -->
+        <div class="ci-item"><div class="ic">✉️</div><div><b>البريد الإلكتروني</b><a href="mailto:mohammadhindy2020@gmail.com">mohammadhindy2020@gmail.com</a></div></div>
+        <!-- EDIT:WHATSAPP -->
+        <div class="ci-item"><div class="ic">💬</div><div><b>واتساب</b><a href="https://wa.me/000000000000" target="_blank">+000 000 0000</a></div></div>
+        <div class="ci-item"><div class="ic">📍</div><div><b>الموقع</b><span>خدمة عبر الإنترنت في كل مكان</span></div></div>
+        <!-- EDIT:SOCIAL -->
+        <div class="socials">
+          <a href="#" title="Instagram" target="_blank">IG</a>
+          <a href="#" title="X / Twitter" target="_blank">X</a>
+          <a href="#" title="TikTok" target="_blank">TT</a>
+          <a href="#" title="YouTube" target="_blank">YT</a>
+        </div>
+      </div>
+
+      <!-- EDIT:EMAIL — يرسل النموذج إلى بريدك عبر خدمة mailto. لربطه بخدمة نماذج (Formspree مثلاً) غيّر action -->
+      <form action="mailto:mohammadhindy2020@gmail.com" method="post" enctype="text/plain">
+        <div class="field"><label>الاسم</label><input type="text" name="name" placeholder="اسمك الكامل" required></div>
+        <div class="field"><label>البريد الإلكتروني</label><input type="email" name="email" placeholder="you@email.com" required></div>
+        <div class="field"><label>نوع الحساب</label><input type="text" name="type" placeholder="متدرب / مدرب / صاحب نادٍ"></div>
+        <div class="field"><label>رسالتك</label><textarea name="message" placeholder="اكتب رسالتك هنا..." required></textarea></div>
+        <button type="submit">إرسال الرسالة</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <div class="foot-brand"><img src="data:image/png;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFD1L8U4KTTUrCwAAAABJRU5ErkJggg==" alt="NEXUS">NEXUS</div>
+        <p>منصة اللياقة والأندية الرياضية الذكية. مدرّب ذكي، خطط مخصّصة، وإدارة متكاملة — في تطبيق واحد.</p>
+      </div>
+      <div class="foot-col">
+        <h4>المنتج</h4>
+        <a href="#features">المميزات</a>
+        <a href="#deep">الخدمات</a>
+        <a href="#pricing">الباقات</a>
+        <a href="#audience">لمن NEXUS؟</a>
+      </div>
+      <div class="foot-col">
+        <h4>الدعم</h4>
+        <a href="#faq">الأسئلة الشائعة</a>
+        <a href="#contact">تواصل معنا</a>
+        <a href="#">سياسة الخصوصية</a>
+        <a href="#">شروط الاستخدام</a>
+      </div>
+      <div class="foot-col">
+        <h4>حمّل الآن</h4>
+        <a href="#">App Store</a>
+        <a href="#">Google Play</a>
+      </div>
+    </div>
+    <div class="foot-bottom">© 2026 NEXUS. جميع الحقوق محفوظة.</div>
+  </div>
+</footer>
+
+<script>
+// Burger menu
+const burger=document.getElementById('burger'),navLinks=document.getElementById('navLinks');
+burger.addEventListener('click',()=>navLinks.classList.toggle('open'));
+navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navLinks.classList.remove('open')));
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// FAQ accordion
+document.querySelectorAll('.faq-q').forEach(q=>{
+  q.addEventListener('click',()=>q.parentElement.classList.toggle('open'));
+});
+
+// Reveal on scroll
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target);}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

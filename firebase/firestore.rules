@@ -340,6 +340,11 @@ service cloud.firestore {
       // Private allow-list: an email must exist here before it can join this gym.
       // Doc id is the normalized email, for example player@example.com.
       match /memberEmails/{email} {
+        // Super Admin manages members across every gym (e.g. adding a player
+        // from the web panel). Subcollection rules do NOT inherit the parent
+        // /gyms/{gymId} isSuperAdmin() allowance, so it must be repeated here —
+        // without it, the super-admin add-player batch was denied on this path.
+        allow read, write: if isSuperAdmin();
         allow read: if hasVerifiedEmail() && email == authEmailKey();
         // Coaches can read the invite list but cannot add/remove invites.
         allow read: if canManageGym() && gymId == currentUserGymId();
@@ -409,6 +414,11 @@ service cloud.firestore {
       // Actual linked gym members. A user can create their own member link only
       // after email verification and only if their email is invited to this gym.
       match /members/{userId} {
+        // Super Admin manages members across every gym (web panel add/edit).
+        // Subcollections don't inherit the parent /gyms isSuperAdmin() rule,
+        // so repeat it here — otherwise the super-admin add-player batch is
+        // denied on this path (permission-denied).
+        allow read, write: if isSuperAdmin();
         allow read: if isSameGym(gymId);
         allow create, update: if signedIn() &&
           request.auth.uid == userId &&
@@ -702,7 +712,9 @@ service cloud.firestore {
         // same as every other app-feature subcollection below.
         allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         // Coach & admin: full access to player metrics.
-        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow read, write: if canManageGym() &&
+          (userGymId(userId) == currentUserGymId() ||
+           userGymIdAfter(userId) == currentUserGymId());
       }
 
       match /daily_nutrition/{dateStr} {
@@ -910,8 +922,10 @@ service cloud.firestore {
       // manage this specific gym, or Super Admin, can read/write it.
       match /credentials/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
-        // The owner still can't read or overwrite this — only delete their
+        allow read, write: if canManageGym() &&
+          (userGymId(userId) == currentUserGymId() ||
+           userGymIdAfter(userId) == currentUserGymId());
+        // The owner still can't read or overwrite this � only delete their
         // own stale temp-password record once they've set a real password
         // (change_password_screen.dart). Delete needs no read permission,
         // so this can't be used to leak the plaintext value, and proactively

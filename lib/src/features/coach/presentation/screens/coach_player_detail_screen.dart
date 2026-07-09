@@ -64,8 +64,20 @@ class _CoachPlayerDetailScreenState
   }
 
   UserModel? _currentPlayer() {
-    if (widget.player != null) return widget.player;
-    final players = ref.watch(coachMembersProvider).asData?.value ?? [];
+    // Always resolve against the LIVE members stream so subscription / payment
+    // edits made from ANY role (coach, admin, super-admin) show immediately.
+    // The snapshot passed in via widget.player is only a fallback used until
+    // the stream loads — relying on it alone left this screen showing stale
+    // subscription data after an edit elsewhere.
+    final players =
+        ref.watch(coachMembersProvider).asData?.value ?? const <UserModel>[];
+    final snapshot = widget.player;
+    if (snapshot != null) {
+      for (final p in players) {
+        if (p.uid == snapshot.uid) return p;
+      }
+      return snapshot;
+    }
     try {
       return players.firstWhere(
         (p) => '${p.firstName} ${p.lastName}'.trim() == widget.playerName,
@@ -1415,17 +1427,30 @@ class _CoachPlayerDetailScreenState
   }
 
   Widget _buildFinancialSummary(UserModel player) {
-    // Always compute from real payment records — stored field may be stale
     final paymentsAsync = ref.watch(coachPaymentsProvider(player.uid));
     final payments = paymentsAsync.asData?.value ?? [];
 
-    final totalPaid = payments.isEmpty
-        ? (player.amountPaid ?? 0.0)
-        : payments.fold(0.0, (sum, p) => sum + p.amount);
-    final totalAmount = (player.totalAmount ?? 0.0) > 0
-        ? player.totalAmount!
+    // Prefer the LIVE member record (coachMembersProvider is a realtime stream)
+    // over the snapshot passed into this screen, so edits/deletions made from
+    // the coach, admin, OR super-admin reflect here immediately.
+    final members = ref.watch(coachMembersProvider).asData?.value ?? const [];
+    final live = members.firstWhere(
+      (m) => m.uid == player.uid,
+      orElse: () => player,
+    );
+
+    // Totals come from the STORED fields — kept current by every add/delete/
+    // edit — falling back to summing records only when a stored value is
+    // missing (legacy docs).
+    final double recordSum =
+        payments.fold<double>(0.0, (sum, p) => sum + p.amount);
+    final double totalPaid = live.amountPaid ?? recordSum;
+    final double totalAmount = (live.totalAmount ?? 0.0) > 0
+        ? live.totalAmount!
         : totalPaid;
-    final remaining = (totalAmount - totalPaid).clamp(0.0, double.infinity);
+    final double remaining =
+        (live.amountRemaining ?? (totalAmount - totalPaid))
+            .clamp(0.0, double.infinity);
 
     return Column(
       children: [

@@ -29,13 +29,19 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final firstName = ref.watch(currentUserFirstNameProvider) ?? 'User';
   final initials = ref.watch(currentUserInitialsProvider);
 
+  // Source the user document from the LIVE stream (currentUserModelProvider)
+  // rather than a one-time getUser() fetch. The old one-time read never
+  // re-subscribed, so edits made by an admin / coach / super-admin (name,
+  // phone, coach assignment, gym, etc.) never appeared on the player's own
+  // profile. Watching the stream makes this provider re-run — and the profile
+  // re-render — the moment the player's Firestore document changes.
+  final userModel = ref.watch(currentUserModelProvider).asData?.value;
+
   String handle = '@user';
   String gym = 'No Gym Assigned';
 
   if (user != null) {
     handle = '@${user.email?.split('@').first ?? 'user'}';
-    final userRepo = ref.read(userRepositoryProvider);
-    final userModel = await userRepo.getUser(user.uid);
     if (userModel != null) {
       final fullName = [
         userModel.firstName?.trim(),
@@ -64,7 +70,6 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   }
 
   // Tags based on Goal
-  final userModel = ref.watch(currentUserModelProvider).asData?.value;
   final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
   final goalState = ref.watch(goalSelectionProvider);
   final goalName = metrics.goal.isNotEmpty

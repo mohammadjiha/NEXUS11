@@ -441,6 +441,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   // ── Plan picker ───────────────────────────────────────────────────────────
   Map<String, dynamic>? _selectedPlan;
   bool _useCustomPlan = false;
+  bool _planPrefillDone = false;
   DateTime? _endDate;
   final _discountCtrl = TextEditingController(text: '0');
   final _paidCtrl = TextEditingController();
@@ -485,6 +486,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       // it, and addPlayer() re-resolves/validates the gym server-side anyway.
       final coach = ref.read(currentUserModelProvider).value;
       _gymCodeCtrl.text = coach?.gymCode ?? coach?.gymId ?? '';
+      // The coach adding this player IS the responsible coach, so prefill
+      // their own name automatically instead of making them type it.
+      _coachNameCtrl.text = [
+        coach?.firstName?.trim(),
+        coach?.lastName?.trim(),
+      ].where((p) => p != null && p!.isNotEmpty).join(' ');
       return;
     }
 
@@ -773,6 +780,44 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     final plansAsync = ref.watch(subscriptionPlansProvider(gymId));
     final plans = plansAsync.asData?.value ?? [];
 
+    // ── Edit mode: pre-select the player's CURRENT plan once plans load ──
+    // Without this, _selectedPlan stays null on every edit, _submit() bails
+    // out at the "choose a plan" check with a SnackBar hidden behind the
+    // bottom sheet — so pressing save silently did nothing and no page ever
+    // updated. Matching by name keeps the player's saved amounts untouched;
+    // if the saved plan no longer exists we fall back to "custom" with the
+    // player's existing end date so the form is always submittable as-is.
+    if (_isEditing && !_planPrefillDone && plansAsync.asData != null) {
+      _planPrefillDone = true;
+      final currentName = widget.player?.subscriptionPlan?.trim() ?? '';
+      Map<String, dynamic>? match;
+      if (currentName.isNotEmpty) {
+        for (final plan in plans) {
+          if ((plan['name'] as String? ?? '').trim() == currentName) {
+            match = plan;
+            break;
+          }
+        }
+      }
+      final matched = match;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          if (matched != null) {
+            _selectedPlan = matched;
+            _useCustomPlan = false;
+          } else {
+            _selectedPlan = null;
+            _useCustomPlan = true;
+          }
+          _endDate = widget.player?.subscriptionEnd ??
+              _startDate.add(
+                Duration(days: (matched?['durationDays'] as int?) ?? 30),
+              );
+        });
+      });
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1026,17 +1071,16 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     final discountAmount = double.tryParse(_discountCtrl.text.trim()) ?? 0.0;
     final amountPaid = double.tryParse(_paidCtrl.text.trim()) ?? 0.0;
 
+    // Inline errors — a SnackBar renders BEHIND the modal bottom sheet, so
+    // these validation failures used to be completely invisible: pressing
+    // save just did nothing.
     if (_selectedPlan == null && !_useCustomPlan) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('choose_plan_or_custom'.tr(context))),
-      );
+      setState(() => _errorText = 'choose_plan_or_custom'.tr(context));
       return;
     }
 
     if (_useCustomPlan && _endDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('choose_subscription_end_date'.tr(context))),
-      );
+      setState(() => _errorText = 'choose_subscription_end_date'.tr(context));
       return;
     }
 
@@ -1120,6 +1164,10 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         await ref.read(coachRepositoryProvider).addPlayer(input);
       }
       if (mounted) {
+        // Visible success confirmation (✓) shown ON TOP of the sheet before
+        // it closes, so the coach always gets clear feedback that the save
+        // actually went through.
+        await _showSaveSuccessCheck();
         navigator.pop();
         messenger.showSnackBar(
           SnackBar(
@@ -1135,6 +1183,53 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// Brief animated ✓ overlay confirming the save succeeded.
+  Future<void> _showSaveSuccessCheck() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black26,
+      builder: (ctx) {
+        Future.delayed(const Duration(milliseconds: 900), () {
+          if (ctx.mounted && Navigator.of(ctx).canPop()) {
+            Navigator.of(ctx).pop();
+          }
+        });
+        return Center(
+          child: Material(
+            color: Colors.transparent,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.6, end: 1.0),
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutBack,
+              builder: (_, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 24,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: Color(0xFF34C759),
+                  size: 64,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -1266,10 +1361,20 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
               Row(
                 children: [
                   Expanded(
+                    // Auto-filled with the logged-in coach's own name — the
+                    // coach is the responsible coach, so this is read-only
+                    // rather than a free-text field they have to type.
                     child: TextField(
                       controller: _coachNameCtrl,
+                      readOnly: true,
                       decoration: _inputDec(
                         'coach_coach_name_resp_person'.tr(context),
+                      ).copyWith(
+                        suffixIcon: const Icon(
+                          Icons.person_rounded,
+                          color: Color(0xFF8E8E93),
+                          size: 20,
+                        ),
                       ),
                     ),
                   ),

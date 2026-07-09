@@ -491,7 +491,10 @@ class CoachRepository {
             currentUserData?['firstName'] as String?,
             currentUserData?['lastName'] as String?,
           ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
-    final end = _addMonths(input.subscriptionStart, input.durationMonths);
+    // Honor the plan-derived end date when provided (same as addPlayer);
+    // only fall back to the months-based calculation for custom durations.
+    final end = input.subscriptionEnd ??
+        _addMonths(input.subscriptionStart, input.durationMonths);
     final amountRemaining =
         (input.totalAmount - input.discountAmount - input.amountPaid)
             .clamp(0, double.infinity)

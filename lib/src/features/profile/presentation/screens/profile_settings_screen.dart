@@ -798,6 +798,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
     bool otpSent = false;
     bool phoneVerified = true;
     bool sendingOtp = false;
+    bool saving = false;
     bool verifyingOtp = false;
 
     bool phoneChanged() =>
@@ -1142,7 +1143,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () async {
+                      // Disabled while a save is in flight so the request can't
+                      // be fired twice by an impatient double-tap.
+                      onPressed: saving
+                          ? null
+                          : () async {
                         final weight = double.tryParse(weightCtrl.text.trim());
                         final height = double.tryParse(heightCtrl.text.trim());
                         final bodyFat = double.tryParse(
@@ -1183,52 +1188,85 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           return;
                         }
 
-                        await ref
-                            .read(authRepositoryProvider)
-                            .updateCurrentUserProfile(
-                              AuthProfileInput(
-                                firstName: firstNameCtrl.text.trim(),
-                                lastName: lastNameCtrl.text.trim(),
-                                phone: _normalizePhone(phoneCtrl.text),
-                              ),
-                            );
-                        await ref
-                            .read(bodyMetricsProvider.notifier)
-                            .updateProfileMetrics(
-                              weight: weight,
-                              height: height,
-                              bodyFat: bodyFat,
-                              muscleMass: muscleMass,
-                              age: age,
-                              dateOfBirth: dateOfBirth,
-                              goal: goal,
-                              gender: gender,
-                              experienceLevel: experienceLevel,
-                            );
-                        ref.invalidate(profileUserProvider);
-                        ref.invalidate(currentUserModelProvider);
-                        ref.invalidate(bodyMetricsProvider);
-                        if (ctx.mounted) ctx.pop();
-                        if (context.mounted) {
-                          _showSnack(context, 'profile_saved'.tr(context));
+                        // Show the loading state and clear any prior error.
+                        setState(() {
+                          saving = true;
+                          error = '';
+                        });
+
+                        try {
+                          await ref
+                              .read(authRepositoryProvider)
+                              .updateCurrentUserProfile(
+                                AuthProfileInput(
+                                  firstName: firstNameCtrl.text.trim(),
+                                  lastName: lastNameCtrl.text.trim(),
+                                  phone: _normalizePhone(phoneCtrl.text),
+                                ),
+                              );
+                          await ref
+                              .read(bodyMetricsProvider.notifier)
+                              .updateProfileMetrics(
+                                weight: weight,
+                                height: height,
+                                bodyFat: bodyFat,
+                                muscleMass: muscleMass,
+                                age: age,
+                                dateOfBirth: dateOfBirth,
+                                goal: goal,
+                                gender: gender,
+                                experienceLevel: experienceLevel,
+                              );
+                          // NOTE: do NOT invalidate bodyMetricsProvider here.
+                          // updateProfileMetrics already pushed the new values
+                          // into the notifier's state; invalidating discards
+                          // that fresh state and rebuilds the provider from its
+                          // local cache / Firestore stream, which could flash
+                          // (or stick on) the OLD values — that's why edited
+                          // weight/height appeared "unchanged". currentUser and
+                          // profileUser are live streams and refresh on their
+                          // own, so no manual invalidation is needed.
+                          if (ctx.mounted) ctx.pop();
+                          if (context.mounted) {
+                            _showSnack(context, 'profile_saved'.tr(context));
+                          }
+                        } catch (e) {
+                          // Keep the sheet open, drop the spinner, and surface
+                          // the failure so the coach/player can retry.
+                          setState(() {
+                            saving = false;
+                            error = 'profile_save_failed'.tr(context);
+                          });
                         }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _primary,
+                        disabledBackgroundColor:
+                            _primary.withValues(alpha: 0.6),
                         padding: EdgeInsets.symmetric(vertical: 1.8.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         elevation: 0,
                       ),
-                      child: Text(
-                        'save_changes'.tr(context),
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                          color: _surface,
-                        ),
-                      ),
+                      child: saving
+                          ? SizedBox(
+                              height: 2.6.h,
+                              width: 2.6.h,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(_surface),
+                              ),
+                            )
+                          : Text(
+                              'save_changes'.tr(context),
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: _surface,
+                              ),
+                            ),
                     ),
                   ),
                 ],

@@ -1587,14 +1587,19 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
     final isExpired = p.subscriptionEnd?.isBefore(DateTime.now()) ?? false;
 
-    // Compute real totals from payment records stream (not stale stored fields)
-    final paymentsAsync = ref.watch(_adminPlayerPaymentsProvider(p.uid));
-    final payments = paymentsAsync.asData?.value ?? [];
-    final realPaid = payments.isEmpty
-        ? (p.amountPaid ?? 0.0)
-        : payments.fold(0.0, (s, r) => s + r.amount);
+    // Paid / total / remaining are read from the player document's STORED
+    // totals — the single source of truth that every mutation keeps current:
+    //   • addPayment / deletePayment increment or clear these fields,
+    //   • edit-player and subscription-update SET them directly.
+    // The document is streamed live (_adminPlayerDocProvider), so a change or
+    // deletion made from the admin, coach, OR super-admin screens shows here
+    // instantly. (Previously this summed the payment-records stream instead,
+    // which meant editing the paid amount — or any change that didn't add/
+    // remove an individual record — never updated this sheet.)
+    final realPaid = p.amountPaid ?? 0.0;
     final realTotal = (p.totalAmount ?? 0.0) > 0 ? p.totalAmount! : realPaid;
-    final realRemaining = (realTotal - realPaid).clamp(0.0, double.infinity);
+    final realRemaining = (p.amountRemaining ?? (realTotal - realPaid))
+        .clamp(0.0, double.infinity);
 
     // Professional bottom-sheet pattern: DraggableScrollableSheet. It opens
     // at a sensible default height, the user can drag the handle to expand
@@ -2580,6 +2585,11 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final paymentsAsync = ref.watch(_adminPlayerPaymentsProvider(player.uid));
+    // Live player document so the summary totals below stay in sync with the
+    // header and with edits/deletions from any role (not the stale snapshot
+    // that was passed in when the sheet first opened).
+    final livePlayer =
+        ref.watch(_adminPlayerDocProvider(player.uid)).asData?.value ?? player;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2610,12 +2620,18 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                   style: TextStyle(color: Colors.white38, fontSize: 11.sp));
             }
 
-            // Compute real total from payment records
-            final totalPaid = payments.fold(0.0, (sum, p) => sum + p.amount);
-            final totalAmount = (player.totalAmount ?? 0.0) > 0
-                ? player.totalAmount!
+            // Summary totals come from the player's STORED fields (kept
+            // current by every add/delete/edit), so they match the header and
+            // update on any change — even ones that don't add or remove an
+            // individual payment record. The list below still shows the raw
+            // records for the audit trail.
+            final totalPaid = livePlayer.amountPaid ?? 0.0;
+            final totalAmount = (livePlayer.totalAmount ?? 0.0) > 0
+                ? livePlayer.totalAmount!
                 : totalPaid;
-            final remaining = (totalAmount - totalPaid).clamp(0.0, double.infinity);
+            final remaining = (livePlayer.amountRemaining ??
+                    (totalAmount - totalPaid))
+                .clamp(0.0, double.infinity);
 
             return Column(
               children: [

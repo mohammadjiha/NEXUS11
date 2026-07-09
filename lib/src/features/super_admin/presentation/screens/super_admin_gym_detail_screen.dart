@@ -457,6 +457,17 @@ final _saPlayerPaymentsProvider =
   return ref.watch(adminRepositoryProvider).getPlayerPaymentsStream(uid);
 });
 
+/// Live stream of the player's stored financial totals so the payment summary
+/// reflects edits/deletions made from any role instead of re-summing records.
+final _saPlayerDocProvider =
+    StreamProvider.autoDispose.family<Map<String, dynamic>, String>((ref, uid) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((doc) => doc.data() ?? const <String, dynamic>{});
+});
+
 class _PlayerTile extends ConsumerWidget {
   final Map<String, dynamic> player;
   const _PlayerTile({required this.player});
@@ -573,6 +584,12 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final paymentsAsync = ref.watch(_saPlayerPaymentsProvider(uid));
     final adminRepo = ref.watch(adminRepositoryProvider);
+    // Live stored totals — kept current by every add/delete/edit from any role.
+    final liveDoc = ref.watch(_saPlayerDocProvider(uid)).asData?.value ??
+        const <String, dynamic>{};
+    final storedPaid = (liveDoc['amountPaid'] as num?)?.toDouble();
+    final storedRemaining = (liveDoc['amountRemaining'] as num?)?.toDouble();
+    final storedTotal = (liveDoc['totalAmount'] as num?)?.toDouble();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -666,13 +683,19 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                     );
                   }
 
-                  // Compute real totals from payment records
-                  final totalPaid =
-                      payments.fold(0.0, (s, p) => s + p.amount);
-                  final effectiveTotal =
-                      totalAmount > 0 ? totalAmount : totalPaid;
-                  final remaining =
-                      (effectiveTotal - totalPaid).clamp(0.0, double.infinity);
+                  // Totals from the player's STORED fields (live) so edits and
+                  // deletions from any role reflect here; fall back to summing
+                  // records only if the stored value is missing.
+                  final double recordSum =
+                      payments.fold<double>(0.0, (s, p) => s + p.amount);
+                  final double totalPaid = storedPaid ?? recordSum;
+                  final double effectiveTotal =
+                      (storedTotal ?? totalAmount) > 0
+                          ? (storedTotal ?? totalAmount)
+                          : totalPaid;
+                  final double remaining =
+                      (storedRemaining ?? (effectiveTotal - totalPaid))
+                          .clamp(0.0, double.infinity);
 
                   return Column(
                     children: [

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق NEXUS - ثورة في إدارة الأندية الرياضية</title>
+    <meta name="description" content="تطبيق NEXUS هو الحل الشامل لإدارة الأندية الرياضية، تتبع أداء اللاعبين، الأنظمة الغذائية، والتدريب الاحترافي.">
+    
+    <!-- Google Fonts for Arabic Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-bg: #0A0A0F; /* Deep dark background */
+            --secondary-bg: #1C1C1E; /* Card background */
+            --accent-blue: #0A84FF; /* iOS Blue */
+            --accent-red: #FF3B30; /* Action Red */
+            --text-main: #FFFFFF;
+            --text-secondary: #8E8E93;
+            --text-light: #EBEBF5;
+            --border-color: #38383A;
+            --glass-bg: rgba(28, 28, 30, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--primary-bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--secondary-bg);
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+
+        /* Navbar */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--accent-blue), #00d2ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            right: 0;
+            background-color: var(--accent-blue);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+            left: 0;
+            right: auto;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-blue);
+        }
+
+        .cta-btn {
+            background: linear-gradient(45deg, var(--accent-blue), #0056b3);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(10, 132, 255, 0.3);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 120px 5% 50px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Background animated gradients */
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(10,132,255,0.2) 0%, rgba(10,10,15,0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            animation: pulse 8s infinite alternate;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -10%;
+            left: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255,59,48,0.15) 0%, rgba(10,10,15,0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            animation: pulse 10s infinite alternate-reverse;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .hero-content {
+            flex: 1;
+            max-width: 600px;
+            z-index: 1;
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(to left, #fff, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 1s forwards 0.2s;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 1s forwards 0.4s;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 20px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 1s forwards 0.6s;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            padding: 10px 25px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .hero-image {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+            opacity: 0;
+            transform: translateX(-50px);
+            animation: fadeInRight 1s forwards 0.8s;
+        }
+
+        .mockup-container {
+            position: relative;
+            width: 300px;
+            height: 600px;
+            background: var(--secondary-bg);
+            border-radius: 40px;
+            border: 8px solid #2C2C2E;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mockup-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .mockup-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mockup-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-red));
+            border-radius: 50%;
+        }
+
+        .mockup-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .mockup-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 15px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .mockup-chart {
+            height: 100px;
+            background: linear-gradient(180deg, rgba(10,132,255,0.2) 0%, transparent 100%);
+            border-bottom: 2px solid var(--accent-blue);
+            border-radius: 10px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .mockup-chart::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(255,59,48,0.5);
+            border-dasharray: 5,5;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 100px 5%;
+            background: linear-gradient(180deg, var(--primary-bg) 0%, #050508 100%);
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            font-family: 'Tajawal', sans-serif;
+            color: var(--text-main);
+        }
+
+        .section-subtitle {
+            color: var(--accent-blue);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--secondary-bg);
+            border-radius: 20px;
+            padding: 40px 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(10,132,255,0.03), transparent);
+            z-index: -1;
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .feature-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(10, 132, 255, 0.1);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .feature-card:nth-child(even):hover .feature-icon {
+            color: var(--accent-red);
+            background: rgba(255, 59, 48, 0.1);
+        }
+
+        .feature-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .feature-desc {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Dashboard Preview */
+        .dashboard-preview {
+            padding: 100px 5%;
+            background: var(--primary-bg);
+            position: relative;
+        }
+
+        .dashboard-container {
+            background: var(--secondary-bg);
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            padding: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .dashboard-content {
+            flex: 1;
+        }
+
+        .dashboard-image {
+            flex: 1.5;
+            background: #151518;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .db-header {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .db-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .db-dot:nth-child(1) { background: #FF5F56; }
+        .db-dot:nth-child(2) { background: #FFBD2E; }
+        .db-dot:nth-child(3) { background: #27C93F; }
+
+        .db-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .db-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .check-list {
+            list-style: none;
+            margin-top: 30px;
+        }
+
+        .check-list li {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            color: var(--text-light);
+        }
+
+        .check-list li i {
+            color: #27C93F;
+            font-size: 1.2rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: 100px 5%;
+            text-align: center;
+            background: linear-gradient(0deg, var(--primary-bg) 0%, #101015 100%);
+            position: relative;
+        }
+
+        .cta-box {
+            max-width: 800px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, var(--secondary-bg) 0%, rgba(10,132,255,0.1) 100%);
+            border-radius: 30px;
+            padding: 60px 40px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .cta-box h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .cta-box p {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+
+        /* Footer */
+        footer {
+            background: #050508;
+            padding: 50px 5% 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .footer-logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--accent-blue), #00d2ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .footer-links h4 {
+            color: var(--text-main);
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .footer-links ul {
+            list-style: none;
+        }
+
+        .footer-links ul li {
+            margin-bottom: 10px;
+        }
+
+        .footer-links ul li a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-links ul li a:hover {
+            color: var(--accent-blue);
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .social-icons a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: var(--secondary-bg);
+            border-radius: 50%;
+            color: var(--text-main);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social-icons a:hover {
+            background: var(--accent-blue);
+            transform: translateY(-3px);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInRight {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+                padding-top: 150px;
+            }
+            .hero-content {
+                margin-bottom: 60px;
+            }
+            .hero-title {
+                font-size: 3rem;
+            }
+            .hero-buttons {
+                justify-content: center;
+            }
+            .hero-image {
+                transform: translateX(0) translateY(50px);
+                animation: fadeInUp 1s forwards 0.8s;
+            }
+            .dashboard-container {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; /* In real app, add hamburger menu */
+            }
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            .section-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav id="navbar">
+        <div class="logo">NEXUS</div>
+        <ul class="nav-links">
+            <li><a href="#home">الرئيسية</a></li>
+            <li><a href="#features">المميزات</a></li>
+            <li><a href="#dashboard">لوحة التحكم</a></li>
+            <li><a href="#contact">تواصل معنا</a></li>
+        </ul>
+        <a href="#download" class="cta-btn">حمل التطبيق</a>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1 class="hero-title">ارتقِ بناديك الرياضي إلى مستوى جديد كلياً</h1>
+            <p class="hero-subtitle">نظام متكامل وشامل لإدارة الأندية، تتبع المشتركين، الأنظمة الغذائية، وإدارة المدربين بمنصة واحدة بتصميم عصري واحترافي.</p>
+            <div class="hero-buttons">
+                <a href="#features" class="cta-btn">استكشف النظام</a>
+                <a href="#demo" class="btn-outline"><i class="fa-solid fa-play"></i> مشاهدة العرض</a>
+            </div>
+        </div>
+        
+        <div class="hero-image">
+            <div class="mockup-container">
+                <div class="mockup-header">
+                    <div class="mockup-user">
+                        <div class="mockup-avatar"></div>
+                        <div>
+                            <div style="font-size: 0.9rem; font-weight: bold;">أهلاً بك، محمد</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">نادي الأبطال</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-bell" style="color: var(--text-secondary);"></i>
+                </div>
+                <div class="mockup-body">
+                    <div class="mockup-card">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">الاشتراكات النشطة</div>
+                        <div style="font-size: 1.5rem; font-weight: bold; margin-top: 5px; color: var(--accent-blue);">248 لاعب</div>
+                        <div class="mockup-chart"></div>
+                    </div>
+                    <div class="mockup-card" style="margin-top: -5px;">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">تنبيهات النظام</div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                            <div style="width: 8px; height: 8px; background: var(--accent-red); border-radius: 50%;"></div>
+                            <div style="font-size: 0.85rem;">12 اشتراك ينتهي اليوم</div>
+                        </div>
+                    </div>
+                    <div class="mockup-card" style="background: linear-gradient(45deg, var(--accent-blue), #0056b3); border: none;">
+                        <div style="font-size: 1rem; font-weight: bold;">إضافة لاعب جديد</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8; margin-top: 5px;">تسجيل سريع بالباركود</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="section-header">
+            <div class="section-subtitle">لماذا NEXUS؟</div>
+            <h2 class="section-title">كل ما يحتاجه ناديك في مكان واحد</h2>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <h3 class="feature-title">إدارة شاملة للاعبين</h3>
+                <p class="feature-desc">تتبع كامل لملفات اللاعبين، قياسات الجسم، التطور البدني، وتاريخ الاشتراكات بشكل دقيق ومفصل.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-apple-whole"></i>
+                </div>
+                <h3 class="feature-title">أنظمة غذائية ذكية</h3>
+                <p class="feature-desc">أكثر من 90 نظام غذائي مفصل جاهز للتخصيص، مع إمكانية متابعة التزام اللاعبين وتعديل الخطط.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <h3 class="feature-title">تقارير وإحصائيات متقدمة</h3>
+                <p class="feature-desc">لوحات تحكم تفاعلية توضح الأرباح، الحضور، أداء المدربين، واللاعبين النشطين لحظة بلحظة.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="feature-title">أمان وموثوقية عالية</h3>
+                <p class="feature-desc">صلاحيات متعددة المستويات (مالك، مدرب، لاعب) لضمان سرية البيانات وأمان معلومات النادي.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-credit-card"></i>
+                </div>
+                <h3 class="feature-title">إدارة الاشتراكات بذكاء</h3>
+                <p class="feature-desc">تنبيهات تلقائية بقرب انتهاء الاشتراكات، دعم الدفع الإلكتروني، وتسجيل الحضور بالباركود.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fa-solid fa-mobile-screen"></i>
+                </div>
+                <h3 class="feature-title">تجربة مستخدم استثنائية</h3>
+                <p class="feature-desc">تصميم عصري وجذاب يدعم الوضع الداكن متوافق مع كافة الأجهزة اللوحية والهواتف المحمولة.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Preview -->
+    <section class="dashboard-preview" id="dashboard">
+        <div class="dashboard-container">
+            <div class="dashboard-content">
+                <div class="section-subtitle">تحكم كامل</div>
+                <h2 class="section-title" style="margin-bottom: 20px;">لوحة تحكم للمسؤولين والمدربين</h2>
+                <p style="color: var(--text-secondary); font-size: 1.1rem; line-height: 1.8;">
+                    تم تصميم نظام NEXUS بصلاحيات مدروسة بعناية لتناسب كل دور في النادي الرياضي. المالك يرى الصورة الكبيرة، والمدرب يركز على أداء لاعبيه.
+                </p>
+                
+                <ul class="check-list">
+                    <li><i class="fa-solid fa-circle-check"></i> واجهة مخصصة للمدرب لمتابعة الجداول والتمارين</li>
+                    <li><i class="fa-solid fa-circle-check"></i> لوحة تحكم مالية للمالك لمتابعة الإيرادات</li>
+                    <li><i class="fa-solid fa-circle-check"></i> شاشة خاصة للاعب لمعرفة نظامه الغذائي وتطوره</li>
+                    <li><i class="fa-solid fa-circle-check"></i> تصدير تقارير Excel متكاملة بضغطة زر</li>
+                </ul>
+
+                <a href="#contact" class="cta-btn" style="display: inline-block; margin-top: 30px;">اطلب نسختك الآن</a>
+            </div>
+            
+            <div class="dashboard-image">
+                <div class="db-header">
+                    <div class="db-dot"></div>
+                    <div class="db-dot"></div>
+                    <div class="db-dot"></div>
+                </div>
+                <div style="padding: 10px;">
+                    <div style="font-size: 1.2rem; font-weight: bold; margin-bottom: 20px; color: var(--text-main);">نظرة عامة على الإيرادات</div>
+                    <div class="db-grid">
+                        <div class="db-card">
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">إيرادات اليوم</div>
+                            <div style="color: #27C93F; font-size: 1.5rem; font-weight: bold; margin-top: 5px;">$1,250</div>
+                        </div>
+                        <div class="db-card">
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">الاشتراكات الجديدة</div>
+                            <div style="color: var(--accent-blue); font-size: 1.5rem; font-weight: bold; margin-top: 5px;">+18</div>
+                        </div>
+                    </div>
+                    <div class="db-card" style="margin-top: 15px; height: 120px; position: relative;">
+                        <div style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 10px;">معدل الحضور الأسبوعي</div>
+                        <!-- Mockup Graph bars -->
+                        <div style="display: flex; gap: 10px; align-items: flex-end; height: 60px;">
+                            <div style="width: 12%; background: var(--border-color); height: 40%; border-radius: 4px;"></div>
+                            <div style="width: 12%; background: var(--border-color); height: 60%; border-radius: 4px;"></div>
+                            <div style="width: 12%; background: var(--accent-blue); height: 90%; border-radius: 4px; box-shadow: 0 0 10px rgba(10,132,255,0.4);"></div>
+                            <div style="width: 12%; background: var(--border-color); height: 50%; border-radius: 4px;"></div>
+                            <div style="width: 12%; background: var(--border-color); height: 70%; border-radius: 4px;"></div>
+                            <div style="width: 12%; background: var(--border-color); height: 80%; border-radius: 4px;"></div>
+                            <div style="width: 12%; background: var(--border-color); height: 30%; border-radius: 4px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section" id="download">
+        <div class="cta-box">
+            <h2>هل أنت جاهز لتغيير طريقة إدارتك لناديك؟</h2>
+            <p>انضم إلى العديد من الأندية الرياضية التي تعتمد على NEXUS لتحسين كفاءة العمل وزيادة رضا المشتركين. ابدأ رحلتك نحو التحول الرقمي اليوم.</p>
+            <a href="#contact" class="cta-btn" style="padding: 15px 40px; font-size: 1.2rem;">تواصل للحصول على النظام</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div>
+                <div class="footer-logo">NEXUS</div>
+                <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 15px;">
+                    الحل الذكي والمتكامل لإدارة الأندية الرياضية، مصمم بعناية ليجمع بين سهولة الاستخدام وقوة الأداء.
+                </p>
+                <div class="social-icons">
+                    <a href="#"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+            
+            <div class="footer-links">
+                <h4>روابط سريعة</h4>
+                <ul>
+                    <li><a href="#home">الرئيسية</a></li>
+                    <li><a href="#features">المميزات</a></li>
+                    <li><a href="#dashboard">اللوحة الرئيسية</a></li>
+                    <li><a href="#">الأسعار</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-links">
+                <h4>تواصل معنا</h4>
+                <ul>
+                    <li><a href="#"><i class="fa-solid fa-envelope"></i> info@nexusapp.com</a></li>
+                    <li><a href="#"><i class="fa-solid fa-phone"></i> +966 50 000 0000</a></li>
+                    <li><a href="#"><i class="fa-solid fa-location-dot"></i> الرياض، المملكة العربية السعودية</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="copyright">
+            &copy; 2026 تطبيق NEXUS. جميع الحقوق محفوظة.
+        </div>
+    </footer>
+
+    <script>
+        // Navbar Scroll Effect
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.style.padding = '15px 5%';
+                navbar.style.background = 'rgba(28, 28, 30, 0.9)';
+                navbar.style.boxShadow = '0 5px 20px rgba(0,0,0,0.5)';
+            } else {
+                navbar.style.padding = '20px 5%';
+                navbar.style.background = 'var(--glass-bg)';
+                navbar.style.boxShadow = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
