@@ -41,6 +41,7 @@ class _FullScreenError extends StatefulWidget {
 
 class _FullScreenErrorState extends State<_FullScreenError> {
   bool _retrying = false;
+  bool _showDetails = false;
 
   /// Determine the correct home route from the current GoRouter location.
   /// This avoids depending on Riverpod/Firebase when the widget tree is broken.
@@ -199,6 +200,47 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                           ),
                   ),
                 ),
+              ],
+
+              // ── Technical details (tap to reveal the real error) ──────────
+              // Lets a tester capture the exact exception message instead of
+              // only the generic heading — invaluable for pinpointing a crash.
+              if (widget.error != null) ...[
+                SizedBox(height: 2.5.h),
+                GestureDetector(
+                  onTap: () => setState(() => _showDetails = !_showDetails),
+                  child: Text(
+                    _showDetails ? 'إخفاء التفاصيل' : 'عرض التفاصيل التقنية',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8E8E93),
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                if (_showDetails) ...[
+                  SizedBox(height: 1.2.h),
+                  Container(
+                    width: double.infinity,
+                    constraints: BoxConstraints(maxHeight: 22.h),
+                    padding: EdgeInsets.all(3.w),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1C1C1E),
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: SingleChildScrollView(
+                      child: SelectableText(
+                        widget.error.toString(),
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: const Color(0xFFFF9F9F),
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

@@ -21,11 +21,13 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
   final bool isViewOnly;
   final String? scheduledDay;
+  final String source;
   const ActiveSessionScreen({
     super.key,
     required this.routine,
     this.isViewOnly = false,
     this.scheduledDay,
+    this.source = 'self',
   });
 
   @override
@@ -359,7 +361,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       timestampIso: now.toIso8601String(),
       exercisesLog: exercisesLog.isNotEmpty ? exercisesLog : null,
       // Coach-assigned routines use the id prefix 'coach_'.
-      source: widget.routine.id.startsWith('coach_') ? 'coach' : 'self',
+      source: widget.source == 'coach' || widget.routine.id.startsWith('coach_')
+          ? 'coach'
+          : 'self',
     );
     ref.read(workoutHistoryProvider.notifier).addSession(session);
 

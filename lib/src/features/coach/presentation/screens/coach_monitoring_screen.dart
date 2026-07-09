@@ -351,6 +351,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     List<CompletedSession> history,
   ) {
     final sessionToday = hasSessionToday ? history.first : null;
+    final plannedSets =
+        routine?.exercises.fold<int>(0, (sum, ex) => sum + ex.sets) ?? 0;
+    final hasPlannedWorkout = routine != null && plannedSets > 0;
     return Container(
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
       padding: EdgeInsets.all(4.5.w),
@@ -387,8 +390,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           SizedBox(height: 1.h),
           Text(
             hasSessionToday
-                ? '${sessionToday?.routineName ?? "Workout"} Completed ✅'
-                : 'Pending Workout / Rest 😴',
+                ? '${sessionToday?.routineName ?? "Workout"} Completed'
+                : hasPlannedWorkout
+                    ? 'Pending Workout / ${routine.routineName}'
+                    : 'Pending Workout / Rest',
             style: TextStyle(
               fontSize: 24.sp,
               fontWeight: FontWeight.w900,
@@ -403,7 +408,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     'min': sessionToday?.durationMinutes ?? 0,
                     'sets': sessionToday?.completedSets ?? 0,
                   })
-                : 'player_not_completed_workout_today'.tr(context),
+                : hasPlannedWorkout
+                    ? '${routine.exercises.length} exercises planned today'
+                    : 'player_not_completed_workout_today'.tr(context),
             style: TextStyle(
               fontSize: 15.sp,
               color: Colors.white.withValues(alpha: 0.6),
@@ -415,7 +422,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               _buildHeroStat(
                 hasSessionToday
                     ? '${sessionToday?.completedSets ?? 0}/${sessionToday?.totalSets ?? 0}'
-                    : '0/0',
+                    : hasPlannedWorkout
+                        ? '0/$plannedSets'
+                        : '0/0',
                 'sets_done_upper'.tr(context),
               ),
               _buildHeroStat(
@@ -472,6 +481,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   ) {
     int workoutCompletion = 0;
     int hr = 0;
+    final plannedSets =
+        activeRoutine?.exercises.fold<int>(0, (sum, ex) => sum + ex.sets) ?? 0;
     if (hasSessionToday && history.isNotEmpty) {
       final sessionToday = history.first;
       workoutCompletion = sessionToday.totalSets > 0
@@ -506,6 +517,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           'workout_completion'.tr(context),
           workoutCompletion,
           const Color(0xFF007AFF),
+          valText: hasSessionToday || plannedSets == 0 ? null : '0/$plannedSets',
         ),
         _buildProgressBarRow(
           '🍗',
@@ -685,6 +697,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     } else if (planDay?.assignedRoutineId != null) {
       final generated = ref.watch(playerGeneratedRoutinesProvider(player.uid));
       selectedRoutine = generated[planDay!.assignedRoutineId];
+    }
+    if (selectedRoutine != null) {
+      isRestDay = false;
     }
 
     return Column(

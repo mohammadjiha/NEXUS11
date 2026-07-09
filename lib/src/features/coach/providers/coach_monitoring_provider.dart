@@ -229,10 +229,7 @@ final playerGeneratedRoutinesProvider =
 final playerRoutineProvider =
     StreamProvider.family<List<RoutineModel>, String>((ref, playerId) {
   final plan = ref.watch(playerGeneratedPlanProvider(playerId)).value ?? [];
-  if (plan.isEmpty) return Stream.value([]);
-
-  final today = plan.first;
-  if (today.isRest) return Stream.value([]);
+  final today = plan.isNotEmpty ? plan.first : null;
 
   // If this player is following their coach's plan, show the coach's
   // authored routine for today (same source of truth as the player app) —
@@ -242,15 +239,22 @@ final playerRoutineProvider =
       const PlanPrefs();
   if (planPrefs.isCoach) {
     final coachPlan = ref.watch(playerCoachPlanProvider(playerId)).value;
-    final coachRoutine = coachPlan?.routineFor(today.dayName);
+    final coachRoutine =
+        coachPlan?.routineFor(today?.dayName ?? _weekdayCode(DateTime.now()));
     return Stream.value(coachRoutine != null ? [coachRoutine] : []);
   }
 
+  if (today == null || today.isRest) return Stream.value([]);
   if (today.assignedRoutineId == null) return Stream.value([]);
   final generated = ref.watch(playerGeneratedRoutinesProvider(playerId));
   final match = generated[today.assignedRoutineId];
   return Stream.value(match != null ? [match] : []);
 });
+
+String _weekdayCode(DateTime date) {
+  const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  return weekdays[date.weekday - 1];
+}
 
 // 4. Daily Nutrition Provider for a specific player
 final playerNutritionHistoryProvider = StreamProvider.family<Map<String, dynamic>?, String>((ref, uid) {

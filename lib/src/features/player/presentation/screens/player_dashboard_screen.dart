@@ -23,6 +23,7 @@ import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/profile/providers/body_metrics_provider.dart';
 import '../../../../features/smart_workout/models/routine_model.dart';
 import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_coordinator.dart';
+import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
 import '../../../../features/smart_workout/providers/workout_history_provider.dart';
@@ -64,14 +65,24 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
 
 final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
-  if (!hasPlan) return null;
+  final planPrefs = ref.watch(planSourceProvider).asData?.value;
+  final now = DateTime.now();
+  if (!hasPlan) {
+    if (planPrefs?.isCoach == true) {
+      return ref
+          .watch(coachPlanProvider)
+          .asData
+          ?.value
+          .routineFor(_weekdayCode(now));
+    }
+    return null;
+  }
 
   final setupData =
       ref.watch(splitSetupDataProvider).value ??
       SplitSetupData(planStartDate: DateTime.now());
   final planStartDate = setupData.planStartDate ?? DateTime.now();
   final generatedPlan = ref.watch(generatedPlanProvider);
-  final now = DateTime.now();
 
   final differenceInDays = DateTime(now.year, now.month, now.day)
       .difference(
@@ -86,6 +97,14 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final today =
       todayIndex < generatedPlan.length ? generatedPlan[todayIndex] : null;
   final routineId = today?.assignedRoutineId;
+
+  if (planPrefs?.isCoach == true) {
+    final dayName = today?.dayName ?? _weekdayCode(now);
+    final coachRoutine =
+        ref.watch(coachPlanProvider).asData?.value.routineFor(dayName);
+    if (coachRoutine != null) return coachRoutine;
+    return null;
+  }
 
   if (today == null || today.isRest || routineId == null) {
     return null;
@@ -109,6 +128,11 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
     orElse: () => null,
   );
 });
+
+String _weekdayCode(DateTime date) {
+  const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  return weekdays[date.weekday - 1];
+}
 
 class PlayerDashboardScreen extends ConsumerStatefulWidget {
   const PlayerDashboardScreen({super.key});

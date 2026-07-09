@@ -290,15 +290,25 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return;
 
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('appData')
-        .doc('split_setup')
-        .set({
-          'setupData': data.toJson(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+    // Wrapped in try/catch like completeSetup()/resetSetup() below: a rejected
+    // Firestore write (e.g. Security-Rules permission-denied when the plan is
+    // coach-locked) must NOT bubble up as an uncaught async error — that was
+    // crashing the whole app to the generic error screen when the player
+    // saved. The in-memory state is already updated by the caller, so failing
+    // the persist silently (logged) is safe; it retries on the next save.
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('appData')
+          .doc('split_setup')
+          .set({
+            'setupData': data.toJson(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Error saving split setup data: $e');
+    }
   }
 
   void setDaysPerWeek(int days) {

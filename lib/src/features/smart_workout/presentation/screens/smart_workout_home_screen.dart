@@ -45,25 +45,33 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final planStartDate = setupData?.planStartDate ?? DateTime.now();
     final now = DateTime.now();
     final differenceInDays = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(planStartDate.year, planStartDate.month, planStartDate.day))
+        .difference(
+          DateTime(planStartDate.year, planStartDate.month, planStartDate.day),
+        )
         .inDays;
     final todayIndex = differenceInDays >= 0 ? (differenceInDays % 7) : 0;
-    
+
     final today = generatedPlan.isNotEmpty ? generatedPlan[todayIndex] : null;
     final routineId = today?.assignedRoutineId;
-    
+
     // Find the current routine to pass its category to the provider
     final routine = routinesAsync.maybeWhen(
       data: (routines) => routineId != null
           ? (generatedRoutines[routineId] ??
-              routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first))
+                routines.firstWhere(
+                  (r) => r.id == routineId,
+                  orElse: () => routines.first,
+                ))
           : null,
       orElse: () => null,
     );
-    
-    final recoveryScore = ref.watch(recoveryScoreProvider(routine?.category ?? 'General'));
+
+    final recoveryScore = ref.watch(
+      recoveryScoreProvider(routine?.category ?? 'General'),
+    );
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final firstName = userModel?.firstName ?? ref.watch(currentUserFirstNameProvider);
+    final firstName =
+        userModel?.firstName ?? ref.watch(currentUserFirstNameProvider);
     final initials = ref.watch(currentUserInitialsProvider);
 
     // Coach-assigned session (different device than the coach's, so the
@@ -82,30 +90,37 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         body: session.note?.isNotEmpty ?? false
             ? session.note!
             : (isAr
-                ? 'حان وقت جلستك المجدولة مع الكوتش'
-                : "It's time for your scheduled coach session"),
+                  ? 'حان وقت جلستك المجدولة مع الكوتش'
+                  : "It's time for your scheduled coach session"),
         dateTime: session.sessionAt,
       );
     });
 
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final createdAt = userModel?.createdAt ?? DateTime.now();
-    
+
     // Custom formatted date
     final joinedDateStr = DateFormat('MMM d').format(createdAt).toUpperCase();
-    final memberSinceStr = isArabic ? 'تاريخ التسجيل: $joinedDateStr' : 'MEMBER SINCE $joinedDateStr';
+    final memberSinceStr = isArabic
+        ? 'تاريخ التسجيل: $joinedDateStr'
+        : 'MEMBER SINCE $joinedDateStr';
 
     // Dynamic greeting
     final hour = DateTime.now().hour;
-    String greetingText = isArabic 
+    String greetingText = isArabic
         ? (hour < 12 ? 'صباح الخير' : 'مساء الخير')
-        : (hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'));
-        
+        : (hour < 12
+              ? 'Good morning'
+              : (hour < 17 ? 'Good afternoon' : 'Good evening'));
+
     if (firstName != null && firstName.isNotEmpty) {
       greetingText = '$greetingText, $firstName 👋';
     } else {
       greetingText = '$greetingText 👋';
     }
+
+    final planPrefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
@@ -121,7 +136,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 _buildCoachSessionBanner(context, coachSession),
               // Greeting
               Padding(
-                padding: EdgeInsetsDirectional.only(start: 4.4.w, end: 4.4.w, top: 2.h, bottom: 2.5.h),
+                padding: EdgeInsetsDirectional.only(
+                  start: 4.4.w,
+                  end: 4.4.w,
+                  top: 2.h,
+                  bottom: 2.5.h,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -129,64 +149,131 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(memberSinceStr, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93), letterSpacing: 0.5)),
+                          Text(
+                            memberSinceStr,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF8E8E93),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
                           SizedBox(height: 0.4.h),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
-                            child: Text(greetingText, style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), letterSpacing: -0.5)),
+                            child: Text(
+                              greetingText,
+                              style: TextStyle(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF1C1C1E),
+                                letterSpacing: -0.5,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
+                    if (!planPrefs.lockedByCoach)
                       Row(
-                      children: [
-                        // Edit Plan
-                        GestureDetector(
-                          onTap: () {
-                            final setupData = ref.read(splitSetupDataProvider).value;
-                            if (setupData != null && setupData.planStartDate != null) {
-                              final startDate = setupData.planStartDate!;
-                              final startOfPlan = DateTime(startDate.year, startDate.month, startDate.day);
-                              final endOfPlan = startOfPlan.add(const Duration(days: 7));
-                              final now = DateTime.now();
-                              
-                              if (now.isAfter(startOfPlan.subtract(const Duration(days: 1))) && now.isBefore(endOfPlan)) {
-                                final history = ref.read(workoutHistoryProvider);
-                                final hasCompletedSession = history.any((session) {
-                                  if (session.timestampIso == null) return false;
-                                  try {
-                                    final sessionDate = DateTime.parse(session.timestampIso!);
-                                    return sessionDate.isAfter(startOfPlan.subtract(const Duration(seconds: 1)));
-                                  } catch (_) {
-                                    return false;
-                                  }
-                                });
-                                
-                                if (hasCompletedSession) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('already_started_week'.tr(context), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                                      backgroundColor: const Color(0xFF1C1C1E),
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      margin: EdgeInsets.all(4.w),
-                                    ),
+                        children: [
+                          // Edit Plan
+                          GestureDetector(
+                            onTap: () {
+                              final setupData = ref
+                                  .read(splitSetupDataProvider)
+                                  .value;
+                              if (setupData != null &&
+                                  setupData.planStartDate != null) {
+                                final startDate = setupData.planStartDate!;
+                                final startOfPlan = DateTime(
+                                  startDate.year,
+                                  startDate.month,
+                                  startDate.day,
+                                );
+                                final endOfPlan = startOfPlan.add(
+                                  const Duration(days: 7),
+                                );
+                                final now = DateTime.now();
+
+                                if (now.isAfter(
+                                      startOfPlan.subtract(
+                                        const Duration(days: 1),
+                                      ),
+                                    ) &&
+                                    now.isBefore(endOfPlan)) {
+                                  final history = ref.read(
+                                    workoutHistoryProvider,
                                   );
-                                  return;
+                                  final hasCompletedSession = history.any((
+                                    session,
+                                  ) {
+                                    if (session.timestampIso == null)
+                                      return false;
+                                    try {
+                                      final sessionDate = DateTime.parse(
+                                        session.timestampIso!,
+                                      );
+                                      return sessionDate.isAfter(
+                                        startOfPlan.subtract(
+                                          const Duration(seconds: 1),
+                                        ),
+                                      );
+                                    } catch (_) {
+                                      return false;
+                                    }
+                                  });
+
+                                  if (hasCompletedSession) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'already_started_week'.tr(context),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        backgroundColor: const Color(
+                                          0xFF1C1C1E,
+                                        ),
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        margin: EdgeInsets.all(4.w),
+                                      ),
+                                    );
+                                    return;
+                                  }
                                 }
                               }
-                            }
-                            ref.read(splitSetupStatusProvider.notifier).resetSetup();
-                          },
-                          child: Container(
-                            width: 11.w, height: 11.w,
-                            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE5E5EA))),
-                            child: Icon(Icons.tune_rounded, color: const Color(0xFF1C1C1E), size: 20.sp),
+                              ref
+                                  .read(splitSetupStatusProvider.notifier)
+                                  .resetSetup();
+                            },
+                            child: Container(
+                              width: 11.w,
+                              height: 11.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFE5E5EA),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.tune_rounded,
+                                color: const Color(0xFF1C1C1E),
+                                size: 20.sp,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    )
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -198,38 +285,62 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               routinesAsync.when(
                 data: (routines) {
                   if (routines.isEmpty) return const SizedBox();
-                  if (completedSessionToday != null) return _buildTodayCompletedCard(completedSessionToday, context);
-                  
+                  if (completedSessionToday != null)
+                    return _buildTodayCompletedCard(
+                      completedSessionToday,
+                      context,
+                    );
+
                   final setupDataData = ref.read(splitSetupDataProvider).value;
-                  final planStartDateData = setupDataData?.planStartDate ?? DateTime.now();
+                  final planStartDateData =
+                      setupDataData?.planStartDate ?? DateTime.now();
                   final nowData = DateTime.now();
-                  final diffData = DateTime(nowData.year, nowData.month, nowData.day)
-                      .difference(DateTime(planStartDateData.year, planStartDateData.month, planStartDateData.day))
-                      .inDays;
+                  final diffData =
+                      DateTime(nowData.year, nowData.month, nowData.day)
+                          .difference(
+                            DateTime(
+                              planStartDateData.year,
+                              planStartDateData.month,
+                              planStartDateData.day,
+                            ),
+                          )
+                          .inDays;
                   final indexData = diffData >= 0 ? (diffData % 7) : 0;
-                  final today = generatedPlan.isNotEmpty ? generatedPlan[indexData] : null;
+                  final today = generatedPlan.isNotEmpty
+                      ? generatedPlan[indexData]
+                      : null;
 
                   // Coach plan override: when the player follows their coach,
                   // ALWAYS show the coach's side of the day — never silently
                   // fall back to the auto-generated plan, or the player sees
                   // a mismatched workout while the banner says "coach".
                   final planPrefs =
-                      ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+                      ref.watch(planSourceProvider).asData?.value ??
+                      const PlanPrefs();
                   if (planPrefs.isCoach && today != null) {
                     if (today.isRest) return _buildRestDayCard(context);
-                    final coachRoutine =
-                        ref.watch(coachPlanProvider).asData?.value.routineFor(today.dayName);
+                    final coachRoutine = ref
+                        .watch(coachPlanProvider)
+                        .asData
+                        ?.value
+                        .routineFor(today.dayName);
                     if (coachRoutine != null) {
                       return _buildTodayCard(
-                          context, ref, coachRoutine, recoveryScore,
-                          fromCoach: true);
+                        context,
+                        ref,
+                        coachRoutine,
+                        recoveryScore,
+                        fromCoach: true,
+                      );
                     }
                     // Coach's schedule says today is a training day, but the
                     // coach hasn't authored the actual exercises yet.
                     return _buildCoachPendingCard(context);
                   }
 
-                  if (today == null || today.isRest || today.assignedRoutineId == null) {
+                  if (today == null ||
+                      today.isRest ||
+                      today.assignedRoutineId == null) {
                     return _buildRestDayCard(context);
                   }
 
@@ -240,12 +351,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     return _buildCustomDayCard(context, today.categories);
                   }
 
-                  final routine = generatedRoutines[routineId] ??
-                      routines.firstWhere((r) => r.id == routineId, orElse: () => routines.first);
+                  final routine =
+                      generatedRoutines[routineId] ??
+                      routines.firstWhere(
+                        (r) => r.id == routineId,
+                        orElse: () => routines.first,
+                      );
                   return _buildTodayCard(context, ref, routine, recoveryScore);
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text("${'error_loading_routines'.tr(context)}: $err")),
+                error: (err, stack) => Center(
+                  child: Text("${'error_loading_routines'.tr(context)}: $err"),
+                ),
               ),
 
               SizedBox(height: 2.h),
@@ -322,7 +439,13 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -330,19 +453,48 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('today_ai_coach_plan'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
+                Text(
+                  'today_ai_coach_plan'.tr(context),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.4),
+                    letterSpacing: 0.7,
+                  ),
+                ),
                 SizedBox(height: 1.h),
-                Text('rest_day'.tr(context), style: TextStyle(fontSize: 21.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+                Text(
+                  'rest_day'.tr(context),
+                  style: TextStyle(
+                    fontSize: 21.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.4,
+                  ),
+                ),
                 SizedBox(height: 0.5.h),
-                Text('rest_day_desc'.tr(context), style: TextStyle(fontSize: 13.sp, color: Colors.white.withValues(alpha:0.4))),
+                Text(
+                  'rest_day_desc'.tr(context),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: Colors.white.withValues(alpha: 0.4),
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.08), borderRadius: BorderRadius.circular(4.w)),
-            child: Icon(Icons.nightlight_round, color: const Color(0xFF34C759), size: 24.sp),
-          )
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: Icon(
+              Icons.nightlight_round,
+              color: const Color(0xFF34C759),
+              size: 24.sp,
+            ),
+          ),
         ],
       ),
     );
@@ -359,7 +511,13 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -367,47 +525,93 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫", style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
+                Text(
+                  isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫",
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.4),
+                    letterSpacing: 0.7,
+                  ),
+                ),
                 SizedBox(height: 1.h),
-                Text(isArabic ? 'لسا ما حط تمارين' : 'Not set yet', style: TextStyle(fontSize: 21.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+                Text(
+                  isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
+                  style: TextStyle(
+                    fontSize: 21.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.4,
+                  ),
+                ),
                 SizedBox(height: 0.5.h),
                 Text(
                   isArabic
                       ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
                       : "Your coach marked today as a training day but hasn't added exercises yet.",
-                  style: TextStyle(fontSize: 13.sp, color: Colors.white.withValues(alpha:0.4)),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: Colors.white.withValues(alpha: 0.4),
+                  ),
                 ),
               ],
             ),
           ),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.08), borderRadius: BorderRadius.circular(4.w)),
-            child: Icon(Icons.hourglass_empty_rounded, color: const Color(0xFFFF9500), size: 24.sp),
-          )
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: Icon(
+              Icons.hourglass_empty_rounded,
+              color: const Color(0xFFFF9500),
+              size: 24.sp,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTodayCard(BuildContext context, WidgetRef ref, RoutineModel routine, int recoveryScore, {bool fromCoach = false}) {
+  Widget _buildTodayCard(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel routine,
+    int recoveryScore, {
+    bool fromCoach = false,
+  }) {
     int totalSets = routine.exercises.fold(0, (sum, ex) => sum + ex.sets);
     int estTime = totalSets * 3; // Approx 3 mins per set including rest
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    
+    final lockedByCoach =
+        ref.watch(planSourceProvider).asData?.value.lockedByCoach ?? false;
+    final canEditRoutine = !fromCoach || !lockedByCoach;
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(6.w),
         border: Border.all(color: const Color(0xFFE5E5EA)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         children: [
           // Card Head (Black area)
           Container(
-            padding: EdgeInsetsDirectional.only(start: 5.w, end: 5.w, top: 4.h, bottom: 3.5.h),
+            padding: EdgeInsetsDirectional.only(
+              start: 5.w,
+              end: 5.w,
+              top: 4.h,
+              bottom: 3.5.h,
+            ),
             decoration: BoxDecoration(
               color: const Color(0xFF1C1C1E),
               borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
@@ -423,95 +627,209 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(fromCoach ? (isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫") : 'today_ai_coach_plan'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.7)),
+                          Text(
+                            fromCoach
+                                ? (isArabic
+                                      ? 'خطة مدرّبك 🧑‍🏫'
+                                      : "YOUR COACH'S PLAN 🧑‍🏫")
+                                : 'today_ai_coach_plan'.tr(context),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withValues(alpha: 0.4),
+                              letterSpacing: 0.7,
+                            ),
+                          ),
                           SizedBox(height: 1.h),
-                          Text(routine.routineName, style: TextStyle(fontSize: 21.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+                          Text(
+                            routine.routineName,
+                            style: TextStyle(
+                              fontSize: 21.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
                           SizedBox(height: 0.5.h),
-                          Text(routine.description, style: TextStyle(fontSize: 13.sp, color: Colors.white.withValues(alpha:0.4))),
+                          Text(
+                            routine.description,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: Colors.white.withValues(alpha: 0.4),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     SizedBox(width: 4.w),
                     // Recovery Badge
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 1.5.h),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.08), borderRadius: BorderRadius.circular(3.w)),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 2.5.w,
+                        vertical: 1.5.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(3.w),
+                      ),
                       child: Column(
                         children: [
-                          Text('$recoveryScore%', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF34C759))),
+                          Text(
+                            '$recoveryScore%',
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF34C759),
+                            ),
+                          ),
                           SizedBox(height: 0.3.h),
-                          Text('recovery'.tr(context), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: const Color(0xFF34C759).withValues(alpha:0.6), letterSpacing: 0.3)),
+                          Text(
+                            'recovery'.tr(context),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(
+                                0xFF34C759,
+                              ).withValues(alpha: 0.6),
+                              letterSpacing: 0.3,
+                            ),
+                          ),
                           SizedBox(height: 1.h),
                           Container(
-                            width: 10.w, height: 4,
-                            decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.15), borderRadius: BorderRadius.circular(2)),
+                            width: 10.w,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                             alignment: AlignmentDirectional.centerStart,
-                            child: Container(width: (recoveryScore / 100) * 10.w, height: 4, decoration: BoxDecoration(color: const Color(0xFF34C759), borderRadius: BorderRadius.circular(2))),
-                          )
+                            child: Container(
+                              width: (recoveryScore / 100) * 10.w,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF34C759),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    )
+                    ),
                   ],
                 ),
                 SizedBox(height: 1.h),
                 // Muscles Strip
                 Wrap(
                   spacing: 2.w,
-                  children: [routine.category].map((m) => Container(
-                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.1), borderRadius: BorderRadius.circular(5.w)),
-                    child: Text(m, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha:0.75))),
-                  )).toList(),
+                  children: [routine.category]
+                      .map(
+                        (m) => Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3.w,
+                            vertical: 0.8.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(5.w),
+                          ),
+                          child: Text(
+                            m,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.75),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
                 SizedBox(height: 3.h),
                 // Stats
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildStat(routine.exercises.length.toString(), 'exercises'.tr(context)),
-                    _buildStat('$estTime ${'min'.tr(context)}', 'est_time'.tr(context)),
+                    _buildStat(
+                      routine.exercises.length.toString(),
+                      'exercises'.tr(context),
+                    ),
+                    _buildStat(
+                      '$estTime ${'min'.tr(context)}',
+                      'est_time'.tr(context),
+                    ),
                     _buildStat('~480', 'calories'.tr(context)),
                     _buildStat(totalSets.toString(), 'sets'.tr(context)),
                   ],
-                )
+                ),
               ],
             ),
           ),
-          
+
           // Card Body (Exercises)
           Padding(
             padding: EdgeInsets.all(4.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ...routine.exercises.take(3).map((ex) => Padding(
-                  padding: EdgeInsets.only(bottom: 1.5.h),
-                  child: Row(
-                    children: [
-                      Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle)),
-                      SizedBox(width: 2.5.w),
-                                  Expanded(
-                                    child: Text(
-                                      ex.name, 
-                                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: const Color(0xFF1C1C1E)),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  SizedBox(width: 2.w),
-                                  Text('${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}', style: TextStyle(fontSize: 15.sp, color: const Color(0xFF8E8E93))),
-                    ],
-                  ),
-                )),
+                ...routine.exercises
+                    .take(3)
+                    .map(
+                      (ex) => Padding(
+                        padding: EdgeInsets.only(bottom: 1.5.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF34C759),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            SizedBox(width: 2.5.w),
+                            Expanded(
+                              child: Text(
+                                ex.name,
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF1C1C1E),
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            SizedBox(width: 2.w),
+                            Text(
+                              '${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 if (routine.exercises.length > 3)
                   GestureDetector(
                     onTap: () => _showRoutineDetails(context, routine),
                     child: Padding(
-                      padding: EdgeInsetsDirectional.only(start: 4.w, bottom: 2.h),
-                      child: Text('+${routine.exercises.length - 3} ${'more_exercises'.tr(context)}', style: TextStyle(fontSize: 15.sp, color: const Color(0xFF007AFF), fontWeight: FontWeight.w600)),
+                      padding: EdgeInsetsDirectional.only(
+                        start: 4.w,
+                        bottom: 2.h,
+                      ),
+                      child: Text(
+                        '+${routine.exercises.length - 3} ${'more_exercises'.tr(context)}',
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          color: const Color(0xFF007AFF),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
-                
+
                 // Actions
                 Row(
                   children: [
@@ -519,7 +837,13 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: GestureDetector(
                         onTap: () {
                           runIfSubscriptionActive(ref, context, () {
-                            context.push('/active-session', extra: routine);
+                            context.push(
+                              '/active-session',
+                              extra: {
+                                'routine': routine,
+                                'source': fromCoach ? 'coach' : 'self',
+                              },
+                            );
                           });
                         },
                         child: Container(
@@ -531,30 +855,53 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18.sp),
+                              Icon(
+                                Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 18.sp,
+                              ),
                               SizedBox(width: 2.w),
-                              Text('start_workout'.tr(context), style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.2)),
+                              Text(
+                                'start_workout'.tr(context),
+                                style: TextStyle(
+                                  fontSize: 19.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                    SizedBox(width: 2.w),
-                    GestureDetector(
-                      onTap: () {
-                        RoutineEditBottomSheet.show(context, ref, routine);
-                      },
-                      child: Container(
-                        width: 13.w, height: 13.w,
-                        decoration: BoxDecoration(color: const Color(0xFFF5F5F7), border: Border.all(color: const Color(0xFFE5E5EA)), borderRadius: BorderRadius.circular(3.5.w)),
-                        child: Icon(Icons.edit_outlined, color: const Color(0xFF3A3A3C), size: 16.sp),
+                    if (canEditRoutine) ...[
+                      SizedBox(width: 2.w),
+                      GestureDetector(
+                        onTap: () {
+                          RoutineEditBottomSheet.show(context, ref, routine);
+                        },
+                        child: Container(
+                          width: 13.w,
+                          height: 13.w,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F5F7),
+                            border: Border.all(color: const Color(0xFFE5E5EA)),
+                            borderRadius: BorderRadius.circular(3.5.w),
+                          ),
+                          child: Icon(
+                            Icons.edit_outlined,
+                            color: const Color(0xFF3A3A3C),
+                            size: 16.sp,
+                          ),
+                        ),
                       ),
-                    )
+                    ],
                   ],
-                )
+                ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );
@@ -564,13 +911,27 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(val, style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+        Text(
+          val,
+          style: TextStyle(
+            fontSize: 19.sp,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
         SizedBox(height: 0.3.h),
-        Text(lbl, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha:0.4), letterSpacing: 0.3)),
+        Text(
+          lbl,
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withValues(alpha: 0.4),
+            letterSpacing: 0.3,
+          ),
+        ),
       ],
     );
   }
-
 
   Widget _buildCustomDayCard(BuildContext context, List<String> dayMuscles) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -599,8 +960,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 color: const Color(0xFFF5F5F7),
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
-              child: Icon(Icons.add_rounded,
-                  color: const Color(0xFF007AFF), size: 20.sp),
+              child: Icon(
+                Icons.add_rounded,
+                color: const Color(0xFF007AFF),
+                size: 20.sp,
+              ),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -610,9 +974,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   Text(
                     '${isArabic ? 'تسجيل تمرين' : 'Log workout'} — $label',
                     style: TextStyle(
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E)),
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1C1C1E),
+                    ),
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
@@ -620,13 +985,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         ? 'لازم تختار كل عضلات اليوم'
                         : 'Train all of today\'s muscles',
                     style: TextStyle(
-                        fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                      fontSize: 14.sp,
+                      color: const Color(0xFF8E8E93),
+                    ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: const Color(0xFFD1D1D6), size: 14.sp),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: const Color(0xFFD1D1D6),
+              size: 14.sp,
+            ),
           ],
         ),
       ),
@@ -648,32 +1018,60 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(color: const Color(0xFFD1D1D6), strokeAlign: BorderSide.strokeAlignOutside),
+                border: Border.all(
+                  color: const Color(0xFFD1D1D6),
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                ),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 11.w, height: 11.w,
-                    decoration: BoxDecoration(color: const Color(0xFFF5F5F7), borderRadius: BorderRadius.circular(2.5.w)),
-                    child: Icon(Icons.add_rounded, color: const Color(0xFF007AFF), size: 20.sp),
+                    width: 11.w,
+                    height: 11.w,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F5F7),
+                      borderRadius: BorderRadius.circular(2.5.w),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: const Color(0xFF007AFF),
+                      size: 20.sp,
+                    ),
                   ),
                   SizedBox(width: 3.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('quick_log_free_session'.tr(context), style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w600, color: const Color(0xFF1C1C1E))),
+                        Text(
+                          'quick_log_free_session'.tr(context),
+                          style: TextStyle(
+                            fontSize: 17.sp,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF1C1C1E),
+                          ),
+                        ),
                         SizedBox(height: 0.3.h),
-                        Text('train_what_you_want'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
+                        Text(
+                          'train_what_you_want'.tr(context),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: const Color(0xFF8E8E93),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: const Color(0xFFC7C7CC), size: 18.sp),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: const Color(0xFFC7C7CC),
+                    size: 18.sp,
+                  ),
                 ],
               ),
             ),
           );
-        }
+        },
       ),
     );
   }
@@ -684,7 +1082,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final now = DateTime.now();
     final offsetFromSaturday = (now.weekday + 1) % 7;
     final startOfWeek = now.subtract(Duration(days: offsetFromSaturday));
-    final startOfWeekDate = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+    final startOfWeekDate = DateTime(
+      startOfWeek.year,
+      startOfWeek.month,
+      startOfWeek.day,
+    );
 
     final List<CompletedSession> filteredHistory = [];
     final Set<String> seenRoutines = {};
@@ -693,7 +1095,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       if (item.timestampIso != null) {
         final sDate = DateTime.parse(item.timestampIso!);
         final sDay = DateTime(sDate.year, sDate.month, sDate.day);
-        
+
         // Include only sessions from the current week
         if (!sDay.isBefore(startOfWeekDate)) {
           // Deduplicate by routine name
@@ -708,7 +1110,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     if (filteredHistory.isEmpty) {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-        child: Text('no_recent_sessions'.tr(context), style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+        child: Text(
+          'no_recent_sessions'.tr(context),
+          style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+        ),
       );
     }
 
@@ -717,7 +1122,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          child: Text('recent_sessions'.tr(context), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93), letterSpacing: 0.5)),
+          child: Text(
+            'recent_sessions'.tr(context),
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF8E8E93),
+              letterSpacing: 0.5,
+            ),
+          ),
         ),
         SizedBox(height: 1.5.h),
         SizedBox(
@@ -740,19 +1153,50 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${item.dayName} ${item.date.split(' ')[1]}', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93), letterSpacing: 0.4)),
+                    Text(
+                      '${item.dayName} ${item.date.split(' ')[1]}',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF8E8E93),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
                     SizedBox(height: 1.h),
-                    Text(item.routineName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), height: 1.2)),
+                    Text(
+                      item.routineName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF1C1C1E),
+                        height: 1.2,
+                      ),
+                    ),
                     SizedBox(height: 0.8.h),
-                    Text('${item.durationMinutes} ${'min'.tr(context)} · ${item.completedSets} ${'sets'.tr(context).toLowerCase()}', style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                    Text(
+                      '${item.durationMinutes} ${'min'.tr(context)} · ${item.completedSets} ${'sets'.tr(context).toLowerCase()}',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: const Color(0xFF8E8E93),
+                      ),
+                    ),
                     const Spacer(),
-                    Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle)),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF34C759),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                   ],
                 ),
               );
             },
           ),
-        )
+        ),
       ],
     );
   }
@@ -785,7 +1229,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          child: Text('upcoming_sessions'.tr(context), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93), letterSpacing: 0.5)),
+          child: Text(
+            'upcoming_sessions'.tr(context),
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF8E8E93),
+              letterSpacing: 0.5,
+            ),
+          ),
         ),
         SizedBox(height: 1.5.h),
         SizedBox(
@@ -801,23 +1253,30 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   final coachRoutine = planPrefs.isCoach
                       ? coachPlan?.routineFor(day.dayName)
                       : null;
-                  final routine = coachRoutine ??
+                  final routine =
+                      coachRoutine ??
                       generatedRoutines[day.assignedRoutineId] ??
                       routines.firstWhere(
                         (r) => r.id == day.assignedRoutineId,
                         orElse: () => routines.first,
                       );
 
-                  int totalSets = routine.exercises.fold(0, (sum, ex) => sum + ex.sets);
+                  int totalSets = routine.exercises.fold(
+                    0,
+                    (sum, ex) => sum + ex.sets,
+                  );
                   int estTime = totalSets * 3;
-                  
+
                   return GestureDetector(
                     onTap: () {
-                      context.push('/active-session', extra: {
-                        'routine': routine,
-                        'isViewOnly': true,
-                        'scheduledDay': day.dayName
-                      });
+                      context.push(
+                        '/active-session',
+                        extra: {
+                          'routine': routine,
+                          'isViewOnly': true,
+                          'scheduledDay': day.dayName,
+                        },
+                      );
                     },
                     child: Container(
                       margin: EdgeInsetsDirectional.only(end: 3.w),
@@ -831,13 +1290,44 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${day.dayName} ${day.date.split(' ').last}', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93), letterSpacing: 0.4)),
+                          Text(
+                            '${day.dayName} ${day.date.split(' ').last}',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF8E8E93),
+                              letterSpacing: 0.4,
+                            ),
+                          ),
                           SizedBox(height: 1.h),
-                          Text(routine.routineName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), height: 1.2)),
+                          Text(
+                            routine.routineName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF1C1C1E),
+                              height: 1.2,
+                            ),
+                          ),
                           SizedBox(height: 0.8.h),
-                          Text('$estTime ${'min'.tr(context)} · $totalSets ${'sets'.tr(context).toLowerCase()}', style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                          Text(
+                            '$estTime ${'min'.tr(context)} · $totalSets ${'sets'.tr(context).toLowerCase()}',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: const Color(0xFF8E8E93),
+                            ),
+                          ),
                           const Spacer(),
-                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF007AFF), shape: BoxShape.circle)),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF007AFF),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -848,7 +1338,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               );
             },
           ),
-        )
+        ),
       ],
     );
   }
@@ -885,9 +1375,24 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(routine.category, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha:0.5), letterSpacing: 0.5)),
+                      Text(
+                        routine.category,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.5),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                       SizedBox(height: 0.5.h),
-                      Text(routine.routineName, style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text(
+                        routine.routineName,
+                        style: TextStyle(
+                          fontSize: 19.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -895,10 +1400,17 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   onTap: () => Navigator.pop(context),
                   child: Container(
                     padding: EdgeInsets.all(2.w),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha:0.1), shape: BoxShape.circle),
-                    child: Icon(Icons.close_rounded, color: Colors.white, size: 16.sp),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 16.sp,
+                    ),
                   ),
-                )
+                ),
               ],
             ),
           ),
@@ -913,50 +1425,98 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       Container(
-                        width: 11.w, height: 11.w,
-                        decoration: BoxDecoration(color: const Color(0xFFF5F5F7), borderRadius: BorderRadius.circular(3.w)),
+                        width: 11.w,
+                        height: 11.w,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F5F7),
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
                         alignment: Alignment.center,
-                        child: Text('${idx + 1}', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+                        child: Text(
+                          '${idx + 1}',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF1C1C1E),
+                          ),
+                        ),
                       ),
                       SizedBox(width: 3.5.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(ex.name, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E))),
+                            Text(
+                              ex.name,
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1C1C1E),
+                              ),
+                            ),
                             SizedBox(height: 0.3.h),
-                            Text('${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}', style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                            Text(
+                              '${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
                           ],
                         ),
-                      )
+                      ),
                     ],
                   ),
                 );
               },
             ),
-          )
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTodayCompletedCard(CompletedSession session, BuildContext context) {
+  Widget _buildTodayCompletedCard(
+    CompletedSession session,
+    BuildContext context,
+  ) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       padding: EdgeInsets.all(6.w),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:0.05), blurRadius: 20, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(width: 1.8.w, height: 1.8.w, decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle)),
+              Container(
+                width: 1.8.w,
+                height: 1.8.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF34C759),
+                  shape: BoxShape.circle,
+                ),
+              ),
               SizedBox(width: 2.w),
-              Text('today_workout_completed'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800, color: Colors.white.withValues(alpha:0.5), letterSpacing: 0.8)),
+              Text(
+                'today_workout_completed'.tr(context),
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white.withValues(alpha: 0.5),
+                  letterSpacing: 0.8,
+                ),
+              ),
             ],
           ),
           SizedBox(height: 2.h),
@@ -964,24 +1524,52 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(session.routineName, style: TextStyle(fontSize: 23.sp, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.6, height: 1.1)),
+                child: Text(
+                  session.routineName,
+                  style: TextStyle(
+                    fontSize: 23.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -0.6,
+                    height: 1.1,
+                  ),
+                ),
               ),
               SizedBox(width: 2.w),
               Text('✅', style: TextStyle(fontSize: 22.sp)),
             ],
           ),
           SizedBox(height: 1.5.h),
-          Text('crushed_workout_desc'.tr(context), style: TextStyle(fontSize: 14.5.sp, color: Colors.white.withValues(alpha:0.7), height: 1.4)),
+          Text(
+            'crushed_workout_desc'.tr(context),
+            style: TextStyle(
+              fontSize: 14.5.sp,
+              color: Colors.white.withValues(alpha: 0.7),
+              height: 1.4,
+            ),
+          ),
           SizedBox(height: 3.5.h),
           Row(
             children: [
-              Expanded(child: _buildMiniStat('⌚', '${session.durationMinutes}m')),
+              Expanded(
+                child: _buildMiniStat('⌚', '${session.durationMinutes}m'),
+              ),
               SizedBox(width: 2.5.w),
-              Expanded(child: _buildMiniStat('💪', '${session.completedSets}/${session.totalSets}')),
+              Expanded(
+                child: _buildMiniStat(
+                  '💪',
+                  '${session.completedSets}/${session.totalSets}',
+                ),
+              ),
               SizedBox(width: 2.5.w),
-              Expanded(child: _buildMiniStat('🔥', '~${session.completedSets * 15} kcal')),
+              Expanded(
+                child: _buildMiniStat(
+                  '🔥',
+                  '~${session.completedSets * 15} kcal',
+                ),
+              ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -991,7 +1579,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.8.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha:0.1),
+        color: Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -1000,7 +1588,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           Text(emoji, style: TextStyle(fontSize: 18.sp)),
           SizedBox(width: 1.5.w),
           Flexible(
-            child: Text(text, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white), overflow: TextOverflow.ellipsis),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

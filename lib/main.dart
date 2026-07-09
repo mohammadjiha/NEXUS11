@@ -106,7 +106,7 @@ void main() async {
       child: const NexusApp(),
     ),
   );
-}
+} //
 class NexusApp extends ConsumerWidget {
   const NexusApp({super.key});
 

@@ -52,6 +52,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                 children: [
                   _buildHero(firstName, context),
                   _buildCheckinCard(context, userModel),
+                  _buildTemplatesCard(context),
                   _buildSectionHeader(
                     '⚠ ${'needs_attention_label'.tr(context)}',
                     color: const Color(0xFFFF3B30),
@@ -233,6 +234,59 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
             ),
             Icon(Icons.arrow_forward_ios_rounded,
                 color: const Color(0xFF34C759), size: 14.sp),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Quick access to the coach's saved workout templates (view / rename /
+  // delete / send to a group), opened as its own screen.
+  Widget _buildTemplatesCard(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push('/coach_templates'),
+      child: Container(
+        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFF9500).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(4.w),
+          border: Border.all(color: const Color(0xFFFF9500).withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF9500).withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.fitness_center_rounded,
+                  color: Color(0xFFFF9500), size: 22),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'قوالبي',
+                    style: TextStyle(
+                        color: const Color(0xFF1C1C1E),
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'قوالب التمارين الجاهزة — عاين، عدّل، وأرسل لمجموعة',
+                    style: TextStyle(
+                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
+                        fontSize: 11.sp),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded,
+                color: const Color(0xFFFF9500), size: 14.sp),
           ],
         ),
       ),

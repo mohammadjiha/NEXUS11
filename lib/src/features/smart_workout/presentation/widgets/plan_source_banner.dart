@@ -32,14 +32,14 @@ class PlanSourceBanner extends ConsumerWidget {
               .doc(coachId)
               .collection('notifications')
               .add({
-            'title': 'Coach Plan',
-            'body': 'A player is now following your training plan.',
-            'type': 'coach_plan_followed',
-            'route': '/coach_monitoring',
-            'read': false,
-            'senderId': uid,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+                'title': 'Coach Plan',
+                'body': 'A player is now following your training plan.',
+                'type': 'coach_plan_followed',
+                'route': '/coach_monitoring',
+                'read': false,
+                'senderId': uid,
+                'createdAt': FieldValue.serverTimestamp(),
+              });
         } catch (_) {}
       }
     }
@@ -48,11 +48,64 @@ class PlanSourceBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final coachPlan = ref.watch(coachPlanProvider).asData?.value;
-    final prefs = ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+    final prefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
     final isAr = _isAr(context);
 
     // No coach plan → nothing to choose; player stays on their own plan.
     if (coachPlan == null || coachPlan.isEmpty) return const SizedBox.shrink();
+
+    if (prefs.lockedByCoach) {
+      return Container(
+        margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.8.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1C1E),
+          borderRadius: BorderRadius.circular(3.5.w),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 9.w,
+              height: 9.w,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(2.5.w),
+              ),
+              child: Icon(Icons.lock_rounded, color: Colors.white, size: 16.sp),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isAr ? 'خطة المدرب مفعّلة' : "Coach's plan is active",
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 0.3.h),
+                  Text(
+                    prefs.templateName?.isNotEmpty == true
+                        ? prefs.templateName!
+                        : (isAr
+                              ? 'اتبع التمارين التي عيّنها مدربك فقط.'
+                              : 'Follow only the workouts assigned by your coach.'),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: Colors.white.withValues(alpha: 0.62),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     // First-time chooser.
     if (!prefs.chosen) {
@@ -67,7 +120,9 @@ class PlanSourceBanner extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isAr ? 'مدرّبك جهّز لك خطة! 🧑‍🏫' : 'Your coach set you a plan! 🧑‍🏫',
+              isAr
+                  ? 'مدرّبك جهّز لك خطة! 🧑‍🏫'
+                  : 'Your coach set you a plan! 🧑‍🏫',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,

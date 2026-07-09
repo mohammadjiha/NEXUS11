@@ -811,8 +811,36 @@ service cloud.firestore {
 
       match /appData/{documentId} {
         allow read, write: if isSuperAdmin();
-        // See accountUsable() above — blocked while suspended/frozen/expired.
-        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // See accountUsable() above - blocked while suspended/frozen/expired.
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        allow create, update: if signedIn() &&
+          request.auth.uid == userId &&
+          accountUsable(userId) &&
+          documentId != 'plan_prefs' &&
+          (!(documentId in ['split_setup', 'coach_plan']) ||
+           !exists(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs) ||
+           get(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs).data.get('lockedByCoach', false) != true);
+        allow delete: if signedIn() &&
+          request.auth.uid == userId &&
+          accountUsable(userId) &&
+          documentId != 'plan_prefs' &&
+          (!(documentId in ['split_setup', 'coach_plan']) ||
+           !exists(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs) ||
+           get(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs).data.get('lockedByCoach', false) != true);
+        // Players may choose coach/self only while the plan is not locked by staff.
+        // Once a coach pushes a group template, lockedByCoach=true keeps the
+        // player on the assigned coach plan until staff changes it.
+        allow create, update: if signedIn() &&
+          request.auth.uid == userId &&
+          accountUsable(userId) &&
+          documentId == 'plan_prefs' &&
+          (!exists(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs) ||
+           get(/databases/$(database)/documents/users/$(userId)/appData/plan_prefs).data.get('lockedByCoach', false) != true) &&
+          (!('lockedByCoach' in request.resource.data) ||
+           request.resource.data.lockedByCoach != true) &&
+          request.resource.data.source in ['coach', 'self'] &&
+          request.resource.data.chosen is bool &&
+          withinSizeLimit(2000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
@@ -821,6 +849,13 @@ service cloud.firestore {
         // See accountUsable() above — blocked while suspended/frozen/expired.
         allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
         // Coach/admin sends notifications — rate-limited to 1 per 5 s per player.
+        // Coach workout-plan pushes are tied to a plan assignment batch, so they
+        // should not fail because of the generic notification cooldown.
+        allow create: if canManageGym() &&
+          userGymId(userId) == currentUserGymId() &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.type == 'workout_plan' &&
+          withinSizeLimit(2000);
         allow create: if canManageGym() &&
           userGymId(userId) == currentUserGymId() &&
           request.resource.data.senderId == request.auth.uid &&
@@ -936,7 +971,7 @@ service cloud.firestore {
         allow read, write: if canManageGym() &&
           (userGymId(userId) == currentUserGymId() ||
            userGymIdAfter(userId) == currentUserGymId());
-        // The owner still can't read or overwrite this � only delete their
+        // The owner still can't read or overwrite this � only delete their
         // own stale temp-password record once they've set a real password
         // (change_password_screen.dart). Delete needs no read permission,
         // so this can't be used to leak the plaintext value, and proactively
@@ -1079,6 +1114,23 @@ service cloud.firestore {
     // take precedence over this wildcard; this acts as a safe default for any
     // future collections (workouts, sessions, plans, etc.) that store gymId.
     // If a collection should NOT be gym-scoped, add an explicit rule above.
+    match /coachWorkoutTemplates/{templateId} {
+      allow read, write: if isSuperAdmin();
+      allow read: if canManageGym() && resource.data.gymId == currentUserGymId();
+      allow create: if canManageGym() &&
+        request.resource.data.gymId == currentUserGymId() &&
+        request.resource.data.coachId == request.auth.uid &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 80 &&
+        request.resource.data.days is map &&
+        request.resource.data.days.size() > 0 &&
+        request.resource.data.days.size() <= 7 &&
+        withinSizeLimit(70000);
+      allow update, delete: if canManageGym() &&
+        resource.data.gymId == currentUserGymId() &&
+        resource.data.coachId == request.auth.uid;
+    }
     match /coachNotifications/{notificationId} {
       allow read, write: if isSuperAdmin();
       allow read: if canManageGym() &&

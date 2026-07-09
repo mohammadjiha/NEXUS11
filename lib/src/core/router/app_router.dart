@@ -17,6 +17,7 @@ import '../../features/auth/presentation/screens/verify_phone_2fa_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
 import '../../features/coach/presentation/screens/coach_monitoring_screen.dart';
 import '../../features/coach/presentation/screens/coach_notifications_view.dart';
+import '../../features/coach/presentation/screens/coach_templates_screen.dart';
 import '../../features/coach/presentation/screens/coach_player_detail_screen.dart';
 import '../../features/coach/presentation/screens/members_management_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
@@ -683,12 +684,14 @@ final appRouter = GoRouter(
           final routine = extra['routine'] as RoutineModel;
           final isViewOnly = extra['isViewOnly'] as bool? ?? false;
           final scheduledDay = extra['scheduledDay'] as String?;
+          final source = extra['source'] as String? ?? 'self';
           return _buildPageWithFastFade(
             state,
             ActiveSessionScreen(
               routine: routine,
               isViewOnly: isViewOnly,
               scheduledDay: scheduledDay,
+              source: source,
             ),
           );
         } else {
@@ -759,6 +762,11 @@ final appRouter = GoRouter(
           CoachMonitoringScreen(player: player),
         );
       },
+    ),
+    GoRoute(
+      path: '/coach_templates',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const CoachTemplatesScreen()),
     ),
   ],
 );
