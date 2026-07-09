@@ -33,7 +33,10 @@ class PaymentRecord {
 
   /// Used when fetching per-user subcollection (legacy path).
   factory PaymentRecord.fromFirestore(
-      DocumentSnapshot doc, String playerName, String playerId) {
+    DocumentSnapshot doc,
+    String playerName,
+    String playerId,
+  ) {
     final data = doc.data() as Map<String, dynamic>;
     final ts = (data['paymentDate'] ?? data['createdAt']) as Timestamp?;
     return PaymentRecord(
@@ -74,7 +77,7 @@ class AdminRepository {
   final FirebaseFirestore _firestore;
 
   AdminRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   // ── Gym Settings ──────────────────────────────────────────────────────────
 
@@ -111,11 +114,13 @@ class AdminRepository {
         .collection('memberEmails')
         .orderBy('addedAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) {
-              final data = d.data();
-              data['email'] = d.id; // doc id IS the email
-              return data;
-            }).toList());
+        .map(
+          (snap) => snap.docs.map((d) {
+            final data = d.data();
+            data['email'] = d.id; // doc id IS the email
+            return data;
+          }).toList(),
+        );
   }
 
   /// Removes an invite entry (revokes access for unsigned-up users).
@@ -159,7 +164,9 @@ class AdminRepository {
       'status': 'active',
       'firstName': firstName?.trim() ?? '',
       'lastName': lastName?.trim() ?? '',
-      'phone': (phone == null || phone.trim().isEmpty) ? '' : _normalizePhone(phone.trim()),
+      'phone': (phone == null || phone.trim().isEmpty)
+          ? ''
+          : _normalizePhone(phone.trim()),
       'notes': notes?.trim() ?? '',
       'addedBy': addedByUid,
       'addedAt': FieldValue.serverTimestamp(),
@@ -192,8 +199,12 @@ class AdminRepository {
     final oldPhone = (coachData?['phone'] as String?)?.trim();
 
     final newPhone = phone.trim();
-    final normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
-    final newRecoveryKey = newPhone.isEmpty ? null : _phoneKey(normalizedNewPhone);
+    final normalizedNewPhone = newPhone.isEmpty
+        ? ''
+        : _normalizePhone(newPhone);
+    final newRecoveryKey = newPhone.isEmpty
+        ? null
+        : _phoneKey(normalizedNewPhone);
     final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
         ? null
         : _phoneKey(_normalizePhone(oldPhone));
@@ -205,7 +216,9 @@ class AdminRepository {
           .doc(newRecoveryKey)
           .get();
       if (existing.exists && existing.data()?['uid'] != coachUid) {
-        throw Exception('This phone number is already registered to another account.');
+        throw Exception(
+          'This phone number is already registered to another account.',
+        );
       }
     }
 
@@ -245,7 +258,11 @@ class AdminRepository {
 
     // 2. Gym members subcollection
     batch.update(
-      _firestore.collection('gyms').doc(gymId).collection('members').doc(coachUid),
+      _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(coachUid),
       {
         'displayName': displayName,
         'phone': normalizedNewPhone,
@@ -257,7 +274,9 @@ class AdminRepository {
     // sync with the coach's real current phone. Delete the stale old-phone
     // entry (if the number changed) and write/refresh the new one.
     if (oldRecoveryKey != null && oldRecoveryKey != newRecoveryKey) {
-      batch.delete(_firestore.collection('accountRecovery').doc(oldRecoveryKey));
+      batch.delete(
+        _firestore.collection('accountRecovery').doc(oldRecoveryKey),
+      );
     }
     if (newRecoveryKey != null) {
       batch.set(
@@ -279,7 +298,9 @@ class AdminRepository {
     // 4. Fan-out player docs in chunks
     for (var i = 0; i < allDocs.length; i += chunkSize) {
       final chunk = allDocs.sublist(
-          i, (i + chunkSize).clamp(0, allDocs.length));
+        i,
+        (i + chunkSize).clamp(0, allDocs.length),
+      );
       await commitChunk(chunk);
     }
   }
@@ -293,13 +314,18 @@ class AdminRepository {
         .where('gymId', isEqualTo: gymId)
         .where('role', isEqualTo: 'player')
         .snapshots()
-        .map((snap) => snap.docs
-            .where((doc) => doc.data()['deleted'] != true) // filter soft-deleted
-            .map((doc) {
-              final data = doc.data();
-              data['uid'] = doc.id;
-              return UserModel.fromMap(data);
-            }).toList());
+        .map(
+          (snap) => snap.docs
+              .where(
+                (doc) => doc.data()['deleted'] != true,
+              ) // filter soft-deleted
+              .map((doc) {
+                final data = doc.data();
+                data['uid'] = doc.id;
+                return UserModel.fromMap(data);
+              })
+              .toList(),
+        );
   }
 
   /// Real-time stream of all coaches in the gym.
@@ -309,13 +335,18 @@ class AdminRepository {
         .where('gymId', isEqualTo: gymId)
         .where('role', isEqualTo: 'coach')
         .snapshots()
-        .map((snap) => snap.docs
-            .where((doc) => doc.data()['deleted'] != true) // filter soft-deleted (L2)
-            .map((doc) {
-              final data = doc.data();
-              data['uid'] = doc.id;
-              return UserModel.fromMap(data);
-            }).toList());
+        .map(
+          (snap) => snap.docs
+              .where(
+                (doc) => doc.data()['deleted'] != true,
+              ) // filter soft-deleted (L2)
+              .map((doc) {
+                final data = doc.data();
+                data['uid'] = doc.id;
+                return UserModel.fromMap(data);
+              })
+              .toList(),
+        );
   }
 
   // ── Player management ──────────────────────────────────────────────────────
@@ -339,11 +370,7 @@ class AdminRepository {
 
     // 2. Gym members subcollection
     batch.update(
-      _firestore
-          .collection('gyms')
-          .doc(gymId)
-          .collection('members')
-          .doc(uid),
+      _firestore.collection('gyms').doc(gymId).collection('members').doc(uid),
       {'status': status, 'updatedAt': FieldValue.serverTimestamp()},
     );
 
@@ -383,11 +410,7 @@ class AdminRepository {
 
     // 2. Gym members subcollection
     batch.update(
-      _firestore
-          .collection('gyms')
-          .doc(gymId)
-          .collection('members')
-          .doc(uid),
+      _firestore.collection('gyms').doc(gymId).collection('members').doc(uid),
       {'role': role, 'updatedAt': FieldValue.serverTimestamp()},
     );
 
@@ -471,7 +494,11 @@ class AdminRepository {
     };
     batch.update(_firestore.collection('users').doc(playerUid), update);
     batch.update(
-      _firestore.collection('gyms').doc(gymId).collection('members').doc(playerUid),
+      _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(playerUid),
       update,
     );
     await batch.commit();
@@ -491,7 +518,11 @@ class AdminRepository {
     };
     batch.update(_firestore.collection('users').doc(playerUid), update);
     batch.update(
-      _firestore.collection('gyms').doc(gymId).collection('members').doc(playerUid),
+      _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(playerUid),
       update,
     );
     await batch.commit();
@@ -517,8 +548,10 @@ class AdminRepository {
 
     // Fetch existing amountPaid to compute the delta.
     // Only record a payment when NEW money was actually paid.
-    final existingDoc =
-        await _firestore.collection('users').doc(playerUid).get();
+    final existingDoc = await _firestore
+        .collection('users')
+        .doc(playerUid)
+        .get();
     final previousPaid =
         (existingDoc.data()?['amountPaid'] as num?)?.toDouble() ?? 0.0;
     final paidDelta = amountPaid - previousPaid;
@@ -596,8 +629,9 @@ class AdminRepository {
         .where('gymId', isEqualTo: gymId)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map(PaymentRecord.fromFirestoreGroup).toList());
+        .map(
+          (snap) => snap.docs.map(PaymentRecord.fromFirestoreGroup).toList(),
+        );
   }
 
   /// Delete a single payment record for a player and adjust user totals.
@@ -610,8 +644,9 @@ class AdminRepository {
     // payments up front. The critical race (double-delete decrementing
     // amountPaid twice) is handled inside the transaction below.
     final allPayments = await userRef.collection('payments').get();
-    final noPaymentsLeft =
-        allPayments.docs.where((d) => d.id != paymentId).isEmpty;
+    final noPaymentsLeft = allPayments.docs
+        .where((d) => d.id != paymentId)
+        .isEmpty;
 
     await _firestore.runTransaction((tx) async {
       final snap = await tx.get(paymentRef);
@@ -619,8 +654,7 @@ class AdminRepository {
         // Already deleted by a concurrent operation — nothing to do.
         return;
       }
-      final deletedAmount =
-          (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
+      final deletedAmount = (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
 
       tx.delete(paymentRef);
 
@@ -655,19 +689,21 @@ class AdminRepository {
         .orderBy('paymentDate', descending: true)
         .snapshots()
         .map((snap) {
-      // Parse each doc defensively: one legacy/corrupt payment record (missing
-      // or wrong-typed field) must not throw and collapse the ENTIRE list —
-      // which would blank out the payment history in both the admin and super
-      // admin sheets. Skip the bad doc, keep the rest. Same fail-soft pattern
-      // as getMembers / coach_monitoring_provider (B2/B6).
-      final records = <PaymentRecord>[];
-      for (final doc in snap.docs) {
-        try {
-          records.add(PaymentRecord.fromFirestore(doc, '', uid));
-        } catch (_) {/* skip corrupt payment doc */}
-      }
-      return records;
-    });
+          // Parse each doc defensively: one legacy/corrupt payment record (missing
+          // or wrong-typed field) must not throw and collapse the ENTIRE list —
+          // which would blank out the payment history in both the admin and super
+          // admin sheets. Skip the bad doc, keep the rest. Same fail-soft pattern
+          // as getMembers / coach_monitoring_provider (B2/B6).
+          final records = <PaymentRecord>[];
+          for (final doc in snap.docs) {
+            try {
+              records.add(PaymentRecord.fromFirestore(doc, '', uid));
+            } catch (_) {
+              /* skip corrupt payment doc */
+            }
+          }
+          return records;
+        });
   }
 
   /// Record a new payment for a player.
@@ -692,8 +728,10 @@ class AdminRepository {
         .doc();
 
     final newAmountPaid = currentAmountPaid + amount;
-    final newRemaining =
-        (totalAmount - newAmountPaid).clamp(0.0, double.infinity);
+    final newRemaining = (totalAmount - newAmountPaid).clamp(
+      0.0,
+      double.infinity,
+    );
 
     final batch = _firestore.batch();
 
@@ -740,13 +778,13 @@ class AdminRepository {
         .doc(gymId)
         .collection('admin_notifications')
         .add({
-      'title': title,
-      'body': body,
-      'type': type,
-      'targetGroups': targetGroups,
-      'sentBy': adminUid,
-      'sentAt': FieldValue.serverTimestamp(),
-    });
+          'title': title,
+          'body': body,
+          'type': type,
+          'targetGroups': targetGroups,
+          'sentBy': adminUid,
+          'sentAt': FieldValue.serverTimestamp(),
+        });
   }
 
   /// Broadcasts a gym notification via the server (Cloud Function) so the
@@ -763,8 +801,9 @@ class AdminRepository {
     required List<String> targetGroups,
     List<String> specificUids = const [],
   }) async {
-    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable('broadcastGymNotification');
+    final callable = FirebaseFunctions.instanceFor(
+      region: 'us-central1',
+    ).httpsCallable('broadcastGymNotification');
     final res = await callable.call(<String, dynamic>{
       'gymId': gymId,
       'title': title,
@@ -807,9 +846,7 @@ class AdminRepository {
     // Update lastNotifAt on the user doc so notifCooldownPassed() in
     // Firestore rules actually enforces the rate limit.
     final userRef = _firestore.collection('users').doc(targetUid);
-    batch.update(userRef, {
-      'lastNotifAt': FieldValue.serverTimestamp(),
-    });
+    batch.update(userRef, {'lastNotifAt': FieldValue.serverTimestamp()});
 
     await batch.commit();
   }
@@ -823,8 +860,9 @@ class AdminRepository {
         .collection('admin_notifications')
         .orderBy('sentAt', descending: true)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
+        .map(
+          (snap) => snap.docs.map((d) => {'id': d.id, ...d.data()}).toList(),
+        );
   }
 
   /// Deletes ONE sent-notification history entry (the admin's log only —
@@ -875,9 +913,9 @@ class AdminRepository {
         .collection('super_admin_messages')
         .orderBy('sentAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => {...d.data(), 'id': d.id})
-            .toList());
+        .map(
+          (snap) => snap.docs.map((d) => {...d.data(), 'id': d.id}).toList(),
+        );
   }
 
   Future<void> markSuperAdminMessageRead(String gymId, String msgId) async {
@@ -898,9 +936,9 @@ class AdminRepository {
         .collection('expenses')
         .orderBy('date', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => {...d.data(), 'id': d.id})
-            .toList());
+        .map(
+          (snap) => snap.docs.map((d) => {...d.data(), 'id': d.id}).toList(),
+        );
   }
 
   Future<void> addExpense({
@@ -911,11 +949,7 @@ class AdminRepository {
     required DateTime date,
     required String addedByUid,
   }) async {
-    await _firestore
-        .collection('gyms')
-        .doc(gymId)
-        .collection('expenses')
-        .add({
+    await _firestore.collection('gyms').doc(gymId).collection('expenses').add({
       'gymId': gymId,
       'category': category,
       'description': description.trim(),
@@ -967,8 +1001,9 @@ class AdminRepository {
     required String playerUid,
     required String playerEmail,
   }) async {
-    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable('deletePlayerAccount');
+    final callable = FirebaseFunctions.instanceFor(
+      region: 'us-central1',
+    ).httpsCallable('deletePlayerAccount');
     await callable.call(<String, dynamic>{
       'gymId': gymId,
       'playerUid': playerUid,
@@ -985,9 +1020,9 @@ class AdminRepository {
         .collection('plans')
         .orderBy('createdAt', descending: false)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => {...d.data(), 'id': d.id})
-            .toList());
+        .map(
+          (snap) => snap.docs.map((d) => {...d.data(), 'id': d.id}).toList(),
+        );
   }
 
   Future<void> addSubscriptionPlan({
@@ -996,11 +1031,7 @@ class AdminRepository {
     required int durationDays,
     required double price,
   }) async {
-    await _firestore
-        .collection('gyms')
-        .doc(gymId)
-        .collection('plans')
-        .add({
+    await _firestore.collection('gyms').doc(gymId).collection('plans').add({
       'name': name.trim(),
       'durationDays': durationDays,
       'price': price,
@@ -1022,11 +1053,11 @@ class AdminRepository {
         .collection('plans')
         .doc(planId)
         .update({
-      'name': name.trim(),
-      'durationDays': durationDays,
-      'price': price,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+          'name': name.trim(),
+          'durationDays': durationDays,
+          'price': price,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
   }
 
   Future<void> deleteSubscriptionPlan({
@@ -1065,15 +1096,12 @@ class AdminRepository {
 
     if (existing.docs.isNotEmpty) return; // already checked in today
 
-    await _firestore
-        .collection('gyms')
-        .doc(gymId)
-        .collection('checkins')
-        .add({
+    await _firestore.collection('gyms').doc(gymId).collection('checkins').add({
       'playerUid': playerUid,
       'playerName': playerName,
       'timestamp': FieldValue.serverTimestamp(),
-      'checkedInAt': DateTime.now().toIso8601String(), // ISO string for log display
+      'checkedInAt': DateTime.now()
+          .toIso8601String(), // ISO string for log display
       'dateKey': dateKey,
       'addedBy': addedByUid,
     });
@@ -1092,9 +1120,7 @@ class AdminRepository {
         // A single-field `where` query needs no index in Firestore.
         .snapshots()
         .map((snap) {
-          final docs = snap.docs
-              .map((d) => {...d.data(), 'id': d.id})
-              .toList();
+          final docs = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
           // Sort chronologically using the ISO checkedInAt string (or dateKey as fallback)
           docs.sort((a, b) {
             final ta = a['checkedInAt'] as String? ?? '';
@@ -1107,13 +1133,15 @@ class AdminRepository {
 
   // ── Subscription Freeze ────────────────────────────────────────────────────
 
-  /// Freeze a player's subscription — stops the day counter.
+  /// Freeze a player's subscription and immediately extend the end date.
   Future<void> freezePlayerSubscription({
     required String gymId,
     required String playerUid,
     required int freezeDays,
     required String reason,
+    required DateTime currentSubscriptionEnd,
   }) async {
+    final newEnd = currentSubscriptionEnd.add(Duration(days: freezeDays));
     final batch = _firestore.batch();
     final userRef = _firestore.collection('users').doc(playerUid);
     batch.update(userRef, {
@@ -1121,9 +1149,11 @@ class AdminRepository {
       'frozenAt': FieldValue.serverTimestamp(),
       'freezeDays': freezeDays,
       'freezeReason': reason.trim(),
+      'subscriptionEnd': Timestamp.fromDate(newEnd),
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    // Also log in gym members
+
+    // Keep the gym member mirror in sync for coach/admin member lists.
     final memberRef = _firestore
         .collection('gyms')
         .doc(gymId)
@@ -1131,19 +1161,19 @@ class AdminRepository {
         .doc(playerUid);
     batch.update(memberRef, {
       'isFrozen': true,
+      'freezeDays': freezeDays,
+      'freezeReason': reason.trim(),
+      'subscriptionEnd': Timestamp.fromDate(newEnd),
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
   }
 
-  /// Unfreeze — extends subscriptionEnd by the frozen days.
+  /// Unfreeze a player without adding days again. Freeze already extended it.
   Future<void> unfreezePlayerSubscription({
     required String gymId,
     required String playerUid,
-    required DateTime currentSubscriptionEnd,
-    required int frozenDays,
   }) async {
-    final newEnd = currentSubscriptionEnd.add(Duration(days: frozenDays));
     final batch = _firestore.batch();
     final userRef = _firestore.collection('users').doc(playerUid);
     batch.update(userRef, {
@@ -1151,7 +1181,6 @@ class AdminRepository {
       'frozenAt': FieldValue.delete(),
       'freezeDays': FieldValue.delete(),
       'freezeReason': FieldValue.delete(),
-      'subscriptionEnd': Timestamp.fromDate(newEnd),
       'updatedAt': FieldValue.serverTimestamp(),
     });
     final memberRef = _firestore
@@ -1161,6 +1190,9 @@ class AdminRepository {
         .doc(playerUid);
     batch.update(memberRef, {
       'isFrozen': false,
+      'frozenAt': FieldValue.delete(),
+      'freezeDays': FieldValue.delete(),
+      'freezeReason': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
@@ -1181,7 +1213,9 @@ class AdminRepository {
     required String addedByUid,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
-    final normalizedPhone = phone.trim().isEmpty ? '' : _normalizePhone(phone.trim());
+    final normalizedPhone = phone.trim().isEmpty
+        ? ''
+        : _normalizePhone(phone.trim());
     final now = DateTime.now();
 
     // 1. Create Auth account via secondary app so admin stays signed in
@@ -1224,7 +1258,11 @@ class AdminRepository {
 
     // gyms/{gymId}/members/{uid}
     batch.set(
-      _firestore.collection('gyms').doc(gymId).collection('members').doc(newUid),
+      _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(newUid),
       {
         'uid': newUid,
         'email': normalizedEmail,
@@ -1306,15 +1344,17 @@ class AdminRepository {
     double? fatPercentage,
   }) async {
     final first = firstName.trim();
-    final last  = lastName.trim();
-    final now   = DateTime.now();
-    final normalizedPhone =
-        (phone == null || phone.trim().isEmpty) ? '' : _normalizePhone(phone.trim());
+    final last = lastName.trim();
+    final now = DateTime.now();
+    final normalizedPhone = (phone == null || phone.trim().isEmpty)
+        ? ''
+        : _normalizePhone(phone.trim());
 
     // Generate email if missing OR if the provided one is bad (Arabic, @gym-…).
     // Format: firstname.lastname.XXXXXX@gmail.com (all ASCII, readable)
     final providedEmail = (email ?? '').trim().toLowerCase();
-    final normalizedEmail = (providedEmail.isNotEmpty && !_looksBadEmail(providedEmail))
+    final normalizedEmail =
+        (providedEmail.isNotEmpty && !_looksBadEmail(providedEmail))
         ? providedEmail
         : _generatePlayerEmail(first, last);
 
@@ -1352,39 +1392,40 @@ class AdminRepository {
 
     // ── 1. Critical: write the user document (must succeed) ───────────────
     await _firestore.collection('users').doc(uid).set({
-      'uid':              uid,
-      'email':            normalizedEmail,
-      'firstName':        first,
-      'lastName':         last,
-      'phone':            normalizedPhone,
-      'role':             'player',
-      'gymId':            gymId,
-      'gymCode':          gymId,
-      'isActive':         true,
-      'emailVerified':    true,
+      'uid': uid,
+      'email': normalizedEmail,
+      'firstName': first,
+      'lastName': last,
+      'phone': normalizedPhone,
+      'role': 'player',
+      'gymId': gymId,
+      'gymCode': gymId,
+      'isActive': true,
+      'emailVerified': true,
       // Plaintext password itself goes to users/{uid}/credentials/current
       // (below) — never on the main doc, so it's never included in bulk
       // player-list reads. Only the boolean flag lives here.
       'temporaryPasswordSet': true,
-      'authProvider':         'password',
+      'authProvider': 'password',
       'subscriptionPlan': subscriptionPlan?.trim() ?? 'standard',
       'subscriptionStart': subscriptionStart != null
           ? Timestamp.fromDate(subscriptionStart)
           : null,
-      'subscriptionEnd':  subscriptionEnd != null
+      'subscriptionEnd': subscriptionEnd != null
           ? Timestamp.fromDate(subscriptionEnd)
           : null,
-      'totalAmount':      totalAmount ?? 0.0,
-      'amountPaid':       amountPaid ?? 0.0,
-      'amountRemaining':  remaining < 0 ? 0.0 : remaining,
+      'totalAmount': totalAmount ?? 0.0,
+      'amountPaid': amountPaid ?? 0.0,
+      'amountRemaining': remaining < 0 ? 0.0 : remaining,
       'discountAmount': ?discount,
-      if (paymentMethod != null && paymentMethod.trim().isNotEmpty) 'paymentMethod': paymentMethod.trim(),
-      'weight':        ?weight,
-      'height':        ?height,
-      'muscleMass':    ?muscleMass,
+      if (paymentMethod != null && paymentMethod.trim().isNotEmpty)
+        'paymentMethod': paymentMethod.trim(),
+      'weight': ?weight,
+      'height': ?height,
+      'muscleMass': ?muscleMass,
       'fatPercentage': ?fatPercentage,
-      'createdAt':        Timestamp.fromDate(now),
-      'updatedAt':        Timestamp.fromDate(now),
+      'createdAt': Timestamp.fromDate(now),
+      'updatedAt': Timestamp.fromDate(now),
     });
 
     // ── 1a. Plaintext temp password, isolated in a locked subcollection ──
@@ -1393,13 +1434,15 @@ class AdminRepository {
     // never via the bulk player-list query).
     try {
       await _firestore
-          .collection('users').doc(uid)
-          .collection('credentials').doc('current')
+          .collection('users')
+          .doc(uid)
+          .collection('credentials')
+          .doc('current')
           .set({
-        'password': password,
-        'setAt':    FieldValue.serverTimestamp(),
-        'setBy':    addedByUid,
-      });
+            'password': password,
+            'setAt': FieldValue.serverTimestamp(),
+            'setBy': addedByUid,
+          });
     } catch (_) {
       // Best-effort: the account and main profile already exist even if
       // this write fails; the admin can still reset the password later.
@@ -1409,58 +1452,72 @@ class AdminRepository {
     if ((amountPaid ?? 0) > 0) {
       try {
         await _firestore
-            .collection('users').doc(uid)
-            .collection('payments').doc()
+            .collection('users')
+            .doc(uid)
+            .collection('payments')
+            .doc()
             .set({
-          'type':         'subscription',
-          'planName':     subscriptionPlan?.trim().isNotEmpty ?? false
-                              ? subscriptionPlan!.trim() : 'standard',
-          'amount':       amountPaid,
-          'paymentMethod': paymentMethod?.trim().isNotEmpty ?? false
-                              ? paymentMethod!.trim() : 'cash',
-          'paymentDate':  Timestamp.fromDate(now),
-          'createdAt':    Timestamp.fromDate(now),
-          'gymId':        gymId,
-          'playerUid':    uid,
-          'playerName':   '$first $last'.trim(),
-          'registeredBy': addedByUid,
-        });
-      } catch (_) { /* non-critical */ }
+              'type': 'subscription',
+              'planName': subscriptionPlan?.trim().isNotEmpty ?? false
+                  ? subscriptionPlan!.trim()
+                  : 'standard',
+              'amount': amountPaid,
+              'paymentMethod': paymentMethod?.trim().isNotEmpty ?? false
+                  ? paymentMethod!.trim()
+                  : 'cash',
+              'paymentDate': Timestamp.fromDate(now),
+              'createdAt': Timestamp.fromDate(now),
+              'gymId': gymId,
+              'playerUid': uid,
+              'playerName': '$first $last'.trim(),
+              'registeredBy': addedByUid,
+            });
+      } catch (_) {
+        /* non-critical */
+      }
     }
 
     // ── 2. Secondary: gym member record (best-effort) ─────────────────────
     try {
       await _firestore
-          .collection('gyms').doc(gymId)
-          .collection('members').doc(uid)
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(uid)
           .set({
-        'uid':        uid,
-        'email':      normalizedEmail,
-        'role':       'player',
-        'gymId':      gymId,
-        'firstName':  first,
-        'lastName':   last,
-        'phone':      normalizedPhone,
-        'status':     'active',
-        'joinedAt':   Timestamp.fromDate(now),
-      });
-    } catch (_) { /* non-critical — user doc already saved */ }
+            'uid': uid,
+            'email': normalizedEmail,
+            'role': 'player',
+            'gymId': gymId,
+            'firstName': first,
+            'lastName': last,
+            'phone': normalizedPhone,
+            'status': 'active',
+            'joinedAt': Timestamp.fromDate(now),
+          });
+    } catch (_) {
+      /* non-critical — user doc already saved */
+    }
 
     // ── 3. Secondary: invite allowlist entry (best-effort) ────────────────
     try {
       await _firestore
-          .collection('gyms').doc(gymId)
-          .collection('memberEmails').doc(normalizedEmail)
+          .collection('gyms')
+          .doc(gymId)
+          .collection('memberEmails')
+          .doc(normalizedEmail)
           .set({
-        'role':       'player',
-        'status':     'active',
-        'firstName':  first,
-        'lastName':   last,
-        'phone':      normalizedPhone,
-        'addedBy':    addedByUid,
-        'addedAt':    Timestamp.fromDate(now),
-      }, SetOptions(merge: true));
-    } catch (_) { /* non-critical */ }
+            'role': 'player',
+            'status': 'active',
+            'firstName': first,
+            'lastName': last,
+            'phone': normalizedPhone,
+            'addedBy': addedByUid,
+            'addedAt': Timestamp.fromDate(now),
+          }, SetOptions(merge: true));
+    } catch (_) {
+      /* non-critical */
+    }
 
     // ── 4. accountRecovery/{phoneKey} — enables phone-based password
     // recovery. Previously missing entirely for CSV-imported players, so
@@ -1485,7 +1542,9 @@ class AdminRepository {
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
         }
-      } catch (_) { /* non-critical */ }
+      } catch (_) {
+        /* non-critical */
+      }
     }
 
     return {'uid': uid, 'email': normalizedEmail, 'password': password};
@@ -1496,7 +1555,8 @@ class AdminRepository {
   ///   non-null fields (never clears existing data).
   /// – If no match is found → create a brand-new player account.
   /// Returns a record: (name, wasCreated).
-  Future<({String name, bool wasCreated, bool wasUpdated, String uid})> upsertPlayerFromCsv({
+  Future<({String name, bool wasCreated, bool wasUpdated, String uid})>
+  upsertPlayerFromCsv({
     required String gymId,
     required String addedByUid,
     // Identifiers
@@ -1532,12 +1592,15 @@ class AdminRepository {
     }
 
     if ((snap == null || snap.docs.isEmpty) &&
-        phone != null && phone.trim().isNotEmpty) {
+        phone != null &&
+        phone.trim().isNotEmpty) {
       // Normalize: digits only, and try with/without leading zero
-      final rawPhone    = phone.trim();
-      final digitsOnly  = rawPhone.replaceAll(RegExp(r'\D'), '');
-      final withZero    = digitsOnly.startsWith('0') ? digitsOnly : '0$digitsOnly';
-      final withoutZero = digitsOnly.startsWith('0') ? digitsOnly.substring(1) : digitsOnly;
+      final rawPhone = phone.trim();
+      final digitsOnly = rawPhone.replaceAll(RegExp(r'\D'), '');
+      final withZero = digitsOnly.startsWith('0') ? digitsOnly : '0$digitsOnly';
+      final withoutZero = digitsOnly.startsWith('0')
+          ? digitsOnly.substring(1)
+          : digitsOnly;
 
       for (final candidate in {rawPhone, digitsOnly, withZero, withoutZero}) {
         snap = await _firestore
@@ -1554,16 +1617,17 @@ class AdminRepository {
     // Two equality filters (gymId + firstName) — no composite index required.
     // lastName is filtered client-side to avoid a third equality field.
     if ((snap == null || snap.docs.isEmpty) &&
-        firstName != null && firstName.trim().isNotEmpty) {
+        firstName != null &&
+        firstName.trim().isNotEmpty) {
       final first = firstName.trim();
-      final last  = (lastName ?? '').trim().toLowerCase();
+      final last = (lastName ?? '').trim().toLowerCase();
       final nameSnap = await _firestore
           .collection('users')
-          .where('gymId',     isEqualTo: gymId)
+          .where('gymId', isEqualTo: gymId)
           .where('firstName', isEqualTo: first)
           .get();
       final match = nameSnap.docs.where((doc) {
-        final d  = doc.data();
+        final d = doc.data();
         final lg = (d['lastName'] as String? ?? '').trim().toLowerCase();
         return lg == last;
       }).toList();
@@ -1574,101 +1638,170 @@ class AdminRepository {
         final docSnap = await _firestore.collection('users').doc(uid).get();
         if (docSnap.exists) {
           // Wrap in a minimal-work approach: just use match.first directly
-          final doc  = match.first;
+          final doc = match.first;
           final data = doc.data();
-          final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'.trim();
-          final updates = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
-          void maybeSet(String key, dynamic value) { if (value != null) updates[key] = value; }
-          maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null);
-          if (subscriptionStart != null) updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
-          if (subscriptionEnd   != null) updates['subscriptionEnd']   = Timestamp.fromDate(subscriptionEnd);
-          maybeSet('totalAmount',     totalAmount);
-          maybeSet('discountAmount',  discount);
-          maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null);
-          maybeSet('weight',          weight);
-          maybeSet('height',          height);
-          maybeSet('muscleMass',      muscleMass);
-          maybeSet('fatPercentage',   fatPercentage);
+          final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'
+              .trim();
+          final updates = <String, dynamic>{
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+          void maybeSet(String key, dynamic value) {
+            if (value != null) updates[key] = value;
+          }
+
+          maybeSet(
+            'subscriptionPlan',
+            subscriptionPlan?.trim().isNotEmpty ?? false
+                ? subscriptionPlan!.trim()
+                : null,
+          );
+          if (subscriptionStart != null)
+            updates['subscriptionStart'] = Timestamp.fromDate(
+              subscriptionStart,
+            );
+          if (subscriptionEnd != null)
+            updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+          maybeSet('totalAmount', totalAmount);
+          maybeSet('discountAmount', discount);
+          maybeSet(
+            'paymentMethod',
+            paymentMethod?.trim().isNotEmpty ?? false
+                ? paymentMethod!.trim()
+                : null,
+          );
+          maybeSet('weight', weight);
+          maybeSet('height', height);
+          maybeSet('muscleMass', muscleMass);
+          maybeSet('fatPercentage', fatPercentage);
           if (amountPaid != null) {
             updates['amountPaid'] = amountPaid;
-            final total = totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
-            final disc  = discount    ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
+            final total =
+                totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
+            final disc =
+                discount ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
             final remaining = total - disc - amountPaid;
             updates['amountRemaining'] = remaining < 0 ? 0.0 : remaining;
           }
           final wasUpdated =
-            _fieldChanged(subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
-            _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
-            _fieldChanged(subscriptionEnd,   data['subscriptionEnd']) ||
-            _fieldChanged(totalAmount,       data['totalAmount']) ||
-            _fieldChanged(amountPaid,        data['amountPaid']) ||
-            _fieldChanged(discount,          data['discountAmount']) ||
-            _fieldChanged(paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null, data['paymentMethod']) ||
-            _fieldChanged(weight,            data['weight']) ||
-            _fieldChanged(height,            data['height']) ||
-            _fieldChanged(muscleMass,        data['muscleMass']) ||
-            _fieldChanged(fatPercentage,     data['fatPercentage']);
+              _fieldChanged(
+                subscriptionPlan?.trim().isNotEmpty ?? false
+                    ? subscriptionPlan!.trim()
+                    : null,
+                data['subscriptionPlan'],
+              ) ||
+              _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
+              _fieldChanged(subscriptionEnd, data['subscriptionEnd']) ||
+              _fieldChanged(totalAmount, data['totalAmount']) ||
+              _fieldChanged(amountPaid, data['amountPaid']) ||
+              _fieldChanged(discount, data['discountAmount']) ||
+              _fieldChanged(
+                paymentMethod?.trim().isNotEmpty ?? false
+                    ? paymentMethod!.trim()
+                    : null,
+                data['paymentMethod'],
+              ) ||
+              _fieldChanged(weight, data['weight']) ||
+              _fieldChanged(height, data['height']) ||
+              _fieldChanged(muscleMass, data['muscleMass']) ||
+              _fieldChanged(fatPercentage, data['fatPercentage']);
           if (wasUpdated && updates.length > 1) {
             await _firestore.collection('users').doc(doc.id).update(updates);
           }
-          return (name: name.isEmpty ? first : name, wasCreated: false, wasUpdated: wasUpdated, uid: doc.id);
+          return (
+            name: name.isEmpty ? first : name,
+            wasCreated: false,
+            wasUpdated: wasUpdated,
+            uid: doc.id,
+          );
         }
       }
     }
 
     // ── 2. Player exists → merge non-null fields ──────────────────────────
     if (snap != null && snap.docs.isNotEmpty) {
-      final doc  = snap.docs.first;
-      final uid  = doc.id;
+      final doc = snap.docs.first;
+      final uid = doc.id;
       final data = doc.data() as Map<String, dynamic>;
-      final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'.trim();
+      final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'
+          .trim();
 
-      final updates = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
+      final updates = <String, dynamic>{
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
 
       void maybeSet(String key, dynamic value) {
         if (value != null) updates[key] = value;
       }
 
-      maybeSet('subscriptionPlan', subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null);
-      if (subscriptionStart != null) updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
-      if (subscriptionEnd   != null) updates['subscriptionEnd']   = Timestamp.fromDate(subscriptionEnd);
-      maybeSet('totalAmount',     totalAmount);
-      maybeSet('discountAmount',  discount);
-      maybeSet('paymentMethod',   paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null);
-      maybeSet('weight',          weight);
-      maybeSet('height',          height);
-      maybeSet('muscleMass',      muscleMass);
-      maybeSet('fatPercentage',   fatPercentage);
+      maybeSet(
+        'subscriptionPlan',
+        subscriptionPlan?.trim().isNotEmpty ?? false
+            ? subscriptionPlan!.trim()
+            : null,
+      );
+      if (subscriptionStart != null)
+        updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
+      if (subscriptionEnd != null)
+        updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+      maybeSet('totalAmount', totalAmount);
+      maybeSet('discountAmount', discount);
+      maybeSet(
+        'paymentMethod',
+        paymentMethod?.trim().isNotEmpty ?? false
+            ? paymentMethod!.trim()
+            : null,
+      );
+      maybeSet('weight', weight);
+      maybeSet('height', height);
+      maybeSet('muscleMass', muscleMass);
+      maybeSet('fatPercentage', fatPercentage);
 
       if (amountPaid != null) {
         updates['amountPaid'] = amountPaid;
-        final total = totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
-        final disc  = discount    ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
+        final total =
+            totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
+        final disc =
+            discount ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
         final remaining = total - disc - amountPaid;
         updates['amountRemaining'] = remaining < 0 ? 0.0 : remaining;
       }
 
       final wasUpdated =
-        _fieldChanged(subscriptionPlan?.trim().isNotEmpty ?? false ? subscriptionPlan!.trim() : null, data['subscriptionPlan']) ||
-        _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
-        _fieldChanged(subscriptionEnd,   data['subscriptionEnd']) ||
-        _fieldChanged(totalAmount,       data['totalAmount']) ||
-        _fieldChanged(amountPaid,        data['amountPaid']) ||
-        _fieldChanged(discount,          data['discountAmount']) ||
-        _fieldChanged(paymentMethod?.trim().isNotEmpty ?? false ? paymentMethod!.trim() : null, data['paymentMethod']) ||
-        _fieldChanged(weight,            data['weight']) ||
-        _fieldChanged(height,            data['height']) ||
-        _fieldChanged(muscleMass,        data['muscleMass']) ||
-        _fieldChanged(fatPercentage,     data['fatPercentage']);
+          _fieldChanged(
+            subscriptionPlan?.trim().isNotEmpty ?? false
+                ? subscriptionPlan!.trim()
+                : null,
+            data['subscriptionPlan'],
+          ) ||
+          _fieldChanged(subscriptionStart, data['subscriptionStart']) ||
+          _fieldChanged(subscriptionEnd, data['subscriptionEnd']) ||
+          _fieldChanged(totalAmount, data['totalAmount']) ||
+          _fieldChanged(amountPaid, data['amountPaid']) ||
+          _fieldChanged(discount, data['discountAmount']) ||
+          _fieldChanged(
+            paymentMethod?.trim().isNotEmpty ?? false
+                ? paymentMethod!.trim()
+                : null,
+            data['paymentMethod'],
+          ) ||
+          _fieldChanged(weight, data['weight']) ||
+          _fieldChanged(height, data['height']) ||
+          _fieldChanged(muscleMass, data['muscleMass']) ||
+          _fieldChanged(fatPercentage, data['fatPercentage']);
       if (wasUpdated && updates.length > 1) {
         await _firestore.collection('users').doc(uid).update(updates);
       }
-      return (name: name.isEmpty ? (email ?? phone ?? '?') : name, wasCreated: false, wasUpdated: wasUpdated, uid: uid);
+      return (
+        name: name.isEmpty ? (email ?? phone ?? '?') : name,
+        wasCreated: false,
+        wasUpdated: wasUpdated,
+        uid: uid,
+      );
     }
 
     // ── 3. Player not found → create new ─────────────────────────────────
     final first = (firstName ?? '').trim();
-    final last  = (lastName  ?? '').trim();
+    final last = (lastName ?? '').trim();
     if (first.isEmpty) {
       throw Exception('لاعب غير موجود ولا يوجد اسم لإضافته (email: $email)');
     }
@@ -1677,22 +1810,27 @@ class AdminRepository {
       gymId: gymId,
       addedByUid: addedByUid,
       firstName: first,
-      lastName:  last,
-      email:     email,
-      phone:     phone,
-      subscriptionPlan:  subscriptionPlan,
+      lastName: last,
+      email: email,
+      phone: phone,
+      subscriptionPlan: subscriptionPlan,
       subscriptionStart: subscriptionStart,
-      subscriptionEnd:   subscriptionEnd,
-      totalAmount:   totalAmount ?? 0,
-      amountPaid:    amountPaid  ?? 0,
-      discount:      discount,
+      subscriptionEnd: subscriptionEnd,
+      totalAmount: totalAmount ?? 0,
+      amountPaid: amountPaid ?? 0,
+      discount: discount,
       paymentMethod: paymentMethod,
-      weight:        weight,
-      height:        height,
-      muscleMass:    muscleMass,
+      weight: weight,
+      height: height,
+      muscleMass: muscleMass,
       fatPercentage: fatPercentage,
     );
-    return (name: '$first $last'.trim(), wasCreated: true, wasUpdated: true, uid: res['uid'] ?? '');
+    return (
+      name: '$first $last'.trim(),
+      wasCreated: true,
+      wasUpdated: true,
+      uid: res['uid'] ?? '',
+    );
   }
 
   /// Read-only lookup — checks if a player exists without writing anything.
@@ -1709,22 +1847,26 @@ class AdminRepository {
     if (email != null && email.trim().isNotEmpty) {
       snap = await _firestore
           .collection('users')
-          .where('gymId',  isEqualTo: gymId)
-          .where('email',  isEqualTo: email.trim().toLowerCase())
-          .limit(1).get();
+          .where('gymId', isEqualTo: gymId)
+          .where('email', isEqualTo: email.trim().toLowerCase())
+          .limit(1)
+          .get();
     }
 
     if ((snap == null || snap.docs.isEmpty) &&
-        phone != null && phone.trim().isNotEmpty) {
-      final raw     = phone.trim();
-      final digits  = raw.replaceAll(RegExp(r'\D'), '');
-      final withZ   = digits.startsWith('0') ? digits : '0$digits';
+        phone != null &&
+        phone.trim().isNotEmpty) {
+      final raw = phone.trim();
+      final digits = raw.replaceAll(RegExp(r'\D'), '');
+      final withZ = digits.startsWith('0') ? digits : '0$digits';
       final withoutZ = digits.startsWith('0') ? digits.substring(1) : digits;
       for (final c in {raw, digits, withZ, withoutZ}) {
-        snap = await _firestore.collection('users')
-            .where('gymId',  isEqualTo: gymId)
-            .where('phone',  isEqualTo: c)
-            .limit(1).get();
+        snap = await _firestore
+            .collection('users')
+            .where('gymId', isEqualTo: gymId)
+            .where('phone', isEqualTo: c)
+            .limit(1)
+            .get();
         if (snap.docs.isNotEmpty) break;
       }
     }
@@ -1732,11 +1874,13 @@ class AdminRepository {
     // Name fallback: gymId + firstName (two equality filters, no composite index).
     // lastName is filtered client-side.
     if ((snap == null || snap.docs.isEmpty) &&
-        firstName != null && firstName.trim().isNotEmpty) {
-      final first  = firstName.trim();
-      final last   = (lastName ?? '').trim().toLowerCase();
-      final nSnap  = await _firestore.collection('users')
-          .where('gymId',     isEqualTo: gymId)
+        firstName != null &&
+        firstName.trim().isNotEmpty) {
+      final first = firstName.trim();
+      final last = (lastName ?? '').trim().toLowerCase();
+      final nSnap = await _firestore
+          .collection('users')
+          .where('gymId', isEqualTo: gymId)
           .where('firstName', isEqualTo: first)
           .get();
       final match = nSnap.docs.where((doc) {
@@ -1745,10 +1889,10 @@ class AdminRepository {
       }).toList();
       if (match.isNotEmpty) {
         final doc = match.first;
-        final d   = doc.data();
+        final d = doc.data();
         return (
-          exists:       true,
-          uid:          doc.id,
+          exists: true,
+          uid: doc.id,
           existingName: '${d['firstName'] ?? ''} ${d['lastName'] ?? ''}'.trim(),
         );
       }
@@ -1756,10 +1900,10 @@ class AdminRepository {
 
     if (snap != null && snap.docs.isNotEmpty) {
       final doc = snap.docs.first;
-      final d   = doc.data() as Map<String, dynamic>;
+      final d = doc.data() as Map<String, dynamic>;
       return (
-        exists:       true,
-        uid:          doc.id,
+        exists: true,
+        uid: doc.id,
         existingName: '${d['firstName'] ?? ''} ${d['lastName'] ?? ''}'.trim(),
       );
     }
@@ -1774,7 +1918,10 @@ class AdminRepository {
   /// already do for their own call sites. Without this, a phone number
   /// changed via CSV import would silently break phone-based password
   /// recovery for that player, exactly like the updateCoachInfo bug.
-  Future<void> updatePlayerFields(String uid, Map<String, dynamic> fields) async {
+  Future<void> updatePlayerFields(
+    String uid,
+    Map<String, dynamic> fields,
+  ) async {
     final userRef = _firestore.collection('users').doc(uid);
 
     // Does this edit touch any field the members mirror renders (name/phone)?
@@ -1784,7 +1931,8 @@ class AdminRepository {
     // name or phone. This matches the coach path (coach_repository.updatePlayer
     // + updateCoachInfo), which already keeps the mirror in sync (M1).
     final touchesPhone = fields.containsKey('phone');
-    final touchesMirror = touchesPhone ||
+    final touchesMirror =
+        touchesPhone ||
         fields.containsKey('firstName') ||
         fields.containsKey('lastName') ||
         fields.containsKey('displayName');
@@ -1794,7 +1942,8 @@ class AdminRepository {
       currentData = (await userRef.get()).data();
     }
     final gymId = currentData?['gymId'] as String? ?? '';
-    final email = (currentData?['email'] as String?)?.trim().toLowerCase() ?? '';
+    final email =
+        (currentData?['email'] as String?)?.trim().toLowerCase() ?? '';
     final role = currentData?['role'] as String? ?? 'player';
 
     // Normalize the phone once (store the normalized form, not the raw CSV/UI
@@ -1816,14 +1965,18 @@ class AdminRepository {
     DocumentReference<Map<String, dynamic>>? memberRef;
     Map<String, dynamic>? memberPatch;
     if (touchesMirror && gymId.isNotEmpty) {
-      final newFirst = (fields['firstName'] as String?)?.trim() ??
+      final newFirst =
+          (fields['firstName'] as String?)?.trim() ??
           (currentData?['firstName'] as String?)?.trim() ??
           '';
-      final newLast = (fields['lastName'] as String?)?.trim() ??
+      final newLast =
+          (fields['lastName'] as String?)?.trim() ??
           (currentData?['lastName'] as String?)?.trim() ??
           '';
-      final displayName =
-          [newFirst, newLast].where((p) => p.isNotEmpty).join(' ');
+      final displayName = [
+        newFirst,
+        newLast,
+      ].where((p) => p.isNotEmpty).join(' ');
       memberPatch = {
         if (fields.containsKey('firstName')) 'firstName': newFirst,
         if (fields.containsKey('lastName')) 'lastName': newLast,
@@ -1831,8 +1984,11 @@ class AdminRepository {
         if (normalizedNewPhone != null) 'phone': normalizedNewPhone,
         'updatedAt': FieldValue.serverTimestamp(),
       };
-      memberRef =
-          _firestore.collection('gyms').doc(gymId).collection('members').doc(uid);
+      memberRef = _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection('members')
+          .doc(uid);
     }
 
     // ── Phone re-keying for accountRecovery (only when the phone changed) ──
@@ -1840,8 +1996,8 @@ class AdminRepository {
       final oldPhone = (currentData?['phone'] as String?)?.trim();
       final newRecoveryKey =
           (normalizedNewPhone == null || normalizedNewPhone.isEmpty)
-              ? null
-              : _phoneKey(normalizedNewPhone);
+          ? null
+          : _phoneKey(normalizedNewPhone);
       final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
           ? null
           : _phoneKey(_normalizePhone(oldPhone));
@@ -1858,7 +2014,8 @@ class AdminRepository {
               .get();
           if (existing.exists && existing.data()?['uid'] != uid) {
             throw Exception(
-                'This phone number is already registered to another account.');
+              'This phone number is already registered to another account.',
+            );
           }
         }
 
@@ -1869,7 +2026,8 @@ class AdminRepository {
         }
         if (oldRecoveryKey != null) {
           batch.delete(
-              _firestore.collection('accountRecovery').doc(oldRecoveryKey));
+            _firestore.collection('accountRecovery').doc(oldRecoveryKey),
+          );
         }
         if (newRecoveryKey != null) {
           batch.set(
@@ -1909,15 +2067,15 @@ class AdminRepository {
     final snap = await _firestore
         .collection('users')
         .where('gymId', isEqualTo: gymId)
-        .where('role',  isEqualTo: 'player')
+        .where('role', isEqualTo: 'player')
         .get();
 
     final byName = <String, List<QueryDocumentSnapshot>>{};
     for (final doc in snap.docs) {
-      final d     = doc.data();
+      final d = doc.data();
       final first = (d['firstName'] ?? '').toString().trim();
-      final last  = (d['lastName']  ?? '').toString().trim();
-      final key   = '$first $last'.trim().toLowerCase();
+      final last = (d['lastName'] ?? '').toString().trim();
+      final key = '$first $last'.trim().toLowerCase();
       if (key.isEmpty) continue;
       byName.putIfAbsent(key, () => []).add(doc);
     }
@@ -1929,27 +2087,31 @@ class AdminRepository {
       int ts(QueryDocumentSnapshot d) {
         final m = d.data() as Map<String, dynamic>;
         return ((m['updatedAt'] ?? m['createdAt']) as Timestamp?)
-                ?.millisecondsSinceEpoch ?? 0;
+                ?.millisecondsSinceEpoch ??
+            0;
       }
+
       entry.value.sort((a, b) => ts(b).compareTo(ts(a)));
 
       final docs = entry.value.map((doc) {
         final d = doc.data() as Map<String, dynamic>;
         return {
-          'id':               doc.id,
-          'firstName':        d['firstName'] ?? '',
-          'lastName':         d['lastName']  ?? '',
-          'phone':            d['phone']     ?? '',
-          'email':            d['email']     ?? '',
+          'id': doc.id,
+          'firstName': d['firstName'] ?? '',
+          'lastName': d['lastName'] ?? '',
+          'phone': d['phone'] ?? '',
+          'email': d['email'] ?? '',
           'subscriptionPlan': d['subscriptionPlan'] ?? '',
-          'updatedAt':        d['updatedAt'] ?? d['createdAt'],
+          'updatedAt': d['updatedAt'] ?? d['createdAt'],
         };
       }).toList();
 
       groups.add({
-        'name': '${entry.value.first.get('firstName')} ${entry.value.first.get('lastName')}'.trim(),
+        'name':
+            '${entry.value.first.get('firstName')} ${entry.value.first.get('lastName')}'
+                .trim(),
         'count': entry.value.length,
-        'docs':  docs,
+        'docs': docs,
       });
     }
     return groups;
@@ -1963,16 +2125,16 @@ class AdminRepository {
     final snap = await _firestore
         .collection('users')
         .where('gymId', isEqualTo: gymId)
-        .where('role',  isEqualTo: 'player')
+        .where('role', isEqualTo: 'player')
         .get();
 
     // Group docs by normalised full name
     final byName = <String, List<QueryDocumentSnapshot>>{};
     for (final doc in snap.docs) {
-      final d     = doc.data();
+      final d = doc.data();
       final first = (d['firstName'] ?? '').toString().trim();
-      final last  = (d['lastName']  ?? '').toString().trim();
-      final key   = '$first $last'.trim().toLowerCase();
+      final last = (d['lastName'] ?? '').toString().trim();
+      final key = '$first $last'.trim().toLowerCase();
       if (key.isEmpty) continue;
       byName.putIfAbsent(key, () => []).add(doc);
     }
@@ -1989,11 +2151,13 @@ class AdminRepository {
                 ?.millisecondsSinceEpoch ??
             0;
       }
+
       group.sort((a, b) => ts(b).compareTo(ts(a)));
 
-      final keeper     = group.first;
+      final keeper = group.first;
       final keeperData = Map<String, dynamic>.from(
-          keeper.data() as Map<String, dynamic>);
+        keeper.data() as Map<String, dynamic>,
+      );
 
       // Merge non-null fields from older records that the keeper is missing
       for (final old in group.skip(1)) {
@@ -2013,10 +2177,7 @@ class AdminRepository {
 
       // Persist merged data
       keeperData['uid'] = keeper.id;
-      await _firestore
-          .collection('users')
-          .doc(keeper.id)
-          .set(keeperData);
+      await _firestore.collection('users').doc(keeper.id).set(keeperData);
 
       // Delete older duplicates
       for (final old in group.skip(1)) {
@@ -2065,12 +2226,14 @@ class AdminRepository {
       throw Exception('لم يُعثر على لاعب بهذا الإيميل أو الرقم');
     }
 
-    final doc  = snap.docs.first;
-    final uid  = doc.id;
+    final doc = snap.docs.first;
+    final uid = doc.id;
     final data = doc.data() as Map<String, dynamic>;
     final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'.trim();
 
-    final updates = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
+    final updates = <String, dynamic>{
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
 
     if (subscriptionPlan != null && subscriptionPlan.trim().isNotEmpty) {
       updates['subscriptionPlan'] = subscriptionPlan.trim();
@@ -2086,8 +2249,10 @@ class AdminRepository {
     }
     if (amountPaid != null) {
       updates['amountPaid'] = amountPaid;
-      final total = totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
-      final disc  = discount   ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
+      final total =
+          totalAmount ?? (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
+      final disc =
+          discount ?? (data['discountAmount'] as num?)?.toDouble() ?? 0.0;
       final remaining = total - disc - amountPaid;
       updates['amountRemaining'] = remaining < 0 ? 0.0 : remaining;
     }
@@ -2107,7 +2272,8 @@ class AdminRepository {
   bool _fieldChanged(dynamic csv, dynamic stored) {
     if (csv == null) return false;
     if (stored == null) return true;
-    if (csv is double && stored is num) return (csv - stored.toDouble()).abs() > 0.01;
+    if (csv is double && stored is num)
+      return (csv - stored.toDouble()).abs() > 0.01;
     if (csv is DateTime && stored is Timestamp) {
       final d = stored.toDate();
       return csv.year != d.year || csv.month != d.month || csv.day != d.day;
@@ -2118,25 +2284,50 @@ class AdminRepository {
 
   // ── Email generation ─────────────────────────────────────────────────────
   static const _arabicMap = {
-    'ا': 'a', 'أ': 'a', 'إ': 'a', 'آ': 'a',
-    'ب': 'b', 'ت': 't', 'ث': 'th',
-    'ج': 'j', 'ح': 'h', 'خ': 'kh',
-    'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z',
-    'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd',
-    'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh',
-    'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l',
-    'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w',
-    'ي': 'y', 'ى': 'a', 'ة': 'h', 'ئ': 'y',
-    'ء': '', 'ؤ': 'w', 'لا': 'la', 'ال': 'al',
+    'ا': 'a',
+    'أ': 'a',
+    'إ': 'a',
+    'آ': 'a',
+    'ب': 'b',
+    'ت': 't',
+    'ث': 'th',
+    'ج': 'j',
+    'ح': 'h',
+    'خ': 'kh',
+    'د': 'd',
+    'ذ': 'dh',
+    'ر': 'r',
+    'ز': 'z',
+    'س': 's',
+    'ش': 'sh',
+    'ص': 's',
+    'ض': 'd',
+    'ط': 't',
+    'ظ': 'z',
+    'ع': 'a',
+    'غ': 'gh',
+    'ف': 'f',
+    'ق': 'q',
+    'ك': 'k',
+    'ل': 'l',
+    'م': 'm',
+    'ن': 'n',
+    'ه': 'h',
+    'و': 'w',
+    'ي': 'y',
+    'ى': 'a',
+    'ة': 'h',
+    'ئ': 'y',
+    'ء': '',
+    'ؤ': 'w',
+    'لا': 'la',
+    'ال': 'al',
   };
 
   /// Converts Arabic (or mixed) name part to lowercase ASCII letters only.
   String _transliterate(String input) {
     // Strip Arabic diacritics (tashkeel) and tatweel before processing
-    final stripped = input.replaceAll(
-      RegExp(r'[ؐ-ًؚ-ٰٟـ]'),
-      '',
-    );
+    final stripped = input.replaceAll(RegExp(r'[ؐ-ًؚ-ٰٟـ]'), '');
 
     final buf = StringBuffer();
     for (var i = 0; i < stripped.length; i++) {
@@ -2176,11 +2367,14 @@ class AdminRepository {
 
   /// Generates a unique-ish email: firstname.lastname.XXXXXX@gmail.com
   String _generatePlayerEmail(String firstName, String lastName) {
-    final f    = _transliterate(firstName);
-    final l    = _transliterate(lastName);
+    final f = _transliterate(firstName);
+    final l = _transliterate(lastName);
     const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    final seed  = DateTime.now().microsecondsSinceEpoch;
-    final rand  = List.generate(6, (i) => chars[(seed + i * 7919) % chars.length]).join();
+    final seed = DateTime.now().microsecondsSinceEpoch;
+    final rand = List.generate(
+      6,
+      (i) => chars[(seed + i * 7919) % chars.length],
+    ).join();
     final local = [f, l, rand].where((s) => s.isNotEmpty).join('.');
     return '$local@gmail.com';
   }
@@ -2204,15 +2398,18 @@ class AdminRepository {
     final playersSnap = await _firestore
         .collection('users')
         .where('gymId', isEqualTo: gymId)
-        .where('role',  isEqualTo: 'player')
+        .where('role', isEqualTo: 'player')
         .get();
 
     int created = 0, skipped = 0;
 
     for (final playerDoc in playersSnap.docs) {
-      final data      = playerDoc.data();
+      final data = playerDoc.data();
       final amountPaid = (data['amountPaid'] as num?)?.toDouble() ?? 0;
-      if (amountPaid <= 0) { skipped++; continue; }
+      if (amountPaid <= 0) {
+        skipped++;
+        continue;
+      }
 
       // 2. Check if payment record already exists
       final existing = await _firestore
@@ -2222,11 +2419,15 @@ class AdminRepository {
           .limit(1)
           .get();
 
-      if (existing.docs.isNotEmpty) { skipped++; continue; }
+      if (existing.docs.isNotEmpty) {
+        skipped++;
+        continue;
+      }
 
       // 3. Create backfill record
       final createdAt = (data['createdAt'] as Timestamp?) ?? Timestamp.now();
-      final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'.trim();
+      final name = '${data['firstName'] ?? ''} ${data['lastName'] ?? ''}'
+          .trim();
       try {
         await _firestore
             .collection('users')
@@ -2234,20 +2435,22 @@ class AdminRepository {
             .collection('payments')
             .doc()
             .set({
-          'type':         'subscription',
-          'planName':     data['subscriptionPlan'] ?? 'standard',
-          'amount':       amountPaid,
-          'paymentMethod': data['paymentMethod'] ?? 'cash',
-          'paymentDate':  createdAt,
-          'createdAt':    createdAt,
-          'gymId':        gymId,
-          'playerUid':    playerDoc.id,
-          'playerName':   name,
-          'registeredBy': data['addedBy'] ?? '',
-          'isBackfill':   true,
-        });
+              'type': 'subscription',
+              'planName': data['subscriptionPlan'] ?? 'standard',
+              'amount': amountPaid,
+              'paymentMethod': data['paymentMethod'] ?? 'cash',
+              'paymentDate': createdAt,
+              'createdAt': createdAt,
+              'gymId': gymId,
+              'playerUid': playerDoc.id,
+              'playerName': name,
+              'registeredBy': data['addedBy'] ?? '',
+              'isBackfill': true,
+            });
         created++;
-      } catch (_) { skipped++; }
+      } catch (_) {
+        skipped++;
+      }
     }
 
     return {'created': created, 'skipped': skipped};
@@ -2258,8 +2461,9 @@ class AdminRepository {
   /// AND the Firestore email for every player in the gym, so login == displayed.
   /// Returns a summary: { migrated, skipped, failed }.
   Future<Map<String, int>> migratePlayerEmails(String gymId) async {
-    final callable =
-        FirebaseFunctions.instance.httpsCallable('fixGymPlayerEmails');
+    final callable = FirebaseFunctions.instance.httpsCallable(
+      'fixGymPlayerEmails',
+    );
     final res = await callable.call(<String, dynamic>{'gymId': gymId});
     final data = res.data;
     int asInt(dynamic v) => v is int ? v : (v is num ? v.toInt() : 0);
@@ -2273,12 +2477,15 @@ class AdminRepository {
   /// Audits Firebase Auth accounts. Pass deleteOrphans=false to preview, true to
   /// delete confirmed-junk orphans (no player data + junk email + no reference).
   /// Returns the server report: { linked, mislinked, orphans, deleted, … }.
-  Future<Map<String, dynamic>> auditPlayerAccounts(
-      {required bool deleteOrphans}) async {
-    final callable =
-        FirebaseFunctions.instance.httpsCallable('auditPlayerAccounts');
-    final res =
-        await callable.call(<String, dynamic>{'deleteOrphans': deleteOrphans});
+  Future<Map<String, dynamic>> auditPlayerAccounts({
+    required bool deleteOrphans,
+  }) async {
+    final callable = FirebaseFunctions.instance.httpsCallable(
+      'auditPlayerAccounts',
+    );
+    final res = await callable.call(<String, dynamic>{
+      'deleteOrphans': deleteOrphans,
+    });
     final d = res.data;
     return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
   }
@@ -2300,16 +2507,16 @@ class AdminRepository {
         .doc(gymId)
         .collection('importHistory')
         .add({
-      'gymId':        gymId,
-      'addedByUid':   addedByUid,
-      'fileName':     fileName,
-      'uploadedAt':   FieldValue.serverTimestamp(),
-      'newCount':     newCount,
-      'updatedCount': updatedCount,
-      'existingCount':existingCount,
-      'failedCount':  failedCount,
-      'totalCount':   newCount + updatedCount + existingCount + failedCount,
-    });
+          'gymId': gymId,
+          'addedByUid': addedByUid,
+          'fileName': fileName,
+          'uploadedAt': FieldValue.serverTimestamp(),
+          'newCount': newCount,
+          'updatedCount': updatedCount,
+          'existingCount': existingCount,
+          'failedCount': failedCount,
+          'totalCount': newCount + updatedCount + existingCount + failedCount,
+        });
   }
 
   /// Streams the 20 most recent import history records for this gym.
@@ -2321,9 +2528,11 @@ class AdminRepository {
         .orderBy('uploadedAt', descending: true)
         .limit(20)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => ImportHistoryEntry.fromFirestore(d))
-            .toList());
+        .map(
+          (snap) => snap.docs
+              .map((d) => ImportHistoryEntry.fromFirestore(d))
+              .toList(),
+        );
   }
 }
 
@@ -2356,15 +2565,15 @@ class ImportHistoryEntry {
     final d = doc.data() as Map<String, dynamic>;
     final ts = d['uploadedAt'] as Timestamp?;
     return ImportHistoryEntry(
-      id:            doc.id,
-      fileName:      d['fileName']      as String? ?? '—',
-      uploadedAt:    ts?.toDate()       ?? DateTime.now(),
-      addedByUid:    d['addedByUid']    as String? ?? '',
-      newCount:      (d['newCount']     as num?)?.toInt() ?? 0,
-      updatedCount:  (d['updatedCount'] as num?)?.toInt() ?? 0,
+      id: doc.id,
+      fileName: d['fileName'] as String? ?? '—',
+      uploadedAt: ts?.toDate() ?? DateTime.now(),
+      addedByUid: d['addedByUid'] as String? ?? '',
+      newCount: (d['newCount'] as num?)?.toInt() ?? 0,
+      updatedCount: (d['updatedCount'] as num?)?.toInt() ?? 0,
       existingCount: (d['existingCount'] as num?)?.toInt() ?? 0,
-      failedCount:   (d['failedCount']  as num?)?.toInt() ?? 0,
-      totalCount:    (d['totalCount']   as num?)?.toInt() ?? 0,
+      failedCount: (d['failedCount'] as num?)?.toInt() ?? 0,
+      totalCount: (d['totalCount'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -2373,24 +2582,30 @@ class ImportHistoryEntry {
 
 final adminRepositoryProvider = Provider((ref) => AdminRepository());
 
-final adminPlayersProvider =
-    StreamProvider.family<List<UserModel>, String>((ref, gymId) {
+final adminPlayersProvider = StreamProvider.family<List<UserModel>, String>((
+  ref,
+  gymId,
+) {
   return ref.watch(adminRepositoryProvider).getPlayersStream(gymId);
 });
 
-final adminCoachesProvider =
-    StreamProvider.family<List<UserModel>, String>((ref, gymId) {
+final adminCoachesProvider = StreamProvider.family<List<UserModel>, String>((
+  ref,
+  gymId,
+) {
   return ref.watch(adminRepositoryProvider).getCoachesStream(gymId);
 });
 
 final adminPaymentsProvider =
     StreamProvider.family<List<PaymentRecord>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getPaymentsStream(gymId);
-});
+      return ref.watch(adminRepositoryProvider).getPaymentsStream(gymId);
+    });
 
 /// Streams the gym document — provides gymName, city, etc.
-final gymInfoProvider =
-    StreamProvider.family<Map<String, dynamic>, String>((ref, gymId) {
+final gymInfoProvider = StreamProvider.family<Map<String, dynamic>, String>((
+  ref,
+  gymId,
+) {
   return FirebaseFirestore.instance
       .collection('gyms')
       .doc(gymId)
@@ -2400,25 +2615,29 @@ final gymInfoProvider =
 
 final adminExpensesProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getExpensesStream(gymId);
-});
+      return ref.watch(adminRepositoryProvider).getExpensesStream(gymId);
+    });
 
 final subscriptionPlansProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getSubscriptionPlansStream(gymId);
-});
+      return ref
+          .watch(adminRepositoryProvider)
+          .getSubscriptionPlansStream(gymId);
+    });
 
 final importHistoryProvider =
     StreamProvider.family<List<ImportHistoryEntry>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getImportHistoryStream(gymId);
-});
+      return ref.watch(adminRepositoryProvider).getImportHistoryStream(gymId);
+    });
 
 final todayCheckInsProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getTodayCheckInsStream(gymId);
-});
+      return ref.watch(adminRepositoryProvider).getTodayCheckInsStream(gymId);
+    });
 
 final superAdminMessagesProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return ref.watch(adminRepositoryProvider).getSuperAdminMessagesStream(gymId);
-});
+      return ref
+          .watch(adminRepositoryProvider)
+          .getSuperAdminMessagesStream(gymId);
+    });

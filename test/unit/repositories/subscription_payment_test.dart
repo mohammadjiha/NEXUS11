@@ -15,12 +15,12 @@ import 'package:nexus/src/features/coach/data/coach_repository.dart';
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
-const String kGymId      = 'gym_001';
-const String kPlayerUid  = 'player_uid_1';
-const String kCoachUid   = 'coach_uid_1';
-const String kAdminUid   = 'admin_uid_1';
+const String kGymId = 'gym_001';
+const String kPlayerUid = 'player_uid_1';
+const String kCoachUid = 'coach_uid_1';
+const String kAdminUid = 'admin_uid_1';
 const String kPlayerName = 'أحمد العلي';
-const String kPlan       = 'اشتراك شهري';
+const String kPlan = 'اشتراك شهري';
 
 /// Seed a minimal user doc so the repos that read existing amountPaid work.
 Future<void> seedPlayer(
@@ -59,100 +59,115 @@ void main() {
     late DateTime end;
 
     setUp(() async {
-      db   = FakeFirebaseFirestore();
+      db = FakeFirebaseFirestore();
       repo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
       start = DateTime(2026, 7);
-      end   = DateTime(2026, 7, 31);
+      end = DateTime(2026, 7, 31);
       await seedPlayer(db, amountPaid: 50, totalAmount: 100);
     });
 
-    test('uses SET semantics — calling twice does NOT double amountPaid', () async {
-      // First renewal
-      await repo.renewSubscription(
-        uid: kPlayerUid,
-        startDate: start,
-        endDate: end,
-        totalAmount: 100,
-        amountPaid: 80,
-        amountRemaining: 20,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-        playerName: kPlayerName,
-      );
+    test(
+      'uses SET semantics — calling twice does NOT double amountPaid',
+      () async {
+        // First renewal
+        await repo.renewSubscription(
+          uid: kPlayerUid,
+          startDate: start,
+          endDate: end,
+          totalAmount: 100,
+          amountPaid: 80,
+          amountRemaining: 20,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+          playerName: kPlayerName,
+        );
 
-      // Second renewal with same values (e.g. retry)
-      await repo.renewSubscription(
-        uid: kPlayerUid,
-        startDate: start,
-        endDate: end,
-        totalAmount: 100,
-        amountPaid: 80,
-        amountRemaining: 20,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-        playerName: kPlayerName,
-      );
+        // Second renewal with same values (e.g. retry)
+        await repo.renewSubscription(
+          uid: kPlayerUid,
+          startDate: start,
+          endDate: end,
+          totalAmount: 100,
+          amountPaid: 80,
+          amountRemaining: 20,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+          playerName: kPlayerName,
+        );
 
-      final doc  = await db.collection('users').doc(kPlayerUid).get();
-      final data = doc.data()!;
+        final doc = await db.collection('users').doc(kPlayerUid).get();
+        final data = doc.data()!;
 
-      // SET: should stay at 80, not accumulate to 160 or 210
-      expect(data['amountPaid'], equals(80.0),
-          reason: 'amountPaid must be SET, not incremented each call');
-      expect(data['totalAmount'], equals(100.0),
-          reason: 'totalAmount must be SET');
-      expect(data['amountRemaining'], equals(20.0),
-          reason: 'amountRemaining must be SET');
-    });
+        // SET: should stay at 80, not accumulate to 160 or 210
+        expect(
+          data['amountPaid'],
+          equals(80.0),
+          reason: 'amountPaid must be SET, not incremented each call',
+        );
+        expect(
+          data['totalAmount'],
+          equals(100.0),
+          reason: 'totalAmount must be SET',
+        );
+        expect(
+          data['amountRemaining'],
+          equals(20.0),
+          reason: 'amountRemaining must be SET',
+        );
+      },
+    );
 
-    test('payment record contains required identity + financial fields', () async {
-      await repo.renewSubscription(
-        uid: kPlayerUid,
-        startDate: start,
-        endDate: end,
-        totalAmount: 100,
-        amountPaid: 80,
-        amountRemaining: 20,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-        playerName: kPlayerName,
-      );
+    test(
+      'payment record contains required identity + financial fields',
+      () async {
+        await repo.renewSubscription(
+          uid: kPlayerUid,
+          startDate: start,
+          endDate: end,
+          totalAmount: 100,
+          amountPaid: 80,
+          amountRemaining: 20,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+          playerName: kPlayerName,
+        );
 
-      final payments = await db
-          .collection('users')
-          .doc(kPlayerUid)
-          .collection('payments')
-          .get();
+        final payments = await db
+            .collection('users')
+            .doc(kPlayerUid)
+            .collection('payments')
+            .get();
 
-      expect(payments.docs.length, equals(1));
-      final p = payments.docs.first.data();
+        expect(payments.docs.length, equals(1));
+        final p = payments.docs.first.data();
 
-      // Financial fields
-      expect(p['type'],            equals('renewal'));
-      expect(p['amount'],          equals(80.0));
-      expect(p['totalAmount'],     equals(100.0));
-      expect(p['amountRemaining'], equals(20.0));
-      expect(p['discountAmount'],  equals(0.0));
-      expect(p['durationDays'],    equals(30));
-      expect(p['planName'],        equals(kPlan));
-      expect(p['paymentMethod'],   equals('cash'));
+        // Financial fields
+        expect(p['type'], equals('renewal'));
+        expect(p['amount'], equals(80.0));
+        expect(p['totalAmount'], equals(100.0));
+        expect(p['amountRemaining'], equals(20.0));
+        expect(p['discountAmount'], equals(0.0));
+        expect(p['durationDays'], equals(30));
+        expect(p['planName'], equals(kPlan));
+        expect(p['paymentMethod'], equals('cash'));
 
-      // Identity fields (needed for admin collectionGroup query)
-      expect(p['gymId'],       equals(kGymId));
-      expect(p['playerUid'],   equals(kPlayerUid));
-      expect(p['registeredBy'],equals(kCoachUid));
-      expect(p['playerName'],  equals(kPlayerName));
+        // Identity fields (needed for admin collectionGroup query)
+        expect(p['gymId'], equals(kGymId));
+        expect(p['playerUid'], equals(kPlayerUid));
+        expect(p['registeredBy'], equals(kCoachUid));
+        expect(p['playerName'], equals(kPlayerName));
 
-      // Date fields
-      expect(p['startDate'], isA<Timestamp>());
-      expect(p['endDate'],   isA<Timestamp>());
-    });
+        // Date fields
+        expect(p['startDate'], isA<Timestamp>());
+        expect(p['endDate'], isA<Timestamp>());
+      },
+    );
 
     test('user doc is marked isActive after renewal', () async {
       await repo.renewSubscription(
@@ -180,44 +195,53 @@ void main() {
     late CoachRepository repo;
 
     setUp(() async {
-      db   = FakeFirebaseFirestore();
+      db = FakeFirebaseFirestore();
       repo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
       // Player previously paid 60 JD
       await seedPlayer(db, amountPaid: 60, totalAmount: 100);
     });
 
-    test('creates payment record only when new money is paid (delta > 0)', () async {
-      final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+    test(
+      'creates payment record only when new money is paid (delta > 0)',
+      () async {
+        final start = DateTime(2026, 7);
+        final end = DateTime(2026, 7, 31);
 
-      // New amountPaid = 80 → delta = 20 → record created
-      await repo.editSubscription(
-        uid: kPlayerUid,
-        startDate: start,
-        endDate: end,
-        totalAmount: 100,
-        amountPaid: 80,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-      );
+        // New amountPaid = 80 → delta = 20 → record created
+        await repo.editSubscription(
+          uid: kPlayerUid,
+          startDate: start,
+          endDate: end,
+          totalAmount: 100,
+          amountPaid: 80,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+        );
 
-      final payments = await db
-          .collection('users')
-          .doc(kPlayerUid)
-          .collection('payments')
-          .get();
+        final payments = await db
+            .collection('users')
+            .doc(kPlayerUid)
+            .collection('payments')
+            .get();
 
-      expect(payments.docs.length, equals(1),
-          reason: 'delta > 0 so one payment record must be written');
-      expect(payments.docs.first.data()['amount'], equals(20.0),
-          reason: 'amount recorded is the delta, not the full amountPaid');
-    });
+        expect(
+          payments.docs.length,
+          equals(1),
+          reason: 'delta > 0 so one payment record must be written',
+        );
+        expect(
+          payments.docs.first.data()['amount'],
+          equals(20.0),
+          reason: 'amount recorded is the delta, not the full amountPaid',
+        );
+      },
+    );
 
     test('no payment record when amountPaid stays the same', () async {
       final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+      final end = DateTime(2026, 7, 31);
 
       // Same amountPaid as before (60) → delta = 0 → no record
       await repo.editSubscription(
@@ -238,13 +262,16 @@ void main() {
           .collection('payments')
           .get();
 
-      expect(payments.docs.isEmpty, isTrue,
-          reason: 'no new money paid → no phantom payment record');
+      expect(
+        payments.docs.isEmpty,
+        isTrue,
+        reason: 'no new money paid → no phantom payment record',
+      );
     });
 
     test('user fields are SET (not incremented)', () async {
       final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+      final end = DateTime(2026, 7, 31);
 
       await repo.editSubscription(
         uid: kPlayerUid,
@@ -256,10 +283,10 @@ void main() {
         paymentMethod: 'cash',
       );
 
-      final doc  = await db.collection('users').doc(kPlayerUid).get();
+      final doc = await db.collection('users').doc(kPlayerUid).get();
       final data = doc.data()!;
-      expect(data['totalAmount'],     equals(120.0));
-      expect(data['amountPaid'],      equals(90.0));
+      expect(data['totalAmount'], equals(120.0));
+      expect(data['amountPaid'], equals(90.0));
       expect(data['amountRemaining'], equals(30.0));
     });
   });
@@ -273,40 +300,43 @@ void main() {
     late AdminRepository repo;
 
     setUp(() async {
-      db   = FakeFirebaseFirestore();
+      db = FakeFirebaseFirestore();
       repo = AdminRepository(firestore: db);
       await seedPlayer(db, totalAmount: 100);
     });
 
-    test('uses SET semantics — calling twice does NOT accumulate amountPaid', () async {
-      final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+    test(
+      'uses SET semantics — calling twice does NOT accumulate amountPaid',
+      () async {
+        final start = DateTime(2026, 7);
+        final end = DateTime(2026, 7, 31);
 
-      for (var i = 0; i < 2; i++) {
-        await repo.updatePlayerSubscription(
-          playerUid: kPlayerUid,
-          plan: kPlan,
-          startDate: start,
-          endDate: end,
-          totalAmount: 100,
-          amountPaid: 70,
-          paymentMethod: 'cash',
-          gymId: kGymId,
-          playerName: kPlayerName,
-          registeredByUid: kAdminUid,
-        );
-      }
+        for (var i = 0; i < 2; i++) {
+          await repo.updatePlayerSubscription(
+            playerUid: kPlayerUid,
+            plan: kPlan,
+            startDate: start,
+            endDate: end,
+            totalAmount: 100,
+            amountPaid: 70,
+            paymentMethod: 'cash',
+            gymId: kGymId,
+            playerName: kPlayerName,
+            registeredByUid: kAdminUid,
+          );
+        }
 
-      final doc  = await db.collection('users').doc(kPlayerUid).get();
-      final data = doc.data()!;
-      expect(data['amountPaid'],      equals(70.0));
-      expect(data['totalAmount'],     equals(100.0));
-      expect(data['amountRemaining'], equals(30.0));
-    });
+        final doc = await db.collection('users').doc(kPlayerUid).get();
+        final data = doc.data()!;
+        expect(data['amountPaid'], equals(70.0));
+        expect(data['totalAmount'], equals(100.0));
+        expect(data['amountRemaining'], equals(30.0));
+      },
+    );
 
     test('payment record has full schema matching coach record', () async {
       final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+      final end = DateTime(2026, 7, 31);
 
       await repo.updatePlayerSubscription(
         playerUid: kPlayerUid,
@@ -331,23 +361,23 @@ void main() {
       final p = payments.docs.first.data();
 
       // Unified schema — same fields as coach
-      expect(p['totalAmount'],     equals(100.0));
+      expect(p['totalAmount'], equals(100.0));
       expect(p['amountRemaining'], equals(30.0));
-      expect(p['discountAmount'],  equals(0.0));
-      expect(p['durationDays'],    equals(30));
-      expect(p['startDate'],       isA<Timestamp>());
-      expect(p['endDate'],         isA<Timestamp>());
-      expect(p['gymId'],           equals(kGymId));
-      expect(p['playerUid'],       equals(kPlayerUid));
-      expect(p['registeredBy'],    equals(kAdminUid));
-      expect(p['playerName'],      equals(kPlayerName));
+      expect(p['discountAmount'], equals(0.0));
+      expect(p['durationDays'], equals(30));
+      expect(p['startDate'], isA<Timestamp>());
+      expect(p['endDate'], isA<Timestamp>());
+      expect(p['gymId'], equals(kGymId));
+      expect(p['playerUid'], equals(kPlayerUid));
+      expect(p['registeredBy'], equals(kAdminUid));
+      expect(p['playerName'], equals(kPlayerName));
     });
 
     test('no payment record when no new money paid', () async {
       // Pre-seed player with 70 already paid
       await seedPlayer(db, amountPaid: 70, totalAmount: 100);
       final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+      final end = DateTime(2026, 7, 31);
 
       // Edit without adding money
       await repo.updatePlayerSubscription(
@@ -356,7 +386,7 @@ void main() {
         startDate: start,
         endDate: end,
         totalAmount: 100,
-        amountPaid: 70,  // same as existing → delta = 0
+        amountPaid: 70, // same as existing → delta = 0
         paymentMethod: 'cash',
         gymId: kGymId,
         playerName: kPlayerName,
@@ -369,9 +399,84 @@ void main() {
           .collection('payments')
           .get();
 
-      expect(payments.docs.isEmpty, isTrue,
-          reason: 'no delta → no phantom record');
+      expect(
+        payments.docs.isEmpty,
+        isTrue,
+        reason: 'no delta → no phantom record',
+      );
     });
+
+    test(
+      'freeze extends subscription end immediately and unfreeze does not extend again',
+      () async {
+        final originalEnd = DateTime(2026, 10, 9);
+        await seedPlayer(db, subscriptionEnd: originalEnd);
+        await db
+            .collection('gyms')
+            .doc(kGymId)
+            .collection('members')
+            .doc(kPlayerUid)
+            .set({
+              'uid': kPlayerUid,
+              'gymId': kGymId,
+              'role': 'player',
+              'subscriptionEnd': Timestamp.fromDate(originalEnd),
+            });
+
+        await repo.freezePlayerSubscription(
+          gymId: kGymId,
+          playerUid: kPlayerUid,
+          freezeDays: 2,
+          reason: 'travel',
+          currentSubscriptionEnd: originalEnd,
+        );
+
+        final expectedEnd = originalEnd.add(const Duration(days: 2));
+        final userAfterFreeze =
+            (await db.collection('users').doc(kPlayerUid).get()).data()!;
+        final memberAfterFreeze =
+            (await db
+                    .collection('gyms')
+                    .doc(kGymId)
+                    .collection('members')
+                    .doc(kPlayerUid)
+                    .get())
+                .data()!;
+
+        expect(userAfterFreeze['isFrozen'], isTrue);
+        expect(
+          (userAfterFreeze['subscriptionEnd'] as Timestamp).toDate(),
+          equals(expectedEnd),
+        );
+        expect(
+          (memberAfterFreeze['subscriptionEnd'] as Timestamp).toDate(),
+          equals(expectedEnd),
+        );
+
+        await repo.unfreezePlayerSubscription(
+          gymId: kGymId,
+          playerUid: kPlayerUid,
+        );
+
+        final userAfterUnfreeze =
+            (await db.collection('users').doc(kPlayerUid).get()).data()!;
+        final memberAfterUnfreeze =
+            (await db
+                    .collection('gyms')
+                    .doc(kGymId)
+                    .collection('members')
+                    .doc(kPlayerUid)
+                    .get())
+                .data()!;
+
+        expect(userAfterUnfreeze['isFrozen'], isFalse);
+        expect(
+          (userAfterUnfreeze['subscriptionEnd'] as Timestamp).toDate(),
+          equals(expectedEnd),
+        );
+        expect(memberAfterUnfreeze.containsKey('freezeDays'), isFalse);
+      },
+    );
   });
 
   // ═════════════════════════════════════════════════════════════════════════════
@@ -385,59 +490,68 @@ void main() {
       db = FakeFirebaseFirestore();
     });
 
-    test('sees payment records from both coach and admin for the same gym', () async {
-      final start = DateTime(2026, 7);
-      final end   = DateTime(2026, 7, 31);
+    test(
+      'sees payment records from both coach and admin for the same gym',
+      () async {
+        final start = DateTime(2026, 7);
+        final end = DateTime(2026, 7, 31);
 
-      // Seed two players
-      const p1 = 'player_1';
-      const p2 = 'player_2';
-      await seedPlayer(db, uid: p1);
-      await seedPlayer(db, uid: p2);
+        // Seed two players
+        const p1 = 'player_1';
+        const p2 = 'player_2';
+        await seedPlayer(db, uid: p1);
+        await seedPlayer(db, uid: p2);
 
-      // Coach writes a renewal for player_1
-      final coachRepo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
-      await coachRepo.renewSubscription(
-        uid: p1,
-        startDate: start,
-        endDate: end,
-        totalAmount: 100,
-        amountPaid: 80,
-        amountRemaining: 20,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-        playerName: 'لاعب ١',
-      );
+        // Coach writes a renewal for player_1
+        final coachRepo = CoachRepository(
+          firestore: db,
+          auth: MockFirebaseAuth(),
+        );
+        await coachRepo.renewSubscription(
+          uid: p1,
+          startDate: start,
+          endDate: end,
+          totalAmount: 100,
+          amountPaid: 80,
+          amountRemaining: 20,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+          playerName: 'لاعب ١',
+        );
 
-      // Admin writes a subscription update for player_2
-      final adminRepo = AdminRepository(firestore: db);
-      await adminRepo.updatePlayerSubscription(
-        playerUid: p2,
-        plan: kPlan,
-        startDate: start,
-        endDate: end,
-        totalAmount: 120,
-        amountPaid: 120,
-        paymentMethod: 'transfer',
-        gymId: kGymId,
-        playerName: 'لاعب ٢',
-        registeredByUid: kAdminUid,
-      );
+        // Admin writes a subscription update for player_2
+        final adminRepo = AdminRepository(firestore: db);
+        await adminRepo.updatePlayerSubscription(
+          playerUid: p2,
+          plan: kPlan,
+          startDate: start,
+          endDate: end,
+          totalAmount: 120,
+          amountPaid: 120,
+          paymentMethod: 'transfer',
+          gymId: kGymId,
+          playerName: 'لاعب ٢',
+          registeredByUid: kAdminUid,
+        );
 
-      // Super admin queries collectionGroup by gymId
-      final snap = await db
-          .collectionGroup('payments')
-          .where('gymId', isEqualTo: kGymId)
-          .get();
+        // Super admin queries collectionGroup by gymId
+        final snap = await db
+            .collectionGroup('payments')
+            .where('gymId', isEqualTo: kGymId)
+            .get();
 
-      expect(snap.docs.length, equals(2),
-          reason: 'super admin must see payments from both coach and admin');
+        expect(
+          snap.docs.length,
+          equals(2),
+          reason: 'super admin must see payments from both coach and admin',
+        );
 
-      final types = snap.docs.map((d) => d.data()['type']).toSet();
-      expect(types, containsAll(['renewal', 'subscription']));
-    });
+        final types = snap.docs.map((d) => d.data()['type']).toSet();
+        expect(types, containsAll(['renewal', 'subscription']));
+      },
+    );
 
     test('does NOT see payments from a different gym', () async {
       const otherGym = 'gym_other';
@@ -449,11 +563,11 @@ void main() {
           .doc('other_player')
           .collection('payments')
           .add({
-        'gymId':     otherGym,
-        'type':      'renewal',
-        'amount':    50,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+            'gymId': otherGym,
+            'type': 'renewal',
+            'amount': 50,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
 
       // Query for kGymId — should be empty
       final snap = await db
@@ -461,8 +575,11 @@ void main() {
           .where('gymId', isEqualTo: kGymId)
           .get();
 
-      expect(snap.docs.isEmpty, isTrue,
-          reason: 'super admin query is scoped to their gymId');
+      expect(
+        snap.docs.isEmpty,
+        isTrue,
+        reason: 'super admin query is scoped to their gymId',
+      );
     });
   });
 
@@ -500,36 +617,47 @@ void main() {
       expect(isExpired(Timestamp.fromDate(inOneMinute)), isFalse);
     });
 
-    test('after coach renews, subscriptionEnd is in the future → no longer expired', () async {
-      final db   = FakeFirebaseFirestore();
-      final repo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
+    test(
+      'after coach renews, subscriptionEnd is in the future → no longer expired',
+      () async {
+        final db = FakeFirebaseFirestore();
+        final repo = CoachRepository(firestore: db, auth: MockFirebaseAuth());
 
-      // Player with expired subscription
-      final pastEnd = DateTime.now().subtract(const Duration(days: 5));
-      await seedPlayer(db, subscriptionEnd: pastEnd);
+        // Player with expired subscription
+        final pastEnd = DateTime.now().subtract(const Duration(days: 5));
+        await seedPlayer(db, subscriptionEnd: pastEnd);
 
-      final beforeRenew = await db.collection('users').doc(kPlayerUid).get();
-      final beforeTs = beforeRenew.data()!['subscriptionEnd'] as Timestamp;
-      expect(isExpired(beforeTs), isTrue, reason: 'should be expired before renewal');
+        final beforeRenew = await db.collection('users').doc(kPlayerUid).get();
+        final beforeTs = beforeRenew.data()!['subscriptionEnd'] as Timestamp;
+        expect(
+          isExpired(beforeTs),
+          isTrue,
+          reason: 'should be expired before renewal',
+        );
 
-      // Coach renews
-      final newEnd = DateTime.now().add(const Duration(days: 30));
-      await repo.renewSubscription(
-        uid: kPlayerUid,
-        startDate: DateTime.now(),
-        endDate: newEnd,
-        totalAmount: 100,
-        amountPaid: 100,
-        amountRemaining: 0,
-        planName: kPlan,
-        paymentMethod: 'cash',
-        gymId: kGymId,
-        coachUid: kCoachUid,
-      );
+        // Coach renews
+        final newEnd = DateTime.now().add(const Duration(days: 30));
+        await repo.renewSubscription(
+          uid: kPlayerUid,
+          startDate: DateTime.now(),
+          endDate: newEnd,
+          totalAmount: 100,
+          amountPaid: 100,
+          amountRemaining: 0,
+          planName: kPlan,
+          paymentMethod: 'cash',
+          gymId: kGymId,
+          coachUid: kCoachUid,
+        );
 
-      final afterRenew = await db.collection('users').doc(kPlayerUid).get();
-      final afterTs = afterRenew.data()!['subscriptionEnd'] as Timestamp;
-      expect(isExpired(afterTs), isFalse, reason: 'should NOT be expired after renewal');
-    });
+        final afterRenew = await db.collection('users').doc(kPlayerUid).get();
+        final afterTs = afterRenew.data()!['subscriptionEnd'] as Timestamp;
+        expect(
+          isExpired(afterTs),
+          isFalse,
+          reason: 'should NOT be expired after renewal',
+        );
+      },
+    );
   });
 }

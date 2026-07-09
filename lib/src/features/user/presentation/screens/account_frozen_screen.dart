@@ -12,9 +12,9 @@ class AccountFrozenScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserModelProvider).asData?.value;
-    final freezeDays   = user?.freezeDays ?? 0;
+    final freezeDays = user?.freezeDays ?? 0;
     final freezeReason = user?.freezeReason ?? '';
-    final frozenAt     = user?.frozenAt;
+    final frozenAt = user?.frozenAt;
 
     // تاريخ انتهاء التجميد = frozenAt + freezeDays
     DateTime? freezeUntil;
@@ -65,7 +65,10 @@ class AccountFrozenScreen extends ConsumerWidget {
               // ── Until date ────────────────────────────────────────────────
               if (untilStr != null)
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 5.w,
+                    vertical: 1.2.h,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(3.w),
@@ -76,8 +79,11 @@ class AccountFrozenScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.calendar_today_rounded,
-                          color: const Color(0xFF5BA8FF), size: 13.sp),
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        color: const Color(0xFF5BA8FF),
+                        size: 13.sp,
+                      ),
                       SizedBox(width: 2.w),
                       Text(
                         'Frozen until $untilStr',
@@ -97,7 +103,7 @@ class AccountFrozenScreen extends ConsumerWidget {
               Text(
                 'Your gym subscription is temporarily frozen'
                 '${freezeReason.isNotEmpty ? ' due to: $freezeReason' : ''}.'
-                '\n\nYour subscription end date will be automatically extended once the freeze is lifted.',
+                '\n\nYour subscription end date has been extended for the frozen days.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.sp,
@@ -115,12 +121,17 @@ class AccountFrozenScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline_rounded,
-                        color: Colors.white38, size: 14.sp),
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.white38,
+                      size: 14.sp,
+                    ),
                     SizedBox(width: 3.w),
                     Expanded(
                       child: Text(
@@ -147,7 +158,9 @@ class AccountFrozenScreen extends ConsumerWidget {
                   },
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.15),
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
                     ),
