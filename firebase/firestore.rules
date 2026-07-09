@@ -350,6 +350,11 @@ service cloud.firestore {
         allow read: if canManageGym() && gymId == currentUserGymId();
         // Coaches can update existing member email records (name, phone, etc.)
         // but cannot create or delete entries (that stays admin-only).
+        allow create: if canManageGym() &&
+          gymId == currentUserGymId() &&
+          request.resource.data.role == 'player' &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.addedBy == request.auth.uid;
         allow update: if canManageGym() && gymId == currentUserGymId();
         allow write: if canAdminGym() && gymId == currentUserGymId();
       }
@@ -427,6 +432,12 @@ service cloud.firestore {
           roleMatchesInvite(gymId, request.resource.data.role);
         // Coaches can update existing player member records (profile, subscription).
         // Cannot create or delete member entries — that remains admin-only.
+        allow create: if canManageGym() &&
+          gymId == currentUserGymId() &&
+          request.resource.data.uid == userId &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.role == 'player' &&
+          request.resource.data.status == 'active';
         allow update: if canManageGym() &&
           gymId == currentUserGymId() &&
           resource.data.role == 'player';
