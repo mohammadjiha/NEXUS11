@@ -35,42 +35,63 @@ class NotificationModel {
     if (value is DateTime) return value;
     if (value is String) return DateTime.tryParse(value);
     if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
-    if (value is double) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    if (value is double) {
+      return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    }
     return null;
   }
 }
 
 // authStateProvider is declared canonically in auth_repository.dart — use that import.
 
-final notificationsProvider = StreamProvider.autoDispose<List<NotificationModel>>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value([]);
+final notificationsProvider =
+    StreamProvider.autoDispose<List<NotificationModel>>((ref) {
+      final user = ref.watch(authStateProvider).value;
+      if (user == null) return Stream.value([]);
 
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(user.uid)
-      .collection('notifications')
-      .orderBy('createdAt', descending: true)
-      .limit(50) // cap at 50 — prevents unbounded reads as history grows
-      .snapshots()
-      .map((snapshot) => snapshot.docs
-          .map((doc) => NotificationModel.fromMap(doc.id, doc.data()))
-          .toList());
-});
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('notifications')
+          .orderBy('createdAt', descending: true)
+          .limit(50) // cap at 50 — prevents unbounded reads as history grows
+          .snapshots()
+          .map(
+            (snapshot) => snapshot.docs
+                .map((doc) => NotificationModel.fromMap(doc.id, doc.data()))
+                .toList(),
+          );
+    });
 
 final unreadNotificationsCountProvider = Provider.autoDispose<int>((ref) {
   final notifications = ref.watch(notificationsProvider).asData?.value ?? [];
   return notifications.where((n) => !n.read).length;
 });
 
-final markNotificationReadProvider = Provider.autoDispose((ref) => (String notificationId) async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
-  if (uid == null) return;
+final markNotificationReadProvider = Provider.autoDispose(
+  (ref) => (String notificationId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
 
-  await FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('notifications')
-      .doc(notificationId)
-      .update({'read': true});
-});
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notifications')
+        .doc(notificationId)
+        .update({'read': true});
+  },
+);
+
+final deleteNotificationProvider = Provider.autoDispose(
+  (ref) => (String notificationId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notifications')
+        .doc(notificationId)
+        .delete();
+  },
+);

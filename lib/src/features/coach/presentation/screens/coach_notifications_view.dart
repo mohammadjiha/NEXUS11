@@ -283,13 +283,22 @@ class _CoachNotificationsViewState
 
         final query = _searchQuery.trim().toLowerCase();
         final filtered = query.isEmpty
-            ? players
+            ? <UserModel>[]
             : players
                   .where(
                     (player) =>
                         _playerName(player).toLowerCase().contains(query),
                   )
                   .toList();
+        UserModel? selectedPlayer;
+        if (_selectedPlayerUid != 'all') {
+          for (final player in players) {
+            if (player.uid == _selectedPlayerUid) {
+              selectedPlayer = player;
+              break;
+            }
+          }
+        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,12 +332,17 @@ class _CoachNotificationsViewState
               spacing: 2.w,
               runSpacing: 1.h,
               children: [
-                if (query.isEmpty)
+                _buildRecipientChip(
+                  label:
+                      '${'coach_all_players'.tr(context)} (${players.length})',
+                  selected: _selectedPlayerUid == 'all',
+                  onTap: () => setState(() => _selectedPlayerUid = 'all'),
+                ),
+                if (query.isEmpty && selectedPlayer != null)
                   _buildRecipientChip(
-                    label:
-                        '${'coach_all_players'.tr(context)} (${players.length})',
-                    selected: _selectedPlayerUid == 'all',
-                    onTap: () => setState(() => _selectedPlayerUid = 'all'),
+                    label: _playerName(selectedPlayer),
+                    selected: true,
+                    onTap: () {},
                   ),
                 ...filtered.map(
                   (player) => _buildRecipientChip(
@@ -340,6 +354,17 @@ class _CoachNotificationsViewState
                 ),
               ],
             ),
+            if (query.isNotEmpty && filtered.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 1.h),
+                child: Text(
+                  'no_players_found'.tr(context),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: const Color(0xFF8E8E93),
+                  ),
+                ),
+              ),
           ],
         );
       },
@@ -504,9 +529,13 @@ class _CoachNotificationsViewState
           _selectedType = 'coach_feedback';
         });
       }
-      _showSnack('notification_sent'.tr(context));
+      if (mounted) {
+        _showSnack('notification_sent'.tr(context));
+      }
     } catch (e) {
-      _showSnack('error_with_detail'.trP(context, {'e': e}));
+      if (mounted) {
+        _showSnack('error_with_detail'.trP(context, {'e': e}));
+      }
     } finally {
       if (mounted) setState(() => _isSending = false);
     }

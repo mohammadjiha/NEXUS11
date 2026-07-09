@@ -45,9 +45,19 @@ class NotificationsSheet extends ConsumerWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.notifications_off_outlined, size: 40.sp, color: const Color(0xFFC7C7CC)),
+                        Icon(
+                          Icons.notifications_off_outlined,
+                          size: 40.sp,
+                          color: const Color(0xFFC7C7CC),
+                        ),
                         SizedBox(height: 2.h),
-                        Text('coach_no_notifications_yet'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
+                        Text(
+                          'coach_no_notifications_yet'.tr(context),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: const Color(0xFF8E8E93),
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -55,7 +65,8 @@ class NotificationsSheet extends ConsumerWidget {
 
                 return ListView.separated(
                   itemCount: notifications.length,
-                  separatorBuilder: (context, index) => Divider(color: const Color(0xFFE5E5EA), height: 3.h),
+                  separatorBuilder: (context, index) =>
+                      Divider(color: const Color(0xFFE5E5EA), height: 3.h),
                   itemBuilder: (context, index) {
                     final note = notifications[index];
                     return GestureDetector(
@@ -67,7 +78,9 @@ class NotificationsSheet extends ConsumerWidget {
                       child: Container(
                         padding: EdgeInsets.all(3.w),
                         decoration: BoxDecoration(
-                          color: note.read ? Colors.transparent : const Color(0xFF007AFF).withValues(alpha: 0.05),
+                          color: note.read
+                              ? Colors.transparent
+                              : const Color(0xFF007AFF).withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Row(
@@ -76,10 +89,16 @@ class NotificationsSheet extends ConsumerWidget {
                             Container(
                               padding: EdgeInsets.all(2.w),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF007AFF).withValues(alpha: 0.1),
+                                color: const Color(
+                                  0xFF007AFF,
+                                ).withValues(alpha: 0.1),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.notifications_active, color: Color(0xFF007AFF), size: 20),
+                              child: const Icon(
+                                Icons.notifications_active,
+                                color: Color(0xFF007AFF),
+                                size: 20,
+                              ),
                             ),
                             SizedBox(width: 3.w),
                             Expanded(
@@ -87,21 +106,29 @@ class NotificationsSheet extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
                                           note.title,
                                           style: TextStyle(
                                             fontSize: 14.sp,
-                                            fontWeight: note.read ? FontWeight.w600 : FontWeight.w800,
+                                            fontWeight: note.read
+                                                ? FontWeight.w600
+                                                : FontWeight.w800,
                                             color: const Color(0xFF1C1C1E),
                                           ),
                                         ),
                                       ),
                                       Text(
-                                        DateFormat('MMM d, h:mm a').format(note.createdAt),
-                                        style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                                        DateFormat(
+                                          'MMM d, h:mm a',
+                                        ).format(note.createdAt),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          color: const Color(0xFF8E8E93),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -116,16 +143,35 @@ class NotificationsSheet extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            if (!note.read)
-                              Container(
-                                margin: EdgeInsetsDirectional.only(start: 2.w, top: 1.h),
-                                width: 2.w,
-                                height: 2.w,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF007AFF),
-                                  shape: BoxShape.circle,
+                            SizedBox(width: 1.w),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'delete_account_confirm'.tr(context),
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: Color(0xFFFF3B30),
+                                    size: 20,
+                                  ),
+                                  onPressed: () async {
+                                    await ref.read(deleteNotificationProvider)(
+                                      note.id,
+                                    );
+                                  },
                                 ),
-                              ),
+                                if (!note.read)
+                                  Container(
+                                    width: 2.w,
+                                    height: 2.w,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF007AFF),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -134,7 +180,8 @@ class NotificationsSheet extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('${'error_prefix'.tr(context)}$err')),
+              error: (err, stack) =>
+                  Center(child: Text('${'error_prefix'.tr(context)}$err')),
             ),
           ),
         ],
@@ -142,4 +189,3 @@ class NotificationsSheet extends ConsumerWidget {
     );
   }
 }
-
