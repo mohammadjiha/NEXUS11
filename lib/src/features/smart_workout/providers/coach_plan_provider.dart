@@ -271,8 +271,19 @@ class CoachPlanRepository {
     }, SetOptions(merge: true));
 
     // 2. Propagate to each assigned player still following THIS template.
-    final snap = await tRef.get();
-    final ids = (snap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
+    await _propagateDaysToAssignedPlayers(
+        templateId, {dayName: routine.toJson()});
+  }
+
+  /// Pushes [daysJson] into the coach_plan of every player still assigned
+  /// [templateId] (players moved to another template are skipped). Shared by
+  /// updateTemplateDay() and saveTemplateFromPlan()'s in-place update.
+  Future<void> _propagateDaysToAssignedPlayers(
+    String templateId,
+    Map<String, dynamic> daysJson,
+  ) async {
+    final tSnap = await _templates.doc(templateId).get();
+    final ids = (tSnap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
         const <String>[];
     for (final playerId in ids) {
       try {
@@ -290,7 +301,7 @@ class CoachPlanRepository {
             .collection('appData')
             .doc('coach_plan')
             .set({
-          'days': {dayName: routine.toJson()},
+          'days': daysJson,
           'templateId': templateId,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
@@ -308,11 +319,33 @@ class CoachPlanRepository {
     required RoutineModel routine,
     String? coachId,
   }) async {
-    await _coachPlanDoc(playerId).set({
+    final userRef = _fs.collection('users').doc(playerId);
+    final batch = _fs.batch();
+
+    batch.set(userRef.collection('appData').doc('coach_plan'), {
       'days': {dayName: routine.toJson()},
       'coachId': coachId,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+
+    // Assigning exercises means this player now HAS a coach plan → put them on
+    // it and mark setup complete. Otherwise the player app keeps showing the
+    // split-setup onboarding wizard every time they open the workout tab even
+    // though the coach already built their plan. Lock state stays managed by
+    // the coach's "allow player to edit" toggle, so we don't force it here.
+    batch.set(userRef.collection('appData').doc('plan_prefs'), {
+      'source': 'coach',
+      'chosen': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    batch.set(userRef.collection('appData').doc('split_setup'), {
+      'isComplete': true,
+      'setByCoach': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    await batch.commit();
   }
 
   Future<void> saveTemplateFromPlan({
@@ -328,16 +361,45 @@ class CoachPlanRepository {
     if (plan.isEmpty) {
       throw ArgumentError('Cannot save an empty workout template');
     }
-    await _templates.add({
-      'name': cleanName,
-      'gymId': gymId,
-      'coachId': coachId,
-      'days': {
-        for (final entry in plan.days.entries) entry.key: entry.value.toJson(),
-      },
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+
+    final daysJson = {
+      for (final entry in plan.days.entries) entry.key: entry.value.toJson(),
+    };
+
+    // UPSERT by name: if this coach already has a template with the same name,
+    // UPDATE it in place (and push the change to its assigned players) instead
+    // of creating a duplicate. Re-saving the same template was previously
+    // piling up copies in "My Templates" and sending the old one. Filtered
+    // client-side over the coach's own templates so it reuses the existing
+    // gymId+coachId index (no extra composite index needed).
+    final owned = await _templates
+        .where('gymId', isEqualTo: gymId)
+        .where('coachId', isEqualTo: coachId)
+        .get();
+    QueryDocumentSnapshot<Map<String, dynamic>>? existing;
+    for (final d in owned.docs) {
+      if ((d.data()['name'] as String?)?.trim() == cleanName) {
+        existing = d;
+        break;
+      }
+    }
+
+    if (existing != null) {
+      await existing.reference.set({
+        'days': daysJson,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      await _propagateDaysToAssignedPlayers(existing.id, daysJson);
+    } else {
+      await _templates.add({
+        'name': cleanName,
+        'gymId': gymId,
+        'coachId': coachId,
+        'days': daysJson,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
   }
 
   Future<void> pushTemplateToPlayers({

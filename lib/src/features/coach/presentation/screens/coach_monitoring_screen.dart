@@ -687,15 +687,21 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     // Resolve the routine for THIS specific day (not just "today") — respects
     // whether the player follows their coach's plan or their own, so the
     // 7-day scroller never shows the wrong workout for a past/other day.
+    // ref.READ (not watch) inside this build-helper: the main build() already
+    // watches playerRoutineProvider, which itself watches planSource/coachPlan/
+    // generatedRoutines — so the screen still rebuilds when any of them change.
+    // Watching again HERE registered a second, helper-scoped subscription that
+    // could fire mid-teardown (with Sizer's LayoutBuilder re-running builds),
+    // throwing "Using ref when a widget is about to or has been unmounted".
     final planPrefs =
-        ref.watch(playerPlanSourceProvider(player.uid)).value ??
+        ref.read(playerPlanSourceProvider(player.uid)).value ??
             const PlanPrefs();
     RoutineModel? selectedRoutine;
     if (planPrefs.isCoach) {
-      final coachPlan = ref.watch(playerCoachPlanProvider(player.uid)).value;
+      final coachPlan = ref.read(playerCoachPlanProvider(player.uid)).value;
       selectedRoutine = coachPlan?.routineFor(selectedDayName);
     } else if (planDay?.assignedRoutineId != null) {
-      final generated = ref.watch(playerGeneratedRoutinesProvider(player.uid));
+      final generated = ref.read(playerGeneratedRoutinesProvider(player.uid));
       selectedRoutine = generated[planDay!.assignedRoutineId];
     }
     if (selectedRoutine != null) {

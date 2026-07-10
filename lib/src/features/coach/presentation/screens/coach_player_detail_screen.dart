@@ -3136,21 +3136,13 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
     final isLocked = isPastDay || completedToday;
 
     return GestureDetector(
+      // The coach plan is a RECURRING weekly template — editing a day changes
+      // it for every future occurrence, so the coach must be able to edit ANY
+      // day at any time (even one that already passed this week). The old
+      // "past day / done today" lock blocked the editor from even opening,
+      // which is why edits looked like they "didn't save". Editing here never
+      // rewrites the player's logged history (that lives in workoutHistory).
       onTap: () {
-        if (isLocked) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                completedToday
-                    ? 'اللاعب خلّص تمرين اليوم — ما ينعدّل هلق. رح يصير قابل للتعديل الأسبوع الجاي.'
-                    : 'هاد اليوم راح، ما بينعدّل بعد فوات وقته. رح يصير قابل للتعديل الأسبوع الجاي.',
-                style: TextStyle(fontSize: 13.sp),
-              ),
-              backgroundColor: const Color(0xFFFF9500),
-            ),
-          );
-          return;
-        }
         Navigator.push(
           context,
           MaterialPageRoute(
