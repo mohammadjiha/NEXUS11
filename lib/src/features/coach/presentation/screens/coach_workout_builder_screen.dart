@@ -14,14 +14,32 @@ import '../../providers/coach_monitoring_provider.dart';
 /// Starts from the player's auto-generated routine (or the existing coach
 /// routine) and the coach edits it, then saves it to the player's coach plan.
 class CoachWorkoutBuilderScreen extends ConsumerStatefulWidget {
-  final UserModel player;
+  final UserModel? player; // null in template mode
   final String dayName; // 'MON'..'SUN'
+
+  // Template mode: seed the editor from [initialRoutine] and persist via
+  // [onSaveRoutine] (which updates the template + propagates to assigned
+  // players) instead of reading/writing one specific player's coach plan.
+  final RoutineModel? initialRoutine;
+  final Future<void> Function(RoutineModel routine)? onSaveRoutine;
+  final String? titleText;
 
   const CoachWorkoutBuilderScreen({
     super.key,
     required this.player,
     required this.dayName,
-  });
+  })  : initialRoutine = null,
+        onSaveRoutine = null,
+        titleText = null;
+
+  /// Template mode — edit a template's day and save via [onSaveRoutine].
+  const CoachWorkoutBuilderScreen.forTemplate({
+    super.key,
+    required this.dayName,
+    required this.initialRoutine,
+    required this.onSaveRoutine,
+    required this.titleText,
+  }) : player = null;
 
   @override
   ConsumerState<CoachWorkoutBuilderScreen> createState() =>
@@ -47,7 +65,21 @@ class _CoachWorkoutBuilderScreenState
   // empty list prematurely).
   void _seedIfNeeded() {
     if (_exercises != null) return;
-    final coachAsync = ref.watch(playerCoachPlanProvider(widget.player.uid));
+
+    // Template mode: seed straight from the passed routine — no player streams.
+    if (widget.onSaveRoutine != null) {
+      final r = widget.initialRoutine;
+      _exercises = List<RoutineExercise>.from(r?.exercises ?? const []);
+      const genericNames = {'خطة المدرّب', "Coach's Workout"};
+      if (r != null &&
+          r.routineName.trim().isNotEmpty &&
+          !genericNames.contains(r.routineName)) {
+        _nameCtrl.text = r.routineName;
+      }
+      return;
+    }
+
+    final coachAsync = ref.watch(playerCoachPlanProvider(widget.player!.uid));
     if (!coachAsync.hasValue) return; // still loading → build shows a loader
 
     final coachRoutine = coachAsync.value?.routineFor(widget.dayName);
@@ -63,10 +95,10 @@ class _CoachWorkoutBuilderScreenState
     }
 
     // No coach routine yet → start from the player's auto plan for this weekday.
-    final planAsync = ref.watch(playerGeneratedPlanProvider(widget.player.uid));
+    final planAsync = ref.watch(playerGeneratedPlanProvider(widget.player!.uid));
     if (!planAsync.hasValue) return; // wait for the auto plan to load
     final generated =
-        ref.watch(playerGeneratedRoutinesProvider(widget.player.uid));
+        ref.watch(playerGeneratedRoutinesProvider(widget.player!.uid));
     for (final d in (planAsync.value ?? const [])) {
       if (d.dayName == widget.dayName && d.assignedRoutineId != null) {
         final r = generated[d.assignedRoutineId];
@@ -98,12 +130,17 @@ class _CoachWorkoutBuilderScreenState
       exercises: list,
     );
     try {
-      await ref.read(coachPlanRepositoryProvider).setDayRoutine(
-            playerId: widget.player.uid,
-            dayName: widget.dayName,
-            routine: routine,
-            coachId: coachId,
-          );
+      if (widget.onSaveRoutine != null) {
+        // Template mode — the callback updates the template and propagates.
+        await widget.onSaveRoutine!(routine);
+      } else {
+        await ref.read(coachPlanRepositoryProvider).setDayRoutine(
+              playerId: widget.player!.uid,
+              dayName: widget.dayName,
+              routine: routine,
+              coachId: coachId,
+            );
+      }
       if (mounted) {
         _toast(_isAr ? 'تم الحفظ ✅' : 'Saved ✅');
         Navigator.of(context).pop();
@@ -212,8 +249,10 @@ class _CoachWorkoutBuilderScreenState
       );
     }
     final list = _exercises ?? [];
-    final name =
-        '${widget.player.firstName ?? ''} ${widget.player.lastName ?? ''}'.trim();
+    final name = widget.player != null
+        ? '${widget.player!.firstName ?? ''} ${widget.player!.lastName ?? ''}'
+            .trim()
+        : '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
@@ -221,7 +260,8 @@ class _CoachWorkoutBuilderScreenState
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          '${_isAr ? 'خطة' : 'Plan'}: $name · ${widget.dayName}',
+          widget.titleText ??
+              '${_isAr ? 'خطة' : 'Plan'}: $name · ${widget.dayName}',
           style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,

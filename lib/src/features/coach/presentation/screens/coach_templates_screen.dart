@@ -7,6 +7,7 @@ import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import 'coach_template_editor_screen.dart';
 
 /// Standalone "My Templates" screen for the coach: view every saved workout
 /// template, preview its days/exercises, rename or delete it, and send it to a
@@ -182,6 +183,15 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     }
   }
 
+  void _editExercises() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CoachTemplateEditorScreen(templateId: t.id),
+      ),
+    );
+  }
+
   Future<void> _send() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -249,11 +259,14 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                     icon: const Icon(Icons.more_vert_rounded,
                         color: Color(0xFF8E8E93)),
                     onSelected: (v) {
+                      if (v == 'edit') _editExercises();
                       if (v == 'send') _send();
                       if (v == 'rename') _rename();
                       if (v == 'delete') _delete();
                     },
                     itemBuilder: (_) => const [
+                      PopupMenuItem(
+                          value: 'edit', child: Text('🏋️  تعديل التمارين')),
                       PopupMenuItem(value: 'send', child: Text('📤  إرسال لمجموعة')),
                       PopupMenuItem(value: 'rename', child: Text('✏️  إعادة تسمية')),
                       PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),

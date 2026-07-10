@@ -253,6 +253,53 @@ class CoachPlanRepository {
     });
   }
 
+  /// Coach edits one weekday of a saved template AND propagates the change to
+  /// every player currently assigned that template. A player who has since been
+  /// moved to a different template is skipped (checked via their plan_prefs),
+  /// so we never clobber someone else's active plan.
+  Future<void> updateTemplateDay({
+    required String templateId,
+    required String dayName,
+    required RoutineModel routine,
+  }) async {
+    final tRef = _templates.doc(templateId);
+
+    // 1. Update the template's own day.
+    await tRef.set({
+      'days': {dayName: routine.toJson()},
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    // 2. Propagate to each assigned player still following THIS template.
+    final snap = await tRef.get();
+    final ids = (snap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
+        const <String>[];
+    for (final playerId in ids) {
+      try {
+        final prefs = await _fs
+            .collection('users')
+            .doc(playerId)
+            .collection('appData')
+            .doc('plan_prefs')
+            .get();
+        if ((prefs.data()?['templateId'] as String?) != templateId) continue;
+
+        await _fs
+            .collection('users')
+            .doc(playerId)
+            .collection('appData')
+            .doc('coach_plan')
+            .set({
+          'days': {dayName: routine.toJson()},
+          'templateId': templateId,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {
+        // Best-effort per player — one failure must not abort the rest.
+      }
+    }
+  }
+
   /// Coach saves/updates ONE weekday's routine in a player's coach plan.
   /// Deep-merges so other days are untouched.
   Future<void> setDayRoutine({
@@ -352,6 +399,11 @@ class CoachPlanRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }
+    // Record who received this template so later edits can propagate to them.
+    batch.set(_templates.doc(template.id), {
+      'assignedPlayerIds': FieldValue.arrayUnion(selectedPlayerIds),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
     await batch.commit();
 
     for (final playerId in selectedPlayerIds) {

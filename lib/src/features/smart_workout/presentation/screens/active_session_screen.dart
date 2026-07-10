@@ -354,7 +354,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       date: DateFormat('MMM d').format(now),
       dayName: DateFormat('EEE d').format(now).toUpperCase(),
       routineName: widget.routine.routineName,
-      durationMinutes: ref.read(activeSessionTimerProvider) ~/ 60,
+      // At least 1 minute: a quick (<60s) session would compute 0, and the
+      // Security Rule for workoutHistory requires durationMinutes > 0 — a 0
+      // silently REJECTED the whole save, so the player's log never persisted
+      // and the coach's monitor showed 0/9. Capped at 300 (the rule's max).
+      durationMinutes: (ref.read(activeSessionTimerProvider) ~/ 60).clamp(1, 300),
       completedSets: _completedSets,
       totalSets: _totalSets,
       category: widget.routine.category,

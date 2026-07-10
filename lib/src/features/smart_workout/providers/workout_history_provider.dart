@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
@@ -96,9 +97,10 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
   }
 
   Future<void> addSession(CompletedSession session) async {
-    state = [session, ...state];
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return;
+
+    state = [session, ...state]; // optimistic
 
     // Batched with a lastWorkoutLogAt bump on the user doc so
     // firestore.rules' workoutLogCooldownPassed() can actually rate-limit
@@ -115,7 +117,16 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     batch.set(userRef, {
       'lastWorkoutLogAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
-    await batch.commit();
+
+    try {
+      await batch.commit();
+    } catch (e) {
+      // The write was rejected (e.g. Security Rules) — don't crash, and roll
+      // back the optimistic entry so the UI matches what actually persisted
+      // instead of pretending the session saved.
+      debugPrint('Failed to save workout session: $e');
+      state = state.where((s) => s != session).toList();
+    }
   }
 }
 
