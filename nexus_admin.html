@@ -245,6 +245,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-gyms" onclick="showPage('gyms')"><span class="nav-icon">🏋️</span>الأندية</button>
     <div class="sidebar-section">المستخدمون</div>
     <button class="nav-item" id="nav-users" onclick="showPage('users')"><span class="nav-icon">👥</span>كل المستخدمين</button>
+    <button class="nav-item" id="nav-devicerequests" onclick="showPage('devicerequests')"><span class="nav-icon">📱</span>طلبات الجهاز</button>
     <button class="nav-item" id="nav-players" onclick="showPage('players')"><span class="nav-icon">🏃</span>اللاعبون</button>
     <button class="nav-item" id="nav-coaches" onclick="showPage('coaches')"><span class="nav-icon">🧑‍💼</span>الكوتش</button>
     <div class="sidebar-section">المالية</div>
@@ -349,6 +350,13 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <tbody id="users-tbody"><tr><td colspan="8" class="no-data"><div class="spinner"></div></td></tr></tbody>
       </table></div>
       <div id="users-count" style="font-size:14px;color:var(--text3);margin-top:8px;text-align:left"></div>
+    </div>
+
+    <!-- Device change requests -->
+    <div class="page" id="page-devicerequests">
+      <div class="page-title">طلبات تغيير الجهاز 📱</div>
+      <div class="page-sub">حسابات حاولت تسجّل الدخول من جهاز مختلف — وافق ليفتح على الجهاز الجديد، أو ارفض ليظل مقفولاً على القديم.</div>
+      <div id="device-requests-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
     </div>
 
     <!-- Players -->
@@ -1222,6 +1230,7 @@ Object.assign(window, {
   openAddUser, addUser, openAddPayment, addPayment, onApPlanChange,
   openUserDetail, openGymMembers, doConfirm,
   createGym, copyCredentials, genId, renderUsers, renderPlayers,
+  renderDeviceRequests, approveDeviceChange, rejectDeviceChange,
   renderCoaches, renderPaymentsPage, loadPaymentsPage, filterPaymentsRender,
   loadMessagesPage, filterMessagesRender,
   loadInvoicesPage, filterInvoicesRender, toggleUser, toggleGym,
@@ -1325,6 +1334,7 @@ function loadUsers() {
     updateStats();
     if(currentPage==='overview') renderOverview();
     if(currentPage==='users')    renderUsers();
+    if(currentPage==='devicerequests') renderDeviceRequests();
     if(currentPage==='players')  renderPlayers();
     if(currentPage==='coaches')  renderCoaches();
     if(currentPage==='payments') renderPaymentsPage();
@@ -1344,6 +1354,7 @@ function showPage(page) {
   document.getElementById(`page-${page}`)?.classList.add('active');
   document.getElementById(`nav-${page}`)?.classList.add('active');
   ({overview:renderOverview,gyms:renderGyms,users:renderUsers,
+    devicerequests:renderDeviceRequests,
     players:renderPlayers,coaches:renderCoaches,
     payments:loadPaymentsPage,messages:loadMessagesPage,
     invoices:loadInvoicesPage,
@@ -1370,6 +1381,60 @@ function renderOverview() {
 // renderGyms defined below (new version with filters)
 
 // ── Render Users ──
+function renderDeviceRequests() {
+  const list = document.getElementById('device-requests-list');
+  if (!list) return;
+  const reqs = allUsers.filter(u => u.deviceChangeRequested === true);
+  if (reqs.length === 0) {
+    list.innerHTML = '<div class="no-data">لا يوجد طلبات تغيير جهاز حالياً ✅</div>';
+    return;
+  }
+  const btn = 'border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;color:#fff';
+  list.innerHTML = reqs.map(u => {
+    const name = (`${u.firstName||''} ${u.lastName||''}`).trim() || u.email || u.uid;
+    return `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:800;font-size:15px">${name}</div>
+            <div style="color:var(--text3);font-size:12px">${u.email||''} · ${u.role||''}</div>
+            <div style="color:var(--text3);font-size:11px;margin-top:6px">الجهاز الحالي: <code>${u.boundDeviceId||'—'}</code></div>
+            <div style="color:var(--text3);font-size:11px">الجهاز الجديد المطلوب: <code>${u.pendingDeviceId||'—'}</code></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button style="${btn};background:#34C759" onclick="approveDeviceChange('${u.uid}')">✅ موافقة</button>
+            <button style="${btn};background:#FF3B30" onclick="rejectDeviceChange('${u.uid}')">✋ رفض</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function approveDeviceChange(uid) {
+  const u = allUsers.find(x => x.uid === uid);
+  if (!u) return;
+  try {
+    await updateDoc(doc(db,'users',uid), {
+      boundDeviceId: u.pendingDeviceId || '',
+      deviceChangeRequested: false,
+      pendingDeviceId: null,
+      updatedAt: serverTimestamp(),
+    });
+    showToast('✅ تمت الموافقة — الحساب صار مربوط بالجهاز الجديد','success');
+  } catch(e) { showToast('تعذر الموافقة: '+e.message,'error'); }
+}
+
+async function rejectDeviceChange(uid) {
+  try {
+    await updateDoc(doc(db,'users',uid), {
+      deviceChangeRequested: false,
+      pendingDeviceId: null,
+      updatedAt: serverTimestamp(),
+    });
+    showToast('تم رفض الطلب — الحساب ظل مقفول على الجهاز القديم','success');
+  } catch(e) { showToast('تعذر الرفض: '+e.message,'error'); }
+}
+
 function renderUsers() {
   const tbody =document.getElementById('users-tbody');
   const search=document.getElementById('user-search')?.value.toLowerCase()||'';

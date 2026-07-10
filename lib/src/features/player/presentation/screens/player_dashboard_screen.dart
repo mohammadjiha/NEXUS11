@@ -64,19 +64,27 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
 });
 
 final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
-  final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
   final planPrefs = ref.watch(planSourceProvider).asData?.value;
   final now = DateTime.now();
-  if (!hasPlan) {
-    if (planPrefs?.isCoach == true) {
-      return ref
-          .watch(coachPlanProvider)
-          .asData
-          ?.value
-          .routineFor(_weekdayCode(now));
-    }
-    return null;
+
+  // ── COACH PLAN ────────────────────────────────────────────────────────────
+  // A player following the coach's plan sees ONLY the coach's workout for the
+  // real weekday. We deliberately do NOT look at the player's own split_setup /
+  // generated plan here, so the two plans can never blend — e.g. the coach
+  // routine getting mapped onto the self-plan's day/rest schedule. Full switch:
+  // coach source → coach data only.
+  if (planPrefs?.isCoach == true) {
+    return ref
+        .watch(coachPlanProvider)
+        .asData
+        ?.value
+        .routineFor(_weekdayCode(now));
   }
+
+  // ── SELF PLAN ─────────────────────────────────────────────────────────────
+  // The player's own generated plan only — coach data is never consulted here.
+  final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
+  if (!hasPlan) return null;
 
   final setupData =
       ref.watch(splitSetupDataProvider).value ??
@@ -97,14 +105,6 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final today =
       todayIndex < generatedPlan.length ? generatedPlan[todayIndex] : null;
   final routineId = today?.assignedRoutineId;
-
-  if (planPrefs?.isCoach == true) {
-    final dayName = today?.dayName ?? _weekdayCode(now);
-    final coachRoutine =
-        ref.watch(coachPlanProvider).asData?.value.routineFor(dayName);
-    if (coachRoutine != null) return coachRoutine;
-    return null;
-  }
 
   if (today == null || today.isRest || routineId == null) {
     return null;

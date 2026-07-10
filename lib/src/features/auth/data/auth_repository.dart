@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../../core/services/device_id_service.dart';
+
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
 
@@ -31,6 +33,14 @@ class AccountLockedException implements Exception {
 class WrongCredentialsException implements Exception {
   final int attemptsRemaining;
   WrongCredentialsException(this.attemptsRemaining);
+}
+
+/// Thrown when the account is bound to a DIFFERENT physical device. The login
+/// UI shows a "your account is locked to another device — a request was sent to
+/// the admin" message. A device-change request is written to the user doc for
+/// the super admin to approve (see AuthRepository._enforceDeviceBinding).
+class DeviceLockedException implements Exception {
+  const DeviceLockedException();
 }
 
 class _LoginLockStatus {
@@ -189,6 +199,45 @@ class AuthRepository {
 
   AuthRepository(this._auth, this._userRepo);
 
+  /// Enforces "one account = one device". FAIL-OPEN: any inability to read the
+  /// device id or the user doc results in NO block, so a lookup failure can
+  /// never lock a legitimate user out.
+  ///
+  ///   • No bound device yet → bind this device (first login owns the account).
+  ///   • Same device         → allow.
+  ///   • Different device     → write a device-change request for the super
+  ///                            admin and throw [DeviceLockedException].
+  Future<void> _enforceDeviceBinding(User? user) async {
+    if (user == null) return;
+    final deviceId = await DeviceIdService.get();
+    if (deviceId.isEmpty) return; // unknown device → fail-open (allow)
+
+    final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final snap = await docRef.get();
+    final data = snap.data();
+    if (data == null) return; // profile not created yet → allow
+
+    final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
+    if (bound.isEmpty) {
+      // First device to sign in owns the account.
+      await docRef.set({
+        'boundDeviceId': deviceId,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return;
+    }
+    if (bound == deviceId) return; // same device → allow
+
+    // Different device → raise a change request for the super admin, then block.
+    await docRef.set({
+      'pendingDeviceId': deviceId,
+      'deviceChangeRequested': true,
+      'deviceChangeRequestedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    throw const DeviceLockedException();
+  }
+
   static Future<void>? _googleInitFuture;
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
@@ -228,6 +277,15 @@ class AuthRepository {
       );
       await _ensureGymIsActive(credential.user);
       await _syncFirebaseUser(credential.user, authProvider: 'password');
+      // One-device lock — must run AFTER the profile exists. On a blocked
+      // device sign back out so it isn't left authenticated, then rethrow so
+      // the login UI can show the "locked to another device" message.
+      try {
+        await _enforceDeviceBinding(credential.user);
+      } on DeviceLockedException {
+        await _auth.signOut();
+        rethrow;
+      }
       return credential;
     } on FirebaseAuthException catch (e) {
       // Only count genuine wrong-credential failures — not network errors,

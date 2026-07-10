@@ -12,7 +12,7 @@ import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
-    show AccountLockedException, WrongCredentialsException;
+    show AccountLockedException, DeviceLockedException, WrongCredentialsException;
 import '../controllers/auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -271,6 +271,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? 'wrong_creds_attempts_left'
                   .trP(context, {'n': error.attemptsRemaining})
               : FirebaseAuthErrorMapper.toMessage(context, error);
+        } else if (error is DeviceLockedException) {
+          message = 'device_locked_message'.tr(context);
         } else {
           message = FirebaseAuthErrorMapper.toMessage(context, error);
         }

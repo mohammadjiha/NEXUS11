@@ -291,6 +291,37 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       context,
                     );
 
+                  final planPrefs =
+                      ref.watch(planSourceProvider).asData?.value ??
+                      const PlanPrefs();
+
+                  // ── COACH PLAN ─────────────────────────────────────────────
+                  // Fully independent of the player's own split — show the
+                  // coach's workout for the REAL weekday. Never gated by the
+                  // self plan's day/rest schedule (that gating was the "mixing":
+                  // a coach workout hidden on the self plan's rest day, etc.).
+                  if (planPrefs.isCoach) {
+                    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+                    final coachRoutine = ref
+                        .watch(coachPlanProvider)
+                        .asData
+                        ?.value
+                        .routineFor(wd[DateTime.now().weekday - 1]);
+                    if (coachRoutine != null) {
+                      return _buildTodayCard(
+                        context,
+                        ref,
+                        coachRoutine,
+                        recoveryScore,
+                        fromCoach: true,
+                      );
+                    }
+                    // Coach didn't assign a workout for today → rest day.
+                    return _buildRestDayCard(context);
+                  }
+
+                  // ── SELF PLAN ──────────────────────────────────────────────
+                  // The player's own generated plan only — coach data untouched.
                   final setupDataData = ref.read(splitSetupDataProvider).value;
                   final planStartDateData =
                       setupDataData?.planStartDate ?? DateTime.now();
@@ -310,34 +341,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       ? generatedPlan[indexData]
                       : null;
 
-                  // Coach plan override: when the player follows their coach,
-                  // ALWAYS show the coach's side of the day — never silently
-                  // fall back to the auto-generated plan, or the player sees
-                  // a mismatched workout while the banner says "coach".
-                  final planPrefs =
-                      ref.watch(planSourceProvider).asData?.value ??
-                      const PlanPrefs();
-                  if (planPrefs.isCoach && today != null) {
-                    if (today.isRest) return _buildRestDayCard(context);
-                    final coachRoutine = ref
-                        .watch(coachPlanProvider)
-                        .asData
-                        ?.value
-                        .routineFor(today.dayName);
-                    if (coachRoutine != null) {
-                      return _buildTodayCard(
-                        context,
-                        ref,
-                        coachRoutine,
-                        recoveryScore,
-                        fromCoach: true,
-                      );
-                    }
-                    // Coach's schedule says today is a training day, but the
-                    // coach hasn't authored the actual exercises yet.
-                    return _buildCoachPendingCard(context);
-                  }
-
                   if (today == null ||
                       today.isRest ||
                       today.assignedRoutineId == null) {
@@ -346,15 +349,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Custom: the player logs the day's chosen muscles through a
                   // restricted Quick Log (must train exactly those muscles).
-                  final customSetup = ref.read(splitSetupDataProvider).value;
-                  if (customSetup?.splitType == 'custom') {
+                  if (setupDataData?.splitType == 'custom') {
                     return _buildCustomDayCard(context, today.categories);
                   }
 
                   final routine =
-                      generatedRoutines[routineId] ??
+                      generatedRoutines[today.assignedRoutineId] ??
                       routines.firstWhere(
-                        (r) => r.id == routineId,
+                        (r) => r.id == today.assignedRoutineId,
                         orElse: () => routines.first,
                       );
                   return _buildTodayCard(context, ref, routine, recoveryScore);
@@ -1210,15 +1212,34 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
     final coachPlan = ref.watch(coachPlanProvider).asData?.value;
 
-    // Get future training days (exclude today and rest days). When following
-    // the coach, only show days the coach actually authored exercises for —
-    // otherwise this strip would silently preview the auto-generated plan
-    // under the "coach" banner, same mismatch bug as the Today card.
-    final futureDays = generatedPlan.skip(1).where((d) {
-      if (d.isRest || d.assignedRoutineId == null) return false;
-      if (planPrefs.isCoach) return coachPlan?.routineFor(d.dayName) != null;
-      return true;
-    }).toList();
+    // Future training days. The coach plan has its OWN weekly schedule, so in
+    // coach mode we build the preview straight from the coach's assigned
+    // weekdays over the next 7 days — never from the player's own split (that
+    // overlay was the "mixing"). In self mode we use the player's own plan.
+    final List<WorkoutDay> futureDays;
+    if (planPrefs.isCoach) {
+      const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      final now = DateTime.now();
+      final out = <WorkoutDay>[];
+      for (int i = 1; i <= 7; i++) {
+        final date = now.add(Duration(days: i));
+        final r = coachPlan?.routineFor(wd[date.weekday - 1]);
+        if (r != null) {
+          out.add(WorkoutDay(
+            dayName: wd[date.weekday - 1],
+            date: DateFormat('MMM d').format(date),
+            title: r.routineName,
+            categories: const [],
+          ));
+        }
+      }
+      futureDays = out;
+    } else {
+      futureDays = generatedPlan
+          .skip(1)
+          .where((d) => !d.isRest && d.assignedRoutineId != null)
+          .toList();
+    }
 
     if (futureDays.isEmpty) {
       return const SizedBox();

@@ -502,6 +502,10 @@ service cloud.firestore {
         'age', 'dateOfBirth',
         'lastLogin', 'deviceInfo', 'appVersion',
         'fcmToken', 'fcmTokenUpdatedAt',
+        // One-device lock: the request fields a blocked device writes so the
+        // super admin can approve a device change. Harmless to self-write —
+        // they only ASK for a change; boundDeviceId itself is protected below.
+        'pendingDeviceId', 'deviceChangeRequested', 'deviceChangeRequestedAt',
         'phone2FAPending',
         'temporaryPasswordSet', 'temporaryPassword',
         'trophies', 'cups',
@@ -636,6 +640,20 @@ service cloud.firestore {
           .hasOnly(selfEditableFields()) &&
         cooldownFieldsValid() &&
         trophyFieldsValid(userId);
+
+      // One-device lock: a user may CLAIM an unbound account onto their device
+      // (set boundDeviceId while it's currently empty), but can NEVER change it
+      // afterwards — only the super admin can (via the isSuperAdmin() write
+      // above), which is exactly how a device-change request gets approved.
+      allow update: if signedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['boundDeviceId', 'updatedAt']) &&
+        (!('boundDeviceId' in resource.data) ||
+          resource.data.boundDeviceId == null ||
+          resource.data.boundDeviceId == '') &&
+        request.resource.data.boundDeviceId is string &&
+        request.resource.data.boundDeviceId.size() > 0;
 
       // User updates gym/role when joining a new gym via invite.
       //

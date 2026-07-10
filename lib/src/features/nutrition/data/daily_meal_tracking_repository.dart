@@ -121,6 +121,35 @@ class DailyMealTrackingRepository {
 
     return Future.wait(futures);
   }
+
+  // ── Coach: LIVE last-7-days stream ─────────────────────────────────────────
+  // A single realtime query so the coach sees the player's meal-plan progress
+  // update the instant the player ticks a meal — the old one-time FutureProvider
+  // cached an early (often empty) result and never refreshed, so the coach
+  // "couldn't see" anything the player logged after opening the screen.
+  Stream<List<DailyMealTracking>> last7DaysStream(String playerUid) {
+    final now = DateTime.now();
+    final dates = List.generate(7, (i) {
+      final d = now.subtract(Duration(days: i));
+      return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    });
+    return _db
+        .collection('users')
+        .doc(playerUid)
+        .collection('daily_nutrition')
+        .where(FieldPath.documentId, whereIn: dates)
+        .snapshots()
+        .map((snap) {
+      final byDate = {for (final doc in snap.docs) doc.id: doc.data()};
+      return dates.map((dateStr) {
+        final data = byDate[dateStr] as Map<String, dynamic>?;
+        if (data == null || !data.containsKey('coachMealTracking')) {
+          return DailyMealTracking.empty(dateStr);
+        }
+        return DailyMealTracking.fromMap(dateStr, data);
+      }).toList();
+    });
+  }
 }
 
 final dailyMealTrackingRepositoryProvider =
@@ -135,9 +164,13 @@ final todayMealTrackingProvider =
       .todayStream(playerUid);
 });
 
+// LIVE (was a one-time FutureProvider that cached a stale/empty result, which
+// is why the coach couldn't see the player's meal-plan progress). autoDispose
+// so it re-subscribes fresh each time the coach opens the nutrition screen.
 final last7DaysTrackingProvider =
-    FutureProvider.family<List<DailyMealTracking>, String>((ref, playerUid) {
+    StreamProvider.autoDispose.family<List<DailyMealTracking>, String>(
+        (ref, playerUid) {
   return ref
       .read(dailyMealTrackingRepositoryProvider)
-      .getLast7Days(playerUid);
+      .last7DaysStream(playerUid);
 });

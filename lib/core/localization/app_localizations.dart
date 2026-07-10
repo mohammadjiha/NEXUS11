@@ -2119,6 +2119,8 @@ class AppLocalizations {
       // ── login lockout / OTP rate limiting ──
       'account_locked_message':
           'Too many failed attempts. Try again in {minutes} minute(s).',
+      'device_locked_message':
+          'This account is locked to another device. A request was sent to the admin to approve the device change.',
       'wrong_creds_attempts_left':
           'Incorrect email or password. {n} attempt(s) left before your account is temporarily locked.',
       'otp_rate_limited':
@@ -4198,6 +4200,8 @@ class AppLocalizations {
       // ── login lockout / OTP rate limiting ──
       'account_locked_message':
           'محاولات كثيرة خاطئة. حاول مرة أخرى بعد {minutes} دقيقة.',
+      'device_locked_message':
+          'هذا الحساب مربوط بجهاز آخر. تم إرسال طلب للإدارة للموافقة على تغيير الجهاز.',
       'wrong_creds_attempts_left':
           'البريد الإلكتروني أو كلمة المرور غير صحيحة. تبقّى لك {n} محاولة قبل إيقاف الحساب مؤقتاً.',
       'otp_rate_limited':
