@@ -1078,7 +1078,10 @@ class _AiCoachDashboardScreenState
                       : '${mins}m';
                   final meta = '$durationLabel · ${session.completedSets}/${session.totalSets} sets';
                   return _buildRecentCard(
-                    session.dayName.toUpperCase(),
+                    // Viewer-locale day label — the stored dayName string is
+                    // frozen in whatever language logged the session.
+                    session.localDayLabel(
+                        Localizations.localeOf(context).languageCode),
                     session.routineName,
                     meta,
                   );

@@ -1156,7 +1156,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${item.dayName} ${item.date.split(' ')[1]}',
+                      // Viewer-locale day label ("SAT 11") derived from the
+                      // timestamp — the stored dayName string is frozen in
+                      // whatever language logged it, and appending the date's
+                      // day again used to render "SAT 11 11".
+                      item.localDayLabel(
+                          Localizations.localeOf(context).languageCode),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,

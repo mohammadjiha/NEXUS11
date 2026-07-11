@@ -113,6 +113,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
         }).toList();
       case 'suspended':
         return players.where((p) => p.isActive != true).toList();
+      case 'expired':
+        // Subscription ran out — these players are auto-blocked by the router
+        // (subscription_expired screen) and the rules regardless of isActive.
+        return players.where((p) => p.isSubscriptionExpired).toList();
       case 'expiring':
         return players.where((p) {
           if (p.subscriptionEnd == null) return false;
@@ -372,6 +376,8 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       return p.subscriptionEnd!.difference(now).inDays > 7;
     }).length;
     final cSuspended = allPlayers.where((p) => p.isActive != true).length;
+    final cExpired =
+        allPlayers.where((p) => p.isSubscriptionExpired).length;
     final cExpiring = allPlayers.where((p) {
       if (p.subscriptionEnd == null) return false;
       final days = p.subscriptionEnd!.difference(now).inDays;
@@ -422,6 +428,13 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             currentFilter,
             L.t('Expiring ($cExpiring)', 'ينتهي قريباً ($cExpiring)'),
             const Color(0xFFFF9500),
+          ),
+          _buildFilterChip(
+            ref,
+            'expired',
+            currentFilter,
+            L.t('Expired ($cExpired)', 'منتهي ($cExpired)'),
+            const Color(0xFF8E8E93),
           ),
           _buildFilterChip(
             ref,
@@ -582,7 +595,14 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
     final now = DateTime.now();
     final total = players.length;
-    final active = players.where((p) => p.isActive).length;
+    // "Active" must mean actually-usable: an expired subscription blocks the
+    // account automatically (router + rules), so expired players count as
+    // inactive here even while their manual isActive flag is still true —
+    // previously they inflated the Active number (e.g. "137 active" while
+    // dozens had already expired).
+    final active = players
+        .where((p) => p.isActive && !p.isSubscriptionExpired)
+        .length;
     final inactive = total - active;
     final expired = players
         .where(
@@ -1274,9 +1294,15 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       if (daysLeft >= 0 && daysLeft <= 7) isExpiring = true;
     }
 
-    final borderColor = isExpiring
-        ? const Color(0xFFFF9500)
-        : (player.isActive ? const Color(0xFF34C759) : const Color(0xFFFF3B30));
+    // Expired outranks the manual isActive flag: the account is already
+    // auto-blocked, so it must not render with the green "active" border.
+    final borderColor = player.isSubscriptionExpired
+        ? const Color(0xFF8E8E93)
+        : isExpiring
+            ? const Color(0xFFFF9500)
+            : (player.isActive
+                ? const Color(0xFF34C759)
+                : const Color(0xFFFF3B30));
     final badgeColor = isExpiring
         ? const Color(0xFFFF9500)
         : const Color(0xFF5BA8FF);

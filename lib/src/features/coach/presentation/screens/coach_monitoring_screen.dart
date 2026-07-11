@@ -246,9 +246,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     AsyncValue<Map<String, dynamic>?> nutritionAsync,
   ) {
     final history = historyAsync.value ?? [];
+    // Locale-safe: the stored date string is in the PLAYER's locale, so a
+    // string compare fails when coach and player use different languages.
     final hasSessionToday =
-        history.isNotEmpty &&
-        DateFormat('MMM d').format(DateTime.now()) == history.first.date;
+        history.isNotEmpty && history.first.isOnLocalDate(DateTime.now());
     final routines = routinesAsync.value ?? [];
     final activeRoutine = routines.isNotEmpty ? routines.first : null;
     final nutData = nutritionAsync.value;
@@ -552,11 +553,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     // Generate last 7 days including today
     for (int i = 6; i >= 0; i--) {
       final date = now.subtract(Duration(days: i));
-      // dateStr is used for comparing with stored history — keep English.
-      final dateStr = DateFormat('MMM d').format(date);
       final dayName = AppIntl.weekday(context, date).toUpperCase();
 
-      final hasWorkout = history.any((h) => h.date == dateStr);
+      // Locale-safe: compares via timestampIso, not the player-locale string.
+      final hasWorkout = history.any((h) => h.isOnLocalDate(date));
       final isToday = i == 0;
 
       if (hasWorkout) {
@@ -650,11 +650,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     final plan = planAsync.value ?? [];
     final splitData = splitAsync.value;
 
-    // Find the session for the selected date
-    final selectedDateStr = DateFormat('MMM d').format(_selectedWorkoutDate);
+    // Find the session for the selected date (locale-safe via timestampIso —
+    // the stored date string is written in the PLAYER's locale).
     CompletedSession? selectedSession;
     for (final s in history) {
-      if (s.date == selectedDateStr) {
+      if (s.isOnLocalDate(_selectedWorkoutDate)) {
         selectedSession = s;
         break;
       }

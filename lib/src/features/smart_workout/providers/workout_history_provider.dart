@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../auth/data/auth_repository.dart';
 
@@ -64,12 +67,55 @@ class CompletedSession {
   }
 }
 
+/// Locale-safe "did this session happen on that calendar day?" check.
+///
+/// `CompletedSession.date` is a DISPLAY string formatted with the PLAYER
+/// device's locale ('Jul 11' / 'يول ١١'), so comparing it against a string
+/// formatted on the COACH's device silently fails whenever the two devices
+/// use different languages. Always prefer the locale-neutral [timestampIso];
+/// the display-string comparison remains only as a legacy fallback.
+extension CompletedSessionDay on CompletedSession {
+  bool isOnLocalDate(DateTime day) {
+    final iso = timestampIso;
+    if (iso != null) {
+      final t = DateTime.tryParse(iso);
+      if (t != null) {
+        return t.year == day.year && t.month == day.month && t.day == day.day;
+      }
+    }
+    // Legacy doc without a parseable timestamp — fall back to the old
+    // display-string comparison (works when both devices share a locale).
+    return date == DateFormat('MMM d').format(day);
+  }
+
+  /// Day label ("SAT 11") rendered in the VIEWER's locale, computed from the
+  /// locale-neutral timestamp. The stored [dayName] string was formatted on
+  /// the device that LOGGED the session, so an Arabic player's sessions
+  /// showed Arabic day names to an English coach (and vice versa) — and even
+  /// the player's own old entries kept the previous app language.
+  String localDayLabel(String localeTag) {
+    final iso = timestampIso;
+    if (iso != null) {
+      final t = DateTime.tryParse(iso);
+      if (t != null) {
+        return DateFormat('EEE d', localeTag).format(t).toUpperCase();
+      }
+    }
+    return dayName; // legacy fallback
+  }
+}
+
 class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+
   @override
   List<CompletedSession> build() {
+    ref.onDispose(() => _sub?.cancel());
     ref.listen(authStateProvider, (previous, next) {
-      if (next.asData?.value != null) {
-        _loadData();
+      _sub?.cancel();
+      final user = next.asData?.value;
+      if (user != null) {
+        _listen(user.uid);
       } else {
         state = [];
       }
@@ -77,23 +123,31 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     return [];
   }
 
-  Future<void> _loadData() async {
-    final user = ref.read(authStateProvider).asData?.value;
-    if (user == null) {
-      state = [];
-      return;
-    }
-
-    final snapshot = await FirebaseFirestore.instance
+  /// LIVE stream (was a one-time get()): sessions logged elsewhere — another
+  /// device, or written while this screen sat open — now appear immediately
+  /// instead of only after a full re-login. Also parses each doc defensively:
+  /// one malformed/legacy record used to throw inside .map() and blank the
+  /// player's ENTIRE history; now the bad doc is skipped.
+  void _listen(String uid) {
+    _sub = FirebaseFirestore.instance
         .collection('users')
-        .doc(user.uid)
+        .doc(uid)
         .collection('workoutHistory')
         .orderBy('timestampIso', descending: true)
-        .get();
-
-    state = snapshot.docs
-        .map((doc) => CompletedSession.fromJson(doc.data()))
-        .toList();
+        .snapshots()
+        .listen((snapshot) {
+      final sessions = <CompletedSession>[];
+      for (final doc in snapshot.docs) {
+        try {
+          sessions.add(CompletedSession.fromJson(doc.data()));
+        } catch (_) {
+          // skip corrupt/legacy doc
+        }
+      }
+      state = sessions;
+    }, onError: (e) {
+      debugPrint('workoutHistory stream error: $e');
+    });
   }
 
   Future<void> addSession(CompletedSession session) async {

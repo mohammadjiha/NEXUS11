@@ -24,7 +24,14 @@ class PlanSourceBanner extends ConsumerWidget {
 
     if (source == 'coach') {
       // Notify the coach that the player is following their plan.
-      final coachId = ref.read(coachPlanProvider).asData?.value.coachId;
+      // Target the ASSIGNED coach: the security rule that authorizes this
+      // create checks users/{player}.assignedCoachUid == target, so sending
+      // to the plan's historical coachId (possibly a previous coach) would be
+      // rejected. This write also used to be silently rejected for a missing
+      // type allowance — fixed in firestore.rules ('coach_plan_followed').
+      final coachId =
+          ref.read(currentUserModelProvider).asData?.value?.assignedCoachUid ??
+              ref.read(coachPlanProvider).asData?.value.coachId;
       if (coachId != null && coachId.isNotEmpty) {
         try {
           await FirebaseFirestore.instance

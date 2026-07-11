@@ -17,6 +17,7 @@ import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
+import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../../user/models/user_model.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../data/coach_repository.dart';
@@ -3105,7 +3106,12 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
     final startIndex = planStart.weekday - 1; // 0=MON
     final targetIndex = weekdays.indexOf(day);
     final rawOffset = targetIndex - startIndex;
-    final dayOffset = rawOffset < 0 ? rawOffset % 7 + 7 : rawOffset % 7;
+    // Dart's % already returns a NON-NEGATIVE remainder for a positive
+    // divisor (-4 % 7 == 3), unlike C/Java. The old `rawOffset % 7 + 7`
+    // double-shifted, so any weekday BEFORE the plan's start weekday showed a
+    // date one week too far (e.g. start SAT Jul 11 → TUE showed Jul 21
+    // instead of Jul 14) — dates looked scrambled for coach and player.
+    final dayOffset = rawOffset % 7;
 
     // The calendar date this row refers to: if the plan hasn't started yet,
     // its first occurrence on/after Start Date; otherwise the occurrence
@@ -3129,9 +3135,9 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             .asData
             ?.value ??
         const [];
+    // Locale-safe: compares via timestampIso, not the player-locale string.
     final completedToday =
-        isToday &&
-        history.any((s) => s.date == DateFormat('MMM d').format(today));
+        isToday && history.any((s) => s.isOnLocalDate(today));
 
     final isLocked = isPastDay || completedToday;
 

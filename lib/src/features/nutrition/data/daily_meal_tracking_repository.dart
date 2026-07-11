@@ -44,9 +44,18 @@ class DailyMealTrackingRepository {
       final data = snap.data() as Map<String, dynamic>?;
       final raw = data?['coachMealTracking'] as List?;
       if (raw != null && raw.length == mealNames.length) {
-        meals = raw
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
+        // Same count: keep each row's completion state but ALWAYS re-sync the
+        // meal name from the CURRENT coach plan. Rows used to be reused with
+        // their stored names, so a same-count rename by the coach left the
+        // player's (and coach's) tracking showing the old names all day.
+        meals = List.generate(raw.length, (i) {
+          final old = Map<String, dynamic>.from(raw[i] as Map);
+          return <String, dynamic>{
+            'mealName': mealNames[i],
+            'completed': old['completed'] as bool? ?? false,
+            'completedAt': old['completedAt'],
+          };
+        });
       } else {
         // Re-init if lengths differ (plan changed)
         meals = mealNames

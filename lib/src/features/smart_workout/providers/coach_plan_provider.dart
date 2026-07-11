@@ -278,10 +278,14 @@ class CoachPlanRepository {
   /// Pushes [daysJson] into the coach_plan of every player still assigned
   /// [templateId] (players moved to another template are skipped). Shared by
   /// updateTemplateDay() and saveTemplateFromPlan()'s in-place update.
+  /// [replaceAllDays]: true when [daysJson] is the COMPLETE week (the player's
+  /// days are replaced wholesale, clearing stale days); false when it's a
+  /// single-day patch (deep-merge keeps the other days).
   Future<void> _propagateDaysToAssignedPlayers(
     String templateId,
-    Map<String, dynamic> daysJson,
-  ) async {
+    Map<String, dynamic> daysJson, {
+    bool replaceAllDays = false,
+  }) async {
     final tSnap = await _templates.doc(templateId).get();
     final ids = (tSnap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
         const <String>[];
@@ -300,11 +304,17 @@ class CoachPlanRepository {
             .doc(playerId)
             .collection('appData')
             .doc('coach_plan')
-            .set({
-          'days': daysJson,
-          'templateId': templateId,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+            .set(
+          {
+            'days': daysJson,
+            'templateId': templateId,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          replaceAllDays
+              ? SetOptions(
+                  mergeFields: ['days', 'templateId', 'updatedAt'])
+              : SetOptions(merge: true),
+        );
       } catch (_) {
         // Best-effort per player — one failure must not abort the rest.
       }
@@ -385,11 +395,15 @@ class CoachPlanRepository {
     }
 
     if (existing != null) {
+      // Full-week rewrite: replace 'days' wholesale (mergeFields) so days
+      // removed from the plan disappear from the template too, then push the
+      // complete week to every assigned player the same way.
       await existing.reference.set({
         'days': daysJson,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      await _propagateDaysToAssignedPlayers(existing.id, daysJson);
+      }, SetOptions(mergeFields: ['days', 'updatedAt']));
+      await _propagateDaysToAssignedPlayers(existing.id, daysJson,
+          replaceAllDays: true);
     } else {
       await _templates.add({
         'name': cleanName,
@@ -434,6 +448,10 @@ class CoachPlanRepository {
     final batch = _fs.batch();
     for (final playerId in selectedPlayerIds) {
       final userRef = _fs.collection('users').doc(playerId);
+      // mergeFields (NOT merge:true): setupData is a MAP — deep-merging kept
+      // stale keys of the player's previous schedule (old swappedDates /
+      // customDayMuscles). Replace the field wholesale so the template's
+      // schedule arrives clean.
       batch.set(userRef.collection('appData').doc('split_setup'), {
         'setupData': setupData,
         'isComplete': true,
@@ -441,7 +459,20 @@ class CoachPlanRepository {
         'templateId': template.id,
         'templateName': template.name,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      }, SetOptions(mergeFields: [
+        'setupData',
+        'isComplete',
+        'setByCoach',
+        'templateId',
+        'templateName',
+        'updatedAt',
+      ]));
+      // mergeFields (NOT merge:true): 'days' must be REPLACED wholesale so the
+      // player's plan becomes EXACTLY the template. merge:true deep-merged the
+      // maps, so days from an older assignment that aren't in this template
+      // (e.g. old MON/TUE/WED next to a THU/FRI/SAT template) stayed glued to
+      // the plan — coach saw a mix of template + stale days instead of the
+      // template he actually sent.
       batch.set(userRef.collection('appData').doc('coach_plan'), {
         'days': {
           for (final entry in template.days.entries)
@@ -451,7 +482,13 @@ class CoachPlanRepository {
         'templateId': template.id,
         'templateName': template.name,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      }, SetOptions(mergeFields: [
+        'days',
+        'coachId',
+        'templateId',
+        'templateName',
+        'updatedAt',
+      ]));
       batch.set(userRef.collection('appData').doc('plan_prefs'), {
         'source': 'coach',
         'chosen': true,

@@ -904,11 +904,16 @@ service cloud.firestore {
           notifCooldownPassed(userId, 5) &&
           withinSizeLimit(2000);
         allow create: if chatNotificationAllowed(userId) && withinSizeLimit(2000);
-        // Player requests a new nutrition plan — sends notification to their assigned coach.
+        // Player → their assigned coach, limited to a fixed set of benign
+        // types: requesting a new nutrition plan, and the "player is now
+        // following your plan" ping (plan_source_banner.dart — this type was
+        // missing here, so that notification was silently rejected and the
+        // coach never received it).
         allow create: if signedIn() &&
           accountUsable(request.auth.uid) &&
           request.resource.data.senderId == request.auth.uid &&
-          request.resource.data.type == 'nutrition_plan_request' &&
+          request.resource.data.type in
+            ['nutrition_plan_request', 'coach_plan_followed'] &&
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId &&
           withinSizeLimit(1000);
       }
