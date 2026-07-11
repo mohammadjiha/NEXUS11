@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../main.dart' as app_main;
 import '../../core/utils/role_utils.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -767,6 +768,11 @@ final appRouter = GoRouter(
       path: '/coach_templates',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const CoachTemplatesScreen()),
+    ),
+    GoRoute(
+      path: '/ai_tracking',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const AiTrackingScreen()),
     ),
   ],
 );

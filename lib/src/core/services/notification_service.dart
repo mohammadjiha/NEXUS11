@@ -85,6 +85,40 @@ class NotificationService {
     }
   }
 
+  /// Shows a local notification banner from app code (no FCM involved) —
+  /// used by the AI Tracking daily analysis to surface alerts. [route] must be
+  /// in [_kAllowedRoutes]; tapping the banner navigates there.
+  static Future<void> showLocal({
+    required String title,
+    required String body,
+    String? route,
+  }) async {
+    await _local.show(
+      id: DateTime.now().millisecondsSinceEpoch.remainder(1 << 31),
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _kChannelId,
+          _kChannelName,
+          channelDescription: _kChannelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+          styleInformation: BigTextStyleInformation(body),
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+      payload: (route != null && _kAllowedRoutes.contains(route))
+          ? route
+          : null,
+    );
+  }
+
   // ── Private helpers ─────────────────────────────────────────────────────────
 
   static Future<void> _initLocalPlugin() async {
@@ -180,6 +214,7 @@ class NotificationService {
     '/coach_notifications',
     '/coach_monitoring',
     '/community',
+    '/ai_tracking',
   };
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it

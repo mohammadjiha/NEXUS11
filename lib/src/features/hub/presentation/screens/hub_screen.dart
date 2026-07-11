@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -73,6 +74,17 @@ class HubScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+              SizedBox(height: 3.w),
+              _buildHubCard(
+                context,
+                title: 'ai_tracking'.tr(context),
+                subtitle: 'ai_tracking_desc'.tr(context),
+                icon: Icons.insights_rounded,
+                color: const Color(0xFFAF52DE),
+                isWide: true,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const AiTrackingScreen())),
               ),
               SizedBox(height: 3.w),
               _buildHubCard(

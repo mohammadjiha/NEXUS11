@@ -827,6 +827,28 @@ service cloud.firestore {
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      match /aiTracking/{docId} {
+        // AI Tracking feature (ai_tracking/*): the ONLY collection that
+        // feature writes to. It holds daily AI analyses ('analysis_<date>'),
+        // the AI-modified plan copy ('ai_plan') and in-page workout sessions
+        // ('session_<millis>'). Player-private by design — accepting an AI
+        // suggestion mutates docs here and NEVER the coach plan in appData.
+        allow read, write: if isSuperAdmin();
+        // See accountUsable() above — blocked while suspended/frozen/expired.
+        allow read, update, delete: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        // Doc IDs are constrained to the three shapes the feature creates,
+        // with a size bound as a backstop against document-flooding.
+        allow create: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          (docId == 'ai_plan' ||
+           docId.matches('^analysis_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
+           docId.matches('^session_[0-9]+$')) &&
+          withinSizeLimit(60000);
+        // Coach & admin may READ (so a coach can see what the AI is telling
+        // their player) but never write the player's AI space.
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
       match /appData/{documentId} {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above - blocked while suspended/frozen/expired.

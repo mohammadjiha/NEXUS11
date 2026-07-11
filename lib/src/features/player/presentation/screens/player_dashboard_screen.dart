@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
@@ -143,6 +144,22 @@ class PlayerDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // AI Tracking daily auto-analysis: runs at most once per day (no-op if
+    // today's analysis already exists) and fires a local alert notification
+    // if the AI found problems. Fire-and-forget — never blocks the dashboard.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = ref.read(authStateProvider).asData?.value;
+      if (user == null || !mounted) return;
+      final lang = Localizations.localeOf(context).languageCode;
+      ref
+          .read(aiTrackingServiceProvider)
+          .runDailyIfNeeded(user.uid, languageCode: lang);
+    });
+  }
+
   Widget _getTab(
     int index, {
     required String? firstName,
