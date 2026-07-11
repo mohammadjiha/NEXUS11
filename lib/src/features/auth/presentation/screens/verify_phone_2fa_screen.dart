@@ -13,7 +13,8 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
-import '../../data/auth_repository.dart' show currentUserModelProvider;
+import '../../data/auth_repository.dart'
+    show authRepositoryProvider, currentUserModelProvider;
 
 class VerifyPhone2FAScreen extends ConsumerStatefulWidget {
   const VerifyPhone2FAScreen({super.key});
@@ -60,6 +61,24 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
+      _abortAndGoLogin();
+      return;
+    }
+
+    // ── One-device gate BEFORE any OTP is sent ─────────────────────────────
+    // Sign-in arms 2FA and the router lands here the instant Firebase reports a
+    // signed-in user — which is a beat before the device-lock check in
+    // signInWithEmail finishes signing a blocked device back out. Without this
+    // guard a second device would still fire an SMS OTP for the same account
+    // ("OTP requested on two devices"). We block the OTP here so each device is
+    // truly separate even with the same email/account. Read-only + fail-open.
+    final deviceAllowed = await ref
+        .read(authRepositoryProvider)
+        .isCurrentDeviceAllowed(user.uid);
+    if (!deviceAllowed) {
+      // No OTP sent. Sign out and return to login; the concurrent
+      // signInWithEmail device-lock check surfaces the "locked to another
+      // device" message there.
       _abortAndGoLogin();
       return;
     }

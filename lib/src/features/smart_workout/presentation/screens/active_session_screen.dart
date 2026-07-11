@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,6 +104,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           'kgCtrl': TextEditingController(text: '0'),
           'rpeCtrl': TextEditingController(text: '8'),
           'done': false,
+          'skipped': false,
           'prevLoaded': false,
           'prev': '-',
         },
@@ -339,11 +341,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       final logSets = [];
       for (int s = 0; s < sets.length; s++) {
         final done = sets[s]['done'] == true;
+        final skipped = sets[s]['skipped'] == true;
         logSets.add({
           'setIndex': s + 1,
           'kg': (sets[s]['kgCtrl'] as TextEditingController).text,
           'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
-          'skipped': !done,
+          // Skipped if explicitly skipped OR never marked done — either way the
+          // coach's monitor shows it red / not-done.
+          'skipped': skipped || !done,
         });
       }
       // Always log the exercise so coach sees full picture (even if all skipped)
@@ -929,6 +934,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   int idx = entry.key;
                   var set = entry.value;
                   bool isDone = set['done'] == true;
+                  bool isSkipped = set['skipped'] == true;
                   return Dismissible(
                     key: ValueKey(
                       '${ex.name}_set_${idx}_${DateTime.now().millisecondsSinceEpoch}',
@@ -959,7 +965,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       decoration: BoxDecoration(
                         color: isDone
                             ? const Color(0xFFFDFFFE)
-                            : Colors.transparent,
+                            : isSkipped
+                                ? const Color(0xFFFF3B30).withValues(alpha: 0.06)
+                                : Colors.transparent,
                         border: const Border(
                           top: BorderSide(color: Color(0xFFF0F0F5)),
                         ),
@@ -1118,11 +1126,28 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               onTap: () {
                                 setState(() {
                                   set['done'] = !isDone;
+                                  // Marking done clears any skip.
+                                  if (set['done'] == true) {
+                                    set['skipped'] = false;
+                                  }
                                 });
                                 if (!isDone) {
                                   // was not done → now done → start rest timer
                                   _startRestTimer();
                                 }
+                              },
+                              // Long-press to SKIP the set: turns it RED and
+                              // logs it as skipped (not done) so the coach sees
+                              // it as skipped in the monitor. Long-press again
+                              // to un-skip.
+                              onLongPress: () {
+                                setState(() {
+                                  final wasSkipped = set['skipped'] == true;
+                                  set['skipped'] = !wasSkipped;
+                                  if (set['skipped'] == true) {
+                                    set['done'] = false;
+                                  }
+                                });
                               },
                               child: Container(
                                 width: 7.5.w,
@@ -1130,17 +1155,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 decoration: BoxDecoration(
                                   color: isDone
                                       ? const Color(0xFF34C759)
-                                      : const Color(0xFFF5F5F7),
+                                      : isSkipped
+                                          ? const Color(0xFFFF3B30)
+                                          : const Color(0xFFF5F5F7),
                                   borderRadius: BorderRadius.circular(2.w),
                                   border: Border.all(
                                     color: isDone
                                         ? const Color(0xFF34C759)
-                                        : const Color(0xFFE5E5EA),
+                                        : isSkipped
+                                            ? const Color(0xFFFF3B30)
+                                            : const Color(0xFFE5E5EA),
                                   ),
                                 ),
                                 child: Icon(
-                                  Icons.check_rounded,
-                                  color: isDone
+                                  isSkipped
+                                      ? Icons.close_rounded
+                                      : Icons.check_rounded,
+                                  color: (isDone || isSkipped)
                                       ? Colors.white
                                       : const Color(0xFFC7C7CC),
                                   size: 14.sp,
@@ -1174,6 +1205,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           (sets.last['rpeCtrl'] as TextEditingController).text,
                     ),
                     'done': false,
+                    'skipped': false,
                     'prev': sets.last['prev'],
                     'prevLoaded': true,
                   });
@@ -1491,13 +1523,22 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        '$_restSeconds',
-                        style: TextStyle(
-                          fontSize: 40.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1,
+                      // Fixed width + tabular figures so the number stays
+                      // perfectly centred and never shifts the layout when its
+                      // digit count changes (e.g. +15s: 90 → 105, or counting
+                      // down 100 → 99).
+                      SizedBox(
+                        width: 30.w,
+                        child: Text(
+                          '$_restSeconds',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 40.sp,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                       Text(

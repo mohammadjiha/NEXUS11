@@ -238,6 +238,34 @@ class AuthRepository {
     throw const DeviceLockedException();
   }
 
+  /// Read-only device-lock gate used by the phone-2FA screen so it can decide
+  /// whether to send an OTP at all. Returns true when this device is allowed to
+  /// proceed (it's the bound device, no device is bound yet, or the device id
+  /// can't be read → fail-open). Writes NOTHING — the actual bind / change
+  /// request is handled by [_enforceDeviceBinding] during sign-in.
+  ///
+  /// Why this exists: the router arms 2FA and navigates to the OTP screen the
+  /// instant Firebase reports a signed-in user, which happens slightly BEFORE
+  /// [_enforceDeviceBinding] finishes its Firestore round-trip and signs a
+  /// blocked device back out. Without this gate a blocked second device would
+  /// still fire an SMS OTP (the "OTP requested on two devices" bug). The 2FA
+  /// screen awaits this before sending, so an unbound device never gets a code.
+  Future<bool> isCurrentDeviceAllowed(String uid) async {
+    try {
+      final deviceId = await DeviceIdService.get();
+      if (deviceId.isEmpty) return true; // unknown device → fail-open
+      final snap =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final data = snap.data();
+      if (data == null) return true; // profile not created yet → allow
+      final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
+      if (bound.isEmpty) return true; // nothing bound yet → allow
+      return bound == deviceId; // only the bound device may proceed
+    } catch (_) {
+      return true; // any failure → fail-open, never lock out a real user
+    }
+  }
+
   static Future<void>? _googleInitFuture;
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();

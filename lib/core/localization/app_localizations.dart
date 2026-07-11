@@ -1508,7 +1508,7 @@ class AppLocalizations {
       'sets_finished_great_job_1': '',
       'sets_finished_great_job_2': ' out of ',
       'sets_finished_great_job_3':
-          r' sets finished.\nGreat job pushing yourself today.',
+          ' sets finished.\nGreat job pushing yourself today.',
       'sets_label': 'Sets',
       'sets_upper': 'SETS',
       'settings_arabic': 'Arabic',
@@ -3682,7 +3682,7 @@ class AppLocalizations {
       'sets': 'الجولات',
       'sets_finished_great_job_1': 'تم إنجاز ',
       'sets_finished_great_job_2': ' من ',
-      'sets_finished_great_job_3': r' جولات.\nعمل رائع في دفع نفسك اليوم.',
+      'sets_finished_great_job_3': ' جولات.\nعمل رائع في دفع نفسك اليوم.',
       'sets_label': 'مجموعات',
       'sets_upper': 'المجموعات',
       'settings_arabic': 'العربية',
