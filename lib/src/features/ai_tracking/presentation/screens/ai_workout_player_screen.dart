@@ -8,6 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../data/ai_tracking_repository.dart';
+import '../widgets/ai_review_sheet.dart';
 
 /// In-page workout player for the AI plan. Deliberately self-contained:
 /// the finished session is saved ONLY under `users/{uid}/aiTracking/*` —
@@ -109,6 +110,16 @@ class _AiWorkoutPlayerScreenState extends ConsumerState<AiWorkoutPlayerScreen> {
       });
     }
 
+    // Post-workout review: how it went, fatigue, pain, anything important.
+    // Feeds the next AI analysis so the plan adapts to what the player felt.
+    Map<String, dynamic>? review;
+    if (mounted) {
+      review = await showAiReviewSheet(
+        context,
+        title: 'ai_review_workout_title'.tr(context),
+      );
+    }
+
     try {
       await ref.read(aiTrackingRepositoryProvider).addAiSession(user.uid, {
         'routineName': widget.routine.routineName,
@@ -119,6 +130,10 @@ class _AiWorkoutPlayerScreenState extends ConsumerState<AiWorkoutPlayerScreen> {
         'totalSets': _totalSets,
         'timestampIso': DateTime.now().toIso8601String(),
         'exercisesLog': exercisesLog,
+        if (review != null && (review['rating'] as int? ?? 0) > 0)
+          'rating': review['rating'],
+        if (review != null && '${review['review']}'.isNotEmpty)
+          'review': review['review'],
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

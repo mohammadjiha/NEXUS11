@@ -9,7 +9,9 @@ import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../../wearables/services/health_sync_service.dart';
 import '../../data/ai_tracking_repository.dart';
 import '../../models/ai_tracking_models.dart';
+import '../../providers/followed_plan_provider.dart';
 import '../../services/ai_tracking_service.dart';
+import '../widgets/ai_review_sheet.dart';
 import 'ai_workout_player_screen.dart';
 
 // Read-only stream of the player's synced health metrics (HR / sleep).
@@ -31,6 +33,9 @@ class AiTrackingScreen extends ConsumerStatefulWidget {
 
 class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   bool _analyzing = false;
+  bool _generatingPlan = false;
+  bool _generatingMeals = false;
+  String? _applyingSuggestionId;
 
   static const _bg = Color(0xFFF5F5F7);
   static const _ink = Color(0xFF1C1C1E);
@@ -52,9 +57,11 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null || !mounted) return;
     final lang = Localizations.localeOf(context).languageCode;
-    await ref
-        .read(aiTrackingServiceProvider)
-        .runDailyIfNeeded(user.uid, languageCode: lang);
+    await ref.read(aiTrackingServiceProvider).runDailyIfNeeded(
+          user.uid,
+          languageCode: lang,
+          followedPlan: ref.read(followedWeeklyPlanProvider),
+        );
   }
 
   Future<void> _analyzeNow() async {
@@ -62,12 +69,18 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     if (user == null || _analyzing) return;
     setState(() => _analyzing = true);
     final lang = Localizations.localeOf(context).languageCode;
-    final result = await ref
-        .read(aiTrackingServiceProvider)
-        .analyzeNow(user.uid, languageCode: lang);
+    final outcome = await ref.read(aiTrackingServiceProvider).analyzeNow(
+          user.uid,
+          languageCode: lang,
+          followedPlan: ref.read(followedWeeklyPlanProvider),
+        );
     if (!mounted) return;
     setState(() => _analyzing = false);
-    if (result == null) {
+    if (outcome.status == AiAnalyzeStatus.noData) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ai_no_data'.tr(context))),
+      );
+    } else if (outcome.status == AiAnalyzeStatus.failed) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('ai_analysis_failed'.tr(context))),
       );
@@ -151,9 +164,25 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 _emptyCard(context),
                 SizedBox(height: 3.h),
               ],
-              _sectionTitle('ai_plan_title'.tr(context)),
+              Row(
+                children: [
+                  Expanded(child: _sectionTitle('ai_plan_title'.tr(context))),
+                  _generatePlanButton(context),
+                ],
+              ),
               SizedBox(height: 1.5.h),
               _aiPlanSection(context),
+              SizedBox(height: 3.h),
+              Row(
+                children: [
+                  Expanded(
+                      child:
+                          _sectionTitle('ai_meal_plan_title'.tr(context))),
+                  _generateMealsButton(context),
+                ],
+              ),
+              SizedBox(height: 1.5.h),
+              _aiMealPlanSection(context),
               SizedBox(height: 3.h),
               _recentAiSessionsSection(context),
             ],
@@ -497,17 +526,30 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
       AiSuggestion suggestion) {
     final user = ref.read(authStateProvider).asData?.value;
 
+    final applying = _applyingSuggestionId == suggestion.id;
+
     Future<void> respond(bool accept) async {
-      if (user == null) return;
+      if (user == null || _applyingSuggestionId != null) return;
       final service = ref.read(aiTrackingServiceProvider);
       if (accept) {
-        await service.acceptSuggestion(
-            uid: user.uid, analysis: analysis, suggestion: suggestion);
-        if (mounted && suggestion.type == 'exercise_swap') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('ai_suggestion_applied'.tr(context))),
-          );
-        }
+        setState(() => _applyingSuggestionId = suggestion.id);
+        final ok = await service.acceptSuggestion(
+          uid: user.uid,
+          analysis: analysis,
+          suggestion: suggestion,
+          seedPlan: ref.read(followedWeeklyPlanProvider),
+          languageCode: Localizations.localeOf(context).languageCode,
+        );
+        if (!mounted) return;
+        setState(() => _applyingSuggestionId = null);
+        final msg = !ok
+            ? 'ai_apply_failed'
+            : suggestion.type == 'nutrition'
+                ? 'ai_suggestion_applied_meals'
+                : 'ai_suggestion_applied';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg.tr(context))),
+        );
       } else {
         await service.rejectSuggestion(
             uid: user.uid, analysis: analysis, suggestion: suggestion);
@@ -601,7 +643,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => respond(true),
+                    onPressed: applying ? null : () => respond(true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
@@ -609,17 +651,24 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
-                    child: Text(
-                      'ai_accept'.tr(context),
-                      style: TextStyle(
-                          fontSize: 13.sp, fontWeight: FontWeight.w700),
-                    ),
+                    child: applying
+                        ? SizedBox(
+                            width: 4.5.w,
+                            height: 4.5.w,
+                            child: const CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : Text(
+                            'ai_accept'.tr(context),
+                            style: TextStyle(
+                                fontSize: 13.sp, fontWeight: FontWeight.w700),
+                          ),
                   ),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => respond(false),
+                    onPressed: applying ? null : () => respond(false),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _red,
                       side: BorderSide(color: _red.withValues(alpha: 0.4)),
@@ -662,6 +711,94 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
   static const _dayOrder = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
+  Future<void> _generatePlan() async {
+    final user = ref.read(authStateProvider).asData?.value;
+    if (user == null || _generatingPlan) return;
+    setState(() => _generatingPlan = true);
+    final lang = Localizations.localeOf(context).languageCode;
+    final ok = await ref.read(aiTrackingServiceProvider).generateWeeklyPlan(
+          user.uid,
+          languageCode: lang,
+          followedPlan: ref.read(followedWeeklyPlanProvider),
+        );
+    if (!mounted) return;
+    setState(() => _generatingPlan = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content: Text((ok ? 'ai_plan_generated' : 'ai_generation_failed')
+              .tr(context))),
+    );
+  }
+
+  Future<void> _generateMeals() async {
+    final user = ref.read(authStateProvider).asData?.value;
+    if (user == null || _generatingMeals) return;
+    setState(() => _generatingMeals = true);
+    final lang = Localizations.localeOf(context).languageCode;
+    final ok = await ref
+        .read(aiTrackingServiceProvider)
+        .generateMealPlan(user.uid, languageCode: lang);
+    if (!mounted) return;
+    setState(() => _generatingMeals = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content: Text(
+              (ok ? 'ai_meals_generated' : 'ai_generation_failed')
+                  .tr(context))),
+    );
+  }
+
+  Widget _generateChip(BuildContext context,
+      {required bool busy, required VoidCallback onTap, required String label}) {
+    return GestureDetector(
+      onTap: busy ? null : onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+        decoration: BoxDecoration(
+          color: _accent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(2.5.w),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            busy
+                ? SizedBox(
+                    width: 3.5.w,
+                    height: 3.5.w,
+                    child: const CircularProgressIndicator(
+                        strokeWidth: 2, color: _accent),
+                  )
+                : const Icon(Icons.auto_awesome_rounded,
+                    color: _accent, size: 15),
+            SizedBox(width: 1.5.w),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w700,
+                color: _accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _generatePlanButton(BuildContext context) => _generateChip(
+        context,
+        busy: _generatingPlan,
+        onTap: _generatePlan,
+        label: 'ai_generate_plan'.tr(context),
+      );
+
+  Widget _generateMealsButton(BuildContext context) => _generateChip(
+        context,
+        busy: _generatingMeals,
+        onTap: _generateMeals,
+        label: 'ai_generate_meals'.tr(context),
+      );
+
   Widget _aiPlanSection(BuildContext context) {
     final planAsync = ref.watch(aiPlanProvider);
     final plan = planAsync.asData?.value ?? const AiPlan();
@@ -692,9 +829,18 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
     final days = _dayOrder.where(plan.days.containsKey).toList();
 
+    // Only TODAY's workout is playable, and only ONCE per day — no doubles.
+    final now = DateTime.now();
+    final todayCode = _dayOrder[now.weekday - 1];
+    final todayKey = AiTrackingRepository.dateKey(now);
+    final sessions = ref.watch(recentAiSessionsProvider).asData?.value ?? const [];
+    final trainedToday = sessions.any((s) =>
+        (s['timestampIso'] as String?)?.startsWith(todayKey) == true);
+
     return Column(
       children: days.map((day) {
         final routine = plan.days[day]!;
+        final isToday = day == todayCode;
         return Container(
           margin: EdgeInsets.only(bottom: 1.5.h),
           padding: EdgeInsets.all(4.w),
@@ -748,36 +894,296 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               SizedBox(height: 1.5.h),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            AiWorkoutPlayerScreen(routine: routine, day: day),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _accent,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(3.w)),
-                    padding: EdgeInsets.symmetric(vertical: 1.3.h),
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(
-                    'ai_start_workout'.tr(context),
-                    style: TextStyle(
-                        fontSize: 13.5.sp, fontWeight: FontWeight.w700),
-                  ),
-                ),
+                child: !isToday
+                    ? Container(
+                        padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                        decoration: BoxDecoration(
+                          color: _gray.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.lock_clock_rounded,
+                                color: _gray, size: 16.sp),
+                            SizedBox(width: 2.w),
+                            Text(
+                              'ai_not_today'.tr(context),
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w700,
+                                color: _gray,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : trainedToday
+                        ? Container(
+                            padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                            decoration: BoxDecoration(
+                              color: _green.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(3.w),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.check_circle_rounded,
+                                    color: _green, size: 16.sp),
+                                SizedBox(width: 2.w),
+                                Text(
+                                  'ai_done_today'.tr(context),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: _green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => AiWorkoutPlayerScreen(
+                                      routine: routine, day: day),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _accent,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(3.w)),
+                              padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                            ),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(
+                              'ai_start_workout'.tr(context),
+                              style: TextStyle(
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ),
               ),
             ],
           ),
         );
       }).toList(),
+    );
+  }
+
+  // ── AI meal schedule (ticked inside this page ONLY) ─────────────────────────
+
+  Widget _aiMealPlanSection(BuildContext context) {
+    final plan = ref.watch(aiMealPlanProvider).asData?.value ?? const AiMealPlan();
+    final ticks = ref.watch(todayAiMealTicksProvider).asData?.value ?? const <int>[];
+    final user = ref.read(authStateProvider).asData?.value;
+
+    if (plan.isEmpty) {
+      return Container(
+        padding: EdgeInsets.all(5.w),
+        decoration: _cardDeco,
+        child: Row(
+          children: [
+            const Icon(Icons.restaurant_rounded, color: _gray),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                'ai_meal_plan_empty'.tr(context),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: _gray,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: _cardDeco,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+                decoration: BoxDecoration(
+                  color: _orange.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(2.w),
+                ),
+                child: Text(
+                  '${plan.totalCalories} kcal',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _orange,
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+                decoration: BoxDecoration(
+                  color: _blue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(2.w),
+                ),
+                child: Text(
+                  '${plan.totalProtein}g ${'ai_protein'.tr(context)}',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _blue,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${ticks.length}/${plan.meals.length}',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _green,
+                ),
+              ),
+            ],
+          ),
+          if (plan.note.isNotEmpty) ...[
+            SizedBox(height: 1.h),
+            Text(
+              plan.note,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: _gray,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+          ],
+          SizedBox(height: 1.5.h),
+          ...List.generate(plan.meals.length, (i) {
+            final meal = plan.meals[i];
+            final done = ticks.contains(i);
+            return GestureDetector(
+              onTap: user == null
+                  ? null
+                  : () async {
+                      // Ticking the LAST meal of the day → ask for a quick
+                      // review (energy, hunger, issues). It is stored on
+                      // today's mealtrack doc and feeds the next analysis.
+                      final willComplete = !done &&
+                          ticks.length + 1 == plan.meals.length;
+                      final repo = ref.read(aiTrackingRepositoryProvider);
+                      await repo.toggleAiMeal(
+                        uid: user.uid,
+                        mealIndex: i,
+                        totalMeals: plan.meals.length,
+                      );
+                      if (willComplete && mounted) {
+                        final review = await showAiReviewSheet(
+                          context,
+                          title: 'ai_review_meals_title'.tr(context),
+                        );
+                        if (review != null) {
+                          await repo.setMealDayReview(
+                            uid: user.uid,
+                            rating: review['rating'] as int?,
+                            review: review['review'] as String?,
+                          );
+                        }
+                      }
+                    },
+              child: Container(
+                margin: EdgeInsets.only(bottom: 1.h),
+                padding: EdgeInsets.all(3.w),
+                decoration: BoxDecoration(
+                  color: done
+                      ? _green.withValues(alpha: 0.07)
+                      : _bg,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8.w,
+                      height: 8.w,
+                      decoration: BoxDecoration(
+                        color: done ? _green : _gray.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: 15.sp,
+                        color: done ? Colors.white : _gray,
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  meal.name,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: _ink,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                meal.time,
+                                style: TextStyle(
+                                  fontSize: 11.5.sp,
+                                  color: _gray,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 0.3.h),
+                          Text(
+                            meal.items,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: _gray,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          SizedBox(height: 0.3.h),
+                          Text(
+                            '${meal.calories} kcal · ${meal.protein}g',
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              color: _orange,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 

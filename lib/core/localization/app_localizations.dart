@@ -289,7 +289,9 @@ class AppLocalizations {
       'ai_no_analysis_desc':
           'Run your first analysis to see the smart links between your nutrition, workouts, heart rate and body.',
       'ai_analysis_failed':
-          'Analysis failed — make sure you have logged data and try again.',
+          'Analysis request failed — check your connection and try again.',
+      'ai_no_data':
+          'No data to analyze yet — log a workout, tick your meals, or add your body metrics first.',
       'ai_readiness_score': 'Readiness',
       'ai_workouts_7d': 'Workouts (7d)',
       'ai_weight_change': 'Weight Δ kg',
@@ -302,10 +304,33 @@ class AppLocalizations {
       'ai_accepted': 'Accepted',
       'ai_rejected': 'Rejected',
       'ai_suggestion_applied': 'Applied to your AI plan (this page only)',
+      'ai_suggestion_applied_meals':
+          'Applied to your AI meal schedule (this page only)',
+      'ai_apply_failed':
+          'Could not apply the change — the suggestion is still pending, try again.',
       'ai_plan_title': 'AI Plan',
       'ai_plan_empty':
-          'No AI plan yet — accept an exercise suggestion and it will appear here, without touching your coach plan.',
+          'No AI plan yet — tap "Generate AI plan" to build a full structured week, or accept an exercise suggestion. Your coach plan is never touched.',
+      'ai_generate_plan': 'Generate AI plan',
+      'ai_generate_meals': 'Generate meals',
+      'ai_plan_generated': 'AI weekly plan is ready below',
+      'ai_meals_generated': 'AI meal schedule is ready below',
+      'ai_generation_failed': 'Generation failed — try again.',
+      'ai_meal_plan_title': 'AI Meal Schedule',
+      'ai_meal_plan_empty':
+          'No AI meal schedule yet — tap "Generate meals" and tick your meals here every day. Fully separate from your coach\'s nutrition plan.',
+      'ai_protein': 'protein',
       'ai_start_workout': 'Start workout',
+      'ai_not_today': 'Available on its day',
+      'ai_done_today': 'Done for today',
+      'ai_review_workout_title': 'How was the workout?',
+      'ai_review_meals_title': 'How was your eating today?',
+      'ai_review_hint':
+          'Anything important? (fatigue, pain, energy, hunger, sleep...)',
+      'ai_review_submit': 'Save review',
+      'ai_review_skip': 'Skip',
+      'ai_rating_bad': 'Bad',
+      'ai_rating_great': 'Great',
       'ai_recent_sessions': 'AI Plan Sessions',
       'ai_last_updated': 'Last analysis',
       'ai_finish': 'Finish',
@@ -2460,7 +2485,9 @@ class AppLocalizations {
       'ai_no_analysis_desc':
           'شغّل أول تحليل لتشاهد الروابط الذكية بين تغذيتك وتمارينك وضربات قلبك وجسمك.',
       'ai_analysis_failed':
-          'فشل التحليل — تأكد أن لديك بيانات مسجلة وحاول مرة أخرى.',
+          'فشل طلب التحليل — تأكد من الاتصال وحاول مرة أخرى.',
+      'ai_no_data':
+          'لا توجد بيانات للتحليل بعد — سجّل تمريناً، أو علّم وجباتك، أو أدخل قياسات جسمك أولاً.',
       'ai_readiness_score': 'الجاهزية',
       'ai_workouts_7d': 'تمارين (٧ أيام)',
       'ai_weight_change': 'تغير الوزن كغ',
@@ -2473,10 +2500,32 @@ class AppLocalizations {
       'ai_accepted': 'تمت الموافقة',
       'ai_rejected': 'مرفوض',
       'ai_suggestion_applied': 'انطبق على خطة الـ AI (داخل هذه الصفحة فقط)',
+      'ai_suggestion_applied_meals':
+          'انطبق على الجدول الغذائي الذكي (داخل هذه الصفحة فقط)',
+      'ai_apply_failed':
+          'تعذر تطبيق التغيير — الاقتراح ما زال معلقاً، حاول مرة أخرى.',
       'ai_plan_title': 'خطة الذكاء الاصطناعي',
       'ai_plan_empty':
-          'لا توجد خطة AI بعد — وافق على اقتراح تمرين وستظهر هنا، دون أي تغيير على خطة مدربك.',
+          'لا توجد خطة AI بعد — اضغط "ولّد خطة AI" لبناء أسبوع كامل منظم، أو وافق على اقتراح تمرين. خطة مدربك لا تتأثر أبداً.',
+      'ai_generate_plan': 'ولّد خطة AI',
+      'ai_generate_meals': 'ولّد الوجبات',
+      'ai_plan_generated': 'خطة الأسبوع الذكية جاهزة بالأسفل',
+      'ai_meals_generated': 'الجدول الغذائي الذكي جاهز بالأسفل',
+      'ai_generation_failed': 'فشل التوليد — حاول مرة أخرى.',
+      'ai_meal_plan_title': 'الجدول الغذائي الذكي',
+      'ai_meal_plan_empty':
+          'لا يوجد جدول غذائي AI بعد — اضغط "ولّد الوجبات" وعلّم وجباتك هنا يومياً. منفصل تماماً عن خطة تغذية مدربك.',
+      'ai_protein': 'بروتين',
       'ai_start_workout': 'ابدأ التمرين',
+      'ai_not_today': 'متاح في يومه فقط',
+      'ai_done_today': 'اكتمل اليوم',
+      'ai_review_workout_title': 'كيف كان التمرين؟',
+      'ai_review_meals_title': 'كيف كان أكلك اليوم؟',
+      'ai_review_hint': 'صار شي مهم؟ (تعب، ألم، طاقة، جوع، نوم...)',
+      'ai_review_submit': 'حفظ التقييم',
+      'ai_review_skip': 'تخطي',
+      'ai_rating_bad': 'سيء',
+      'ai_rating_great': 'ممتاز',
       'ai_recent_sessions': 'جلسات خطة الـ AI',
       'ai_last_updated': 'آخر تحليل',
       'ai_finish': 'إنهاء',

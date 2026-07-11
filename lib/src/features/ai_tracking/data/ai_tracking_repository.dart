@@ -13,10 +13,21 @@ import '../models/ai_tracking_models.dart';
 class AiDataSnapshot {
   final List<CompletedSession> workouts; // newest first
   final Map<String, double> personalRecords; // exercise -> best kg
-  final List<DailyMealTracking> nutritionDays; // newest first
+  final List<DailyMealTracking> nutritionDays; // newest first (coach plan ticks)
   final Map<String, dynamic>? healthMetrics; // HR samples, sleep
   final BodyMetrics body;
   final CoachPlan coachPlan;
+  final AiPlan aiPlan; // the AI plan copy (if any)
+  final AiMealPlan aiMealPlan; // the in-page AI meal schedule (if any)
+
+  /// Recent AI meal-plan compliance (+ player's day review), newest first:
+  /// [{'date': '2026-07-11', 'completed': 3, 'total': 5, 'rating': 4,
+  ///   'review': '...'}, ...]
+  final List<Map<String, dynamic>> aiMealTicks;
+
+  /// Recent sessions played from the AI plan inside the page, incl. the
+  /// player's post-workout rating/review.
+  final List<Map<String, dynamic>> aiSessions;
 
   const AiDataSnapshot({
     required this.workouts,
@@ -25,11 +36,17 @@ class AiDataSnapshot {
     required this.healthMetrics,
     required this.body,
     required this.coachPlan,
+    this.aiPlan = const AiPlan(),
+    this.aiMealPlan = const AiMealPlan(),
+    this.aiMealTicks = const [],
+    this.aiSessions = const [],
   });
 
   bool get hasAnyData =>
       workouts.isNotEmpty ||
       nutritionDays.any((d) => d.totalCount > 0) ||
+      aiMealTicks.isNotEmpty ||
+      aiSessions.isNotEmpty ||
       healthMetrics != null ||
       body.weight > 0;
 }
@@ -70,11 +87,17 @@ class AiTrackingRepository {
           .collection('appData')
           .doc('coach_plan')
           .get(),
+      _col(uid).doc('ai_plan').get(),
+      _col(uid).doc('ai_meal_plan').get(),
+      _fetchAiMealTicks(uid, 14),
+      _fetchAiSessions(uid),
     ]);
 
     final healthDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>;
     final bodyDoc = results[4] as DocumentSnapshot<Map<String, dynamic>>;
     final planDoc = results[5] as DocumentSnapshot<Map<String, dynamic>>;
+    final aiPlanDoc = results[6] as DocumentSnapshot<Map<String, dynamic>>;
+    final aiMealDoc = results[7] as DocumentSnapshot<Map<String, dynamic>>;
 
     return AiDataSnapshot(
       workouts: results[0] as List<CompletedSession>,
@@ -85,7 +108,46 @@ class AiTrackingRepository {
           ? BodyMetrics.fromJson(bodyDoc.data()!)
           : BodyMetrics(),
       coachPlan: CoachPlan.fromDoc(planDoc.data()),
+      aiPlan: AiPlan.fromDoc(aiPlanDoc.data()),
+      aiMealPlan: AiMealPlan.fromDoc(aiMealDoc.data()),
+      aiMealTicks: results[8] as List<Map<String, dynamic>>,
+      aiSessions: results[9] as List<Map<String, dynamic>>,
     );
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAiSessions(String uid) async {
+    try {
+      final snap = await _col(uid)
+          .where('type', isEqualTo: 'session')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .get();
+      return snap.docs.map((d) => d.data()).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAiMealTicks(
+      String uid, int days) async {
+    final now = DateTime.now();
+    final futures = List.generate(days, (i) {
+      final dateStr = dateKey(now.subtract(Duration(days: i)));
+      return _col(uid).doc('mealtrack_$dateStr').get().then((snap) {
+        final data = snap.data();
+        if (data == null) return <String, dynamic>{};
+        return <String, dynamic>{
+          'date': dateStr,
+          'completed': (data['completed'] as List?)?.length ?? 0,
+          'total': (data['total'] as num?)?.toInt() ?? 0,
+          if (data['rating'] is num) 'rating': (data['rating'] as num).toInt(),
+          if (data['review'] is String && (data['review'] as String).isNotEmpty)
+            'review': data['review'],
+        };
+      });
+    });
+    final all = await Future.wait(futures);
+    return all.where((m) => m.isNotEmpty && (m['total'] as int) > 0).toList();
   }
 
   Future<List<CompletedSession>> _fetchWorkouts(String uid, int days) async {
@@ -245,10 +307,12 @@ class AiTrackingRepository {
   }
 
   /// Applies an ACCEPTED exercise swap to the AI plan only.
-  /// Seeds the AI plan from the coach plan the first time.
+  /// Seeds the AI plan from [seedPlan] (the plan the player actually follows —
+  /// coach OR self) the first time; falls back to the coach plan doc.
   Future<bool> applyExerciseSwap({
     required String uid,
     required AiSuggestion suggestion,
+    Map<String, RoutineModel> seedPlan = const {},
   }) async {
     if (suggestion.type != 'exercise_swap' ||
         suggestion.newExercise == null ||
@@ -257,8 +321,12 @@ class AiTrackingRepository {
     }
 
     var plan = await getAiPlan(uid);
+    if (plan.isEmpty && seedPlan.isNotEmpty) {
+      // Copy of whatever plan the player follows (coach or self) — READ only.
+      plan = AiPlan(days: Map<String, RoutineModel>.from(seedPlan));
+    }
     if (plan.isEmpty) {
-      // Seed from the player's current coach plan (READ only — we copy it).
+      // Fallback: seed from the coach plan doc directly.
       final planDoc = await _db
           .collection('users')
           .doc(uid)
@@ -315,6 +383,67 @@ class AiTrackingRepository {
     return applied;
   }
 
+  // ── AI meal plan + in-page meal ticking ────────────────────────────────────
+
+  Stream<AiMealPlan> aiMealPlanStream(String uid) {
+    return _col(uid)
+        .doc('ai_meal_plan')
+        .snapshots()
+        .map((d) => AiMealPlan.fromDoc(d.data()));
+  }
+
+  Future<void> saveAiMealPlan(String uid, AiMealPlan plan) {
+    return _col(uid).doc('ai_meal_plan').set(plan.toFirestore());
+  }
+
+  /// Today's AI-meal ticks: list of completed meal indices.
+  Stream<List<int>> todayMealTicksStream(String uid) {
+    final dateStr = dateKey(DateTime.now());
+    return _col(uid).doc('mealtrack_$dateStr').snapshots().map((d) {
+      final raw = d.data()?['completed'];
+      if (raw is! List) return const <int>[];
+      return raw.whereType<num>().map((e) => e.toInt()).toList();
+    });
+  }
+
+  Future<void> toggleAiMeal({
+    required String uid,
+    required int mealIndex,
+    required int totalMeals,
+  }) async {
+    final dateStr = dateKey(DateTime.now());
+    final ref = _col(uid).doc('mealtrack_$dateStr');
+    final snap = await ref.get();
+    final raw = snap.data()?['completed'];
+    final current = raw is List
+        ? raw.whereType<num>().map((e) => e.toInt()).toSet()
+        : <int>{};
+    if (!current.remove(mealIndex)) current.add(mealIndex);
+    await ref.set({
+      'type': 'mealtrack',
+      'dateStr': dateStr,
+      'completed': current.toList()..sort(),
+      'total': totalMeals,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Saves the player's end-of-day meals review onto today's mealtrack doc.
+  Future<void> setMealDayReview({
+    required String uid,
+    int? rating,
+    String? review,
+  }) {
+    final dateStr = dateKey(DateTime.now());
+    return _col(uid).doc('mealtrack_$dateStr').set({
+      'type': 'mealtrack',
+      'dateStr': dateStr,
+      if (rating != null && rating > 0) 'rating': rating,
+      if (review != null && review.isNotEmpty) 'review': review,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   // ── AI workout sessions (logged from the in-page player ONLY) ─────────────
 
   Future<void> addAiSession(String uid, Map<String, dynamic> session) {
@@ -360,6 +489,18 @@ final aiPlanProvider = StreamProvider.autoDispose<AiPlan>((ref) {
   final user = ref.watch(authStateProvider).asData?.value;
   if (user == null) return Stream.value(const AiPlan());
   return ref.read(aiTrackingRepositoryProvider).aiPlanStream(user.uid);
+});
+
+final aiMealPlanProvider = StreamProvider.autoDispose<AiMealPlan>((ref) {
+  final user = ref.watch(authStateProvider).asData?.value;
+  if (user == null) return Stream.value(const AiMealPlan());
+  return ref.read(aiTrackingRepositoryProvider).aiMealPlanStream(user.uid);
+});
+
+final todayAiMealTicksProvider = StreamProvider.autoDispose<List<int>>((ref) {
+  final user = ref.watch(authStateProvider).asData?.value;
+  if (user == null) return Stream.value(const []);
+  return ref.read(aiTrackingRepositoryProvider).todayMealTicksStream(user.uid);
 });
 
 final recentAiSessionsProvider =

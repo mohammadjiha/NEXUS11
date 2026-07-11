@@ -230,6 +230,95 @@ class AiTrackingAnalysis {
       );
 }
 
+// ─── AI meal plan ────────────────────────────────────────────────────────────
+
+/// One meal in the AI-generated daily meal schedule.
+class AiMeal {
+  final String name;
+  final String time; // '08:00'
+  final String items; // 'شوفان مع حليب وموز — 80غ'
+  final int calories;
+  final int protein;
+
+  const AiMeal({
+    required this.name,
+    required this.time,
+    required this.items,
+    this.calories = 0,
+    this.protein = 0,
+  });
+
+  factory AiMeal.fromJson(Map<String, dynamic> json) => AiMeal(
+        name: json['name'] as String? ?? '',
+        time: json['time'] as String? ?? '',
+        items: json['items'] as String? ?? '',
+        calories: (json['calories'] as num?)?.toInt() ?? 0,
+        protein: (json['protein'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'time': time,
+        'items': items,
+        'calories': calories,
+        'protein': protein,
+      };
+}
+
+/// The AI-generated daily meal schedule, stored as `aiTracking/ai_meal_plan`.
+/// Completely separate from the coach's nutrition plan — the player ticks
+/// these meals INSIDE the AI Tracking page and nowhere else.
+class AiMealPlan {
+  final List<AiMeal> meals;
+  final int totalCalories;
+  final int totalProtein;
+  final String note;
+  final DateTime? updatedAt;
+
+  const AiMealPlan({
+    this.meals = const [],
+    this.totalCalories = 0,
+    this.totalProtein = 0,
+    this.note = '',
+    this.updatedAt,
+  });
+
+  bool get isEmpty => meals.isEmpty;
+
+  static AiMealPlan fromDoc(Map<String, dynamic>? data) {
+    if (data == null) return const AiMealPlan();
+    final rawMeals = data['meals'];
+    final meals = <AiMeal>[];
+    if (rawMeals is List) {
+      for (final m in rawMeals) {
+        if (m is Map) {
+          try {
+            meals.add(AiMeal.fromJson(Map<String, dynamic>.from(m)));
+          } catch (_) {
+            // skip malformed meal
+          }
+        }
+      }
+    }
+    return AiMealPlan(
+      meals: meals,
+      totalCalories: (data['totalCalories'] as num?)?.toInt() ?? 0,
+      totalProtein: (data['totalProtein'] as num?)?.toInt() ?? 0,
+      note: data['note'] as String? ?? '',
+      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
+    );
+  }
+
+  Map<String, dynamic> toFirestore() => {
+        'type': 'mealplan',
+        'meals': meals.map((m) => m.toJson()).toList(),
+        'totalCalories': totalCalories,
+        'totalProtein': totalProtein,
+        'note': note,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+}
+
 // ─── AI plan ─────────────────────────────────────────────────────────────────
 
 /// The AI-modified weekly plan, stored as `aiTracking/ai_plan`. It starts as a

@@ -841,7 +841,9 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == userId &&
           accountUsable(userId) &&
           (docId == 'ai_plan' ||
+           docId == 'ai_meal_plan' ||
            docId.matches('^analysis_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
+           docId.matches('^mealtrack_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
            docId.matches('^session_[0-9]+$')) &&
           withinSizeLimit(60000);
         // Coach & admin may READ (so a coach can see what the AI is telling
