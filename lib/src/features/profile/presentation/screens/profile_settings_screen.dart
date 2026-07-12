@@ -567,7 +567,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
 
   Future<void> _showDailyReminderSheet(BuildContext context, WidgetRef ref) async {
     final current = ref.read(dailyReminderProvider);
-    await showModalBottomSheet(
+    await showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
@@ -655,7 +655,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
   }
 
   void _showLanguageSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
@@ -852,7 +852,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
       }
     }
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

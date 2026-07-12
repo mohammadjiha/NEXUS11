@@ -1970,7 +1970,7 @@ class _SplitSetupWizardScreenState
       );
       return;
     }
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

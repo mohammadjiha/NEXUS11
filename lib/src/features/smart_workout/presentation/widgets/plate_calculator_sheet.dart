@@ -7,7 +7,7 @@ class PlateCalculatorSheet extends StatefulWidget {
   const PlateCalculatorSheet({super.key});
 
   static void show(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

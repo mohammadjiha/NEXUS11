@@ -595,6 +595,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 
   void _showSortBottomSheet(BuildContext context) {
     showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

@@ -726,7 +726,7 @@ class _CoachPlayerDetailScreenState
   }
 
   void _showAiTrackingSheet(UserModel player, BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -898,7 +898,7 @@ class _CoachPlayerDetailScreenState
   }
 
   void _showRenewSheet(UserModel player) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -907,7 +907,7 @@ class _CoachPlayerDetailScreenState
   }
 
   void _showEditSubSheet(UserModel player) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -3352,7 +3352,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
     final nameCtrl = TextEditingController(
       text: defaultName.isEmpty ? 'جدول جماعي' : defaultName,
     );
-    final name = await showModalBottomSheet<String>(
+    final name = await showModalBottomSheet<String>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -3468,7 +3468,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
   Future<void> _showPushTemplateSheet() async {
     final players =
         ref.read(coachMembersProvider).asData?.value ?? const <UserModel>[];
-    await showModalBottomSheet<void>(
+    await showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -3504,7 +3504,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
   }
 
   void _showEditSheet(BuildContext context, SplitSetupData current) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

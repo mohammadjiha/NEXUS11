@@ -526,6 +526,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
 
   void _showBroadcastSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

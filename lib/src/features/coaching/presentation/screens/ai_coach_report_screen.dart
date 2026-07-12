@@ -335,7 +335,7 @@ class AICoachReportScreen extends StatelessWidget {
                         width: double.infinity,
                         child: OutlinedButton.icon(
                           onPressed: () async {
-                            final result = await showModalBottomSheet(
+                            final result = await showModalBottomSheet(useSafeArea: true, 
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,

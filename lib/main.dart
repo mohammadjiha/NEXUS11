@@ -114,7 +114,6 @@ class NexusApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocale = ref.watch(localeProvider);
-    final themeMode = ref.watch(themeModeProvider);
     // Keep the context-free translation helper in sync with the app locale
     // (whole tree rebuilds on locale change, so L.t() values stay fresh).
     L.code = appLocale.languageCode;
@@ -123,9 +122,14 @@ class NexusApp extends ConsumerWidget {
       builder: (context, orientation, deviceType) {
         return MaterialApp.router(
           title: 'NEXUS',
-          themeMode: themeMode,
+          // Force the app to ALWAYS use our designed light theme, regardless of
+          // the device's OS dark-mode setting. On Android, following the system
+          // dark theme was flipping some text to white on white backgrounds and
+          // making it unreadable. darkTheme is set to the light theme too so no
+          // dark styling can ever slip through.
+          themeMode: ThemeMode.light,
           theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
+          darkTheme: AppTheme.lightTheme,
           routerConfig: appRouter,
           debugShowCheckedModeBanner: false,
           locale: appLocale,

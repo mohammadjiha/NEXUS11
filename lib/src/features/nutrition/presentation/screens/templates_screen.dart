@@ -376,7 +376,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     String tempBodyType = _selectedBodyType;
     String tempGoal = _selectedGoal;
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

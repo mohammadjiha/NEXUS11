@@ -380,7 +380,7 @@ class _MembersManagementScreenState
   }
 
   void _showAddPlayerModal(BuildContext context, [UserModel? player]) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

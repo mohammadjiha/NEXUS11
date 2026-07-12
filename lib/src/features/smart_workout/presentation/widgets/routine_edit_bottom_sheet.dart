@@ -34,7 +34,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) async {
-    await showModalBottomSheet(
+    await showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -76,7 +76,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     RoutineModel routine,
   ) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -264,7 +264,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
@@ -391,7 +391,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     final allDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     final todayName = DateFormat('EEE').format(DateTime.now()).toUpperCase();
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -534,7 +534,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -677,7 +677,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
       return dateA.compareTo(dateB);
     });
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

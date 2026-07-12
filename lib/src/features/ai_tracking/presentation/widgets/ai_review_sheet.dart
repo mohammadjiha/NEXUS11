@@ -18,7 +18,7 @@ Future<Map<String, dynamic>?> showAiReviewSheet(
   int rating = 0;
   final controller = TextEditingController();
 
-  return showModalBottomSheet<Map<String, dynamic>?>(
+  return showModalBottomSheet<Map<String, dynamic>?>(useSafeArea: true, 
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,

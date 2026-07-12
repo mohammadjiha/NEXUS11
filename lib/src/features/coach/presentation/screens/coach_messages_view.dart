@@ -301,7 +301,7 @@ class CoachMessagesView extends ConsumerWidget {
   }
 
   void _showNewChatModal(BuildContext context, WidgetRef ref, String coachUid) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

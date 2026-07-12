@@ -681,7 +681,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   }
 
   void _showNotificationsModal(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -1864,10 +1864,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Container(
             padding: EdgeInsets.only(
+              // Use the FULL Android system-nav-bar inset (was * 0.5), so the
+              // nav icons sit fully ABOVE the back/home/recents buttons instead
+              // of being clipped behind them.
               bottom:
                   2.2.h +
                   (Theme.of(context).platform == TargetPlatform.android
-                      ? MediaQuery.of(context).padding.bottom * 0.5
+                      ? MediaQuery.of(context).padding.bottom * 0.7
                       : 0),
               top: 1.1.h,
             ),

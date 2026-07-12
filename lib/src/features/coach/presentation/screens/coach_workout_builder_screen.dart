@@ -216,7 +216,7 @@ class _CoachWorkoutBuilderScreenState
       _toast(_isAr ? 'قاعدة التمارين تحمّل...' : 'Exercise database loading…');
       return;
     }
-    final picked = await showModalBottomSheet<ExerciseModel>(
+    final picked = await showModalBottomSheet<ExerciseModel>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -477,7 +477,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   bool get _hasActiveFilters => _equipment != 'All' || _level != 'All';
 
   Future<void> _showFilterSheet() async {
-    final result = await showModalBottomSheet<Map<String, String>>(
+    final result = await showModalBottomSheet<Map<String, String>>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

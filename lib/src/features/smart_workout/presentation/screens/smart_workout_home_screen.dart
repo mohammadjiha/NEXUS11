@@ -1469,7 +1469,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 
   void _showRoutineDetails(BuildContext context, RoutineModel routine) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

@@ -167,7 +167,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void _showRestDurationPicker(BuildContext context) {
     final duration = _restDurations[_currentExerciseIndex] ?? 90;
     final options = [30, 60, 90, 120, 180, 240, 300];
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

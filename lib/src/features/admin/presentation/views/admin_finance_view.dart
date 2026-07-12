@@ -1625,7 +1625,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   // ── Add expense ───────────────────────────────────────────────────────────
 
   void _showAddExpenseSheet(String gymId, String adminUid) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1639,7 +1639,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   }
 
   void _showAddPaymentSheet(UserModel player, String gymId, String adminUid) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1685,7 +1685,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         ? '${DateFormat('MMM d').format(filterFrom)} – ${DateFormat('MMM d, yyyy').format(filterTo)}'
         : _pFilter.label;
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(

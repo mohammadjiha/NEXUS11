@@ -242,7 +242,7 @@ class AdminMoreView extends ConsumerWidget {
 
   void _showLanguageSheet(BuildContext context, WidgetRef ref) {
     final current = ref.read(localeProvider).languageCode;
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: const Color(0xFF16161D),
       shape: RoundedRectangleBorder(
@@ -692,7 +692,7 @@ class AdminMoreView extends ConsumerWidget {
     List<UserModel> allPlayers,
     String gymId,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -717,7 +717,7 @@ class AdminMoreView extends ConsumerWidget {
     WidgetRef ref,
     String gymId,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -736,7 +736,7 @@ class AdminMoreView extends ConsumerWidget {
     String gymId,
     String adminUid,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -755,7 +755,7 @@ class AdminMoreView extends ConsumerWidget {
     WidgetRef ref,
     String gymId,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -977,7 +977,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
   // ── Edit coach info ───────────────────────────────────────────────────────
 
   void _showEditCoach() {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

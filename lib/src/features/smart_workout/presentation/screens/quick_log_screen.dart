@@ -368,7 +368,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       text: (initial?.weight ?? 20.0).toStringAsFixed(0),
     );
 
-    return showModalBottomSheet<_ExerciseInput>(
+    return showModalBottomSheet<_ExerciseInput>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

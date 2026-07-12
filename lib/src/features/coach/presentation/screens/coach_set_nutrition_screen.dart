@@ -807,7 +807,7 @@ class _CoachSetNutritionScreenState
   ];
 
   void _pickMealIcon(int mealIdx) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
@@ -837,7 +837,7 @@ class _CoachSetNutritionScreenState
   ];
 
   void _pickFoodEmoji(int mealIdx, int foodIdx) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

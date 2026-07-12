@@ -1497,7 +1497,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     UserModel player,
     String gymId,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1513,7 +1513,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
   // ── Add player bottom sheet ───────────────────────────────────────────────────
 
   void _showAddPlayerSheet(BuildContext context, WidgetRef ref, String gymId) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1936,7 +1936,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   // ── Edit Player (all fields) ──────────────────────────────────────────────────
 
   void _showEditPlayer(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1955,7 +1955,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   void _showUpdateSubscription() {
     final adminUid =
         ref.read(currentUserModelProvider).asData?.value?.uid ?? '';
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

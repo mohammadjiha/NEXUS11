@@ -469,8 +469,10 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
   }
 
   Widget _buildInputBar(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
+    return SafeArea(
+      top: false,
+      child: Container(
+      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE5E5EA), width: 0.5)),
@@ -521,6 +523,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

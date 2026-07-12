@@ -737,7 +737,7 @@ class AdminOverviewView extends ConsumerWidget {
     // Map uid → player for quick lookup
     final playerMap = {for (final p in players) p.uid: p};
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

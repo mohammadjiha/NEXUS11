@@ -312,7 +312,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       }
 
       // Show preview sheet
-      showModalBottomSheet(
+      showModalBottomSheet(useSafeArea: true, 
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -707,7 +707,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final user  = ref.read(currentUserModelProvider).asData?.value;
     if (user == null) return;
     final gymId = widget.overrideGymId ?? user.gymId ?? '';
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -722,7 +722,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   }
 
   void _showResults(List<_RowResult> results, {required String gymId, required String addedByUid}) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

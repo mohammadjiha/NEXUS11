@@ -894,7 +894,7 @@ class _AdminNotificationsViewState
                       .markSuperAdminMessageRead(gymId, id);
                 }
                 // Show full message
-                showModalBottomSheet(
+                showModalBottomSheet(useSafeArea: true, 
                   context: context,
                   backgroundColor: Colors.transparent,
                   isScrollControlled: true,

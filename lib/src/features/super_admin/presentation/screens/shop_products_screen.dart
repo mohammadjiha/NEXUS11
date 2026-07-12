@@ -188,7 +188,7 @@ class _ProductRow extends StatelessWidget {
 }
 
 void _showProductEditor(BuildContext context, {ShopProduct? existing}) {
-  showModalBottomSheet(
+  showModalBottomSheet(useSafeArea: true, 
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

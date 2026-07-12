@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -26,6 +27,24 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   bool _isInitializing = true;
   bool _isTyping = false;
   String _error = '';
+
+  /// Coach personality for the AI replies: 'friendly' (default) | 'strict'
+  /// | 'motivational'. Injected into the context sent with each message.
+  String _tone = 'friendly';
+
+  String _toneDirective() {
+    switch (_tone) {
+      case 'strict':
+        return '\nCOACH TONE: Be a strict, no-nonsense coach. Direct, '
+            'demanding, hold the user accountable. Minimal fluff.';
+      case 'motivational':
+        return '\nCOACH TONE: Be highly motivational and energetic — hype the '
+            'user up, celebrate wins, use lots of encouragement and emojis.';
+      default:
+        return '\nCOACH TONE: Be friendly, warm and supportive like a helpful '
+            'training buddy.';
+    }
+  }
 
   final List<Map<String, dynamic>> _messages = [
     {
@@ -93,6 +112,165 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     }
   }
 
+  /// Opens the top-right (⋮) menu: new chat, share, and coach tone.
+  void _showChatMenu() {
+    showModalBottomSheet<void>(
+      useSafeArea: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 1.h),
+              ListTile(
+                leading: const Icon(Icons.add_comment_rounded,
+                    color: Color(0xFF1C1C1E)),
+                title: Text('ai_chat_new'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
+                subtitle: Text('ai_chat_new_desc'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _newChat();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.ios_share_rounded,
+                    color: Color(0xFF007AFF)),
+                title: Text('ai_chat_share'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
+                subtitle: Text('ai_chat_share_desc'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _shareChat();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.record_voice_over_rounded,
+                    color: Color(0xFF8E2DE2)),
+                title: Text('ai_chat_tone'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
+                subtitle: Text('ai_tone_${_tone}'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 12.sp, color: const Color(0xFF8E2DE2))),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _pickTone();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading:
+                    const Icon(Icons.close_rounded, color: Color(0xFF8E8E93)),
+                title: Text('cancel'.tr(sheetCtx),
+                    style: TextStyle(
+                        fontSize: 15.sp, fontWeight: FontWeight.w600)),
+                onTap: () => Navigator.pop(sheetCtx),
+              ),
+              SizedBox(height: 1.h),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Copies/shares the whole conversation as plain text.
+  void _shareChat() {
+    final buf = StringBuffer();
+    for (final m in _messages) {
+      final type = m['type'];
+      if (type == 'user') {
+        buf.writeln('🧑 ${m['text']}');
+      } else if (type == 'bot') {
+        buf.writeln('🤖 ${m['text']}');
+      }
+      if (type == 'user' || type == 'bot') buf.writeln();
+    }
+    final text = buf.toString().trim();
+    if (text.isEmpty) return;
+    SharePlus.instance.share(ShareParams(text: text));
+  }
+
+  /// Lets the user switch the AI coach's personality for future replies.
+  void _pickTone() {
+    showModalBottomSheet<void>(
+      useSafeArea: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        Widget option(String key, IconData icon, Color color) => ListTile(
+              leading: Icon(icon, color: color),
+              title: Text('ai_tone_$key'.tr(sheetCtx),
+                  style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight:
+                          _tone == key ? FontWeight.w800 : FontWeight.w600)),
+              trailing: _tone == key
+                  ? Icon(Icons.check_rounded, color: color)
+                  : null,
+              onTap: () {
+                setState(() => _tone = key);
+                Navigator.pop(sheetCtx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('ai_tone_changed'.tr(context))),
+                );
+              },
+            );
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 1.h),
+              Text('ai_chat_tone'.tr(sheetCtx),
+                  style:
+                      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+              SizedBox(height: 1.h),
+              option('friendly', Icons.sentiment_satisfied_rounded,
+                  const Color(0xFF34C759)),
+              option('motivational', Icons.local_fire_department_rounded,
+                  const Color(0xFFFF9500)),
+              option('strict', Icons.gavel_rounded, const Color(0xFFFF3B30)),
+              SizedBox(height: 1.h),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Clears the conversation and shows a fresh greeting.
+  void _newChat() {
+    setState(() {
+      _messages
+        ..clear()
+        ..add({
+          'type': 'date',
+          'text': 'Today · ${DateFormat('MMM d').format(DateTime.now())}',
+        });
+      _isTyping = false;
+      _error = '';
+      _isInitializing = true;
+    });
+    _initChat();
+  }
+
   Future<void> _sendMessage(String text) async {
     if (text.trim().isEmpty || _userContext == null || _isTyping) return;
 
@@ -125,7 +303,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     try {
       final aiService = ref.read(aiCoachServiceProvider);
       final reply = await aiService.sendChatMessage(
-        userContext: _userContext!,
+        userContext: _userContext! + _toneDirective(),
         history: history,
         message: userMsg,
         languageCode: ref.read(localeProvider).languageCode,
@@ -297,7 +475,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       actions: [
         IconButton(
           icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF3A3A3C)),
-          onPressed: () {},
+          onPressed: _showChatMenu,
         ),
       ],
       bottom: PreferredSize(
@@ -628,8 +806,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   }
 
   Widget _buildInputBar(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
+    return SafeArea(
+      top: false,
+      child: Container(
+      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
       decoration: const BoxDecoration(color: Colors.white),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -701,6 +881,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

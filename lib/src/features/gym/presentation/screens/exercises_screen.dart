@@ -304,7 +304,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   }
 
   void _showFilterBottomSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,

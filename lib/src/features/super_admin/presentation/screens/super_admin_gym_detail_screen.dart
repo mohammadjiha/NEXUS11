@@ -554,7 +554,7 @@ class _PlayerTile extends ConsumerWidget {
 
   void _showPaymentSheet(BuildContext context, WidgetRef ref, String uid,
       String displayName, double totalAmount) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -627,7 +627,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                             fontWeight: FontWeight.w800)),
                   ),
                   GestureDetector(
-                    onTap: () => showModalBottomSheet(
+                    onTap: () => showModalBottomSheet(useSafeArea: true, 
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,

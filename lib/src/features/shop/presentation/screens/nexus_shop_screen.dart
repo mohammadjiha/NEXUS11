@@ -146,7 +146,7 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => showModalBottomSheet(
+      onTap: () => showModalBottomSheet(useSafeArea: true, 
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,

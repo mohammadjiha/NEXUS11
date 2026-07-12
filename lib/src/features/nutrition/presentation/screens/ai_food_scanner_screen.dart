@@ -39,7 +39,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
   }
 
   void _showImageSourceActionSheet(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(5.w))),
       backgroundColor: Colors.white,

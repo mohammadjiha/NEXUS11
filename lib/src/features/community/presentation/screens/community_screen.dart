@@ -1154,7 +1154,7 @@ class CommunityScreen extends ConsumerWidget {
     final contentController = TextEditingController(text: post.content);
     String error = '';
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1284,7 +1284,7 @@ class CommunityScreen extends ConsumerWidget {
   ) {
     final commentController = TextEditingController();
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1549,7 +1549,7 @@ class CommunityScreen extends ConsumerWidget {
 
     final contentController = TextEditingController();
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1709,7 +1709,7 @@ class CommunityScreen extends ConsumerWidget {
     final descriptionController = TextEditingController();
     String error = '';
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

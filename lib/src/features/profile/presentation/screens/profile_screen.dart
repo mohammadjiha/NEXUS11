@@ -1243,7 +1243,7 @@ class ProfileScreen extends ConsumerWidget {
     bool isAnalyzing = false;
     String errorMsg = '';
 
-    showModalBottomSheet(
+    showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

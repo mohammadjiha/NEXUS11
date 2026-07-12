@@ -193,7 +193,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   }
 
   Future<void> _send() async {
-    await showModalBottomSheet<void>(
+    await showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
