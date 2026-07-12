@@ -24,6 +24,7 @@ import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/core/theme/theme_provider.dart';
 import 'src/core/widgets/app_error_boundary.dart';
+import 'src/features/feedback/presentation/global_feedback_overlay.dart';
 import 'src/features/nutrition/services/alarm_service.dart';
 
 late final SharedPreferences globalSharedPrefs;
@@ -144,7 +145,9 @@ class NexusApp extends ConsumerWidget {
                     ? TextDirection.rtl
                     : TextDirection.ltr,
                 child: AppErrorBoundary(
-                  child: child ?? const SizedBox.shrink(),
+                  child: GlobalFeedbackOverlay(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             );

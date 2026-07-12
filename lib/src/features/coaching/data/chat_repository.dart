@@ -112,6 +112,35 @@ class ChatRepository {
     await _prefs.setString(cacheKey, jsonEncode(cachedList));
   }
 
+  /// Permanently deletes a whole conversation: every message doc, then the
+  /// chat room doc, then the local cache. Messages are removed FIRST and the
+  /// chat doc LAST, because the security rule that authorizes each message
+  /// delete reads the parent chat doc's participants — deleting the parent
+  /// first would orphan (and lock out) the remaining messages. Batched in
+  /// chunks of 400 so even a long chat clears in one call.
+  Future<void> deleteChat(String chatId) async {
+    final messagesRef =
+        _firestore.collection('chats').doc(chatId).collection('messages');
+
+    // Delete messages in pages so we never load an unbounded list into memory.
+    while (true) {
+      final snap = await messagesRef.limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = _firestore.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 400) break;
+    }
+
+    // Chat room doc last.
+    await _firestore.collection('chats').doc(chatId).delete();
+
+    // Drop the local cache too so the thread doesn't briefly reappear.
+    await _prefs.remove(_getCacheKey(chatId));
+  }
+
   Future<void> markAsRead(String chatId, String myUid) async {
     try {
       await _ensureChatRoom(chatId);

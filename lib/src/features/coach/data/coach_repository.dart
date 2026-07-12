@@ -859,6 +859,33 @@ class CoachRepository {
     }
   }
 
+  /// Deletes one sent-notification history entry (from the "Sent by you"
+  /// list). Only removes the coach's own history record — the notifications
+  /// already delivered to players are separate docs and stay untouched.
+  Future<void> deleteSentNotification(String notificationId) {
+    return _firestore
+        .collection('coachNotifications')
+        .doc(notificationId)
+        .delete();
+  }
+
+  /// Clears the coach's entire sent-notification history (batched).
+  Future<void> clearSentNotifications(String uid) async {
+    final col = _firestore
+        .collection('coachNotifications')
+        .where('senderId', isEqualTo: uid);
+    while (true) {
+      final snap = await col.limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = _firestore.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 400) break;
+    }
+  }
+
   Stream<List<CoachSentNotification>> getSentNotifications(String? uid) {
     if (uid == null) return Stream.value([]);
 

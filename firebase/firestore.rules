@@ -1137,6 +1137,10 @@ service cloud.firestore {
           request.auth.uid in resource.data.participants ||
           request.auth.uid in request.resource.data.participants
         );
+      // Any participant may delete the whole conversation (to free storage);
+      // gym staff who manage this participant's gym can also clean it up.
+      allow delete: if signedIn() &&
+        (request.auth.uid in resource.data.participants || canManageGym());
 
       match /messages/{messageId} {
         allow read, write: if isSuperAdmin();
@@ -1151,8 +1155,12 @@ service cloud.firestore {
           chatMessageAllowed(chatId, 1) &&
           withinSizeLimit(5000);
 
-        // Messages are immutable once sent.
-        allow update, delete: if false;
+        // Content stays immutable (no edits), but a participant may DELETE
+        // messages so the conversation can be cleared out. chatParticipant()
+        // reads the parent chat doc's participants — still authorized during a
+        // bulk clear because the chat doc is deleted last.
+        allow update: if false;
+        allow delete: if chatParticipant(chatId) || canManageGym();
       }
     }
 
@@ -1185,15 +1193,45 @@ service cloud.firestore {
       allow create: if canManageGym() &&
         canCreateInOwnGym(request.resource.data.gymId) &&
         request.resource.data.senderId == request.auth.uid;
+      // The sender may delete their own sent-notification history entries
+      // (the "Sent by you" list) to stop this collection growing unbounded.
+      allow delete: if canManageGym() &&
+        resource.data.senderId == request.auth.uid;
+    }
+
+    // ── Global app config (read-only for everyone signed in) ─────────────────
+    // e.g. config/security.deviceLockEnabled toggles the one-device lock.
+    // Any signed-in user may READ it (the login flow checks it); only the
+    // Super Admin may change it.
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // ── User feedback / support requests ─────────────────────────────────────
+    // Any signed-in user (player, coach, admin) may submit feedback; they can
+    // only create a doc stamped with THEIR OWN uid. Only the Super Admin can
+    // read the whole inbox or change status — this is the app-wide support
+    // channel that feeds the Super Admin dashboard.
+    match /feedback/{feedbackId} {
+      allow read, write, delete: if isSuperAdmin();
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 3000 &&
+        withinSizeLimit(6000);
+      // Submitter may read/delete their own entries (e.g. to withdraw one).
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     match /{collection}/{document} {
       allow read, write: if isSuperAdmin();
       allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications', 'feedback']) &&
         isSameGym(resource.data.gymId);
       allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications', 'feedback']) &&
         isSameGym(request.resource.data.gymId);
     }
 

@@ -470,7 +470,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
               SizedBox(height: 3.h),
               Text(
-                'workout_completed'.tr(context),
+                // Honest headline: only call it "completed" when the player
+                // actually did (nearly) all the sets. Finishing early with a
+                // few sets logged shows "progress saved" instead of a full
+                // celebration — 3/15 used to say "Workout completed!".
+                (_completedSets >= _totalSets
+                        ? 'workout_completed'
+                        : 'workout_progress_saved')
+                    .tr(context),
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
@@ -480,7 +487,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
               SizedBox(height: 1.5.h),
               Text(
-                '${'sets_finished_great_job_1'.tr(context)}$_completedSets${'sets_finished_great_job_2'.tr(context)}$_totalSets${'sets_finished_great_job_3'.tr(context)}',
+                _completedSets >= _totalSets
+                    ? '${'sets_finished_great_job_1'.tr(context)}$_completedSets${'sets_finished_great_job_2'.tr(context)}$_totalSets${'sets_finished_great_job_3'.tr(context)}'
+                    : '${'sets_saved_partial_1'.tr(context)}$_completedSets${'sets_saved_partial_2'.tr(context)}$_totalSets${'sets_saved_partial_3'.tr(context)}',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.sp,

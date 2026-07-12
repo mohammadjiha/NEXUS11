@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
 class AccountSuspendedScreen extends ConsumerWidget {
@@ -48,10 +49,13 @@ class AccountSuspendedScreen extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ref.read(authControllerProvider.notifier).signOut();
-                    context.go('/login');
-                  },
+                  onPressed: () => runSignOutWithLoader(
+                    context: context,
+                    message: 'logging_out'.tr(context),
+                    signOut: () =>
+                        ref.read(authControllerProvider.notifier).signOut(),
+                    onDone: () => context.go('/login'),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1C1C1E),
                     padding: EdgeInsets.symmetric(vertical: 2.h),

@@ -263,11 +263,58 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
           ),
         ],
       ),
+      actions: [
+        IconButton(
+          tooltip: 'delete_chat_q'.tr(context),
+          icon: const Icon(Icons.delete_outline_rounded,
+              color: Color(0xFFFF3B30)),
+          onPressed: _confirmDeleteChat,
+        ),
+      ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(0.5),
         child: Container(color: const Color(0xFFE5E5EA), height: 0.5),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteChat() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text('delete_chat_q'.tr(context),
+            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+        content: Text('delete_chat_desc'.tr(context),
+            style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(chatRepositoryProvider).deleteChat(widget.chatId);
+      if (mounted) navigator.pop();
+      messenger.showSnackBar(
+          SnackBar(content: Text('chat_deleted'.tr(context))));
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+    }
   }
 
   Widget _buildDateDivider(DateTime date, BuildContext context) {

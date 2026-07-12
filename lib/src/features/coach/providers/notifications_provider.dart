@@ -95,3 +95,30 @@ final deleteNotificationProvider = Provider.autoDispose(
         .delete();
   },
 );
+
+/// Deletes ALL of the current user's notifications (batched, 400 at a time) so
+/// they can clear the whole list at once instead of one-by-one — keeps stored
+/// notification history from piling up. Works for player, coach and admin
+/// since each deletes only their own subcollection.
+final clearAllNotificationsProvider = Provider.autoDispose(
+  (ref) => () async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final col = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notifications');
+
+    while (true) {
+      final snap = await col.limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = FirebaseFirestore.instance.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 400) break;
+    }
+  },
+);

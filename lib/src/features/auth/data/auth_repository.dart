@@ -207,8 +207,26 @@ class AuthRepository {
   ///   • Same device         → allow.
   ///   • Different device     → write a device-change request for the super
   ///                            admin and throw [DeviceLockedException].
+  /// Global kill-switch for the one-device lock. Read from
+  /// `config/security.deviceLockEnabled`. Defaults to FALSE (feature OFF) when
+  /// the doc/field is missing, so multi-device testing is never blocked until
+  /// the flag is explicitly turned on for production (from the admin panel or
+  /// the Firestore console). Fails OPEN on any read error.
+  Future<bool> _deviceLockEnabled() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('config')
+          .doc('security')
+          .get();
+      return snap.data()?['deviceLockEnabled'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _enforceDeviceBinding(User? user) async {
     if (user == null) return;
+    if (!await _deviceLockEnabled()) return; // feature disabled → allow
     final deviceId = await DeviceIdService.get();
     if (deviceId.isEmpty) return; // unknown device → fail-open (allow)
 
@@ -252,6 +270,7 @@ class AuthRepository {
   /// screen awaits this before sending, so an unbound device never gets a code.
   Future<bool> isCurrentDeviceAllowed(String uid) async {
     try {
+      if (!await _deviceLockEnabled()) return true; // feature disabled → allow
       final deviceId = await DeviceIdService.get();
       if (deviceId.isEmpty) return true; // unknown device → fail-open
       final snap =

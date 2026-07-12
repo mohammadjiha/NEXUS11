@@ -1109,7 +1109,42 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       }
     }
 
-    if (filteredHistory.isEmpty) {
+    // ── Missed scheduled sessions (coach plan) ────────────────────────────────
+    // A coach-plan training day earlier THIS WEEK with no session logged on
+    // that date shows up here as a gray "missed" card, so a skipped day is
+    // visible instead of silently vanishing (today's own workout lives in the
+    // big card above and is never "missed" until the day ends).
+    final planPrefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+    final coachPlan = ref.watch(coachPlanProvider).asData?.value;
+    final missed = <Map<String, dynamic>>[];
+    if (planPrefs.isCoach && coachPlan != null && coachPlan.isNotEmpty) {
+      const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      for (int i = 1; i <= 6; i++) {
+        final d = now.subtract(Duration(days: i));
+        final day = DateTime(d.year, d.month, d.day);
+        if (day.isBefore(startOfWeekDate)) break;
+        final routine = coachPlan.routineFor(wd[day.weekday - 1]);
+        if (routine == null) continue;
+        final played = history.any((h) => h.isOnLocalDate(day));
+        if (!played) {
+          missed.add({'day': day, 'routineName': routine.routineName});
+        }
+      }
+    }
+
+    // Merge completed + missed, newest first.
+    final entries = <Map<String, dynamic>>[
+      for (final s in filteredHistory)
+        {
+          'type': 'done',
+          'session': s,
+          'day': DateTime.parse(s.timestampIso!),
+        },
+      for (final m in missed) {'type': 'missed', ...m},
+    ]..sort((a, b) => (b['day'] as DateTime).compareTo(a['day'] as DateTime));
+
+    if (entries.isEmpty) {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: 4.4.w),
         child: Text(
@@ -1140,9 +1175,70 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-            itemCount: filteredHistory.length,
+            itemCount: entries.length,
             itemBuilder: (context, index) {
-              final item = filteredHistory[index];
+              final entry = entries[index];
+              final locale = Localizations.localeOf(context).languageCode;
+
+              if (entry['type'] == 'missed') {
+                final day = entry['day'] as DateTime;
+                return Container(
+                  margin: EdgeInsetsDirectional.only(end: 3.w),
+                  padding: EdgeInsets.all(4.w),
+                  width: 40.w,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F7),
+                    borderRadius: BorderRadius.circular(4.w),
+                    border: Border.all(color: const Color(0xFFE5E5EA)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        DateFormat('EEE d', locale).format(day).toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF8E8E93),
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      Text(
+                        '${entry['routineName']}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF8E8E93),
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 0.8.h),
+                      Text(
+                        'session_missed_label'.tr(context),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFFF3B30),
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFF3B30),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final item = entry['session'] as CompletedSession;
               return Container(
                 margin: EdgeInsetsDirectional.only(end: 3.w),
                 padding: EdgeInsets.all(4.w),
@@ -1160,8 +1256,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       // timestamp — the stored dayName string is frozen in
                       // whatever language logged it, and appending the date's
                       // day again used to render "SAT 11 11".
-                      item.localDayLabel(
-                          Localizations.localeOf(context).languageCode),
+                      item.localDayLabel(locale),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
@@ -1226,6 +1321,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
       final now = DateTime.now();
       final out = <WorkoutDay>[];
+      // TOMORROW through +7 days. Today is deliberately NOT in this strip:
+      // its one home is the big playable card above — putting it here too
+      // duplicated it, opened as view-only when tapped, and kept showing
+      // after it was already played.
       for (int i = 1; i <= 7; i++) {
         final date = now.add(Duration(days: i));
         final r = coachPlan?.routineFor(wd[date.weekday - 1]);

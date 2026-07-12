@@ -252,6 +252,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-payments" onclick="showPage('payments')"><span class="nav-icon">💰</span>المدفوعات</button>
     <button class="nav-item" id="nav-invoices" onclick="showPage('invoices')"><span class="nav-icon">🧾</span>فواتير العمولة</button>
     <button class="nav-item" id="nav-messages" onclick="showPage('messages')"><span class="nav-icon">📨</span>الرسائل المرسلة</button>
+    <button class="nav-item" id="nav-feedback" onclick="showPage('feedback')"><span class="nav-icon">🎧</span>الملاحظات والدعم</button>
     <div class="sidebar-section">المتجر</div>
     <button class="nav-item" id="nav-shopproducts" onclick="showPage('shopproducts')"><span class="nav-icon">🛍️</span>منتجات المتجر</button>
     <button class="nav-item" id="nav-shoporders" onclick="showPage('shoporders')"><span class="nav-icon">📦</span>طلبات المتجر</button>
@@ -289,6 +290,14 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <p>غيّر دالة <code>isSuperAdmin()</code> في Firestore Rules إلى:<br/>
         <code>return request.auth != null && request.auth.token.superAdmin == true;</code><br/>
         ثم شغّل <code>node setup_admin.js</code> وأعد تسجيل الدخول.</p>
+      </div>
+      <div class="section-header"><span class="section-title">إعدادات الأمان</span></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:800;font-size:14px">🔒 قفل الجهاز الواحد</div>
+          <div style="color:var(--text3);font-size:12px;margin-top:4px">لما يكون مفعّلاً، كل حساب يُقفل على جهاز واحد، وأي جهاز جديد يحتاج موافقتك من "طلبات الجهاز". أطفئه وقت التطوير/التجربة.</div>
+        </div>
+        <button id="device-lock-toggle" onclick="toggleDeviceLock()" style="border:none;border-radius:8px;padding:10px 18px;font-weight:800;cursor:pointer;color:#fff;background:#8E8E93">…</button>
       </div>
       <div class="section-header"><span class="section-title">آخر المستخدمين</span></div>
       <div class="table-wrap"><table>
@@ -357,6 +366,29 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
       <div class="page-title">طلبات تغيير الجهاز 📱</div>
       <div class="page-sub">حسابات حاولت تسجّل الدخول من جهاز مختلف — وافق ليفتح على الجهاز الجديد، أو ارفض ليظل مقفولاً على القديم.</div>
       <div id="device-requests-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Feedback / Support -->
+    <div class="page" id="page-feedback">
+      <div class="page-title">الملاحظات والدعم 🎧</div>
+      <div class="page-sub">كل الملاحظات والطلبات المرسلة من داخل التطبيق (لاعبين، كوتشات، أدمنية).</div>
+      <div class="filter-bar">
+        <select class="filter-select" id="feedback-cat-filter" onchange="renderFeedback()">
+          <option value="all">كل الأنواع</option>
+          <option value="bug">مشكلة</option>
+          <option value="idea">اقتراح</option>
+          <option value="support">دعم فني</option>
+          <option value="app_issue">خلل بالتطبيق</option>
+          <option value="sponsor">رعاية</option>
+        </select>
+        <select class="filter-select" id="feedback-status-filter" onchange="renderFeedback()">
+          <option value="all">كل الحالات</option>
+          <option value="new">جديد</option>
+          <option value="in_progress">قيد المعالجة</option>
+          <option value="resolved">محلول</option>
+        </select>
+      </div>
+      <div id="feedback-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
     </div>
 
     <!-- Players -->
@@ -1309,7 +1341,37 @@ function showApp() {
   const email=currentUser.email||'';
   document.getElementById('user-display').textContent=email.split('@')[0];
   document.getElementById('user-avatar').textContent=email[0]?.toUpperCase()||'S';
-  loadGyms(); loadUsers();
+  loadGyms(); loadUsers(); loadFeedback(); loadSecurityConfig();
+}
+
+let _deviceLockEnabled=false, unsubConfig=null;
+function loadSecurityConfig() {
+  unsubConfig=onSnapshot(doc(db,'config','security'),snap=>{
+    _deviceLockEnabled = snap.exists() && snap.data().deviceLockEnabled === true;
+    const btn=document.getElementById('device-lock-toggle');
+    if(btn){
+      btn.textContent = _deviceLockEnabled ? '🟢 مفعّل — اضغط للإطفاء' : '⚪ مطفأ — اضغط للتفعيل';
+      btn.style.background = _deviceLockEnabled ? '#34C759' : '#8E8E93';
+    }
+  },err=>console.error('loadSecurityConfig:',err));
+}
+
+async function toggleDeviceLock() {
+  try {
+    await setDoc(doc(db,'config','security'),
+      { deviceLockEnabled: !_deviceLockEnabled, updatedAt: serverTimestamp() },
+      { merge: true });
+    showToast(!_deviceLockEnabled ? 'تم تفعيل قفل الجهاز' : 'تم إطفاء قفل الجهاز','success');
+  } catch(e) { showToast('تعذر التغيير: '+e.message,'error'); }
+}
+
+let allFeedback=[], unsubFeedback=null;
+function loadFeedback() {
+  unsubFeedback=onSnapshot(collection(db,'feedback'),snap=>{
+    allFeedback=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    if(currentPage==='feedback') renderFeedback();
+  },err=>console.error('loadFeedback:',err));
 }
 
 // ── Data loading ──
@@ -1357,7 +1419,7 @@ function showPage(page) {
     devicerequests:renderDeviceRequests,
     players:renderPlayers,coaches:renderCoaches,
     payments:loadPaymentsPage,messages:loadMessagesPage,
-    invoices:loadInvoicesPage,
+    invoices:loadInvoicesPage,feedback:renderFeedback,
     shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage})[page]?.();
 }
 
@@ -1433,6 +1495,59 @@ async function rejectDeviceChange(uid) {
     });
     showToast('تم رفض الطلب — الحساب ظل مقفول على الجهاز القديم','success');
   } catch(e) { showToast('تعذر الرفض: '+e.message,'error'); }
+}
+
+// ── Render Feedback / Support ──
+const FB_CAT = {bug:['مشكلة','#FF3B30'],idea:['اقتراح','#FFB300'],support:['دعم فني','#007AFF'],app_issue:['خلل بالتطبيق','#FF9500'],sponsor:['رعاية','#34C759']};
+const FB_STATUS = {new:['جديد','#5BA8FF'],in_progress:['قيد المعالجة','#FF9500'],resolved:['محلول','#34C759']};
+
+function renderFeedback() {
+  const list = document.getElementById('feedback-list');
+  if (!list) return;
+  const catF = document.getElementById('feedback-cat-filter')?.value||'all';
+  const stF  = document.getElementById('feedback-status-filter')?.value||'all';
+  const rows = allFeedback.filter(f =>
+    (catF==='all'||f.category===catF) && (stF==='all'||(f.status||'new')===stF));
+  if (rows.length === 0) {
+    list.innerHTML = '<div class="no-data">لا توجد ملاحظات ✅</div>';
+    return;
+  }
+  const btn = 'border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px';
+  list.innerHTML = rows.map(f => {
+    const cat = FB_CAT[f.category]||[f.category||'—','#8E8E93'];
+    const st  = FB_STATUS[f.status||'new']||['—','#8E8E93'];
+    const when = f.createdAt ? fmtDate(f.createdAt) : '';
+    return `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <span style="background:${cat[1]}22;color:${cat[1]};font-size:11px;font-weight:800;padding:3px 10px;border-radius:8px">${cat[0]}</span>
+          <span style="background:${st[1]}22;color:${st[1]};font-size:11px;font-weight:800;padding:3px 10px;border-radius:8px">${st[0]}</span>
+          <span style="color:var(--text3);font-size:11px;margin-inline-start:auto">${when}</span>
+        </div>
+        <div style="font-size:14px;line-height:1.5;color:var(--text);white-space:pre-wrap">${esc(f.message||'')}</div>
+        <div style="color:var(--text3);font-size:11px;margin-top:8px">${esc(f.name||'')} · ${esc(f.role||'')} · ${esc(f.platform||'')} · v${esc(f.appVersion||'')}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button style="${btn};background:#FF950022;color:#FF9500" onclick="setFeedbackStatus('${f.id}','in_progress')">قيد المعالجة</button>
+          <button style="${btn};background:#34C75922;color:#34C759" onclick="setFeedbackStatus('${f.id}','resolved')">تم الحل</button>
+          <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteFeedback('${f.id}')">🗑 حذف</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function setFeedbackStatus(id, status) {
+  try {
+    await updateDoc(doc(db,'feedback',id), { status });
+    showToast('تم تحديث الحالة','success');
+  } catch(e) { showToast('تعذر التحديث: '+e.message,'error'); }
+}
+
+async function deleteFeedback(id) {
+  if (!confirm('حذف هذه الملاحظة نهائياً؟')) return;
+  try {
+    await deleteDoc(doc(db,'feedback',id));
+    showToast('تم الحذف','success');
+  } catch(e) { showToast('تعذر الحذف: '+e.message,'error'); }
 }
 
 function renderUsers() {

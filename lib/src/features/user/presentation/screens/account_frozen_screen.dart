@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
@@ -153,9 +155,12 @@ class AccountFrozenScreen extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () {
-                    ref.read(authControllerProvider.notifier).signOut();
-                  },
+                  onPressed: () => runSignOutWithLoader(
+                    context: context,
+                    message: 'logging_out'.tr(context),
+                    signOut: () =>
+                        ref.read(authControllerProvider.notifier).signOut(),
+                  ),
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     side: BorderSide(

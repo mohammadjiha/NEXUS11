@@ -421,6 +421,56 @@ final superAdminSentMessagesProvider =
   return ref.watch(superAdminServiceProvider).getSentMessagesStream();
 });
 
+/// ── Device-change requests ────────────────────────────────────────────────
+/// Streams every user who is currently locked out of a new device and waiting
+/// for approval (deviceChangeRequested == true). Written by
+/// AuthRepository._enforceDeviceBinding when a blocked device tries to sign in.
+final deviceChangeRequestsProvider =
+    StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .where('deviceChangeRequested', isEqualTo: true)
+      .snapshots()
+      .map((snap) => snap.docs.map((d) => {'uid': d.id, ...d.data()}).toList());
+});
+
+/// Approves a device change: the pending device becomes the new bound device
+/// and the request flags are cleared, so the user can sign in on it.
+Future<void> approveDeviceChange(String uid) async {
+  final ref = FirebaseFirestore.instance.collection('users').doc(uid);
+  final snap = await ref.get();
+  final pending = (snap.data()?['pendingDeviceId'] as String?)?.trim() ?? '';
+  await ref.set({
+    if (pending.isNotEmpty) 'boundDeviceId': pending,
+    'pendingDeviceId': FieldValue.delete(),
+    'deviceChangeRequested': false,
+    'deviceChangeRequestedAt': FieldValue.delete(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+}
+
+/// Rejects a device change: keeps the old bound device, clears the request.
+Future<void> rejectDeviceChange(String uid) async {
+  await FirebaseFirestore.instance.collection('users').doc(uid).set({
+    'pendingDeviceId': FieldValue.delete(),
+    'deviceChangeRequested': false,
+    'deviceChangeRequestedAt': FieldValue.delete(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+}
+
+/// Fully unbinds the account so the NEXT device to sign in claims it (handy for
+/// support when neither the old device nor a pending request is available).
+Future<void> resetDeviceBinding(String uid) async {
+  await FirebaseFirestore.instance.collection('users').doc(uid).set({
+    'boundDeviceId': FieldValue.delete(),
+    'pendingDeviceId': FieldValue.delete(),
+    'deviceChangeRequested': false,
+    'deviceChangeRequestedAt': FieldValue.delete(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+}
+
 /// Coaches for a specific gym (role == 'coach' AND gymId == gymId)
 final gymCoachesStreamProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {

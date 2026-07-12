@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
@@ -60,7 +61,7 @@ class _CoachNotificationsViewState
                       _buildSectionHeader('coach_send_new'.tr(context)),
                       _buildComposer(context, playersAsync),
                       SizedBox(height: 2.h),
-                      _buildSectionHeader('coach_sent_by_you'.tr(context)),
+                      _buildSentHeader(context),
                       _buildFirebaseHistoryList(context),
                     ],
                   ),
@@ -470,17 +471,21 @@ class _CoachNotificationsViewState
                   : '${'coach_all_players'.tr(context)} (${item.targetCount})';
               return Padding(
                 padding: EdgeInsets.only(bottom: 1.h),
-                child: _buildHistoryCard(
-                  icon: _typeIcon(item.type),
-                  bg: _typeBg(item.type),
-                  title: '$recipient -> ${item.title}',
-                  body: item.body,
-                  time: timeago.format(item.createdAt),
-                  stat: 'delivered_count'
-                      .tr(context)
-                      .replaceAll('{count}', '${item.targetCount}'),
-                  statColor: const Color(0xFF1A7A30),
-                  statBg: const Color(0xFFE8FFF0),
+                child: GestureDetector(
+                  onLongPress: () => _confirmDeleteSent(item.id),
+                  child: _buildHistoryCard(
+                    icon: _typeIcon(item.type),
+                    bg: _typeBg(item.type),
+                    title: '$recipient -> ${item.title}',
+                    body: item.body,
+                    time: timeago.format(item.createdAt),
+                    stat: 'delivered_count'
+                        .tr(context)
+                        .replaceAll('{count}', '${item.targetCount}'),
+                    statColor: const Color(0xFF1A7A30),
+                    statBg: const Color(0xFFE8FFF0),
+                    onDelete: () => _confirmDeleteSent(item.id),
+                  ),
                 ),
               );
             }).toList(),
@@ -599,6 +604,100 @@ class _CoachNotificationsViewState
     );
   }
 
+  Widget _buildSentHeader(BuildContext context) {
+    final hasItems =
+        (ref.watch(coachSentNotificationsProvider).asData?.value ?? const [])
+            .isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'coach_sent_by_you'.tr(context).toUpperCase(),
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF8E8E93),
+            ),
+          ),
+          if (hasItems)
+            GestureDetector(
+              onTap: _confirmClearSent,
+              child: Text(
+                'clear_all'.tr(context),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFFFF3B30),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmClearSent() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('clear_all_notifications_q'.tr(context),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final uid = ref.read(currentUserModelProvider).value?.uid;
+    if (uid == null) return;
+    try {
+      await ref.read(coachRepositoryProvider).clearSentNotifications(uid);
+    } catch (e) {
+      _showSnack('${'error_prefix'.tr(context)}$e');
+    }
+  }
+
+  Future<void> _confirmDeleteSent(String id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('delete'.tr(context),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(coachRepositoryProvider).deleteSentNotification(id);
+    } catch (e) {
+      _showSnack('${'error_prefix'.tr(context)}$e');
+    }
+  }
+
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
@@ -654,6 +753,7 @@ class _CoachNotificationsViewState
     required String stat,
     required Color statColor,
     required Color statBg,
+    VoidCallback? onDelete,
   }) {
     return Container(
       padding: EdgeInsets.all(3.w),
@@ -707,12 +807,29 @@ class _CoachNotificationsViewState
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                time,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  color: const Color(0xFFC7C7CC),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    time,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: const Color(0xFFC7C7CC),
+                    ),
+                  ),
+                  if (onDelete != null)
+                    GestureDetector(
+                      onTap: onDelete,
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(start: 2.w),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 17.sp,
+                          color: const Color(0xFFFF3B30),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               SizedBox(height: 0.6.h),
               Container(

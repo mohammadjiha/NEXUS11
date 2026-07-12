@@ -42,13 +42,21 @@ class AiTrackingService {
     String languageCode = 'en',
     Map<String, RoutineModel> followedPlan = const {},
   }) async {
-    final today = AiTrackingRepository.dateKey(DateTime.now());
-    final existing = await _repo.getAnalysis(uid, today);
-    if (existing != null) return existing;
+    try {
+      final today = AiTrackingRepository.dateKey(DateTime.now());
+      final existing = await _repo.getAnalysis(uid, today);
+      if (existing != null) return existing;
 
-    final outcome = await analyzeNow(uid,
-        languageCode: languageCode, notify: true, followedPlan: followedPlan);
-    return outcome.analysis;
+      final outcome = await analyzeNow(uid,
+          languageCode: languageCode, notify: true, followedPlan: followedPlan);
+      return outcome.analysis;
+    } catch (e) {
+      // Swallow quietly (incl. permission-denied when the user was signed out
+      // mid-flight, e.g. a device-locked login). Never surface to Crashlytics
+      // or block the dashboard — the daily analysis is best-effort.
+      debugPrint('runDailyIfNeeded skipped: $e');
+      return null;
+    }
   }
 
   /// Full analysis run. [notify] shows a local banner when alerts exist.

@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coaching/data/chat_repository.dart';
 import '../../../coaching/models/chat_room_model.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../coaching/providers/chat_provider.dart';
@@ -137,6 +138,7 @@ class CoachMessagesView extends ConsumerWidget {
           ),
         );
       },
+      onLongPress: () => _confirmDeleteChat(context, ref, chat.id, name),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
         decoration: const BoxDecoration(
@@ -250,6 +252,52 @@ class CoachMessagesView extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteChat(
+    BuildContext context,
+    WidgetRef ref,
+    String chatId,
+    String name,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text('delete_chat_q'.tr(context),
+            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+        content: Text(
+          '${'delete_chat_desc'.tr(context)} ($name)',
+          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(chatRepositoryProvider).deleteChat(chatId);
+      messenger.showSnackBar(
+        SnackBar(content: Text('chat_deleted'.tr(context))),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('${'error_prefix'.tr(context)}$e')),
+      );
+    }
   }
 
   void _showNewChatModal(BuildContext context, WidgetRef ref, String coachUid) {

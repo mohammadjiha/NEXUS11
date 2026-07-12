@@ -30,9 +30,54 @@ class NotificationsSheet extends ConsumerWidget {
                   color: const Color(0xFF1C1C1E),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((notificationsAsync.asData?.value ?? const []).isNotEmpty)
+                    TextButton(
+                      onPressed: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text('clear_all_notifications_q'.tr(context),
+                                style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w800)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: Text('cancel'.tr(context),
+                                    style: const TextStyle(
+                                        color: Color(0xFF8E8E93))),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: Text('delete'.tr(context),
+                                    style: const TextStyle(
+                                        color: Color(0xFFFF3B30),
+                                        fontWeight: FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok == true) {
+                          await ref.read(clearAllNotificationsProvider)();
+                        }
+                      },
+                      child: Text(
+                        'clear_all'.tr(context),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: const Color(0xFFFF3B30),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
             ],
           ),
@@ -148,7 +193,7 @@ class NotificationsSheet extends ConsumerWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'delete_account_confirm'.tr(context),
+                                  tooltip: 'delete'.tr(context),
                                   visualDensity: VisualDensity.compact,
                                   icon: const Icon(
                                     Icons.delete_outline_rounded,

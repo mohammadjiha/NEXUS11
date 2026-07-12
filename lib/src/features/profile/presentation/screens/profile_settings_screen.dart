@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/controllers/firebase_storage_service.dart';
@@ -326,33 +327,12 @@ class ProfileSettingsScreen extends ConsumerWidget {
               iconColor: const Color(0xFFFF3B30),
               label: 'logout'.tr(context),
               isDanger: true,
-              onTap: () async {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  barrierColor: Colors.black.withValues(alpha: 0.7),
-                  builder: (_) => Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SpinningDumbbell(size: 48, boxSize: 64),
-                        const SizedBox(height: 16),
-                        Text(
-                          'logging_out'.tr(context),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-                await ref.read(authRepositoryProvider).signOut();
-                if (context.mounted) context.go('/onboarding');
-              },
+              onTap: () => runSignOutWithLoader(
+                context: context,
+                message: 'logging_out'.tr(context),
+                signOut: () => ref.read(authRepositoryProvider).signOut(),
+                onDone: () => context.go('/onboarding'),
+              ),
             ),
           ]),
           SizedBox(height: 1.h),

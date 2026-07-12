@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
 class SubscriptionExpiredScreen extends ConsumerWidget {
@@ -93,13 +94,13 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () {
-                    ref.read(authControllerProvider.notifier).signOut().then((_) {
-                      if (context.mounted) {
-                        context.go('/onboarding_gym');
-                      }
-                    });
-                  },
+                  onPressed: () => runSignOutWithLoader(
+                    context: context,
+                    message: 'logging_out'.tr(context),
+                    signOut: () =>
+                        ref.read(authControllerProvider.notifier).signOut(),
+                    onDone: () => context.go('/onboarding_gym'),
+                  ),
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),

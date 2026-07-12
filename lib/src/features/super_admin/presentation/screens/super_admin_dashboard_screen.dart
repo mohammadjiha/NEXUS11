@@ -9,6 +9,8 @@ import '../../data/super_admin_service.dart';
 import 'create_gym_screen.dart';
 import 'shop_products_screen.dart';
 import 'super_admin_gym_detail_screen.dart';
+import 'super_admin_device_requests_screen.dart';
+import 'super_admin_feedback_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
 
 class SuperAdminDashboardScreen extends ConsumerWidget {
@@ -219,6 +221,79 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFFFF9500)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              // Device-change requests button (with pending count badge)
+              Consumer(builder: (context, ref, _) {
+                final count = ref
+                        .watch(deviceChangeRequestsProvider)
+                        .asData
+                        ?.value
+                        .length ??
+                    0;
+                return GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const SuperAdminDeviceRequestsScreen(),
+                    ),
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 3.w, vertical: 1.h),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.devices_rounded,
+                            color: const Color(0xFFFF3B30), size: 11.sp),
+                        SizedBox(width: 1.w),
+                        Text(
+                          count > 0 ? 'الأجهزة ($count)' : 'الأجهزة',
+                          style: TextStyle(
+                              fontSize: 9.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFFF3B30)),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              SizedBox(width: 2.w),
+              // Feedback / support inbox button
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SuperAdminFeedbackScreen(),
+                  ),
+                ),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 3.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFAF52DE).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(2.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.support_agent_rounded,
+                          color: const Color(0xFFAF52DE), size: 11.sp),
+                      SizedBox(width: 1.w),
+                      Text(
+                        'الملاحظات',
+                        style: TextStyle(
+                            fontSize: 9.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFAF52DE)),
                       ),
                     ],
                   ),
