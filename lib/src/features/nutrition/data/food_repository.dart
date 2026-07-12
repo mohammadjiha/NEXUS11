@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models/food_model.dart';
@@ -15,6 +16,40 @@ class FoodRepository {
   CollectionReference<Map<String, dynamic>> get _foods =>
       _firestore.collection('foods');
 
+  /// The signed-in user's private scanned-products library (barcode scans).
+  CollectionReference<Map<String, dynamic>>? get _myScanned {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return null;
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('scannedFoods');
+  }
+
+  /// Loads the user's own scanned foods that match [token] (or all of them
+  /// when [token] is null), so their scans surface in their own search. Best
+  /// effort — returns empty on any error.
+  Future<List<FoodModel>> _myScannedMatching(String? token) async {
+    final col = _myScanned;
+    if (col == null) return const [];
+    try {
+      Query<Map<String, dynamic>> q = col;
+      if (token != null && token.isNotEmpty) {
+        // Match either the English or Arabic prefix arrays.
+        final isAr = isArabicQuery(token);
+        q = col.where(
+            isAr ? 'namePrefixesAr' : 'namePrefixes',
+            arrayContains: token);
+      }
+      final snap = await q.limit(15).get();
+      return snap.docs
+          .map((d) => FoodModel.fromMap(d.id, d.data()))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<FoodPage> topPicks({
     int limit = 20,
     DocumentSnapshot<Map<String, dynamic>>? startAfter,
@@ -25,7 +60,20 @@ class FoodRepository {
     if (startAfter != null) query = query.startAfterDocument(startAfter);
 
     final snapshot = await query.get();
-    return FoodPage.fromSnapshot(snapshot, limit: limit);
+    final page = FoodPage.fromSnapshot(snapshot, limit: limit);
+
+    // On the first page, surface the user's own scanned products at the top.
+    if (startAfter == null) {
+      final scanned = await _myScannedMatching(null);
+      if (scanned.isNotEmpty) {
+        return FoodPage(
+          foods: [...scanned, ...page.foods],
+          lastDocument: page.lastDocument,
+          hasMore: page.hasMore,
+        );
+      }
+    }
+    return page;
   }
 
   /// Returns true if [text] contains Arabic characters.
@@ -52,6 +100,9 @@ class FoodRepository {
     if (startAfter != null) queryRef = queryRef.startAfterDocument(startAfter);
 
     final snapshot = await queryRef.get();
+    // Include the user's own scanned products matching this query (first page).
+    final scanned =
+        startAfter == null ? await _myScannedMatching(token) : const <FoodModel>[];
     final foods = snapshot.docs
         .map((doc) => FoodModel.fromMap(doc.id, doc.data()))
         .where((food) {
@@ -70,8 +121,15 @@ class FoodRepository {
         })
         .toList();
 
+    // Prepend the user's scanned matches, de-duped against the shared results.
+    final ids = foods.map((f) => f.id).toSet();
+    final merged = [
+      ...scanned.where((f) => !ids.contains(f.id)),
+      ...foods,
+    ];
+
     return FoodPage(
-      foods: foods,
+      foods: merged,
       lastDocument: snapshot.docs.isEmpty ? null : snapshot.docs.last,
       hasMore: snapshot.docs.length == limit,
     );

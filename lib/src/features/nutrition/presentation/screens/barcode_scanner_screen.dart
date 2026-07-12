@@ -1,0 +1,477 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../domain/models/food_model.dart';
+import '../../services/ai_food_service.dart';
+import '../../services/barcode_food_service.dart';
+
+/// Camera barcode scanner. Scans a product barcode, looks it up on Open Food
+/// Facts, and pops with the resulting [FoodModel] (or null if cancelled /
+/// not found). The caller opens the food detail screen with the result.
+class BarcodeScannerScreen extends StatefulWidget {
+  const BarcodeScannerScreen({super.key});
+
+  @override
+  State<BarcodeScannerScreen> createState() => _BarcodeScannerScreenState();
+}
+
+class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
+  final MobileScannerController _controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+    formats: const [
+      BarcodeFormat.ean13,
+      BarcodeFormat.ean8,
+      BarcodeFormat.upcA,
+      BarcodeFormat.upcE,
+      BarcodeFormat.code128,
+    ],
+  );
+
+  bool _handling = false;
+  String? _status;
+
+  // Only surface the "not found → add it yourself" panel after a few failed
+  // reads, so a single misread while positioning the camera doesn't interrupt.
+  static const int _failThreshold = 3;
+  int _failCount = 0;
+  String? _notFoundCode; // set → the not-found panel is shown
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onDetect(BarcodeCapture capture) async {
+    if (_handling || _notFoundCode != null) return;
+    final raw = capture.barcodes.isNotEmpty
+        ? capture.barcodes.first.rawValue
+        : null;
+    if (raw == null || raw.trim().isEmpty) return;
+
+    setState(() {
+      _handling = true;
+      _status = 'barcode_looking_up'.tr(context);
+    });
+    await _controller.stop();
+
+    final food = await BarcodeFoodService.lookup(raw);
+    if (!mounted) return;
+
+    if (food != null) {
+      Navigator.pop(context, food);
+      return;
+    }
+
+    _failCount++;
+    if (_failCount < _failThreshold) {
+      // Keep trying a couple more times before offering manual entry.
+      setState(() {
+        _status = 'barcode_not_found_retry'.tr(context);
+        _handling = false;
+      });
+      await _controller.start();
+      return;
+    }
+
+    // Repeated failures → show the "not found" panel with clear choices.
+    setState(() {
+      _notFoundCode = raw.trim();
+      _handling = false;
+    });
+  }
+
+  Future<void> _openManual() async {
+    final code = _notFoundCode;
+    if (code == null) return;
+    final manual = await _manualEntrySheet(code);
+    if (!mounted) return;
+    if (manual != null) {
+      Navigator.pop(context, manual);
+      return;
+    }
+    // Cancelled → keep the panel so they can retry or try again.
+  }
+
+  Future<void> _resumeScanning() async {
+    setState(() {
+      _notFoundCode = null;
+      _failCount = 0;
+      _status = 'barcode_hint'.tr(context);
+    });
+    await _controller.start();
+  }
+
+  Future<FoodModel?> _manualEntrySheet(String code) async {
+    final nameCtrl = TextEditingController();
+    final calCtrl = TextEditingController();
+    final proCtrl = TextEditingController();
+    final carbCtrl = TextEditingController();
+    final fatCtrl = TextEditingController();
+    bool saving = false;
+    // Which source produced the values shown: 'manual' | 'ai'. Purely to tell
+    // the user (and tag the saved item) whether they typed it or the AI read it.
+    String source = 'manual';
+
+    return showModalBottomSheet<FoodModel?>(
+      context: context,
+      isScrollControlled: true,
+      // Keeps the sheet clear of the status bar AND the Android system nav
+      // bar (the back/home/recents buttons) so nothing is hidden behind them.
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(builder: (sheetCtx, setSheet) {
+          Widget field(TextEditingController c, String label, bool number) =>
+              Padding(
+                padding: EdgeInsets.only(bottom: 1.4.h),
+                child: TextField(
+                  controller: c,
+                  keyboardType: number
+                      ? const TextInputType.numberWithOptions(decimal: true)
+                      : TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: label,
+                    filled: true,
+                    fillColor: const Color(0xFFF5F5F7),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(3.w),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              );
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 5.w,
+              right: 5.w,
+              top: 3.h,
+              // Bottom = keyboard height + Android nav-bar height + margin, so
+              // the Save button always sits ABOVE the system buttons.
+              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom +
+                  MediaQuery.of(sheetCtx).viewPadding.bottom +
+                  3.h,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetCtx).size.height * 0.85,
+              ),
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                Text(
+                  'barcode_manual_title'.tr(sheetCtx),
+                  style: TextStyle(
+                      fontSize: 16.sp, fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 0.6.h),
+                Text(
+                  '${'barcode_code_label'.tr(sheetCtx)}: $code',
+                  style: TextStyle(
+                      fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                ),
+                SizedBox(height: 1.h),
+                // Source badge — tells the user where the values came from.
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+                  decoration: BoxDecoration(
+                    color: (source == 'ai'
+                            ? const Color(0xFF8E2DE2)
+                            : const Color(0xFF8E8E93))
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(2.w),
+                  ),
+                  child: Text(
+                    (source == 'ai'
+                            ? 'barcode_src_ai'
+                            : 'barcode_src_manual')
+                        .tr(sheetCtx),
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w800,
+                      color: source == 'ai'
+                          ? const Color(0xFF8E2DE2)
+                          : const Color(0xFF8E8E93),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                // AI: read the printed nutrition label with the camera and
+                // auto-fill the fields below.
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            setSheet(() => saving = true);
+                            final picked = await ImagePicker().pickImage(
+                              source: ImageSource.camera,
+                              imageQuality: 70,
+                            );
+                            if (picked == null) {
+                              setSheet(() => saving = false);
+                              return;
+                            }
+                            try {
+                              final bytes = await picked.readAsBytes();
+                              final lang = Localizations.localeOf(sheetCtx)
+                                  .languageCode;
+                              final res = await AIFoodService()
+                                  .readNutritionLabel(bytes,
+                                      languageCode: lang);
+                              if (res != null && res['error'] == null) {
+                                nameCtrl.text =
+                                    '${res['name'] ?? nameCtrl.text}';
+                                calCtrl.text = '${res['calories'] ?? ''}';
+                                proCtrl.text = '${res['protein'] ?? ''}';
+                                carbCtrl.text = '${res['carbs'] ?? ''}';
+                                fatCtrl.text = '${res['fat'] ?? ''}';
+                                source = 'ai';
+                              } else if (sheetCtx.mounted) {
+                                ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                                  SnackBar(
+                                      content: Text(
+                                          'barcode_label_unreadable'
+                                              .tr(sheetCtx))),
+                                );
+                              }
+                            } catch (_) {
+                              if (sheetCtx.mounted) {
+                                ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                                  SnackBar(
+                                      content: Text(
+                                          'barcode_label_unreadable'
+                                              .tr(sheetCtx))),
+                                );
+                              }
+                            }
+                            setSheet(() => saving = false);
+                          },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF8E2DE2),
+                      side: const BorderSide(color: Color(0xFF8E2DE2)),
+                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(3.w)),
+                    ),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                    label: Text(
+                      'barcode_read_label'.tr(sheetCtx),
+                      style: TextStyle(
+                          fontSize: 13.sp, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                field(nameCtrl, 'barcode_field_name'.tr(sheetCtx), false),
+                field(calCtrl, 'barcode_field_calories'.tr(sheetCtx), true),
+                field(proCtrl, 'barcode_field_protein'.tr(sheetCtx), true),
+                field(carbCtrl, 'barcode_field_carbs'.tr(sheetCtx), true),
+                field(fatCtrl, 'barcode_field_fat'.tr(sheetCtx), true),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: 1.5.h),
+                // Save button — pinned below the scroll area so it's always
+                // visible no matter how tall the form gets.
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final name = nameCtrl.text.trim();
+                            final cal = double.tryParse(calCtrl.text.trim());
+                            if (name.isEmpty || cal == null) {
+                              ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                                SnackBar(
+                                    content: Text(
+                                        'barcode_manual_need'.tr(sheetCtx))),
+                              );
+                              return;
+                            }
+                            setSheet(() => saving = true);
+                            final food = await BarcodeFoodService.saveManual(
+                              code: code,
+                              name: name,
+                              nameAr: name,
+                              calories: cal,
+                              protein:
+                                  double.tryParse(proCtrl.text.trim()) ?? 0,
+                              carbs:
+                                  double.tryParse(carbCtrl.text.trim()) ?? 0,
+                              fat: double.tryParse(fatCtrl.text.trim()) ?? 0,
+                            );
+                            if (sheetCtx.mounted) {
+                              Navigator.pop(sheetCtx, food);
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF007AFF),
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 1.7.h),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(3.w)),
+                    ),
+                    child: saving
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Text('barcode_manual_save'.tr(sheetCtx),
+                            style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ],
+            ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          'barcode_title'.tr(context),
+          style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 16.sp),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.flash_on_rounded, color: Colors.white),
+            onPressed: () => _controller.toggleTorch(),
+          ),
+        ],
+      ),
+      body: Stack(
+        alignment: Alignment.center,
+        children: [
+          MobileScanner(controller: _controller, onDetect: _onDetect),
+          // Framing window.
+          Container(
+            width: 70.w,
+            height: 70.w,
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.white, width: 3),
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+          ),
+          Positioned(
+            bottom: 12.h,
+            left: 8.w,
+            right: 8.w,
+            child: Column(
+              children: [
+                if (_handling)
+                  const CircularProgressIndicator(color: Colors.white),
+                SizedBox(height: 2.h),
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                  child: Text(
+                    _status ?? 'barcode_hint'.tr(context),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // ── Not-found panel (after repeated failures) ────────────────────
+          if (_notFoundCode != null)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.85),
+                padding: EdgeInsets.all(6.w),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.inventory_2_outlined,
+                        color: Colors.white, size: 34.sp),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'barcode_not_found_title'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w800),
+                    ),
+                    SizedBox(height: 1.h),
+                    Text(
+                      'barcode_not_found_desc'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white70, fontSize: 13.sp),
+                    ),
+                    SizedBox(height: 3.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _openManual,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF007AFF),
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(vertical: 1.7.h),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(3.w)),
+                        ),
+                        icon: const Icon(Icons.edit_note_rounded),
+                        label: Text('barcode_add_myself'.tr(context),
+                            style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    SizedBox(height: 1.5.h),
+                    TextButton(
+                      onPressed: _resumeScanning,
+                      child: Text('barcode_try_again'.tr(context),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

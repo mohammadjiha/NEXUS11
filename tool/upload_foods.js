@@ -11,14 +11,18 @@
  *   4. node upload_foods.js            -> wipes old docs, uploads new ones
  *      node upload_foods.js --dry-run  -> shows counts only, writes nothing
  */
-const admin = require('firebase-admin');
+// Modular firebase-admin API (works on firebase-admin v10+ / Node 18-24).
+// The old `admin.credential.cert` namespace is undefined on newer versions,
+// which is what threw "Cannot read properties of undefined (reading 'cert')".
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
 const path = require('path');
 
 const DRY = process.argv.includes('--dry-run');
 const serviceAccount = require(path.join(__dirname, 'serviceAccountKey.json'));
-admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-const db = admin.firestore();
+initializeApp({ credential: cert(serviceAccount) });
+const db = getFirestore();
 
 const foods = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'foods_db.json'), 'utf8')

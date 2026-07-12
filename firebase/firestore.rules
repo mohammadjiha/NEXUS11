@@ -259,6 +259,7 @@ service cloud.firestore {
 
     match /foods/{foodId} {
       allow read: if true;
+      // Only gym staff manage the shared curated library.
       allow write: if canManageGym();
     }
 
@@ -825,6 +826,15 @@ service cloud.firestore {
           activityLogCooldownPassed(userId, 3) &&
           withinSizeLimit(20000);
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      match /scannedFoods/{foodId} {
+        // Each user's OWN scanned-product library — private to them (plus the
+        // usual super-admin/gym-staff visibility). Not part of the shared
+        // `foods` collection, so one user's scans never affect anyone else.
+        allow read, write: if isSuperAdmin();
+        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /aiTracking/{docId} {

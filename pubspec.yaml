@@ -57,6 +57,8 @@ dependencies:
   device_info_plus: ^11.3.0
   package_info_plus: ^9.0.1
   in_app_review: ^2.0.10
+  mobile_scanner: ^5.2.3
+  http: ^1.2.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

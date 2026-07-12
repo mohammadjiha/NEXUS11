@@ -65,4 +65,47 @@ If it is not food, return an error JSON: {"error": "No food detected"}$langDirec
     }
     return null;
   }
+
+  /// Reads the printed Nutrition-Facts label on a packaged product (photo of
+  /// the "القيمة الغذائية" table on the box/can) and extracts the values —
+  /// used when a scanned barcode isn't found in any database. Returns
+  /// {name, calories, protein, carbs, fat} PER 100g, or null / {'error':..}.
+  Future<Map<String, dynamic>?> readNutritionLabel(
+    Uint8List imageBytes, {
+    String languageCode = 'en',
+  }) async {
+    final bool ar = languageCode == 'ar';
+    final langDirective = ar
+        ? '\n\nLANGUAGE: write the "name" VALUE in Arabic. Keep JSON keys and '
+            'numbers exactly as specified.'
+        : '';
+    final prompt = '''
+You are reading the printed Nutrition Facts / "القيمة الغذائية" label on a packaged food product.
+Extract the values PER 100g (or per 100ml). If the label only lists "per serving", convert to per 100g using the serving size shown. Read the numbers exactly from the label — do NOT guess if the label is unreadable.
+
+Return STRICT JSON only, no markdown:
+{
+  "name": "product name if visible, else best guess of the food",
+  "calories": 250,
+  "protein": 12.0,
+  "carbs": 30.0,
+  "fat": 8.0
+}
+If you cannot read a nutrition label in the image, return: {"error": "No label detected"}$langDirective''';
+
+    try {
+      final text = await GeminiProxy.generate(
+        prompt: prompt,
+        fileBytes: imageBytes,
+        mimeType: 'image/jpeg',
+        jsonOnly: true,
+      );
+      if (text.isEmpty) return null;
+      final cleaned =
+          text.replaceAll('```json', '').replaceAll('```', '').trim();
+      return jsonDecode(cleaned) as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('Failed to read label: $e');
+    }
+  }
 }

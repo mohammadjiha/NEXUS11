@@ -16,6 +16,7 @@ import '../../domain/models/food_model.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
+import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
 
 class BuildMyOwnScreen extends ConsumerStatefulWidget {
@@ -2334,6 +2335,45 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                     ),
                   ),
                 ),
+                // Barcode scan → look up product → add to THIS meal.
+                GestureDetector(
+                  onTap: () async {
+                    final result = await Navigator.push<FoodModel?>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BarcodeScannerScreen(),
+                      ),
+                    );
+                    if (result != null && mounted) {
+                      widget.onAdd(result);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            "${result.name}${'added_exclamation'.tr(context)}",
+                          ),
+                          duration: AppDurations.shortDelay,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      widget.onClose();
+                    }
+                  },
+                  child: Container(
+                    width: 10.w,
+                    height: 10.w,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF007AFF),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 16.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
                 GestureDetector(
                   onTap: () async {
                     final result = await Navigator.push(

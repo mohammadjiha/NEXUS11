@@ -8,6 +8,7 @@ import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import 'ai_food_scanner_screen.dart';
+import 'barcode_scanner_screen.dart';
 
 class FoodSearchScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -221,6 +222,33 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               padding: EdgeInsetsDirectional.only(end: 4.w),
               child: Icon(
                 Icons.tune_rounded,
+                color: const Color(0xFF1C1C1E),
+                size: 20.sp,
+              ),
+            ),
+          ),
+          // Barcode scanner — scans a packaged product and opens its details.
+          GestureDetector(
+            onTap: () async {
+              final result = await Navigator.push<FoodModel?>(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const BarcodeScannerScreen()),
+              );
+              if (result != null && mounted) {
+                widget.navigatorKey.currentState!.pushNamed(
+                  '/food_detail',
+                  arguments: result,
+                );
+              } else if (result == null && mounted) {
+                // Distinguish "scanned but not in the database" is handled in
+                // the scanner; here a null just means cancelled.
+              }
+            },
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(end: 4.w),
+              child: Icon(
+                Icons.qr_code_scanner_rounded,
                 color: const Color(0xFF1C1C1E),
                 size: 20.sp,
               ),

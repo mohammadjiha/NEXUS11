@@ -39,9 +39,9 @@ class _GlobalFeedbackOverlayState
         widget.child,
         if (signedIn)
           Positioned(
-            // Mid-right edge, well above any bottom navigation bar so it never
-            // overlaps a shell's own primary FAB or tab bar.
-            bottom: 120,
+            // Bottom-right, just above the bottom navigation bar so it sits out
+            // of the way of page content instead of floating over the middle.
+            bottom: 70,
             right: 12,
             child: SafeArea(
               child: Material(
