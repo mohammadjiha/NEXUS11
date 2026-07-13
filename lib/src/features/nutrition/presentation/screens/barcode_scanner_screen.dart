@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -11,6 +15,10 @@ import '../../services/barcode_food_service.dart';
 /// Camera barcode scanner. Scans a product barcode, looks it up on Open Food
 /// Facts, and pops with the resulting [FoodModel] (or null if cancelled /
 /// not found). The caller opens the food detail screen with the result.
+///
+/// Uses ML Kit's barcode scanner over a live camera feed (same camera →
+/// InputImage pipeline as the AI form-check screen), so it shares the exact
+/// same GoogleMLKit version as pose detection and doesn't clash on iOS.
 class BarcodeScannerScreen extends StatefulWidget {
   const BarcodeScannerScreen({super.key});
 
@@ -19,16 +27,21 @@ class BarcodeScannerScreen extends StatefulWidget {
 }
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
+  CameraController? _cameraController;
+  final BarcodeScanner _barcodeScanner = BarcodeScanner(
     formats: const [
       BarcodeFormat.ean13,
       BarcodeFormat.ean8,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
+      BarcodeFormat.upca,
+      BarcodeFormat.upce,
       BarcodeFormat.code128,
     ],
   );
+
+  bool _isBusy = false; // a frame is currently being processed
+  bool _scanning = true; // gate: process frames only while true
+  bool _torchOn = false;
+  String? _cameraError; // set on any camera init failure → error UI
 
   bool _handling = false;
   String? _status;
@@ -40,23 +53,108 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   String? _notFoundCode; // set → the not-found panel is shown
 
   @override
+  void initState() {
+    super.initState();
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        throw CameraException(
+            'noCamerasAvailable', 'No cameras found on this device');
+      }
+      final targetCamera = cameras.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+
+      _cameraController = CameraController(
+        targetCamera,
+        ResolutionPreset.high, // barcodes need a bit more detail than pose
+        enableAudio: false,
+        imageFormatGroup: Platform.isAndroid
+            ? ImageFormatGroup.nv21
+            : ImageFormatGroup.bgra8888,
+      );
+
+      await _cameraController!.initialize();
+      if (!mounted) return;
+
+      await _cameraController!.startImageStream(_processCameraImage);
+      setState(() {});
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _cameraError = e.toString());
+    }
+  }
+
+  InputImage? _inputImageFromCameraImage(CameraImage image) {
+    final WriteBuffer allBytes = WriteBuffer();
+    for (final Plane plane in image.planes) {
+      allBytes.putUint8List(plane.bytes);
+    }
+    final bytes = allBytes.done().buffer.asUint8List();
+
+    final camera = _cameraController!.description;
+    final rotation =
+        InputImageRotationValue.fromRawValue(camera.sensorOrientation) ??
+            InputImageRotation.rotation0deg;
+    final format = InputImageFormatValue.fromRawValue(image.format.raw) ??
+        (Platform.isAndroid
+            ? InputImageFormat.nv21
+            : InputImageFormat.bgra8888);
+
+    return InputImage.fromBytes(
+      bytes: bytes,
+      metadata: InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: rotation,
+        format: format,
+        bytesPerRow: image.planes[0].bytesPerRow,
+      ),
+    );
+  }
+
+  Future<void> _processCameraImage(CameraImage image) async {
+    if (_isBusy || !_scanning || _handling || _notFoundCode != null) return;
+    _isBusy = true;
+    try {
+      final inputImage = _inputImageFromCameraImage(image);
+      if (inputImage == null) return;
+      final barcodes = await _barcodeScanner.processImage(inputImage);
+      String? raw;
+      for (final b in barcodes) {
+        final v = b.rawValue;
+        if (v != null && v.trim().isNotEmpty) {
+          raw = v.trim();
+          break;
+        }
+      }
+      if (raw != null) await _handleCode(raw);
+    } catch (e) {
+      debugPrint('Barcode scan error: $e');
+    } finally {
+      _isBusy = false;
+    }
+  }
+
+  @override
   void dispose() {
-    _controller.dispose();
+    _cameraController?.dispose();
+    _barcodeScanner.close();
     super.dispose();
   }
 
-  Future<void> _onDetect(BarcodeCapture capture) async {
+  Future<void> _handleCode(String raw) async {
     if (_handling || _notFoundCode != null) return;
-    final raw = capture.barcodes.isNotEmpty
-        ? capture.barcodes.first.rawValue
-        : null;
-    if (raw == null || raw.trim().isEmpty) return;
 
     setState(() {
       _handling = true;
+      _scanning = false; // pause processing while we look up
       _status = 'barcode_looking_up'.tr(context);
     });
-    await _controller.stop();
 
     final food = await BarcodeFoodService.lookup(raw);
     if (!mounted) return;
@@ -72,14 +170,14 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
       setState(() {
         _status = 'barcode_not_found_retry'.tr(context);
         _handling = false;
+        _scanning = true;
       });
-      await _controller.start();
       return;
     }
 
     // Repeated failures → show the "not found" panel with clear choices.
     setState(() {
-      _notFoundCode = raw.trim();
+      _notFoundCode = raw;
       _handling = false;
     });
   }
@@ -100,9 +198,21 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
     setState(() {
       _notFoundCode = null;
       _failCount = 0;
+      _scanning = true;
       _status = 'barcode_hint'.tr(context);
     });
-    await _controller.start();
+  }
+
+  Future<void> _toggleTorch() async {
+    final c = _cameraController;
+    if (c == null || !c.value.isInitialized) return;
+    _torchOn = !_torchOn;
+    try {
+      await c.setFlashMode(_torchOn ? FlashMode.torch : FlashMode.off);
+    } catch (_) {
+      _torchOn = false;
+    }
+    if (mounted) setState(() {});
   }
 
   Future<FoodModel?> _manualEntrySheet(String code) async {
@@ -347,6 +457,72 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
     );
   }
 
+  Widget _buildCameraLayer() {
+    if (_cameraError != null) {
+      return Positioned.fill(
+        child: Container(
+          color: Colors.black,
+          padding: EdgeInsets.all(8.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.videocam_off_rounded,
+                  color: Colors.white54, size: 15.w),
+              SizedBox(height: 3.h),
+              Text(
+                'camera_unavailable_title'.tr(context),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 1.5.h),
+              Text(
+                'camera_unavailable_desc'.tr(context),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white54, fontSize: 14.sp, height: 1.5),
+              ),
+              SizedBox(height: 4.h),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() => _cameraError = null);
+                  _initializeCamera();
+                },
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black),
+                child: Text('retry'.tr(context)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final c = _cameraController;
+    if (c == null || !c.value.isInitialized || c.value.previewSize == null) {
+      return const Positioned.fill(
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(child: CircularProgressIndicator(color: Colors.white)),
+        ),
+      );
+    }
+
+    return Positioned.fill(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: c.value.previewSize!.height,
+          height: c.value.previewSize!.width,
+          child: CameraPreview(c),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -364,15 +540,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.flash_on_rounded, color: Colors.white),
-            onPressed: () => _controller.toggleTorch(),
+            icon: Icon(
+              _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+              color: Colors.white,
+            ),
+            onPressed: _toggleTorch,
           ),
         ],
       ),
       body: Stack(
         alignment: Alignment.center,
         children: [
-          MobileScanner(controller: _controller, onDetect: _onDetect),
+          _buildCameraLayer(),
           // Framing window.
           Container(
             width: 70.w,
