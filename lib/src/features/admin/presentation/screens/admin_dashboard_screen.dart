@@ -86,9 +86,11 @@ class AdminDashboardScreen extends ConsumerWidget {
           border: const Border(top: BorderSide(color: Colors.white12, width: 0.5)),
         ),
         padding: EdgeInsets.only(
+            // ~0.75 of the Android system-nav-bar inset: above the system
+            // buttons but not floating too high.
             bottom: 1.5.h +
                 (Theme.of(context).platform == TargetPlatform.android
-                    ? MediaQuery.of(context).padding.bottom * 0.5
+                    ? MediaQuery.of(context).padding.bottom * 0.75
                     : 0),
             top: 1.h),
         child: Row(

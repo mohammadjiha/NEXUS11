@@ -342,7 +342,9 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
         left: 5.w, right: 5.w, top: 3.h,
       ),
       child: SingleChildScrollView(

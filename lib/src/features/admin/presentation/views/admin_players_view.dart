@@ -1548,6 +1548,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   bool _loading = false;
   final _resetPwCtrl = TextEditingController();
   bool _savingPw = false;
+  // Cached credentials fetch — created ONCE (not on every build). Recreating
+  // the future inside build() reset the FutureBuilder to "waiting" on every
+  // keystroke, rebuilding the password TextField from scratch and stealing its
+  // focus, so nothing could be typed. Set to null to force a fresh fetch.
+  Future<DocumentSnapshot<Map<String, dynamic>>>? _pwFuture;
   // Local ScaffoldMessenger so SnackBars render ON TOP of this bottom sheet
   // instead of behind it on the page underneath.
   final GlobalKey<ScaffoldMessengerState> _sheetMessengerKey =
@@ -1944,7 +1949,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom +
+                MediaQuery.of(ctx).viewPadding.bottom),
         child: AddPlayerForm(player: widget.player),
       ),
     );
@@ -2594,6 +2601,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         );
       }
       widget.onRefresh();
+      if (mounted) setState(() => _pwFuture = null); // refetch new password
     } catch (e) {
       if (context.mounted) {
         _sheetMessengerKey.currentState?.showSnackBar(
@@ -2614,13 +2622,15 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
 
   // ── Password section — fetches users/{uid}/credentials/current on demand ──
   Widget _buildPasswordSection(BuildContext context, UserModel p) {
+    // Create the fetch once and reuse it across rebuilds (see _pwFuture note).
+    _pwFuture ??= FirebaseFirestore.instance
+        .collection('users')
+        .doc(p.uid)
+        .collection('credentials')
+        .doc('current')
+        .get();
     return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      future: FirebaseFirestore.instance
-          .collection('users')
-          .doc(p.uid)
-          .collection('credentials')
-          .doc('current')
-          .get(),
+      future: _pwFuture,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -3084,6 +3094,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                           }
                           // Trigger list refresh so password card shows updated authEmail
                           widget.onRefresh();
+                          _resetPwCtrl.clear();
+                          if (mounted) {
+                            setState(() => _pwFuture = null); // show new password
+                          }
                         } catch (e) {
                           if (ctx.mounted) {
                             _sheetMessengerKey.currentState?.showSnackBar(

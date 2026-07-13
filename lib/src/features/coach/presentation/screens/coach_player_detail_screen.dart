@@ -736,7 +736,9 @@ class _CoachPlayerDetailScreenState
             5.w,
             4.h,
             5.w,
-            MediaQuery.of(ctx).viewInsets.bottom + 6.h,
+            MediaQuery.of(ctx).viewInsets.bottom +
+                MediaQuery.of(ctx).viewPadding.bottom +
+                3.h,
           ),
           height: 75.h,
           decoration: BoxDecoration(
@@ -2265,7 +2267,9 @@ class _RenewSubscriptionSheetState
         6.w,
         2.w,
         6.w,
-        MediaQuery.of(context).viewInsets.bottom + 14.w,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            14.w,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -3364,7 +3368,9 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
           5.w,
           2.h,
           5.w,
-          MediaQuery.of(ctx).viewInsets.bottom + 3.h,
+          MediaQuery.of(ctx).viewInsets.bottom +
+              MediaQuery.of(ctx).viewPadding.bottom +
+              3.h,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -3966,7 +3972,9 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
         5.w,
         2.h,
         5.w,
-        MediaQuery.of(context).viewInsets.bottom + 4.h,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: Colors.white,

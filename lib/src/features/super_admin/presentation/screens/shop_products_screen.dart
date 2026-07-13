@@ -255,8 +255,13 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
         ),
         child: SingleChildScrollView(
           controller: scrollController,
-          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w,
-              MediaQuery.of(context).viewInsets.bottom + 4.h),
+          padding: EdgeInsets.fromLTRB(
+              5.w,
+              2.h,
+              5.w,
+              MediaQuery.of(context).viewInsets.bottom +
+                  MediaQuery.of(context).viewPadding.bottom +
+                  2.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

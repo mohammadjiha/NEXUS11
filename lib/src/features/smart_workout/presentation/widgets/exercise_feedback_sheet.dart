@@ -84,7 +84,9 @@ class _ExerciseFeedbackSheetState extends ConsumerState<ExerciseFeedbackSheet> {
         start: 4.w,
         end: 4.w,
         top: 3.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 4.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),

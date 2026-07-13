@@ -2549,8 +2549,15 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     return Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+      // Bottom = keyboard height + Android nav-bar height + margin, so the
+      // submit button always sits above the system buttons.
       padding: EdgeInsets.fromLTRB(
-          5.w, 2.h, 5.w, MediaQuery.of(context).viewInsets.bottom + 4.h),
+          5.w,
+          2.h,
+          5.w,
+          MediaQuery.of(context).viewInsets.bottom +
+              MediaQuery.of(context).viewPadding.bottom +
+              3.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
@@ -2773,8 +2780,15 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     return Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
+      // Bottom = keyboard height + Android nav-bar height + margin, so the
+      // submit button always sits above the system buttons.
       padding: EdgeInsets.fromLTRB(
-          5.w, 2.h, 5.w, MediaQuery.of(context).viewInsets.bottom + 4.h),
+          5.w,
+          2.h,
+          5.w,
+          MediaQuery.of(context).viewInsets.bottom +
+              MediaQuery.of(context).viewPadding.bottom +
+              3.h),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),

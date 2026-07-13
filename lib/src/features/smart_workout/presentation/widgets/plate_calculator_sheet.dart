@@ -38,7 +38,9 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
         start: 5.w,
         end: 5.w,
         top: 2.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 4.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

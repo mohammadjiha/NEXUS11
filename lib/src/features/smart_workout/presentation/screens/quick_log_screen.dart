@@ -380,7 +380,9 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
           left: 5.w,
           right: 5.w,
           top: 3.h,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 3.h,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom +
+              MediaQuery.of(ctx).viewPadding.bottom +
+              2.h,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

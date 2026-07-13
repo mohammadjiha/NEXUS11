@@ -865,7 +865,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 5.w,
                 2.h,
                 5.w,
-                MediaQuery.of(ctx).viewInsets.bottom + 2.h,
+                MediaQuery.of(ctx).viewInsets.bottom +
+                    MediaQuery.of(ctx).viewPadding.bottom +
+                    2.h,
               ),
               decoration: BoxDecoration(
                 color: _surface,

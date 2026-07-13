@@ -1166,7 +1166,7 @@ class CommunityScreen extends ConsumerWidget {
           builder: (ctx, setState) {
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
                 left: 5.w,
                 right: 5.w,
                 top: 3.h,
@@ -1300,7 +1300,7 @@ class CommunityScreen extends ConsumerWidget {
 
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
               ),
               child: SizedBox(
                 height: 72.h,
@@ -1559,7 +1559,7 @@ class CommunityScreen extends ConsumerWidget {
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
             left: 5.w,
             right: 5.w,
             top: 3.h,
@@ -1721,7 +1721,7 @@ class CommunityScreen extends ConsumerWidget {
           builder: (ctx, setState) {
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
                 left: 5.w,
                 right: 5.w,
                 top: 3.h,

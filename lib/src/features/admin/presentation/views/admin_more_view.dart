@@ -1050,7 +1050,9 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         5.w,
         2.h,
         5.w,
-        MediaQuery.of(context).viewInsets.bottom + 4.h,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
@@ -1593,7 +1595,9 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
         5.w,
         2.h,
         5.w,
-        MediaQuery.of(context).viewInsets.bottom + 4.h,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
@@ -1827,7 +1831,9 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
         5.w,
         2.h,
         5.w,
-        MediaQuery.of(context).viewInsets.bottom + 4.h,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
@@ -2116,7 +2122,9 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
         5.w,
         2.h,
         5.w,
-        MediaQuery.of(context).viewInsets.bottom + 2.h,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
@@ -2570,7 +2578,9 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
             5.w,
             2.h,
             5.w,
-            MediaQuery.of(context).viewInsets.bottom + 4.h,
+            MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            2.h,
           ),
           decoration: BoxDecoration(
             color: const Color(0xFF1C1C1E),

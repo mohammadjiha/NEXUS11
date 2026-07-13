@@ -7,11 +7,10 @@ import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
 
 /// Wraps the whole app so a small support/feedback button floats on top of
-/// EVERY screen (player, coach, admin, super-admin) once the user is signed
-/// in. The button is DRAGGABLE — the user can move it anywhere on screen and
-/// its position is remembered. Tapping (without dragging) opens the feedback
-/// page. Hidden on login/onboarding (no authenticated user). Also fires the
-/// time-gated store-review prompt the first time it mounts while signed in.
+/// EVERY screen once the user is signed in. The button is DRAGGABLE — press
+/// and move it anywhere like a mouse; a clean tap (no movement) opens the
+/// feedback page. Position is remembered. Hidden on login/onboarding. Also
+/// fires the time-gated store-review prompt the first time it mounts.
 class GlobalFeedbackOverlay extends ConsumerStatefulWidget {
   final Widget child;
   const GlobalFeedbackOverlay({super.key, required this.child});
@@ -23,21 +22,25 @@ class GlobalFeedbackOverlay extends ConsumerStatefulWidget {
 
 class _GlobalFeedbackOverlayState
     extends ConsumerState<GlobalFeedbackOverlay> {
-  bool _reviewChecked = false;
-
   static const double _size = 44;
-  static const _kPosXKey = 'feedback_fab_x';
-  static const _kPosYKey = 'feedback_fab_y';
+  static const _kPosXKey = 'feedback_fab_x_v3';
+  static const _kPosYKey = 'feedback_fab_y_v3';
 
-  // Top-left of the bubble, in logical pixels. null → not placed yet (defaults
-  // to bottom-right on first layout).
-  Offset? _pos;
-  bool _dragged = false;
+  bool _reviewChecked = false;
+  Offset? _pos; // top-left of the bubble, logical px
+  bool _initialized = false;
+  double _dragDistance = 0;
 
   @override
-  void initState() {
-    super.initState();
-    _loadSavedPosition();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final size = MediaQuery.of(context).size;
+      // Default: right edge, clearly above the bottom navigation bar.
+      _pos = Offset(size.width - _size - 8, size.height - 220);
+      _loadSavedPosition();
+    }
   }
 
   Future<void> _loadSavedPosition() async {
@@ -63,7 +66,6 @@ class _GlobalFeedbackOverlayState
   Widget build(BuildContext context) {
     final signedIn = ref.watch(authStateProvider).asData?.value != null;
 
-    // Once signed in, fire the (self-throttling) store-review prompt once.
     if (signedIn && !_reviewChecked) {
       _reviewChecked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -71,53 +73,45 @@ class _GlobalFeedbackOverlayState
       });
     }
 
+    final size = MediaQuery.of(context).size;
+    final maxX = (size.width - _size).clamp(0.0, 99999.0);
+    final maxY = (size.height - _size).clamp(0.0, 99999.0);
+    final pos = _pos ?? Offset(maxX - 8, size.height - 220);
+    final clamped = Offset(pos.dx.clamp(0.0, maxX), pos.dy.clamp(0.0, maxY));
+
     return Stack(
       children: [
         widget.child,
         if (signedIn)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final maxX = constraints.maxWidth - _size;
-              final maxY = constraints.maxHeight - _size;
-              // Default position: bottom-right, above the nav bar.
-              final pos = _pos ??
-                  Offset(
-                    (maxX - 12).clamp(0.0, maxX),
-                    (maxY - 90).clamp(0.0, maxY),
+          Positioned(
+            left: clamped.dx,
+            top: clamped.dy,
+            // Listener uses RAW pointer events: Flutter routes every move/up of
+            // a pointer to the widget hit at pointer-DOWN, so the bubble follows
+            // the finger anywhere with no gesture-arena competition against
+            // scrollables or the app's tap handlers.
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => _dragDistance = 0,
+              onPointerMove: (e) {
+                _dragDistance += e.delta.distance;
+                setState(() {
+                  _pos = Offset(
+                    (clamped.dx + e.delta.dx).clamp(0.0, maxX),
+                    (clamped.dy + e.delta.dy).clamp(0.0, maxY),
                   );
-              final clamped = Offset(
-                pos.dx.clamp(0.0, maxX < 0 ? 0.0 : maxX),
-                pos.dy.clamp(0.0, maxY < 0 ? 0.0 : maxY),
-              );
-              return Positioned(
-                left: clamped.dx,
-                top: clamped.dy,
-                child: GestureDetector(
-                  onPanStart: (_) => _dragged = false,
-                  onPanUpdate: (d) {
-                    _dragged = true;
-                    setState(() {
-                      _pos = Offset(
-                        (clamped.dx + d.delta.dx).clamp(0.0, maxX),
-                        (clamped.dy + d.delta.dy).clamp(0.0, maxY),
-                      );
-                    });
-                  },
-                  onPanEnd: (_) {
-                    if (_pos != null) _savePosition(_pos!);
-                  },
-                  onTap: () {
-                    // Ignore the tap that ends a drag.
-                    if (_dragged) {
-                      _dragged = false;
-                      return;
-                    }
-                    appRouter.push('/feedback');
-                  },
-                  child: const _SupportBubble(),
-                ),
-              );
-            },
+                });
+              },
+              onPointerUp: (_) {
+                if (_dragDistance < 8) {
+                  // Treated as a tap → open support.
+                  appRouter.push('/feedback');
+                } else if (_pos != null) {
+                  _savePosition(_pos!);
+                }
+              },
+              child: const _SupportBubble(),
+            ),
           ),
       ],
     );

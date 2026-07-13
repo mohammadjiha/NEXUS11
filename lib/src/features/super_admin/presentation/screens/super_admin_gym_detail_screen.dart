@@ -1001,7 +1001,9 @@ class _SuperAdminEditSubSheetState
   Widget build(BuildContext context) {
     final remaining = (_totalAmount - _amountPaid).clamp(0.0, double.infinity);
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom +
+              MediaQuery.of(context).viewPadding.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         decoration: BoxDecoration(

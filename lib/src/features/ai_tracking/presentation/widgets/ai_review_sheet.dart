@@ -33,7 +33,9 @@ Future<Map<String, dynamic>?> showAiReviewSheet(
               left: 5.w,
               right: 5.w,
               top: 3.h,
-              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 3.h,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom +
+                  MediaQuery.of(sheetContext).viewPadding.bottom +
+                  2.h,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
