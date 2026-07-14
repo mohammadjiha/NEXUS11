@@ -1,0 +1,70 @@
+# Codemagic CI config — builds an UNSIGNED iOS IPA for NEXUS without a Mac.
+# Free tier: 500 macOS build-minutes/month, no credit card required.
+#
+# Setup (one time):
+#   1. Go to https://codemagic.io and sign up with your GitHub account.
+#   2. Authorize Codemagic and add the "mohammadjiha/NEXUS11" repository.
+#   3. Codemagic auto-detects this file. Pick the "iOS unsigned IPA" workflow.
+#   4. Press "Start new build". When it's green, download the IPA from Artifacts.
+#
+# The IPA is unsigned (no Apple Developer account needed to build). To install
+# it on a real iPhone you still need to sign it (AltStore / Sideloadly / a paid
+# Apple Developer account).
+
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    # No `triggering:` block → runs only when you press "Start build",
+    # which keeps free macOS minutes from being eaten on every push.
+    scripts:
+      - name: Configure Flutter features
+        script: |
+          flutter config --no-enable-swift-package-manager
+          # objective_c (a transitive dep) needs native code-assets enabled,
+          # otherwise the iOS dart_build phase fails.
+          flutter config --enable-native-assets
+
+      - name: Flutter pub get
+        script: flutter pub get
+
+      - name: Patch camera_avfoundation
+        script: |
+          find "$HOME/.pub-cache" -path "*/camera_avfoundation*/DefaultCamera.swift" | while read f; do
+            echo "Patching: $f"
+            sed -i '' \
+              's/AVCaptureSession\.wasInterruptedNotification/NSNotification.Name("AVCaptureSessionWasInterruptedNotification")/g' \
+              "$f"
+            sed -i '' \
+              's/AVCaptureSession\.runtimeErrorNotification/NSNotification.Name("AVCaptureSessionRuntimeErrorNotification")/g' \
+              "$f"
+          done
+
+      - name: Pod install
+        script: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build unsigned iOS app
+        script: |
+          # --no-tree-shake-icons avoids the icon-font subsetting failure class;
+          # --no-codesign builds without any Apple signing.
+          flutter build ios --release --no-codesign --no-tree-shake-icons
+
+      - name: Package into IPA
+        script: |
+          cd build/ios/iphoneos
+          rm -rf Payload NEXUS-unsigned.ipa
+          mkdir -p Payload
+          cp -R Runner.app Payload/Runner.app
+          zip -qry NEXUS-unsigned.ipa Payload
+          echo "IPA: $(du -sh NEXUS-unsigned.ipa | cut -f1)"
+    artifacts:
+      - build/ios/iphoneos/*.ipa
+      - build/ios/iphoneos/Runner.app
+      - flutter_drive.log
