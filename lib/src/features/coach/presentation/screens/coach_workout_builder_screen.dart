@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../smart_workout/models/routine_model.dart';
@@ -153,7 +154,7 @@ class _CoachWorkoutBuilderScreenState
   }
 
   void _toast(String m) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+    AppSnackbar.auto(context, m);
   }
 
   void _removeAt(int i) => setState(() => _exercises!.removeAt(i));

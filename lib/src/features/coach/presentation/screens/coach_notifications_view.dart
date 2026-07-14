@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
@@ -856,8 +857,6 @@ class _CoachNotificationsViewState
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.auto(context, message);
   }
 }

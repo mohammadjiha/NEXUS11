@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -217,14 +218,16 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Today's Check-in",
+                    L.t("Today's Check-in", 'حضور اليوم'),
                     style: TextStyle(
                         color: const Color(0xFF1C1C1E),
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800),
                   ),
                   Text(
-                    '$myCheckins of ${coachPlayerUids.length} players checked in',
+                    L.t(
+                        '$myCheckins of ${coachPlayerUids.length} players checked in',
+                        'حضر $myCheckins من ${coachPlayerUids.length} لاعب'),
                     style: TextStyle(
                         color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
                         fontSize: 11.sp),
@@ -270,14 +273,15 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'قوالبي',
+                    L.t('My Templates', 'قوالبي'),
                     style: TextStyle(
                         color: const Color(0xFF1C1C1E),
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800),
                   ),
                   Text(
-                    'قوالب التمارين الجاهزة — عاين، عدّل، وأرسل لمجموعة',
+                    L.t('Ready-made workout templates — preview, edit & send to a group',
+                        'قوالب التمارين الجاهزة — عاين، عدّل، وأرسل لمجموعة'),
                     style: TextStyle(
                         color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
                         fontSize: 11.sp),
@@ -334,7 +338,8 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
               ),
               SizedBox(height: 0.5.h),
               Text(
-                'Good morning, $firstName! ☀️',
+                L.t('Good morning, $firstName! ☀️',
+                    'صباح الخير، $firstName! ☀️'),
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w900,
@@ -344,7 +349,8 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
               ),
               SizedBox(height: 0.2.h),
               Text(
-                '$attention players need your attention today',
+                L.t('$attention players need your attention today',
+                    '$attention لاعب يحتاجون انتباهك اليوم'),
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.white.withValues(alpha: 0.45),
@@ -1418,14 +1424,37 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
   }
 
   String _playerMeta(UserModel player) {
-    final goal = _label(player.goal ?? 'get_fit');
+    final goal = _goalLabel(player.goal ?? 'get_fit');
+    final kg = L.t('kg', 'كغ');
+    final cm = L.t('cm', 'سم');
     final weight = player.weight == null
         ? '-'
-        : '${player.weight!.toStringAsFixed(0)} kg';
+        : '${player.weight!.toStringAsFixed(0)} $kg';
     final height = player.height == null
         ? '-'
-        : '${player.height!.toStringAsFixed(0)} cm';
+        : '${player.height!.toStringAsFixed(0)} $cm';
     return '$goal · $weight · $height';
+  }
+
+  /// Localized fitness-goal label. Falls back to a title-cased version of the
+  /// raw value for goals we don't have an explicit Arabic name for.
+  String _goalLabel(String value) {
+    if (L.isAr) {
+      const ar = {
+        'build_muscle': 'بناء عضل',
+        'muscle_gain': 'بناء عضل',
+        'lose_weight': 'خسارة وزن',
+        'weight_loss': 'خسارة وزن',
+        'get_fit': 'لياقة',
+        'general_fitness': 'لياقة عامة',
+        'gain_strength': 'زيادة قوة',
+        'strength': 'قوة',
+        'endurance': 'تحمّل',
+        'tone': 'شدّ الجسم',
+      };
+      return ar[value.toLowerCase()] ?? _label(value);
+    }
+    return _label(value);
   }
 
   String _label(String value) {
@@ -1482,9 +1511,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.auto(context, message);
   }
 
   InputDecoration _inpDeco(String hint) {

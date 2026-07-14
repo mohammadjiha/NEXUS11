@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import 'coach_home_view.dart';
@@ -58,7 +59,7 @@ class CoachDashboardScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFFE5E5EA), // Light grey background like HTML
       body: Stack(
         children: [
-          IndexedStack(
+          FadeIndexedStack(
             index: currentIndex,
             children: const [
               CoachHomeView(),
@@ -82,7 +83,7 @@ class CoachDashboardScreen extends ConsumerWidget {
           color: const Color(0xFFF5F5F7).withValues(alpha: 0.96),
           border: const Border(top: BorderSide(color: Color(0xFFE5E5EA), width: 0.5)),
         ),
-        padding: EdgeInsets.only(bottom: 1.5.h + (Theme.of(context).platform == TargetPlatform.android ? MediaQuery.of(context).padding.bottom * 0.5 : 0), top: 0.5.h),
+        padding: EdgeInsets.only(bottom: 2.0.h + (Theme.of(context).platform == TargetPlatform.android ? MediaQuery.of(context).padding.bottom * 0.65 : 0), top: 0.6.h),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -132,14 +133,14 @@ class CoachDashboardScreen extends ConsumerWidget {
           children: [
             Icon(
               icon,
-              size: 20.sp,
+              size: 22.sp,
               color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF8E8E93),
             ),
             SizedBox(height: 0.5.h),
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
                 color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF8E8E93),
               ),

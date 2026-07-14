@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../views/admin_finance_view.dart';
@@ -56,7 +57,7 @@ class AdminDashboardScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFF0A0A0F),
       body: Stack(
         children: [
-          IndexedStack(
+          FadeIndexedStack(
             // Re-create children when the locale changes so kept-alive tabs
             // don't keep showing the previous language (L.t strings).
             key: ValueKey(ref.watch(localeProvider).languageCode),

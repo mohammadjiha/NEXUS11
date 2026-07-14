@@ -299,11 +299,19 @@ class _MembersManagementScreenState
                     '${'coach_pay_outstanding_balance'.tr(context)} $owes ${'coach_jd'.tr(context)}',
                     type: 'payment_reminder',
                   ),
-                  icon: const Icon(Icons.payments_outlined, size: 22),
-                  label: Text('coach_remind_pay'.tr(context)),
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'coach_remind_pay'.tr(context),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF1C1C1E),
                     side: const BorderSide(color: Color(0xFFE5E5EA)),
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
                   ),
                 ),
               ),
@@ -319,12 +327,20 @@ class _MembersManagementScreenState
                   ),
                   icon: const Icon(
                     Icons.notifications_active_outlined,
-                    size: 22,
+                    size: 18,
                   ),
-                  label: Text('coach_alert_expire'.tr(context)),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'coach_alert_expire'.tr(context),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF1C1C1E),
                     side: const BorderSide(color: Color(0xFFE5E5EA)),
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
                   ),
                 ),
               ),

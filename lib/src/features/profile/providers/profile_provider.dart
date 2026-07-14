@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/localization/app_localizations.dart';
+
 import '../../auth/data/auth_repository.dart';
 import '../../onboarding/controllers/goal_selection_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
@@ -78,8 +80,8 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final levelName = goalState.fitnessLevel?.name ?? 'Beginner';
 
   final tags = [
-    {'name': _capitalize(goalName), 'color': 0xFF7A4D0A, 'bg': 0xFFFFF8E8},
-    {'name': _capitalize(levelName), 'color': 0xFF5B3FBF, 'bg': 0xFFF0EEFF},
+    {'name': _goalLabel(goalName), 'color': 0xFF7A4D0A, 'bg': 0xFFFFF8E8},
+    {'name': _levelLabel(levelName), 'color': 0xFF5B3FBF, 'bg': 0xFFF0EEFF},
   ];
 
   // Stats from History
@@ -134,8 +136,9 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
     'initials': initials,
     'handle': handle,
     'gym': gym,
-    'bio':
-        '${_capitalize(goalName)} journey 🔥 ${_capitalize(levelName)} lifter',
+    'bio': L.isAr
+        ? '${_goalLabel(goalName)} 🔥 ${_levelLabel(levelName)}'
+        : '${_capitalize(goalName)} journey 🔥 ${_capitalize(levelName)} lifter',
     'tags': tags,
     'workouts': workoutsCount.toString(),
     'streak': '$streak🔥',
@@ -152,6 +155,39 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
 
 String _capitalize(String s) =>
     s.isNotEmpty ? '${s[0].toUpperCase()}${s.substring(1)}' : s;
+
+/// Localized fitness-goal label (Arabic when the app is in Arabic, otherwise a
+/// title-cased version of the raw value).
+String _goalLabel(String v) {
+  if (!L.isAr) return _capitalize(v);
+  const m = {
+    'get_fit': 'اللياقة',
+    'general fitness': 'اللياقة العامة',
+    'general_fitness': 'اللياقة العامة',
+    'build_muscle': 'بناء العضل',
+    'muscle_gain': 'بناء العضل',
+    'lose_weight': 'خسارة الوزن',
+    'weight_loss': 'خسارة الوزن',
+    'gain_strength': 'زيادة القوة',
+    'strength': 'القوة',
+    'endurance': 'التحمّل',
+    'tone': 'شدّ الجسم',
+  };
+  return m[v.toLowerCase()] ?? _capitalize(v);
+}
+
+/// Localized fitness-level label.
+String _levelLabel(String v) {
+  if (!L.isAr) return _capitalize(v);
+  const m = {
+    'beginner': 'مبتدئ',
+    'intermediate': 'متوسط',
+    'advanced': 'متقدم',
+    'pro': 'محترف',
+    'expert': 'خبير',
+  };
+  return m[v.toLowerCase()] ?? _capitalize(v);
+}
 
 String _profileDisplayName(Ref ref, String fallbackFirstName) {
   final userModel = ref.watch(currentUserModelProvider).asData?.value;
@@ -181,63 +217,63 @@ final profileMetricsUiProvider = Provider<List<Map<String, dynamic>>>((ref) {
 
   return [
     {
-      'label': 'Weight',
+      'label': L.t('Weight', 'الوزن'),
       'val': metrics.weight.toStringAsFixed(1),
-      'unit': ' kg',
+      'unit': L.t(' kg', ' كغ'),
       ...calcTrend(metrics.weight, metrics.previousWeight),
     },
     {
-      'label': 'Height',
+      'label': L.t('Height', 'الطول'),
       'val': metrics.height.toStringAsFixed(0),
-      'unit': ' cm',
+      'unit': L.t(' cm', ' سم'),
       ...calcTrend(metrics.height, metrics.previousHeight),
     },
     {
-      'label': 'BMI',
+      'label': L.t('BMI', 'مؤشر الكتلة'),
       'val': metrics.bmi.toStringAsFixed(1),
       'unit': '',
       ...calcTrend(metrics.bmi, metrics.previousBmi),
     },
     {
-      'label': 'Body Fat',
+      'label': L.t('Body Fat', 'دهون الجسم'),
       'val': metrics.bodyFat.toStringAsFixed(1),
       'unit': '%',
       ...calcTrend(metrics.bodyFat, metrics.previousBodyFat),
     },
     {
-      'label': 'Muscle Mass',
+      'label': L.t('Muscle Mass', 'كتلة العضلات'),
       'val': metrics.muscleMass.toStringAsFixed(1),
-      'unit': ' kg',
+      'unit': L.t(' kg', ' كغ'),
       ...calcTrend(metrics.muscleMass, metrics.previousMuscleMass),
     },
     {
-      'label': 'Fat Free Mass',
+      'label': L.t('Fat Free Mass', 'الكتلة بلا دهون'),
       'val': metrics.fatFreeMass.toStringAsFixed(1),
-      'unit': ' kg',
+      'unit': L.t(' kg', ' كغ'),
       'trend': '—',
       'isUp': false,
       'isNeutral': true,
     },
     {
-      'label': 'Body Water',
+      'label': L.t('Body Water', 'ماء الجسم'),
       'val': metrics.water.toStringAsFixed(1),
-      'unit': ' kg',
+      'unit': L.t(' kg', ' كغ'),
       'trend': '—',
       'isUp': false,
       'isNeutral': true,
     },
     {
-      'label': 'BMR',
+      'label': L.t('BMR', 'الأيض الأساسي'),
       'val': metrics.bmr.toStringAsFixed(0),
-      'unit': ' kcal',
+      'unit': L.t(' kcal', ' سعرة'),
       'trend': '—',
       'isUp': false,
       'isNeutral': true,
     },
     {
-      'label': 'Metabolic Age',
+      'label': L.t('Metabolic Age', 'العمر الأيضي'),
       'val': metrics.metabolicAge.toStringAsFixed(0),
-      'unit': ' y',
+      'unit': L.t(' y', ' سنة'),
       'trend': '—',
       'isUp': false,
       'isNeutral': true,

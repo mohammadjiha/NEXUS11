@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -318,6 +319,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 onTap: () => _showDailyReminderSheet(context, ref),
               );
             }),
+            _buildSettingsRow(
+              icon: Icons.support_agent_rounded,
+              bg: const Color(0xFFE8F0FF),
+              iconColor: const Color(0xFF007AFF),
+              label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
+              onTap: () => context.push('/contact_developer'),
+            ),
           ]),
           SizedBox(height: 1.h),
           _buildSettingsGroup([
@@ -1455,8 +1463,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
   }
 
   void _showSnack(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.auto(context, message);
   }
 }

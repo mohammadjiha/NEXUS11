@@ -48,7 +48,7 @@ class NexusShopScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         Text(
-                          'Nexus Shop',
+                          L.t('Nexus Shop', 'متجر نيكسس'),
                           style: TextStyle(
                             fontSize: 19.sp,
                             fontWeight: FontWeight.w800,

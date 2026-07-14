@@ -226,16 +226,37 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       backgroundColor: const Color(0xFFF5F5F7),
       body: Stack(
         children: [
-          _getTab(
-            tabIndex,
-            firstName: firstName,
-            initials: initials,
-            metrics: metrics,
-            nutrition: nutrition,
-            workoutHistory: workoutHistory,
-            todaysRoutine: todaysRoutine,
-            userModel: userModel,
-            coach: coach,
+          // Smooth fade + slight rise when switching bottom-nav tabs, instead
+          // of snapping instantly. The tab is keyed by index so the switcher
+          // knows to animate on change.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.02),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(tabIndex),
+              child: _getTab(
+                tabIndex,
+                firstName: firstName,
+                initials: initials,
+                metrics: metrics,
+                nutrition: nutrition,
+                workoutHistory: workoutHistory,
+                todaysRoutine: todaysRoutine,
+                userModel: userModel,
+                coach: coach,
+              ),
+            ),
           ),
           _buildBottomNav(context, ref),
         ],

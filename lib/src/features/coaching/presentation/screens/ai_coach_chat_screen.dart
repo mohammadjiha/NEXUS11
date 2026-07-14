@@ -98,10 +98,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         _isInitializing = false;
         _messages.add({
           'type': 'bot',
-          'text':
+          'text': L.t(
               'Good morning $name! 💪\n\nYour **Recovery Score is $recovery%** today. I\'m NEXUS AI, ready to help you crush your goals.\n\nWhat can I help you with?',
+              'صباح الخير $name! 💪\n\n**درجة تعافيك $recovery%** اليوم. أنا NEXUS AI، جاهز أساعدك تحقق أهدافك.\n\nكيف أقدر أساعدك؟'),
           'time': DateFormat('h:mm a').format(DateTime.now()),
-          'chips': ['📋 Today\'s workout', '🍗 Nutrition', '📊 Progress'],
+          'chips': [
+            L.t('📋 Today\'s workout', '📋 تمرين اليوم'),
+            L.t('🍗 Nutrition', '🍗 التغذية'),
+            L.t('📊 Progress', '📊 التقدّم'),
+          ],
         });
       });
     } catch (e) {
@@ -460,7 +465,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
-                  '● Online — always here for you',
+                  L.t('● Online — always here for you',
+                      '● متصل — دائماً هنا لأجلك'),
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w600,
@@ -748,11 +754,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
   Widget _buildQuickActionsBar() {
     final actions = [
-      {'icon': '✏️', 'label': 'Customize workout'},
-      {'icon': '📊', 'label': 'Progress'},
-      {'icon': '🩹', 'label': 'Injury concern'},
-      {'icon': '🍽️', 'label': 'Meal plan'},
-      {'icon': '🎥', 'label': 'Form check'},
+      {'icon': '✏️', 'label': L.t('Customize workout', 'تعديل التمرين')},
+      {'icon': '📊', 'label': L.t('Progress', 'التقدّم')},
+      {'icon': '🩹', 'label': L.t('Injury concern', 'إصابة أو ألم')},
+      {'icon': '🍽️', 'label': L.t('Meal plan', 'خطة وجبات')},
+      {'icon': '🎥', 'label': L.t('Form check', 'فحص الأداء')},
     ];
 
     return Container(

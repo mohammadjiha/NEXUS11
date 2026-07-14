@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -1004,27 +1005,28 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           title,
           style: TextStyle(
             color: Colors.white,
-            fontSize: 14.sp,
+            fontSize: 17.sp,
             fontWeight: FontWeight.w700,
           ),
         ),
         content: Text(
           body,
-          style: TextStyle(color: Colors.white70, fontSize: 11.sp),
+          style: TextStyle(color: Colors.white70, fontSize: 14.sp),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: TextStyle(color: Colors.white54, fontSize: 15.sp),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Confirm', 'تأكيد'),
-              style: TextStyle(color: Color(0xFFFF3B30)),
+              style: const TextStyle(color: Color(0xFFFF3B30))
+                  .copyWith(fontSize: 15.sp),
             ),
           ),
         ],
@@ -1035,7 +1037,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    AppSnackbar.auto(context, msg);
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -1623,14 +1625,14 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
               L.t('Edit Coach', 'تعديل المدرب'),
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 16.sp,
+                fontSize: 19.sp,
                 fontWeight: FontWeight.w800,
               ),
             ),
             SizedBox(height: 0.5.h),
             Text(
               widget.coach.email,
-              style: TextStyle(color: Colors.white54, fontSize: 11.sp),
+              style: TextStyle(color: Colors.white54, fontSize: 13.sp),
             ),
             SizedBox(height: 3.h),
 
@@ -1670,7 +1672,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
                         L.t('Save', 'حفظ'),
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 13.sp,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1690,10 +1692,10 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: TextStyle(color: Colors.white, fontSize: 12.sp),
+      style: TextStyle(color: Colors.white, fontSize: 15.sp),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Colors.white54, fontSize: 10.sp),
+        labelStyle: TextStyle(color: Colors.white54, fontSize: 13.sp),
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.07),
         contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
@@ -2560,7 +2562,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    AppSnackbar.auto(context, msg);
   }
 
   @override

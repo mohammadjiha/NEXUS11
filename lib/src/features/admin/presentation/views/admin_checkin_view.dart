@@ -3,8 +3,11 @@ import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import '../screens/player_attendance_history_screen.dart';
+import '../screens/gym_attendance_report_screen.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;
@@ -40,21 +43,17 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
       );
       ref.invalidate(todayCheckInsProvider(widget.gymId));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                L.t('${player.firstName ?? player.email} checked in ✅', 'تم تسجيل حضور ${player.firstName ?? player.email} ✅')),
-            backgroundColor: const Color(0xFF34C759),
-          ),
+        AppSnackbar.success(
+          context,
+          L.t('${player.firstName ?? player.email} checked in ✅',
+              'تم تسجيل حضور ${player.firstName ?? player.email} ✅'),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
-            backgroundColor: const Color(0xFFFF3B30),
-          ),
+        AppSnackbar.error(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
         );
       }
     }
@@ -89,6 +88,19 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                 color: Colors.white,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700)),
+        actions: [
+          IconButton(
+            tooltip: L.t('Attendance report', 'تقرير الحضور'),
+            icon: const Icon(Icons.insights_rounded, color: Color(0xFF34C759)),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    GymAttendanceReportScreen(gymId: widget.gymId),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -240,6 +252,15 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                       player: p,
                       isCheckedIn: isCheckedIn,
                       onCheckIn: () => _checkIn(p),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PlayerAttendanceHistoryScreen(
+                            gymId: widget.gymId,
+                            player: p,
+                          ),
+                        ),
+                      ),
                     );
                   },
                 );
@@ -281,11 +302,13 @@ class _PlayerCheckinTile extends StatelessWidget {
   final UserModel player;
   final bool isCheckedIn;
   final VoidCallback onCheckIn;
+  final VoidCallback onTap;
 
   const _PlayerCheckinTile({
     required this.player,
     required this.isCheckedIn,
     required this.onCheckIn,
+    required this.onTap,
   });
 
   @override
@@ -296,7 +319,10 @@ class _PlayerCheckinTile extends StatelessWidget {
         '${player.firstName?.isNotEmpty ?? false ? player.firstName![0] : ''}${player.lastName?.isNotEmpty ?? false ? player.lastName![0] : ''}'
             .toUpperCase();
 
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
       decoration: BoxDecoration(
@@ -383,6 +409,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                           fontWeight: FontWeight.w700)),
                 ),
         ],
+      ),
       ),
     );
   }

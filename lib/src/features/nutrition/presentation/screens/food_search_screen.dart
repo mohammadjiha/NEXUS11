@@ -230,9 +230,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           // Barcode scanner — scans a packaged product and opens its details.
           GestureDetector(
             onTap: () async {
-              final result = await Navigator.push<FoodModel?>(
-                context,
+              final result = await Navigator.of(context, rootNavigator: true)
+                  .push<FoodModel?>(
                 MaterialPageRoute(
+                    fullscreenDialog: true,
                     builder: (_) => const BarcodeScannerScreen()),
               );
               if (result != null && mounted) {

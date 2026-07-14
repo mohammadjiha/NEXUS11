@@ -53,6 +53,37 @@ class AppTheme {
         bodyMedium: TextStyle(color: Color(0xFF3A3A3C)),
         bodySmall: TextStyle(color: Color(0xFF6E6E73)),
       ),
+      // Smooth, consistent page transitions on every platform (fade + gentle
+      // rise) — used by MaterialPageRoute pushes and any default routes, so
+      // navigation feels polished and never shows the slow default animation.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+      // Unified base look for EVERY snackbar in the app: an elegant dark
+      // floating card with rounded corners and white text. Messages routed
+      // through AppSnackbar add a colored type icon on top of this; plain
+      // snackbars still inherit this consistent style automatically.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF1C1C1E),
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: const Color(0xFF34C759),
+        elevation: 8,
+        insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
     );
   }
 

@@ -313,30 +313,6 @@ class ProfileScreen extends ConsumerWidget {
                                   user['role'] == 'gym_admin')
                                 SizedBox(width: 2.w),
                               GestureDetector(
-                                onTap: () => _handleRenewTap(context, user),
-                                child: Container(
-                                  width: 12.w,
-                                  height: 12.w,
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFFFD700,
-                                    ).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(3.w),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFFFFD700,
-                                      ).withValues(alpha: 0.5),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.workspace_premium_rounded,
-                                    color: const Color(0xFFB8860B),
-                                    size: 20.sp,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 2.w),
-                              GestureDetector(
                                 onTap: () => context.push('/profile_settings'),
                                 child: _buildIconButton(
                                   Icons.settings_outlined,
@@ -361,17 +337,20 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    _buildStatItem(user['workouts'] as String, 'Workouts'),
+                    _buildStatItem(
+                        user['workouts'] as String, L.t('Workouts', 'تمارين')),
                     _buildDivider(),
-                    _buildStatItem(user['streak'] as String, 'Streak'),
+                    _buildStatItem(
+                        user['streak'] as String, L.t('Streak', 'تتابع')),
                     _buildDivider(),
                     _buildStatItem(
                       user['progress'] as String,
-                      'Progress',
+                      L.t('Progress', 'تقدّم'),
                       valColor: const Color(0xFF34C759),
                     ),
                     _buildDivider(),
-                    _buildStatItem(user['thisWeek'] as String, 'This Week'),
+                    _buildStatItem(user['thisWeek'] as String,
+                        L.t('This Week', 'هذا الأسبوع')),
                   ],
                 ),
               ),
@@ -441,7 +420,7 @@ class ProfileScreen extends ConsumerWidget {
               child: Text(
                 val,
                 style: TextStyle(
-                  fontSize: 22.sp,
+                  fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
                   color: valColor ?? const Color(0xFF1C1C1E),
                 ),
@@ -481,9 +460,12 @@ class ProfileScreen extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          _buildTabItem(ref, 'Overview', ProfileTab.overview, currentTab),
-          _buildTabItem(ref, 'Stats', ProfileTab.stats, currentTab),
-          _buildTabItem(ref, 'Records', ProfileTab.records, currentTab),
+          _buildTabItem(ref, L.t('Overview', 'نظرة عامة'), ProfileTab.overview,
+              currentTab),
+          _buildTabItem(
+              ref, L.t('Stats', 'إحصائيات'), ProfileTab.stats, currentTab),
+          _buildTabItem(
+              ref, L.t('Records', 'أرقام قياسية'), ProfileTab.records, currentTab),
         ],
       ),
     );

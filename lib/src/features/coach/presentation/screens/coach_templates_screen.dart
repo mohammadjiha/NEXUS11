@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
@@ -114,8 +115,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
 
   CoachWorkoutTemplate get t => widget.template;
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m) => AppSnackbar.auto(context, m);
 
   Future<void> _rename() async {
     final ctrl = TextEditingController(text: t.name);
@@ -433,8 +433,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
     }
   }
 
-  void _toast(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m) => AppSnackbar.auto(context, m);
 
   @override
   Widget build(BuildContext context) {

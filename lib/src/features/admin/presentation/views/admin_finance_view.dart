@@ -1214,22 +1214,22 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         children: [
           Row(
             children: [
-              Text(emoji, style: TextStyle(fontSize: 14.sp)),
+              Text(emoji, style: TextStyle(fontSize: 15.sp)),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(cat,
                     style: TextStyle(
-                        fontSize: 11.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                         color: Colors.white)),
               ),
               Text('${pct.toStringAsFixed(0)}%',
                   style:
-                      TextStyle(fontSize: 10.sp, color: Colors.white38)),
+                      TextStyle(fontSize: 12.sp, color: Colors.white38)),
               SizedBox(width: 2.w),
               Text('${amount.toStringAsFixed(0)} JD',
                   style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                       color: color)),
             ],
@@ -1269,7 +1269,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       ),
       child: Row(
         children: [
-          Text(_catIcon(cat), style: TextStyle(fontSize: 16.sp)),
+          Text(_catIcon(cat), style: TextStyle(fontSize: 18.sp)),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -1278,7 +1278,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 Text(
                   desc.isNotEmpty ? desc : _catLabel(cat),
                   style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
                       color: Colors.white),
                 ),
@@ -1286,7 +1286,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 Text(
                   '${_catLabel(cat)}${date != null ? ' · ${DateFormat('MMM d').format(date)}' : ''}',
                   style: TextStyle(
-                      fontSize: 9.sp,
+                      fontSize: 12.sp,
                       color: Colors.white.withValues(alpha: 0.35)),
                 ),
               ],
@@ -1295,7 +1295,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           Text(
             '-${amount.toStringAsFixed(0)} JD',
             style: TextStyle(
-              fontSize: 12.sp,
+              fontSize: 15.sp,
               fontWeight: FontWeight.w800,
               color: const Color(0xFFFF3B30),
             ),

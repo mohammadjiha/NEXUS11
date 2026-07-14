@@ -1131,6 +1131,50 @@ class AdminRepository {
         });
   }
 
+  /// All check-in records for a single player, newest first.
+  ///
+  /// Uses a single-field `where('playerUid')` query so Firestore needs NO
+  /// composite index. A player has at most one check-in per day (enforced in
+  /// [checkInPlayer]), so this list stays small; the caller filters it by
+  /// date range in memory. Each record carries `dateKey` (YYYY-MM-DD) and
+  /// `checkedInAt` (ISO time string).
+  Future<List<Map<String, dynamic>>> getPlayerCheckInHistory({
+    required String gymId,
+    required String playerUid,
+  }) async {
+    final snap = await _firestore
+        .collection('gyms')
+        .doc(gymId)
+        .collection('checkins')
+        .where('playerUid', isEqualTo: playerUid)
+        .get();
+    final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+    list.sort((a, b) {
+      final ta = (a['checkedInAt'] as String?) ?? (a['dateKey'] as String? ?? '');
+      final tb = (b['checkedInAt'] as String?) ?? (b['dateKey'] as String? ?? '');
+      return tb.compareTo(ta); // newest first
+    });
+    return list;
+  }
+
+  /// All gym check-ins between [fromKey] and [toKey] inclusive (both
+  /// 'YYYY-MM-DD'). A range filter on a single field needs no composite index.
+  /// Used by the gym-wide attendance report to aggregate per player.
+  Future<List<Map<String, dynamic>>> getGymCheckInHistory({
+    required String gymId,
+    required String fromKey,
+    required String toKey,
+  }) async {
+    final snap = await _firestore
+        .collection('gyms')
+        .doc(gymId)
+        .collection('checkins')
+        .where('dateKey', isGreaterThanOrEqualTo: fromKey)
+        .where('dateKey', isLessThanOrEqualTo: toKey)
+        .get();
+    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+  }
+
   // ── Subscription Freeze ────────────────────────────────────────────────────
 
   /// Freeze a player's subscription and immediately extend the end date.
@@ -2634,6 +2678,32 @@ final todayCheckInsProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
       return ref.watch(adminRepositoryProvider).getTodayCheckInsStream(gymId);
     });
+
+/// Full check-in history for one player. Key = (gymId, playerUid).
+/// autoDispose so re-opening the screen re-fetches fresh data after new
+/// check-ins instead of showing a stale cached result.
+final playerCheckInHistoryProvider = FutureProvider.autoDispose.family<
+    List<Map<String, dynamic>>, ({String gymId, String playerUid})>((
+  ref,
+  key,
+) {
+  return ref.watch(adminRepositoryProvider).getPlayerCheckInHistory(
+        gymId: key.gymId,
+        playerUid: key.playerUid,
+      );
+});
+
+/// Gym-wide check-ins within a date range. Key = (gymId, fromKey, toKey).
+/// autoDispose for the same freshness reason as above.
+final gymCheckInHistoryProvider = FutureProvider.autoDispose.family<
+    List<Map<String, dynamic>>,
+    ({String gymId, String fromKey, String toKey})>((ref, key) {
+  return ref.watch(adminRepositoryProvider).getGymCheckInHistory(
+        gymId: key.gymId,
+        fromKey: key.fromKey,
+        toKey: key.toKey,
+      );
+});
 
 final superAdminMessagesProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {

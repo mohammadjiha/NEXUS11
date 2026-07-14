@@ -10,6 +10,7 @@ import '../../core/utils/role_utils.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
+import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -325,9 +326,27 @@ CustomTransitionPage<T> _buildPageWithFastFade<T>(
   return CustomTransitionPage<T>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 150),
+    // A gentle fade + slight rise with an ease-out curve. Feels premium and
+    // smooth, and the short motion hides the first build frame so transitions
+    // never look like they "hang" or stutter.
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 210),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(opacity: animation, child: child);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.035),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
     },
   );
 }
@@ -779,6 +798,11 @@ final appRouter = GoRouter(
       path: '/feedback',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const FeedbackScreen()),
+    ),
+    GoRoute(
+      path: '/contact_developer',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const ContactDeveloperScreen()),
     ),
   ],
 );

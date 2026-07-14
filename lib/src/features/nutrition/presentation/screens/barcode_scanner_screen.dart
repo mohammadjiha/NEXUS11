@@ -511,14 +511,40 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
       );
     }
 
+    // Full-bleed camera: size the preview so it always COVERS the whole screen
+    // (cropping the excess) instead of leaving black bars. We compute the exact
+    // cover box from the preview's real aspect ratio and force it with an
+    // OverflowBox so it can spill past the screen edges, then clip.
     return Positioned.fill(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: c.value.previewSize!.height,
-          height: c.value.previewSize!.width,
-          child: CameraPreview(c),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pw = c.value.previewSize!.width;
+          final ph = c.value.previewSize!.height;
+          // Displayed (portrait) aspect = short side / long side (width/height).
+          final displayAspect = pw < ph ? pw / ph : ph / pw;
+
+          final screenW = constraints.maxWidth;
+          final screenH = constraints.maxHeight;
+
+          // Start by matching width; if that doesn't cover the height, match
+          // height instead. Either way the box fully covers the screen.
+          double boxW = screenW;
+          double boxH = screenW / displayAspect;
+          if (boxH < screenH) {
+            boxH = screenH;
+            boxW = screenH * displayAspect;
+          }
+
+          return ClipRect(
+            child: OverflowBox(
+              minWidth: boxW,
+              maxWidth: boxW,
+              minHeight: boxH,
+              maxHeight: boxH,
+              child: CameraPreview(c),
+            ),
+          );
+        },
       ),
     );
   }
@@ -549,16 +575,24 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         ],
       ),
       body: Stack(
+        // Expand so the camera layer fills the WHOLE screen. Without this the
+        // Stack would shrink to the size of the framing box (its only
+        // non-positioned child), leaving the camera in a tiny box.
+        fit: StackFit.expand,
         alignment: Alignment.center,
         children: [
           _buildCameraLayer(),
-          // Framing window.
-          Container(
-            width: 70.w,
-            height: 70.w,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.white, width: 3),
-              borderRadius: BorderRadius.circular(4.w),
+          // Centered square framing window — shows the player where to place
+          // the product barcode / QR. The camera fills the whole screen behind.
+          Center(
+            child: Container(
+              width: 65.w,
+              height: 65.w,
+              decoration: BoxDecoration(
+                border: Border.all(
+                    color: const Color(0xFF34C759), width: 3),
+                borderRadius: BorderRadius.circular(4.w),
+              ),
             ),
           ),
           Positioned(
@@ -594,58 +628,72 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           if (_notFoundCode != null)
             Positioned.fill(
               child: Container(
-                color: Colors.black.withValues(alpha: 0.85),
-                padding: EdgeInsets.all(6.w),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.inventory_2_outlined,
-                        color: Colors.white, size: 34.sp),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'barcode_not_found_title'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w800),
-                    ),
-                    SizedBox(height: 1.h),
-                    Text(
-                      'barcode_not_found_desc'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white70, fontSize: 13.sp),
-                    ),
-                    SizedBox(height: 3.h),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _openManual,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF007AFF),
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 1.7.h),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(3.w)),
+                color: Colors.black.withValues(alpha: 0.9),
+                // SafeArea + scroll so the centered card can never overflow the
+                // screen (the "BOTTOM OVERFLOWED" error), on any device height.
+                child: SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(6.w),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 90.w),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.inventory_2_outlined,
+                                color: Colors.white, size: 30.sp),
+                            SizedBox(height: 2.h),
+                            Text(
+                              'barcode_not_found_title'.tr(context),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17.sp,
+                                  fontWeight: FontWeight.w800),
+                            ),
+                            SizedBox(height: 1.h),
+                            Text(
+                              'barcode_not_found_desc'.tr(context),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: Colors.white70, fontSize: 13.sp),
+                            ),
+                            SizedBox(height: 3.h),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: _openManual,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF007AFF),
+                                  foregroundColor: Colors.white,
+                                  padding:
+                                      EdgeInsets.symmetric(vertical: 1.7.h),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(3.w)),
+                                ),
+                                icon: const Icon(Icons.edit_note_rounded),
+                                label: Text('barcode_add_myself'.tr(context),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                            ),
+                            SizedBox(height: 1.5.h),
+                            TextButton(
+                              onPressed: _resumeScanning,
+                              child: Text('barcode_try_again'.tr(context),
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                          ],
                         ),
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: Text('barcode_add_myself'.tr(context),
-                            style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w800)),
                       ),
                     ),
-                    SizedBox(height: 1.5.h),
-                    TextButton(
-                      onPressed: _resumeScanning,
-                      child: Text('barcode_try_again'.tr(context),
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

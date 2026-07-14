@@ -11,6 +11,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -3596,9 +3597,7 @@ class _PushWorkoutTemplateSheetState
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.auto(context, message);
   }
 
   @override

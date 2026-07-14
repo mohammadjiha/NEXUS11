@@ -2338,9 +2338,11 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                 // Barcode scan → look up product → add to THIS meal.
                 GestureDetector(
                   onTap: () async {
-                    final result = await Navigator.push<FoodModel?>(
-                      context,
+                    final result =
+                        await Navigator.of(context, rootNavigator: true)
+                            .push<FoodModel?>(
                       MaterialPageRoute(
+                        fullscreenDialog: true,
                         builder: (_) => const BarcodeScannerScreen(),
                       ),
                     );

@@ -538,7 +538,7 @@ class CommunityScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
-                      '🏆  الرانك العام',
+                      L.t('🏆  Global Rank', '🏆  الرانك العام'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.sp,
@@ -562,7 +562,7 @@ class CommunityScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
-                      '💪  رانك القوة',
+                      L.t('💪  Strength Rank', '💪  رانك القوة'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.sp,

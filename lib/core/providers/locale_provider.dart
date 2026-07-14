@@ -15,7 +15,11 @@ class LocaleNotifier extends Notifier<Locale> {
   Locale build() {
     final prefs = ref.read(sharedPreferencesProvider);
     final savedCode = prefs.getString(_localeKey);
-    return savedCode != null ? Locale(savedCode) : const Locale('en');
+    // Default to Arabic: this is an Arabic-first gym app (the UI is written
+    // with direction-aware widgets and RTL support), and defaulting to English
+    // left many localized `.tr` strings showing English. Users can still switch
+    // via setLocale.
+    return savedCode != null ? Locale(savedCode) : const Locale('ar');
   }
 
   Future<void> setLocale(Locale locale) async {
