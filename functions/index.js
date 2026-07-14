@@ -2428,6 +2428,13 @@ exports.resetPasswordViaPhone = functions
       throw new functions.https.HttpsError("invalid-argument", "Password must be at least 6 characters.");
     }
 
+    // The device the recovery is happening on. Verifying the SMS OTP already
+    // proved ownership of this account, so we auto-rebind the one-device lock
+    // to THIS device (and clear any stale pending change request) — otherwise
+    // the legitimate owner gets locked out of their own account right after a
+    // password reset and would have to wait for super-admin approval.
+    const deviceId = String((data && data.deviceId) || "").trim();
+
     const db = getFirestore();
     const phoneKey = verifiedPhone.replace(/\D/g, "");
     const recoverySnap = await db.collection("accountRecovery").doc(phoneKey).get();
@@ -2450,13 +2457,22 @@ exports.resetPasswordViaPhone = functions
     // again. Clear it so the admin panel correctly falls back to "no
     // password on file" instead of silently displaying an outdated value.
     try {
-      await db.collection("users").doc(uid).update({
+      const update = {
         temporaryPassword: FieldValue.delete(),
         temporaryPasswordSet: false,
         updatedAt: FieldValue.serverTimestamp(),
-      });
+      };
+      // Auto-rebind the one-device lock to the recovering device (ownership
+      // already proven via the SMS OTP above) and clear any pending request.
+      if (deviceId) {
+        update.boundDeviceId = deviceId;
+        update.pendingDeviceId = FieldValue.delete();
+        update.deviceChangeRequested = false;
+        update.deviceChangeRequestedAt = FieldValue.delete();
+      }
+      await db.collection("users").doc(uid).update(update);
     } catch (e) {
-      console.warn("[resetPasswordViaPhone] stale temp-password cleanup skipped:", e.message);
+      console.warn("[resetPasswordViaPhone] post-reset cleanup skipped:", e.message);
     }
 
     const email = recoveryData.email || "";

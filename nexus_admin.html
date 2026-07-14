@@ -246,6 +246,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <div class="sidebar-section">المستخدمون</div>
     <button class="nav-item" id="nav-users" onclick="showPage('users')"><span class="nav-icon">👥</span>كل المستخدمين</button>
     <button class="nav-item" id="nav-devicerequests" onclick="showPage('devicerequests')"><span class="nav-icon">📱</span>طلبات الجهاز</button>
+    <button class="nav-item" id="nav-consents" onclick="showPage('consents')"><span class="nav-icon">📝</span>الموافقات</button>
     <button class="nav-item" id="nav-players" onclick="showPage('players')"><span class="nav-icon">🏃</span>اللاعبون</button>
     <button class="nav-item" id="nav-coaches" onclick="showPage('coaches')"><span class="nav-icon">🧑‍💼</span>الكوتش</button>
     <div class="sidebar-section">المالية</div>
@@ -366,6 +367,13 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
       <div class="page-title">طلبات تغيير الجهاز 📱</div>
       <div class="page-sub">حسابات حاولت تسجّل الدخول من جهاز مختلف — وافق ليفتح على الجهاز الجديد، أو ارفض ليظل مقفولاً على القديم.</div>
       <div id="device-requests-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Legal consents log -->
+    <div class="page" id="page-consents">
+      <div class="page-title">سجل الموافقات 📝</div>
+      <div class="page-sub">كل مستخدم وافق على شروط الاستخدام وسياسة الخصوصية — الاسم، الدور، وقت الموافقة، ونسخة الشروط.</div>
+      <div id="consents-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
     </div>
 
     <!-- Feedback / Support -->
@@ -1416,7 +1424,7 @@ function showPage(page) {
   document.getElementById(`page-${page}`)?.classList.add('active');
   document.getElementById(`nav-${page}`)?.classList.add('active');
   ({overview:renderOverview,gyms:renderGyms,users:renderUsers,
-    devicerequests:renderDeviceRequests,
+    devicerequests:renderDeviceRequests,consents:renderConsents,
     players:renderPlayers,coaches:renderCoaches,
     payments:loadPaymentsPage,messages:loadMessagesPage,
     invoices:loadInvoicesPage,feedback:renderFeedback,
@@ -1467,6 +1475,33 @@ function renderDeviceRequests() {
             <button style="${btn};background:#34C759" onclick="approveDeviceChange('${u.uid}')">✅ موافقة</button>
             <button style="${btn};background:#FF3B30" onclick="rejectDeviceChange('${u.uid}')">✋ رفض</button>
           </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Render Consents (who accepted the legal terms) ──
+function renderConsents() {
+  const list = document.getElementById('consents-list');
+  if (!list) return;
+  const rows = allUsers.filter(u => u.termsAccepted === true)
+    .sort((a,b)=>(b.termsAcceptedAt?.seconds||0)-(a.termsAcceptedAt?.seconds||0));
+  if (rows.length === 0) {
+    list.innerHTML = '<div class="no-data">لا موافقات مسجّلة بعد</div>';
+    return;
+  }
+  const head = `<div style="font-weight:800;font-size:15px;margin-bottom:12px">✅ وافق ${rows.length} مستخدم</div>`;
+  list.innerHTML = head + rows.map(u => {
+    const name = (`${u.firstName||''} ${u.lastName||''}`).trim() || u.email || u.uid;
+    return `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:800;font-size:15px">${esc(name)}</div>
+          <div style="color:var(--text3);font-size:12px">${esc(u.email||'')} · ${esc(u.role||'')}</div>
+        </div>
+        <div style="text-align:left;color:var(--text3);font-size:12px">
+          <div>${fmtDate(u.termsAcceptedAt)}</div>
+          <div>النسخة: v${esc(u.termsVersion||'—')}</div>
         </div>
       </div>`;
   }).join('');

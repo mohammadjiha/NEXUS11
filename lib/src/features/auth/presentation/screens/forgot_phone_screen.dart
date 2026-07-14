@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
 
 enum _Step { phone, otp, newPassword }
@@ -210,9 +211,15 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
+      // Send this device's id so the server auto-rebinds the one-device lock
+      // to it (ownership already proven by the SMS OTP) — the owner won't get
+      // locked out of their own account after resetting the password.
+      final deviceId = await DeviceIdService.get();
+
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('resetPasswordViaPhone');
-      final result = await callable.call({'newPassword': pass});
+      final result =
+          await callable.call({'newPassword': pass, 'deviceId': deviceId});
       final email  = (result.data as Map<String, dynamic>?)?['email'] as String?;
 
       await FirebaseAuth.instance.signOut();
