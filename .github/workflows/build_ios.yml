@@ -59,7 +59,11 @@ jobs:
           flutter --version
 
           set +e
-          flutter build ios --no-codesign 2>&1 | tee build_ios.log
+          # --no-tree-shake-icons: the icon font subsetter fails the release
+          # build if it finds any non-constant IconData instance, and this is
+          # NOT reported by `flutter analyze`. Disabling it is safe (slightly
+          # larger icon font) and removes that whole class of build failure.
+          flutter build ios --no-codesign --no-tree-shake-icons 2>&1 | tee build_ios.log
           flutter_status=${PIPESTATUS[0]}
           set -e
 
@@ -97,6 +101,7 @@ jobs:
               ENABLE_USER_SCRIPT_SANDBOXING=NO \
               CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES \
               COMPILER_INDEX_STORE_ENABLE=NO \
+              TREE_SHAKE_ICONS=NO \
               2>&1 | tee -a ../build_ios.log
             xcode_status=${PIPESTATUS[0]}
             set -e
@@ -134,10 +139,12 @@ jobs:
       - name: Show real build errors on failure
         if: failure()
         run: |
-          echo "================ ERROR LINES ================"
-          grep -nE "error:|fatal error|ld: |Undefined symbol|clang:|The following build commands failed|Swift Compiler Error" build_ios.log || echo "No explicit 'error:' lines found."
-          echo "================ LAST 120 LINES ============="
-          tail -n 120 build_ios.log
+          echo "================ ERROR LINES (case-insensitive) ================"
+          grep -niE "error:|fatal error|ld: |undefined symbol|clang:|the following build commands failed|swift compiler error|cannot tree shake|non-constant instances of icondata|gen_snapshot|target dart_build failed|exception" build_ios.log || echo "No explicit error lines matched."
+          echo "================ FIRST 250 LINES (flutter build output) ============="
+          head -n 250 build_ios.log
+          echo "================ LAST 150 LINES ============="
+          tail -n 150 build_ios.log
 
       - name: Upload iOS build log on failure
         if: failure()
