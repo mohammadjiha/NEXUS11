@@ -16,6 +16,7 @@ import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_gym_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
+import '../../features/auth/presentation/screens/terms_consent_screen.dart';
 import '../../features/auth/presentation/screens/verify_phone_2fa_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
 import '../../features/coach/presentation/screens/coach_monitoring_screen.dart';
@@ -86,6 +87,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
               final newSubExpired = subEndTs is Timestamp
                   ? subEndTs.toDate().isBefore(DateTime.now())
                   : false;
+              // Legal consent — every user must accept terms/privacy once.
+              final newTermsAccepted =
+                  data?['termsAccepted'] as bool? ?? false;
 
               // ── Start watching gym doc when gymId is known/changed ─────────
               if (newGymId != null &&
@@ -175,6 +179,12 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 }
               }
 
+              // Applies to ALL roles (not just players).
+              if (newTermsAccepted != _termsAccepted) {
+                _termsAccepted = newTermsAccepted;
+                changed = true;
+              }
+
               if (changed) notifyListeners();
             });
         notifyListeners();
@@ -198,6 +208,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
           _userSuspended        = false;
           _userFrozen           = false;
           _subscriptionExpired  = false;
+          _termsAccepted        = false;
           try {
             app_main.globalSharedPrefs.remove('user_role');
           } catch (_) {}
@@ -217,6 +228,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool _userSuspended       = false;
   bool _userFrozen          = false;
   bool _subscriptionExpired = false;
+  bool _termsAccepted       = false;
 
   /// Tracks whether we have already stamped lastLogin for this app session.
   /// Prevents repeated writes when the Firestore snapshot stream re-fires.
@@ -238,6 +250,17 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool get userSuspended        => _userSuspended;
   bool get userFrozen           => _userFrozen;
   bool get subscriptionExpired  => _subscriptionExpired;
+  bool get termsAccepted        => _termsAccepted;
+
+  /// Called by the consent screen right after writing termsAccepted=true, so
+  /// the router doesn't bounce back to /terms_consent while the Firestore
+  /// snapshot is still catching up.
+  void markTermsAccepted() {
+    if (!_termsAccepted) {
+      _termsAccepted = true;
+      notifyListeners();
+    }
+  }
 
   /// Call this immediately before signIn() to arm the 2FA trigger.
   void prepareFreshLogin() {
@@ -302,6 +325,20 @@ void completeRequiredPasswordChange() => _authNotifier.markPasswordChangeDone();
 
 /// Current role from the auth notifier (used by VerifyPhone2FAScreen).
 String? getAuthRole() => _authNotifier.role;
+
+/// Mark legal consent as accepted — call right after writing termsAccepted to
+/// Firestore so the router immediately lets the user through.
+void completeTermsConsent() => _authNotifier.markTermsAccepted();
+
+/// The role-appropriate home route (used after consent is accepted).
+String homeRouteForCurrentRole() {
+  final role = _authNotifier.role?.toLowerCase();
+  if (AppRole.isSuperAdmin(role)) return '/super_admin';
+  if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
+    return '/admin';
+  }
+  return AppRole.isPrivileged(role) ? '/coach_dashboard' : '/dashboard';
+}
 
 /// المسارات المحمية — تتطلب تسجيل الدخول
 const _protectedPaths = {
@@ -513,6 +550,25 @@ final appRouter = GoRouter(
     if (isAuthenticated && !mustChangePassword &&
         _authNotifier.needsPhone2FA && loc != '/phone_2fa') {
       return '/phone_2fa';
+    }
+
+    // ── 1.7. Legal consent — every authenticated user must accept the terms
+    // & privacy policy once before using the app. `role != null` ensures the
+    // user's Firestore doc has loaded (so termsAccepted is accurate) and we
+    // don't flash the consent screen before the snapshot arrives.
+    if (isAuthenticated &&
+        !mustChangePassword &&
+        !_authNotifier.needsPhone2FA &&
+        _authNotifier.role != null &&
+        !_authNotifier.termsAccepted &&
+        loc != '/terms_consent') {
+      return '/terms_consent';
+    }
+    // Already accepted → never stay on the consent screen.
+    if (isAuthenticated &&
+        _authNotifier.termsAccepted &&
+        loc == '/terms_consent') {
+      return homeRouteForCurrentRole();
     }
 
     // ── 2. Unauthenticated trying to access a protected path ─────────────────
@@ -803,6 +859,11 @@ final appRouter = GoRouter(
       path: '/contact_developer',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ContactDeveloperScreen()),
+    ),
+    GoRoute(
+      path: '/terms_consent',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const TermsConsentScreen()),
     ),
   ],
 );

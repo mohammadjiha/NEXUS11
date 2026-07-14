@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
@@ -325,6 +326,24 @@ class ProfileSettingsScreen extends ConsumerWidget {
               iconColor: const Color(0xFF007AFF),
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
+            ),
+          ]),
+          SizedBox(height: 1.h),
+          // ── Legal (required by App Store / Google Play) ──────────────────
+          _buildSettingsGroup([
+            _buildSettingsRow(
+              icon: Icons.privacy_tip_rounded,
+              bg: const Color(0xFFEAF7EE),
+              iconColor: const Color(0xFF34C759),
+              label: L.t('Privacy Policy', 'سياسة الخصوصية'),
+              onTap: () => _openUrl(context, 'https://nexusjo.fit/privacy'),
+            ),
+            _buildSettingsRow(
+              icon: Icons.description_rounded,
+              bg: const Color(0xFFF0EEFF),
+              iconColor: const Color(0xFF5B3FBF),
+              label: L.t('Terms of Use', 'شروط الاستخدام'),
+              onTap: () => _openUrl(context, 'https://nexusjo.fit/terms'),
             ),
           ]),
           SizedBox(height: 1.h),
@@ -1464,5 +1483,23 @@ class ProfileSettingsScreen extends ConsumerWidget {
 
   void _showSnack(BuildContext context, String message) {
     AppSnackbar.auto(context, message);
+  }
+
+  /// Opens a legal page (privacy / terms) inside the app. On iOS this uses
+  /// SFSafariViewController (in-app browser) which satisfies App Store review.
+  Future<void> _openUrl(BuildContext context, String url) async {
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!ok && context.mounted) {
+        AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
+      }
+    }
   }
 }

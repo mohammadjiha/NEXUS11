@@ -11,6 +11,7 @@ import 'shop_products_screen.dart';
 import 'super_admin_gym_detail_screen.dart';
 import 'super_admin_device_requests_screen.dart';
 import 'super_admin_feedback_screen.dart';
+import 'super_admin_consents_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
 
 class SuperAdminDashboardScreen extends ConsumerWidget {
@@ -294,6 +295,38 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFFAF52DE)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              // Legal consent log button
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SuperAdminConsentsScreen(),
+                  ),
+                ),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 3.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF34C759).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(2.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.verified_user_rounded,
+                          color: const Color(0xFF34C759), size: 11.sp),
+                      SizedBox(width: 1.w),
+                      Text(
+                        'الموافقات',
+                        style: TextStyle(
+                            fontSize: 9.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF34C759)),
                       ),
                     ],
                   ),

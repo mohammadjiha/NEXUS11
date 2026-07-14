@@ -656,6 +656,16 @@ service cloud.firestore {
         request.resource.data.boundDeviceId is string &&
         request.resource.data.boundDeviceId.size() > 0;
 
+      // One-time legal consent: a user may record that they accepted the terms
+      // & privacy policy (App Store requirement). Restricted to ONLY these
+      // consent keys, and termsAccepted must be set to true — nothing else can
+      // ride along in the same write.
+      allow update: if signedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['termsAccepted', 'termsAcceptedAt', 'termsVersion']) &&
+        request.resource.data.termsAccepted == true;
+
       // User updates gym/role when joining a new gym via invite.
       //
       // SECURITY: restricted to touching ONLY gymId + role (+ the always-
