@@ -159,7 +159,6 @@ class SuperAdminConsentsScreen extends StatelessWidget {
                   '${role.isNotEmpty ? '$role · ' : ''}$when · v$version',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr,
                   style: TextStyle(color: _ink2, fontSize: 11.sp),
                 ),
               ],
