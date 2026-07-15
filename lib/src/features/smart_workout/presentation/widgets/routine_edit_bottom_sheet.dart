@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
@@ -9,14 +8,11 @@ import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
-import '../../services/workout_plan_engine.dart';
 
 class RoutineEditBottomSheet extends StatelessWidget {
   final VoidCallback onAdjustTime;
   final VoidCallback onAdjustIntensity;
   final VoidCallback onChangeMuscle;
-  final VoidCallback onSwapExercises;
-  final VoidCallback onReplaceExercise;
   final VoidCallback onRebuildPlan;
 
   const RoutineEditBottomSheet({
@@ -24,8 +20,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
     required this.onAdjustTime,
     required this.onAdjustIntensity,
     required this.onChangeMuscle,
-    required this.onSwapExercises,
-    required this.onReplaceExercise,
     required this.onRebuildPlan,
   });
 
@@ -51,154 +45,10 @@ class RoutineEditBottomSheet extends StatelessWidget {
           Navigator.pop(context);
           _showMuscleSheet(context, ref, routine);
         },
-        onSwapExercises: () {
-          Navigator.pop(context);
-          context.push('/routine_overview', extra: routine);
-        },
-        onReplaceExercise: () {
-          Navigator.pop(context);
-          _showReplaceExerciseSheet(context, ref, routine);
-        },
         onRebuildPlan: () {
           Navigator.pop(context);
           _showRebuildPlanDialog(context, ref);
         },
-      ),
-    );
-  }
-
-  /// Lets the player pick ONE exercise they don't like; the engine swaps it
-  /// for the next-best same-muscle alternative (level-safe, score-ranked,
-  /// no duplicates anywhere in the week).
-  static void _showReplaceExerciseSheet(
-    BuildContext context,
-    WidgetRef ref,
-    RoutineModel routine,
-  ) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    showModalBottomSheet(useSafeArea: true, 
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: 2.h),
-              Text(
-                isArabic ? 'استبدال تمرين' : 'Replace an exercise',
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 0.5.h),
-              Text(
-                isArabic
-                    ? 'اختر التمرين اللي ما بيناسبك وبنبدله بأفضل بديل لنفس العضلة'
-                    : "Pick the one that doesn't suit you — we'll swap in the best alternative for the same muscle",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-              ),
-              SizedBox(height: 1.h),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: routine.exercises.length,
-                  itemBuilder: (itemContext, index) {
-                    final ex = routine.exercises[index];
-                    return ListTile(
-                      leading: Icon(
-                        Icons.swap_horiz_rounded,
-                        color: const Color(0xFF007AFF),
-                        size: 20.sp,
-                      ),
-                      title: Text(
-                        ex.name,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${ex.muscleGroup ?? routine.category} · ${ex.sets} × ${ex.reps}',
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: const Color(0xFF8E8E93),
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _replaceExercise(context, ref, routine, ex.name);
-                      },
-                    );
-                  },
-                ),
-              ),
-              SizedBox(height: 2.h),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  static void _replaceExercise(
-    BuildContext context,
-    WidgetRef ref,
-    RoutineModel routine,
-    String exerciseName,
-  ) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
-    final level =
-        ref.read(splitSetupDataProvider).value?.experienceLevel ?? '';
-    final profile = ref.read(trainingProfileProvider);
-
-    // Keep the WHOLE week duplicate-free: collect every exercise already
-    // assigned in the other generated routines.
-    final used = <String>{};
-    for (final r in ref.read(generatedRoutinesProvider).values) {
-      if (r.id == routine.id) continue;
-      used.addAll(r.exercises.map((e) => e.name));
-    }
-
-    final newRoutine = WorkoutPlanEngine.replaceExercise(
-      routine: routine,
-      exerciseName: exerciseName,
-      catalog: catalog,
-      experienceLevel: level,
-      profile: profile,
-      usedNames: used,
-    );
-
-    if (newRoutine == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'ما لقينا بديل مناسب لهذا التمرين'
-                : 'No suitable alternative found for this exercise',
-          ),
-        ),
-      );
-      return;
-    }
-
-    final idx = routine.exercises.indexWhere((e) => e.name == exerciseName);
-    final newName = newRoutine.exercises[idx].name;
-    ref.read(msRoutinesProvider.notifier).updateRoutine(routine.id, newRoutine);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isArabic
-              ? 'تم الاستبدال: $newName بدل $exerciseName'
-              : 'Replaced $exerciseName with $newName',
-        ),
       ),
     );
   }
@@ -994,24 +844,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
           ),
           _buildOptionTile(
             context,
-            icon: Icons.swap_calls_rounded,
-            title: 'swap_reorder_exercises'.tr(context),
-            subtitle: 'change_exercises_based_equipment'.tr(context),
-            onTap: onSwapExercises,
-          ),
-          _buildOptionTile(
-            context,
-            icon: Icons.swap_horiz_rounded,
-            title: Localizations.localeOf(context).languageCode == 'ar'
-                ? 'استبدال تمرين'
-                : 'Replace an exercise',
-            subtitle: Localizations.localeOf(context).languageCode == 'ar'
-                ? 'ما بتحب تمرين؟ بنبدله بأفضل بديل لنفس العضلة'
-                : "Don't like one? We'll swap in the best same-muscle alternative",
-            onTap: onReplaceExercise,
-          ),
-          _buildOptionTile(
-            context,
             icon: Icons.restart_alt_rounded,
             title: Localizations.localeOf(context).languageCode == 'ar'
                 ? 'إعادة بناء الجدول'
@@ -1089,3 +921,4 @@ class RoutineEditBottomSheet extends StatelessWidget {
     );
   }
 }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           

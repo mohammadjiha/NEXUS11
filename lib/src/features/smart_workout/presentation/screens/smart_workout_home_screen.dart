@@ -1541,7 +1541,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           ),
           Expanded(
             child: ListView.builder(
-              padding: EdgeInsets.all(5.w),
+              // Extra bottom padding + the device's bottom inset so the last
+              // exercise never hides under the phone's navigation bar.
+              padding: EdgeInsets.fromLTRB(
+                5.w,
+                5.w,
+                5.w,
+                5.w + 4.h + MediaQuery.of(context).viewPadding.bottom,
+              ),
               itemCount: routine.exercises.length,
               itemBuilder: (ctx, idx) {
                 final ex = routine.exercises[idx];
@@ -1713,18 +1720,4 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           Text(emoji, style: TextStyle(fontSize: 18.sp)),
           SizedBox(width: 1.5.w),
           Flexible(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+            chil

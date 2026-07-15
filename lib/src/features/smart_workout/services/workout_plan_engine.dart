@@ -1354,65 +1354,60 @@ class WorkoutPlanEngine {
     if (idx == -1) return null;
     final old = routine.exercises[idx];
     final oldMuscle = old.muscleGroup ?? '';
-    final muscle = catalog.containsKey(oldMuscle)
-        ? oldMuscle
-        : (catalog.containsKey(routine.category) ? routine.category : '');
-    if (muscle.isEmpty) return null;
+    // Resolve the muscle-group catalog key robustly so we almost never fail
+    // with "no alternative": try the stored muscle, then the routine category,
+    // then a case-insensitive match, and finally discover the muscle by
+    // finding this exercise's real group anywhere in the catalog.
+    String muscle = '';
+    if (catalog.containsKey(oldMuscle)) {
+      muscle = oldMuscle;
+    } else if (catalog.containsKey(routine.category)) {
+      muscle = routine.category;
+    } else {
+      for (final k in catalog.keys) {
+        if (k.toLowerCase() == oldMuscle.toLowerCase() && oldMuscle.isNotEmpty) {
+          muscle = k;
+          break;
+        }
+      }
+      if (muscle.isEmpty) {
+        for (final entry in catalog.entries) {
+          if (entry.value.any(
+              (e) => e.name.toLowerCase() == exerciseName.toLowerCase())) {
+            muscle = entry.key;
+            break;
+          }
+        }
+      }
+    }
     final level = normalizeLevel(experienceLevel);
+    // Muscles to search for a substitute: the resolved single muscle, or — for
+    // a COMPOUND day (Push / Pull / Upper …) whose exercises carry no
+    // muscleGroup and whose category isn't itself a catalog key — every muscle
+    // that makes up that category. This is what makes "replace" work on
+    // Push/Pull/Full-Body days instead of failing with "no alternative".
+    final muscleKeys = muscle.isNotEmpty
+        ? <String>[muscle]
+        : _categoryMuscleKeys(routine.category, catalog);
+    if (muscleKeys.isEmpty) return null;
     // Twist the seed per exercise so replacing the same exercise repeatedly
     // cycles through different (still high-scoring) alternatives.
-    final pool = _pool(catalog, muscle, level,
-        goal: profile.normalizedGoal,
-        seed: (profile.seed == 0 ? 1 : profile.seed) ^ exerciseName.hashCode,
-        highAdiposity: profile.isHighAdiposity,
-        age: profile.age);
+    final seed =
+        (profile.seed == 0 ? 1 : profile.seed) ^ exerciseName.hashCode;
+    final pool = <ExerciseModel>[];
+    final poolMuscle = <String, String>{};
+    for (final mk in muscleKeys) {
+      for (final e in _pool(catalog, mk, level,
+          goal: profile.normalizedGoal,
+          seed: seed,
+          highAdiposity: profile.isHighAdiposity,
+          age: profile.age)) {
+        if (poolMuscle.containsKey(e.name)) continue;
+        poolMuscle[e.name] = mk;
+        pool.add(e);
+      }
+    }
     final routineNames = routine.exercises.map((e) => e.name).toSet();
     bool eligible(ExerciseModel e) =>
         e.name != exerciseName &&
-        !routineNames.contains(e.name) &&
-        !usedNames.contains(e.name);
-    // Prefer an alternative with the SAME movement pattern (a true
-    // substitute: another flat press for a flat press); otherwise take the
-    // best-scored eligible exercise of the muscle.
-    final targetPattern = movementPatternOf(exerciseName);
-    ExerciseModel? pick;
-    for (final e in pool) {
-      if (eligible(e) && movementPatternOf(e.name) == targetPattern) {
-        pick = e;
-        break;
-      }
-    }
-    for (final e in pool) {
-      if (pick != null) break;
-      if (eligible(e)) pick = e;
-    }
-    if (pick == null) return null;
-    final replacement = _toRoutineExercise(pick, level, profile.normalizedGoal,
-        focal: idx == 0, muscle: muscle, history: profile.history);
-    final newExercises = [...routine.exercises];
-    newExercises[idx] = replacement;
-    return routine.copyWith(exercises: newExercises);
-  }
-
-  static String _levelLabel(String level) {
-    switch (normalizeLevel(level)) {
-      case 'advanced':
-        return 'Advanced';
-      case 'intermediate':
-        return 'Intermediate';
-      default:
-        return 'Beginner';
-    }
-  }
-}
-
-/// Firebase exercise database grouped by MuscleGroup, ready for the engine.
-final firebaseExerciseCatalogProvider =
-    FutureProvider<Map<String, List<ExerciseModel>>>((ref) async {
-  final groups = await ref.watch(allExercisesProvider.future);
-  final map = <String, List<ExerciseModel>>{};
-  for (final g in groups) {
-    map.putIfAbsent(g.muscleGroup, () => []).addAll(g.exercises);
-  }
-  return map;
-});
+       
