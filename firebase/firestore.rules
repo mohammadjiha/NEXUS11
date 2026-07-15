@@ -1263,4 +1263,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
-        isSameGym(request.resource.data.gymI
+        isSameGym(request.resource.data.gymId);
+    }
+  }
+}

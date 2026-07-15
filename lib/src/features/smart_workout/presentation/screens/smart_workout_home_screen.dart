@@ -1720,4 +1720,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           Text(emoji, style: TextStyle(fontSize: 18.sp)),
           SizedBox(width: 1.5.w),
           Flexible(
-            chil
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

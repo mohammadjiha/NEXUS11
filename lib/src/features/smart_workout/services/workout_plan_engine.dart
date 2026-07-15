@@ -1410,4 +1410,95 @@ class WorkoutPlanEngine {
     final routineNames = routine.exercises.map((e) => e.name).toSet();
     bool eligible(ExerciseModel e) =>
         e.name != exerciseName &&
-       
+        !routineNames.contains(e.name) &&
+        !usedNames.contains(e.name);
+    // Prefer an alternative with the SAME movement pattern (a true
+    // substitute: another flat press for a flat press); otherwise take the
+    // best-scored eligible exercise of the muscle.
+    final targetPattern = movementPatternOf(exerciseName);
+    ExerciseModel? pick;
+    for (final e in pool) {
+      if (eligible(e) && movementPatternOf(e.name) == targetPattern) {
+        pick = e;
+        break;
+      }
+    }
+    for (final e in pool) {
+      if (pick != null) break;
+      if (eligible(e)) pick = e;
+    }
+    // Last resort: rather than telling the player "no alternative", allow an
+    // exercise that's used elsewhere in the week (still not one already in THIS
+    // routine). Only truly fails when the muscle has ≤1 exercise in the DB.
+    if (pick == null) {
+      for (final e in pool) {
+        if (e.name != exerciseName && !routineNames.contains(e.name)) {
+          pick = e;
+          break;
+        }
+      }
+    }
+    if (pick == null) return null;
+    final replacement = _toRoutineExercise(pick, level, profile.normalizedGoal,
+        focal: idx == 0,
+        muscle: poolMuscle[pick.name] ?? muscleKeys.first,
+        history: profile.history);
+    final newExercises = [...routine.exercises];
+    newExercises[idx] = replacement;
+    return routine.copyWith(exercises: newExercises);
+  }
+
+  /// Component muscle-group catalog keys for a (possibly compound) routine
+  /// category — reuses the [_categoryMuscles] taxonomy and intersects it with
+  /// the muscles that actually exist in [catalog] (matched case-insensitively
+  /// so 'chest' resolves to the real 'Chest' key). Falls back to every catalog
+  /// muscle for unknown categories so "replace" always has a pool to draw from.
+  static List<String> _categoryMuscleKeys(
+    String category,
+    Map<String, List<ExerciseModel>> catalog,
+  ) {
+    List<String>? wanted = _categoryMuscles[category];
+    if (wanted == null) {
+      final lc = category.trim().toLowerCase();
+      for (final entry in _categoryMuscles.entries) {
+        if (entry.key.toLowerCase() == lc) {
+          wanted = entry.value;
+          break;
+        }
+      }
+    }
+    final source = wanted ?? catalog.keys.toList();
+    final out = <String>[];
+    for (final w in source) {
+      for (final k in catalog.keys) {
+        if (k.toLowerCase() == w.toLowerCase() && !out.contains(k)) {
+          out.add(k);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  static String _levelLabel(String level) {
+    switch (normalizeLevel(level)) {
+      case 'advanced':
+        return 'Advanced';
+      case 'intermediate':
+        return 'Intermediate';
+      default:
+        return 'Beginner';
+    }
+  }
+}
+
+/// Firebase exercise database grouped by MuscleGroup, ready for the engine.
+final firebaseExerciseCatalogProvider =
+    FutureProvider<Map<String, List<ExerciseModel>>>((ref) async {
+  final groups = await ref.watch(allExercisesProvider.future);
+  final map = <String, List<ExerciseModel>>{};
+  for (final g in groups) {
+    map.putIfAbsent(g.muscleGroup, () => []).addAll(g.exercises);
+  }
+  return map;
+});
