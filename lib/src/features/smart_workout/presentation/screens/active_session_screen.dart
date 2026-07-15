@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show FontFeature;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,6 +48,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   bool _isResting = false;
   int _restSeconds = 90;
   Timer? _restTimer;
+  // Exercise indices for which the coach has already been pinged about a skip
+  // this session — so skipping several sets of the same exercise sends the
+  // coach only ONE notification (no flooding).
+  final Set<int> _coachSkipNotified = {};
   // Per-exercise rest duration in seconds. Defaults to 90 s.
   late Map<int, int> _restDurations;
 
@@ -235,6 +240,61 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   void _addRestTime() {
     setState(() => _restSeconds += 15);
+  }
+
+  /// Fire-and-forget: notify the player's assigned coach that a set of
+  /// [exerciseName] was skipped. Sent at most once per exercise per session.
+  /// The `onNotificationCreated` Cloud Function trigger turns this Firestore
+  /// doc into a push notification (with sound) on the coach's device.
+  Future<void> _notifyCoachOfSkip(int exerciseIndex, String exerciseName) async {
+    if (widget.isViewOnly) return;
+    if (!_coachSkipNotified.add(exerciseIndex)) return; // already pinged
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final coachUid = me?.assignedCoachUid;
+    if (me == null || coachUid == null || coachUid.isEmpty) return;
+    final playerName = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
+    final who = playerName.isEmpty ? 'أحد لاعبيك' : playerName;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(coachUid)
+          .collection('notifications')
+          .add({
+            'title': '⏭️ تخطّى تمريناً',
+            'body': '$who تخطّى تمرين "$exerciseName" أثناء الجلسة.',
+            'type': 'workout_skip',
+            'route': '/coach_monitoring',
+            'read': false,
+            'senderId': me.uid,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+    } catch (_) {
+      // Best-effort: never let a failed coach ping break the workout flow.
+      _coachSkipNotified.remove(exerciseIndex); // allow a later retry
+    }
+  }
+
+  /// Rest-overlay "Skip" action: skips the NEXT pending set of the current
+  /// exercise — marks it RED (skipped, not done), pings the coach, and closes
+  /// the rest timer. If nothing is pending, it just closes the timer.
+  void _skipNextSetFromRest() {
+    final sets = _exerciseSets[_currentExerciseIndex]!;
+    final idx = sets.indexWhere(
+      (s) => s['done'] != true && s['skipped'] != true,
+    );
+    if (idx == -1) {
+      _closeRestTimer();
+      return;
+    }
+    setState(() {
+      sets[idx]['skipped'] = true;
+      sets[idx]['done'] = false;
+    });
+    unawaited(_notifyCoachOfSkip(
+      _currentExerciseIndex,
+      widget.routine.exercises[_currentExerciseIndex].name,
+    ));
+    _closeRestTimer();
   }
 
   int get _completedSets {
@@ -1026,12 +1086,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 decoration: BoxDecoration(
                                   color: isDone
                                       ? const Color(0xFFE8FFF0)
-                                      : Colors.white,
+                                      : isSkipped
+                                          ? const Color(0xFFFFE5E3)
+                                          : Colors.white,
                                   borderRadius: BorderRadius.circular(2.w),
                                   border: Border.all(
                                     color: isDone
                                         ? const Color(0xFF34C759)
-                                        : const Color(0xFFE5E5EA),
+                                        : isSkipped
+                                            ? const Color(0xFFFF3B30)
+                                            : const Color(0xFFE5E5EA),
                                   ),
                                 ),
                                 alignment: Alignment.center,
@@ -1045,7 +1109,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     fontWeight: FontWeight.w700,
                                     color: isDone
                                         ? const Color(0xFF1A7A30)
-                                        : Colors.black,
+                                        : isSkipped
+                                            ? const Color(0xFFC01A12)
+                                            : Colors.black,
                                   ),
                                   decoration: const InputDecoration(
                                     border: InputBorder.none,
@@ -1063,12 +1129,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 decoration: BoxDecoration(
                                   color: isDone
                                       ? const Color(0xFFE8FFF0)
-                                      : Colors.white,
+                                      : isSkipped
+                                          ? const Color(0xFFFFE5E3)
+                                          : Colors.white,
                                   borderRadius: BorderRadius.circular(2.w),
                                   border: Border.all(
                                     color: isDone
                                         ? const Color(0xFF34C759)
-                                        : const Color(0xFFE5E5EA),
+                                        : isSkipped
+                                            ? const Color(0xFFFF3B30)
+                                            : const Color(0xFFE5E5EA),
                                   ),
                                 ),
                                 alignment: Alignment.center,
@@ -1082,7 +1152,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     fontWeight: FontWeight.w700,
                                     color: isDone
                                         ? const Color(0xFF1A7A30)
-                                        : Colors.black,
+                                        : isSkipped
+                                            ? const Color(0xFFC01A12)
+                                            : Colors.black,
                                   ),
                                   decoration: const InputDecoration(
                                     border: InputBorder.none,
@@ -1100,12 +1172,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 decoration: BoxDecoration(
                                   color: isDone
                                       ? const Color(0xFFE8FFF0)
-                                      : Colors.white,
+                                      : isSkipped
+                                          ? const Color(0xFFFFE5E3)
+                                          : Colors.white,
                                   borderRadius: BorderRadius.circular(2.w),
                                   border: Border.all(
                                     color: isDone
                                         ? const Color(0xFF34C759)
-                                        : const Color(0xFFE5E5EA),
+                                        : isSkipped
+                                            ? const Color(0xFFFF3B30)
+                                            : const Color(0xFFE5E5EA),
                                   ),
                                 ),
                                 alignment: Alignment.center,
@@ -1119,7 +1195,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     fontWeight: FontWeight.w700,
                                     color: isDone
                                         ? const Color(0xFF1A7A30)
-                                        : Colors.black,
+                                        : isSkipped
+                                            ? const Color(0xFFC01A12)
+                                            : Colors.black,
                                   ),
                                   decoration: const InputDecoration(
                                     border: InputBorder.none,
@@ -1150,13 +1228,21 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               // it as skipped in the monitor. Long-press again
                               // to un-skip.
                               onLongPress: () {
+                                final wasSkipped = set['skipped'] == true;
                                 setState(() {
-                                  final wasSkipped = set['skipped'] == true;
                                   set['skipped'] = !wasSkipped;
                                   if (set['skipped'] == true) {
                                     set['done'] = false;
                                   }
                                 });
+                                // Newly skipped → ping the coach (once per
+                                // exercise) that the player skipped it.
+                                if (!wasSkipped) {
+                                  unawaited(_notifyCoachOfSkip(
+                                    _currentExerciseIndex,
+                                    ex.name,
+                                  ));
+                                }
                               },
                               child: Container(
                                 width: 7.5.w,
@@ -1314,17 +1400,22 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     double progress = total == 0 ? 0 : completed / total;
 
     return Container(
-      padding: EdgeInsetsDirectional.only(
-        start: 4.4.w,
-        end: 4.4.w,
-        top: 1.h,
-        bottom: 3.h,
-      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE5E5EA))),
       ),
-      child: Column(
+      // SafeArea keeps the bar above the phone's gesture / navigation bar so
+      // the "log round" button is never tucked under the system bar.
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(bottom: 1.5.h),
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: 4.4.w,
+            end: 4.4.w,
+            top: 1.h,
+          ),
+          child: Column(
         children: [
           Row(
             children: [
@@ -1442,7 +1533,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
             ],
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1451,13 +1544,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return Positioned.fill(
       child: Container(
         color: const Color(0xFF1C1C1E).withValues(alpha: 0.97),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: Padding(
-                padding: EdgeInsetsDirectional.only(top: 8.h, end: 6.w),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              // Close (skip rest) button — pinned top-end, out of the flow so
+              // it can never push the centred content into an overflow.
+              PositionedDirectional(
+                top: 1.h,
+                end: 6.w,
                 child: GestureDetector(
                   onTap: _closeRestTimer,
                   child: Container(
@@ -1475,133 +1569,152 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                 ),
               ),
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'rest_time'.tr(context),
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.4),
-                    letterSpacing: 0.7,
+              // Centred, scrollable content — scrolls instead of overflowing on
+              // short screens (was: fixed Column + Spacers → BOTTOM OVERFLOW).
+              Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 4.w,
+                    vertical: 2.h,
                   ),
-                ),
-                SizedBox(width: 2.w),
-                GestureDetector(
-                  onTap: () => _showRestDurationPicker(context),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.w,
-                      vertical: 0.4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(2.w),
-                    ),
-                    child: Text(
-                      'edit_text'.tr(context),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 3.h),
-            SizedBox(
-              width: 45.w,
-              height: 45.w,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CircularProgressIndicator(
-                    value:
-                        _restSeconds /
-                        (_restDurations[_currentExerciseIndex] ?? 90)
-                            .toDouble(),
-                    strokeWidth: 8,
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    color: const Color(0xFF34C759),
-                  ),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Fixed width + tabular figures so the number stays
-                      // perfectly centred and never shifts the layout when its
-                      // digit count changes (e.g. +15s: 90 → 105, or counting
-                      // down 100 → 99).
-                      SizedBox(
-                        width: 30.w,
-                        child: Text(
-                          '$_restSeconds',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 40.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            height: 1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'rest_time'.tr(context),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withValues(alpha: 0.4),
+                              letterSpacing: 0.7,
+                            ),
                           ),
+                          SizedBox(width: 2.w),
+                          GestureDetector(
+                            onTap: () => _showRestDurationPicker(context),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 2.w,
+                                vertical: 0.4.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(2.w),
+                              ),
+                              child: Text(
+                                'edit_text'.tr(context),
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 3.h),
+                      SizedBox(
+                        width: 42.w,
+                        height: 42.w,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CircularProgressIndicator(
+                              value:
+                                  _restSeconds /
+                                  (_restDurations[_currentExerciseIndex] ?? 90)
+                                      .toDouble(),
+                              strokeWidth: 8,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.08),
+                              color: const Color(0xFF34C759),
+                            ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                // Fixed width + tabular figures so the number
+                                // stays centred and never shifts the layout as
+                                // its digit count changes (90 → 105, 100 → 99).
+                                SizedBox(
+                                  width: 30.w,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '$_restSeconds',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 38.sp,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        height: 1,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  'seconds'.tr(context),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withValues(alpha: 0.4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
+                      SizedBox(height: 3.h),
                       Text(
-                        'seconds'.tr(context),
+                        'great_set_rest_up'.tr(context),
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 17.sp,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.4),
+                          color: Colors.white.withValues(alpha: 0.7),
                         ),
+                      ),
+                      SizedBox(height: 1.h),
+                      _buildNextSetInfo(context),
+                      SizedBox(height: 3.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Skip = skip the NEXT set (turns it red + pings coach).
+                          _buildRestBtn(
+                            'skip_rest'.tr(context),
+                            Colors.white.withValues(alpha: 0.1),
+                            Colors.white,
+                            _skipNextSetFromRest,
+                          ),
+                          SizedBox(width: 2.w),
+                          _buildRestBtn(
+                            'add_15s'.tr(context),
+                            Colors.white.withValues(alpha: 0.1),
+                            Colors.white,
+                            _addRestTime,
+                          ),
+                          SizedBox(width: 2.w),
+                          _buildRestBtn(
+                            'next_set_arrow'.tr(context),
+                            const Color(0xFF34C759),
+                            Colors.white,
+                            _closeRestTimer,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              'great_set_rest_up'.tr(context),
-              style: TextStyle(
-                fontSize: 17.sp,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.7),
-              ),
-            ),
-            SizedBox(height: 1.h),
-            _buildNextSetInfo(context),
-            SizedBox(height: 4.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildRestBtn(
-                  'skip_rest'.tr(context),
-                  Colors.white.withValues(alpha: 0.1),
-                  Colors.white,
-                  _closeRestTimer,
-                ),
-                SizedBox(width: 2.w),
-                _buildRestBtn(
-                  'add_15s'.tr(context),
-                  Colors.white.withValues(alpha: 0.1),
-                  Colors.white,
-                  _addRestTime,
-                ),
-                SizedBox(width: 2.w),
-                _buildRestBtn(
-                  'next_set_arrow'.tr(context),
-                  const Color(0xFF34C759),
-                  Colors.white,
-                  _closeRestTimer,
-                ),
-              ],
-            ),
-            const Spacer(flex: 2),
-          ],
+            ],
+          ),
         ),
       ),
     );

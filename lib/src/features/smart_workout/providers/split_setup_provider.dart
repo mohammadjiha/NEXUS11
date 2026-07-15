@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../models/routine_model.dart';
+import '../services/gemini_workout_service.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'routines_provider.dart';
@@ -497,6 +499,55 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
       : TrainingProfile(seed: seed, history: history);
 });
 
+/// A cached AI-generated plan tied to the exact setup that produced it. When
+/// the setup (level/days/split/days-of-week) changes, the signature no longer
+/// matches and the plan silently reverts to the rule engine — so the AI plan
+/// can never go stale.
+class AiWorkoutPlan {
+  final String signature;
+  final WorkoutPlanResult result;
+  const AiWorkoutPlan(this.signature, this.result);
+}
+
+String _planSignature(SplitSetupData d) =>
+    '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
+    '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}';
+
+/// Holds the current AI plan (null = use the rule engine).
+final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
+
+/// True while Gemini is generating a plan (drives the button's loader).
+final aiPlanGeneratingProvider = StateProvider<bool>((ref) => false);
+
+/// Kicks off Gemini generation for the CURRENT setup and caches the result.
+/// Safe: on any failure the service itself returns the rule-engine plan, so
+/// this always ends with a valid plan and never throws.
+Future<void> generateAiWorkoutPlan(WidgetRef ref) async {
+  final setup = ref.read(splitSetupDataProvider).value ??
+      SplitSetupData(planStartDate: DateTime.now());
+  final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
+  if (catalog.isEmpty) return;
+  final profile = ref.read(trainingProfileProvider);
+
+  ref.read(aiPlanGeneratingProvider.notifier).state = true;
+  try {
+    final result = await GeminiWorkoutService.generate(
+      experienceLevel: setup.experienceLevel,
+      daysPerWeek: setup.daysPerWeek,
+      splitType: setup.splitType,
+      trainingDays: setup.trainingDays,
+      exerciseCatalog: catalog,
+      startDate: setup.planStartDate ?? DateTime.now(),
+      customDayMuscles: setup.customDayMuscles,
+      profile: profile,
+    );
+    ref.read(aiWorkoutPlanProvider.notifier).state =
+        AiWorkoutPlan(_planSignature(setup), result);
+  } finally {
+    ref.read(aiPlanGeneratingProvider.notifier).state = false;
+  }
+}
+
 /// Full generated plan: the 7-day schedule plus the level-aware routines it
 /// references, built from the real Firebase exercise database.
 final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
@@ -505,6 +556,12 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
       SplitSetupData(planStartDate: DateTime.now());
   final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? {};
   if (catalog.isEmpty) return WorkoutPlanResult.empty;
+
+  // Prefer a cached AI plan when it matches the CURRENT setup exactly.
+  final ai = ref.watch(aiWorkoutPlanProvider);
+  if (ai != null && ai.signature == _planSignature(setupData)) {
+    return ai.result;
+  }
 
   final profile = ref.watch(trainingProfileProvider);
 

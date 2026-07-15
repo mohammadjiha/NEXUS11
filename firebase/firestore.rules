@@ -933,7 +933,7 @@ service cloud.firestore {
           accountUsable(request.auth.uid) &&
           request.resource.data.senderId == request.auth.uid &&
           request.resource.data.type in
-            ['nutrition_plan_request', 'coach_plan_followed'] &&
+            ['nutrition_plan_request', 'coach_plan_followed', 'workout_skip'] &&
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedCoachUid == userId &&
           withinSizeLimit(1000);
       }

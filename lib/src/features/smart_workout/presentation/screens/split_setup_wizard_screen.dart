@@ -1008,6 +1008,7 @@ class _SplitSetupWizardScreenState
               ),
             ),
           ),
+          _buildAiGenerateButton(context, setupData),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
             child: Text(
@@ -1524,6 +1525,51 @@ class _SplitSetupWizardScreenState
   }
 
   // ─── STEP 4 ─────────────────────────────────────────────────────────────────
+
+  /// "Let AI build my workouts" — runs Gemini for the current split and caches
+  /// the result (the plan preview below updates automatically). Hidden for the
+  /// fully-manual "Build My Own" split. Any failure/slow AI silently falls back
+  /// to the instant rule engine, so the button can never leave the user stuck.
+  Widget _buildAiGenerateButton(BuildContext context, SplitSetupData setupData) {
+    if (setupData.splitType == 'custom') return const SizedBox.shrink();
+    final generating = ref.watch(aiPlanGeneratingProvider);
+    final built = ref.watch(aiWorkoutPlanProvider) != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.8.w, 0.5.h, 4.8.w, 0.5.h),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: generating ? null : () => generateAiWorkoutPlan(ref),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF1C1C1E),
+            foregroundColor: Colors.white,
+            padding: EdgeInsets.symmetric(vertical: 1.7.h),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(3.w)),
+          ),
+          icon: generating
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2))
+              : const Icon(Icons.auto_awesome_rounded, size: 18),
+          label: Text(
+            generating
+                ? (_isAr ? 'الذكاء يبني خطتك…' : 'AI is building…')
+                : built
+                    ? (_isAr
+                        ? '✅ بُنيت بالذكاء — أعد البناء'
+                        : '✅ AI-built — rebuild')
+                    : (_isAr
+                        ? '🤖 دع الذكاء يبني تماريني'
+                        : '🤖 Let AI build my workouts'),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildStep4(BuildContext context) {
     final generatedPlan = ref.watch(generatedPlanProvider);
