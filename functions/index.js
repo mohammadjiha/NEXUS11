@@ -1153,7 +1153,16 @@ exports.onNotificationCreated = functions.firestore
     const { userId } = context.params;
     const { title, body, type } = snap.data();
     if (!title || !body) return null;
-    await sendFcmToUser(userId, title, body, { type: type || "general" });
+    // Prefix the push title with a type emoji so the alert is easy to notice
+    // at a glance. Applies to every notification (admin AND coach broadcasts).
+    const emoji = ({
+      general: "📢",
+      alert: "⚠️",
+      payment: "💰",
+      event: "🎉",
+    })[type] || "🔔";
+    const pushTitle = title.startsWith(emoji) ? title : `${emoji} ${title}`;
+    await sendFcmToUser(userId, pushTitle, body, { type: type || "general" });
     return null;
   });
 
@@ -2053,6 +2062,68 @@ exports.broadcastGymNotification = functions
     let sent = 0;
     for (const uid of recipients) {
       const ref = db.collection("users").doc(uid).collection("notifications").doc();
+      wb.set(ref, {
+        title,
+        body,
+        type,
+        read: false,
+        senderId: context.auth.uid,
+        sentBy: context.auth.uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      ops++; sent++;
+      if (ops >= 400) { await wb.commit(); wb = db.batch(); ops = 0; }
+    }
+    if (ops > 0) await wb.commit();
+
+    return { sent };
+  });
+
+// ─── coachBroadcastToPlayers ──────────────────────────────────────────────────
+// A coach sends an alert/message to THEIR assigned players. Fans out per-player
+// notification docs; the onNotificationCreated trigger then delivers each as an
+// FCM push WITH SOUND (the whole point — the player should actually notice it,
+// not just find a silent entry in their in-app list). Admin/owner/super may
+// also call it (broadcasts to whoever is assigned to them, harmless).
+exports.coachBroadcastToPlayers = functions
+  .runWith({ timeoutSeconds: 120, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const title = (data && data.title ? String(data.title) : "").trim();
+    const body = (data && data.body ? String(data.body) : "").trim();
+    const type = ((data && data.type ? String(data.type) : "general").trim()) || "general";
+    if (!title || !body) {
+      throw new functions.https.HttpsError("invalid-argument", "title and body are required.");
+    }
+
+    const db = getFirestore();
+    const callerDoc = await db.collection("users").doc(context.auth.uid).get();
+    const caller = callerDoc.exists ? (callerDoc.data() || {}) : {};
+    const role = (caller.role || "").toLowerCase();
+    if (!["coach", "owner", "admin"].includes(role) && !_isSuperAdminRole(caller.role)) {
+      throw new functions.https.HttpsError(
+        "permission-denied", "Only a coach may broadcast to their players.");
+    }
+    const gymId = caller.gymId ? String(caller.gymId) : "";
+    if (!gymId) {
+      throw new functions.https.HttpsError("failed-precondition", "Coach has no gym.");
+    }
+
+    // Recipients = players in this gym assigned to the calling coach.
+    const snap = await db.collection("users")
+      .where("gymId", "==", gymId)
+      .where("assignedCoachUid", "==", context.auth.uid)
+      .get();
+
+    let wb = db.batch();
+    let ops = 0;
+    let sent = 0;
+    for (const d of snap.docs) {
+      const p = d.data() || {};
+      if (p.deleted === true) continue;
+      const ref = db.collection("users").doc(d.id).collection("notifications").doc();
       wb.set(ref, {
         title,
         body,

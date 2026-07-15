@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import 'coach_broadcast_screen.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -54,6 +55,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                   _buildHero(firstName, context),
                   _buildCheckinCard(context, userModel),
                   _buildTemplatesCard(context),
+                  _buildBroadcastCard(context),
                   _buildSectionHeader(
                     '⚠ ${'needs_attention_label'.tr(context)}',
                     color: const Color(0xFFFF3B30),
@@ -291,6 +293,62 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
             ),
             Icon(Icons.arrow_forward_ios_rounded,
                 color: const Color(0xFFFF9500), size: 14.sp),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Sends a push alert (with sound) to the coach's assigned players.
+  Widget _buildBroadcastCard(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CoachBroadcastScreen()),
+      ),
+      child: Container(
+        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFF007AFF).withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(4.w),
+          border: Border.all(color: const Color(0xFF007AFF).withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF007AFF).withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.notifications_active_rounded,
+                  color: Color(0xFF007AFF), size: 22),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    L.t('Alert my Players', 'تنبيه لاعبيّ'),
+                    style: TextStyle(
+                        color: const Color(0xFF1C1C1E),
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    L.t('Send a push notification with sound',
+                        'أرسل إشعاراً على أجهزتهم مع صوت'),
+                    style: TextStyle(
+                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
+                        fontSize: 11.sp),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded,
+                color: const Color(0xFF007AFF), size: 14.sp),
           ],
         ),
       ),

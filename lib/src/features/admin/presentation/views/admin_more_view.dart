@@ -213,6 +213,41 @@ class AdminMoreView extends ConsumerWidget {
           Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/contact_developer'),
+            child: _buildSettingsRow(
+              Icons.support_agent_rounded,
+              L.t('Contact the Developer', 'تواصل مع المطوّر'),
+              L.t('Questions, ideas or a problem', 'استفسار، فكرة، أو مشكلة'),
+              color: const Color(0xFF007AFF),
+            ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => launchUrl(Uri.parse('https://nexusjo.fit/privacy'),
+                mode: LaunchMode.inAppBrowserView),
+            child: _buildSettingsRow(
+              Icons.privacy_tip_rounded,
+              L.t('Privacy Policy', 'سياسة الخصوصية'),
+              L.t('How we handle your data', 'كيف نتعامل مع بياناتك'),
+              color: const Color(0xFF34C759),
+            ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => launchUrl(Uri.parse('https://nexusjo.fit/terms'),
+                mode: LaunchMode.inAppBrowserView),
+            child: _buildSettingsRow(
+              Icons.description_rounded,
+              L.t('Terms of Use', 'شروط الاستخدام'),
+              L.t('Rules for using the app', 'قواعد استخدام التطبيق'),
+              color: const Color(0xFF5B3FBF),
+            ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => _signOutWithLoader(context, ref),
             child: SizedBox(
               width: double.infinity,
@@ -234,6 +269,17 @@ class AdminMoreView extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.07), height: 3.h),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _confirmDeleteAccount(context, ref),
+            child: _buildSettingsRow(
+              Icons.delete_forever_rounded,
+              L.t('Delete Account', 'حذف الحساب'),
+              L.t('Permanently delete your account', 'حذف حسابك وبياناتك نهائياً'),
+              color: const Color(0xFFFF3B30),
             ),
           ),
         ],
@@ -307,6 +353,64 @@ class AdminMoreView extends ConsumerWidget {
     );
     await ref.read(authRepositoryProvider).signOut();
     if (context.mounted) context.go('/login');
+  }
+
+  /// Permanently delete the signed-in account (App Store requirement). Uses the
+  /// deleteMyAccount Cloud Function which removes all Firestore data + the Auth
+  /// account, then the router bounces to /login.
+  Future<void> _confirmDeleteAccount(
+      BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.7),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1C1E),
+        title: Text(
+          L.t('Delete Account?', 'حذف الحساب؟'),
+          style: TextStyle(
+              color: const Color(0xFFFF3B30),
+              fontSize: 17.sp,
+              fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          L.t(
+              'This permanently deletes your account and all your data. This cannot be undone.',
+              'رح يُحذف حسابك وكل بياناتك نهائياً. لا يمكن التراجع عن هذا.'),
+          style: TextStyle(color: Colors.white70, fontSize: 14.sp),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(L.t('Cancel', 'إلغاء'),
+                style: TextStyle(color: Colors.white54, fontSize: 15.sp)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L.t('Delete', 'حذف'),
+                style: TextStyle(
+                    color: const Color(0xFFFF3B30), fontSize: 15.sp)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.7),
+      builder: (_) => const _DumbbellLoader(),
+    );
+    try {
+      await ref.read(authRepositoryProvider).deleteMyAccount();
+      if (context.mounted) context.go('/login');
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop(); // remove loader
+        AppSnackbar.error(
+            context, '${L.t('Error', 'خطأ')}: ${e.toString()}');
+      }
+    }
   }
 
   Widget _buildSettingsRow(
