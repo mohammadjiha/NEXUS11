@@ -137,7 +137,14 @@ class AiCoachPlanScreen extends ConsumerWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 4.h),
+                // Lift the button clear of the phone's navigation/gesture bar
+                // by adding the system bottom inset to the padding.
+                padding: EdgeInsets.fromLTRB(
+                  4.w,
+                  3.h,
+                  4.w,
+                  2.5.h + MediaQuery.of(context).viewPadding.bottom,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -1080,18 +1081,12 @@ class _CoachPlayerDetailScreenState
           });
       final authEmail =
           (result.data as Map?)?['authEmail'] as String? ?? player.email;
+      // Auto-copy the new password so the coach can paste it straight to the
+      // player, then show a PERSISTENT dialog with copy buttons (the old
+      // SnackBar disappeared after 8s and couldn't be copied).
+      await Clipboard.setData(ClipboardData(text: newPw));
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'تم إعادة التعيين ✅\nكلمة المرور: $newPw\nالإيميل: $authEmail',
-              style: TextStyle(fontSize: 15.sp, height: 1.5),
-            ),
-            duration: const Duration(seconds: 8),
-            backgroundColor: const Color(0xFF34C759),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        await _showResetCredsDialog(context, newPw, authEmail);
       }
       ref.invalidate(coachMembersProvider);
     } catch (e) {
@@ -1110,6 +1105,97 @@ class _CoachPlayerDetailScreenState
     } finally {
       if (mounted) setState(() => _resettingPassword = false);
     }
+  }
+
+  /// Shows the freshly reset credentials with easy copy actions so the coach
+  /// can hand them to the player. The password is already on the clipboard.
+  Future<void> _showResetCredsDialog(
+    BuildContext context,
+    String newPw,
+    String authEmail,
+  ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isAr ? '✅ تم إعادة تعيين كلمة المرور' : '✅ Password reset',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isAr
+                  ? 'تم نسخ كلمة المرور تلقائياً — أعطها للاعب.'
+                  : 'Password copied automatically — share it with the player.',
+              style:
+                  TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            ),
+            SizedBox(height: 1.5.h),
+            _credRow(isAr ? 'الإيميل' : 'Email', authEmail),
+            SizedBox(height: 1.h),
+            _credRow(isAr ? 'كلمة المرور' : 'Password', newPw),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              final label = isAr ? 'الإيميل' : 'Email';
+              final pwLabel = isAr ? 'كلمة المرور' : 'Password';
+              await Clipboard.setData(
+                ClipboardData(text: '$label: $authEmail\n$pwLabel: $newPw'),
+              );
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text(isAr ? 'تم نسخ البيانات' : 'Copied')),
+                );
+              }
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: Text(isAr ? 'نسخ الكل' : 'Copy all'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isAr ? 'تم' : 'Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _credRow(String label, String value) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F5F7),
+        borderRadius: BorderRadius.circular(2.w),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '$label: ',
+            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => Clipboard.setData(ClipboardData(text: value)),
+            child: Icon(Icons.copy_rounded,
+                size: 16.sp, color: const Color(0xFF007AFF)),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildResetPasswordRow(BuildContext context, UserModel player) {

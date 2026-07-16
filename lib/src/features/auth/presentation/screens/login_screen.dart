@@ -74,7 +74,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _showForgotPasswordDialog(BuildContext context) async {
-    context.push('/forgot_phone');
+    // go (not push) so '/forgot_phone' becomes the canonical location. With
+    // push, '/login' stays underneath and the router's refresh (fired when the
+    // OTP step signs in via signInWithCredential) re-evaluates against '/login'
+    // and yanks the user into the account BEFORE the new-password step shows.
+    context.go('/forgot_phone');
   }
 
   void _submit(BuildContext context) {
@@ -289,10 +293,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
+      // true so the scroll view shrinks when the keyboard opens and Flutter can
+      // auto-scroll the focused field (e.g. password) up above the keyboard.
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.5.h),
+          // Add the keyboard inset to the bottom padding so the last field/
+          // button clears the keyboard when focused.
+          padding: EdgeInsets.fromLTRB(
+            4.w,
+            2.5.h,
+            4.w,
+            2.5.h + MediaQuery.of(context).viewInsets.bottom,
+          ),
           child: Form(
             key: _formKey,
             child: Column(

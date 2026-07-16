@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/locale_provider.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../onboarding/controllers/goal_selection_provider.dart';
@@ -27,6 +28,9 @@ final profileTabProvider = NotifierProvider<ProfileTabNotifier, ProfileTab>(() {
 
 // Profile User Data Provider (aggregating Auth, UserRepo, and GoalSelection)
 final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  // Rebuild the goal/level labels + bio (which use L.t / L.isAr) whenever the
+  // app language changes, so they never get stuck showing the old language.
+  ref.watch(localeProvider);
   final user = ref.watch(authStateProvider).asData?.value;
   final firstName = ref.watch(currentUserFirstNameProvider) ?? 'User';
   final initials = ref.watch(currentUserInitialsProvider);
@@ -138,7 +142,7 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
     'gym': gym,
     'bio': L.isAr
         ? '${_goalLabel(goalName)} 🔥 ${_levelLabel(levelName)}'
-        : '${_capitalize(goalName)} journey 🔥 ${_capitalize(levelName)} lifter',
+        : '${_goalLabel(goalName)} journey 🔥 ${_levelLabel(levelName)} lifter',
     'tags': tags,
     'workouts': workoutsCount.toString(),
     'streak': '$streak🔥',
@@ -159,26 +163,55 @@ String _capitalize(String s) =>
 /// Localized fitness-goal label (Arabic when the app is in Arabic, otherwise a
 /// title-cased version of the raw value).
 String _goalLabel(String v) {
-  if (!L.isAr) return _capitalize(v);
-  const m = {
-    'get_fit': 'اللياقة',
-    'general fitness': 'اللياقة العامة',
-    'general_fitness': 'اللياقة العامة',
-    'build_muscle': 'بناء العضل',
-    'muscle_gain': 'بناء العضل',
-    'lose_weight': 'خسارة الوزن',
-    'weight_loss': 'خسارة الوزن',
-    'gain_strength': 'زيادة القوة',
-    'strength': 'القوة',
-    'endurance': 'التحمّل',
-    'tone': 'شدّ الجسم',
+  final key = v.trim().toLowerCase().replaceAll(' ', '_');
+  if (L.isAr) {
+    const m = {
+      'get_fit': 'اللياقة',
+      'general_fitness': 'اللياقة العامة',
+      'build_muscle': 'بناء العضل',
+      'muscle_gain': 'بناء العضل',
+      'gain_muscle': 'بناء العضل',
+      'lose_weight': 'خسارة الوزن',
+      'weight_loss': 'خسارة الوزن',
+      'lose_fat': 'خسارة الدهون',
+      'gain_strength': 'زيادة القوة',
+      'strength': 'القوة',
+      'endurance': 'التحمّل',
+      'tone': 'شدّ الجسم',
+    };
+    return m[key] ?? _prettify(v);
+  }
+  const en = {
+    'get_fit': 'Get Fit',
+    'general_fitness': 'General Fitness',
+    'build_muscle': 'Build Muscle',
+    'muscle_gain': 'Build Muscle',
+    'gain_muscle': 'Gain Muscle',
+    'lose_weight': 'Lose Weight',
+    'weight_loss': 'Lose Weight',
+    'lose_fat': 'Lose Fat',
+    'gain_strength': 'Gain Strength',
+    'strength': 'Strength',
+    'endurance': 'Endurance',
+    'tone': 'Tone Up',
   };
-  return m[v.toLowerCase()] ?? _capitalize(v);
+  return en[key] ?? _prettify(v);
 }
+
+/// Turns a raw stored value like "gain_muscle" / "Gain_muscle" into a clean
+/// "Gain Muscle" (no underscores) for display when no explicit label exists.
+String _prettify(String v) => v
+    .trim()
+    .replaceAll('_', ' ')
+    .split(' ')
+    .where((w) => w.isNotEmpty)
+    .map(_capitalize)
+    .join(' ');
 
 /// Localized fitness-level label.
 String _levelLabel(String v) {
-  if (!L.isAr) return _capitalize(v);
+  final key = v.trim().toLowerCase().replaceAll(' ', '_');
+  if (!L.isAr) return _prettify(v);
   const m = {
     'beginner': 'مبتدئ',
     'intermediate': 'متوسط',
@@ -186,7 +219,7 @@ String _levelLabel(String v) {
     'pro': 'محترف',
     'expert': 'خبير',
   };
-  return m[v.toLowerCase()] ?? _capitalize(v);
+  return m[key] ?? _prettify(v);
 }
 
 String _profileDisplayName(Ref ref, String fallbackFirstName) {
@@ -200,6 +233,10 @@ String _profileDisplayName(Ref ref, String fallbackFirstName) {
 
 // Body Metrics
 final profileMetricsUiProvider = Provider<List<Map<String, dynamic>>>((ref) {
+  // Rebuild the labels/units (which use L.t) whenever the app language changes,
+  // otherwise this cached provider would keep the language it was first built
+  // with — leaving Arabic labels under an English title (and vice-versa).
+  ref.watch(localeProvider);
   final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
 
   Map<String, dynamic> calcTrend(double current, double prev) {

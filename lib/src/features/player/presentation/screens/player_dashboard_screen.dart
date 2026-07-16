@@ -385,12 +385,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
               ),
             SizedBox(height: 1.3.h),
-            // Always-visible subscription card, fed by the live user document
-            // (currentUserModelProvider). Any subscription/payment edit made by
-            // the super-admin, admin, or coach writes to that same document, so
-            // it shows here the moment it changes.
-            _buildSubscriptionCard(context, userModel, daysLeft),
-            SizedBox(height: 1.3.h),
+            // Subscription details were moved to the Profile screen (a dedicated
+            // "Subscription Details" section with larger, clearer text).
             _buildStreakCard(context, ref, workoutHistory),
             SizedBox(height: 2.2.h),
             _buildSectionHeader(
@@ -770,140 +766,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       cursor = cursor.subtract(const Duration(days: 1));
     }
     return streak;
-  }
-
-  // Live subscription summary. Reads only from [userModel], which the dashboard
-  // sources from currentUserModelProvider (a realtime Firestore stream on the
-  // player's own document). Edits made by super-admin / admin / coach write to
-  // that document, so this card reflects them without any manual refresh.
-  Widget _buildSubscriptionCard(
-    BuildContext context,
-    UserModel? userModel,
-    int? daysLeft,
-  ) {
-    final plan = userModel?.subscriptionPlan?.trim();
-    final start = userModel?.subscriptionStart;
-    final end = userModel?.subscriptionEnd;
-    final paid = userModel?.amountPaid ?? 0.0;
-    final remaining = userModel?.amountRemaining ?? 0.0;
-    final hasSub = end != null;
-    final expired = daysLeft != null && daysLeft < 0;
-    final dateFmt = DateFormat('yyyy/MM/dd');
-
-    Color statusColor;
-    String statusText;
-    if (!hasSub) {
-      statusColor = const Color(0xFF8E8E93);
-      statusText = 'sub_card_none'.tr(context);
-    } else if (expired) {
-      statusColor = const Color(0xFFE53935);
-      statusText = 'sub_card_expired'.tr(context);
-    } else {
-      statusColor = const Color(0xFF34C759);
-      statusText = 'sub_card_active'.tr(context);
-    }
-
-    Widget infoRow(String labelKey, String value, {Color? valueColor}) {
-      return Padding(
-        padding: EdgeInsets.symmetric(vertical: 0.5.h),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              labelKey.tr(context),
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                color: const Color(0xFF8E8E93),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: valueColor ?? const Color(0xFF1C1C1E),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFECECEC)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(2.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: const Icon(Icons.card_membership_rounded,
-                    color: Color(0xFFFF9500), size: 20),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Text(
-                  'sub_card_title'.tr(context),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.w800,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (hasSub) ...[
-            SizedBox(height: 1.2.h),
-            if (plan != null && plan.isNotEmpty) infoRow('sub_card_plan', plan),
-            if (start != null)
-              infoRow('sub_card_start', dateFmt.format(start)),
-            infoRow('sub_card_end', dateFmt.format(end)),
-            infoRow(
-              'sub_card_days_left',
-              '${expired ? 0 : (daysLeft ?? 0)} ${'days'.tr(context)}',
-              valueColor:
-                  expired ? const Color(0xFFE53935) : const Color(0xFF1C1C1E),
-            ),
-            Divider(height: 2.h, color: const Color(0xFFECECEC)),
-            infoRow('sub_card_paid', '${paid.toStringAsFixed(0)} JD',
-                valueColor: const Color(0xFF34C759)),
-            infoRow('sub_card_remaining', '${remaining.toStringAsFixed(0)} JD',
-                valueColor: remaining > 0
-                    ? const Color(0xFFE53935)
-                    : const Color(0xFF34C759)),
-          ],
-        ],
-      ),
-    );
   }
 
   Widget _buildStreakCard(

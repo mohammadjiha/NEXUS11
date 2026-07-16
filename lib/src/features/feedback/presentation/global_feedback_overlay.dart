@@ -27,9 +27,18 @@ class _GlobalFeedbackOverlayState
   static const _kPosYKey = 'feedback_fab_y_v3';
 
   bool _reviewChecked = false;
-  Offset? _pos; // top-left of the bubble, logical px
+  // ValueNotifier so dragging rebuilds ONLY the bubble — the old setState
+  // rebuilt the whole app (widget.child) on every pointer move, which made the
+  // drag feel heavy and lag behind the finger.
+  final ValueNotifier<Offset?> _pos = ValueNotifier<Offset?>(null);
   bool _initialized = false;
   double _dragDistance = 0;
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -38,7 +47,7 @@ class _GlobalFeedbackOverlayState
       _initialized = true;
       final size = MediaQuery.of(context).size;
       // Default: right edge, clearly above the bottom navigation bar.
-      _pos = Offset(size.width - _size - 8, size.height - 220);
+      _pos.value = Offset(size.width - _size - 8, size.height - 220);
       _loadSavedPosition();
     }
   }
@@ -49,7 +58,7 @@ class _GlobalFeedbackOverlayState
       final x = prefs.getDouble(_kPosXKey);
       final y = prefs.getDouble(_kPosYKey);
       if (x != null && y != null && mounted) {
-        setState(() => _pos = Offset(x, y));
+        _pos.value = Offset(x, y);
       }
     } catch (_) {}
   }
@@ -76,42 +85,50 @@ class _GlobalFeedbackOverlayState
     final size = MediaQuery.of(context).size;
     final maxX = (size.width - _size).clamp(0.0, 99999.0);
     final maxY = (size.height - _size).clamp(0.0, 99999.0);
-    final pos = _pos ?? Offset(maxX - 8, size.height - 220);
-    final clamped = Offset(pos.dx.clamp(0.0, maxX), pos.dy.clamp(0.0, maxY));
 
     return Stack(
       children: [
         widget.child,
         if (signedIn)
-          Positioned(
-            left: clamped.dx,
-            top: clamped.dy,
-            // Listener uses RAW pointer events: Flutter routes every move/up of
-            // a pointer to the widget hit at pointer-DOWN, so the bubble follows
-            // the finger anywhere with no gesture-arena competition against
-            // scrollables or the app's tap handlers.
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (_) => _dragDistance = 0,
-              onPointerMove: (e) {
-                _dragDistance += e.delta.distance;
-                setState(() {
-                  _pos = Offset(
-                    (clamped.dx + e.delta.dx).clamp(0.0, maxX),
-                    (clamped.dy + e.delta.dy).clamp(0.0, maxY),
-                  );
-                });
-              },
-              onPointerUp: (_) {
-                if (_dragDistance < 8) {
-                  // Treated as a tap → open support.
-                  appRouter.push('/feedback');
-                } else if (_pos != null) {
-                  _savePosition(_pos!);
-                }
-              },
-              child: const _SupportBubble(),
-            ),
+          // Only this builder rebuilds while dragging (not widget.child), so the
+          // bubble tracks the finger smoothly with no whole-app rebuild lag.
+          ValueListenableBuilder<Offset?>(
+            valueListenable: _pos,
+            builder: (context, value, _) {
+              final pos = value ?? Offset(maxX - 8, size.height - 220);
+              final clamped = Offset(
+                pos.dx.clamp(0.0, maxX),
+                pos.dy.clamp(0.0, maxY),
+              );
+              return Positioned(
+                left: clamped.dx,
+                top: clamped.dy,
+                // Listener uses RAW pointer events: Flutter routes every move/up
+                // of a pointer to the widget hit at pointer-DOWN, so the bubble
+                // follows the finger anywhere with no gesture-arena competition
+                // against scrollables or the app's tap handlers.
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => _dragDistance = 0,
+                  onPointerMove: (e) {
+                    _dragDistance += e.delta.distance;
+                    _pos.value = Offset(
+                      (clamped.dx + e.delta.dx).clamp(0.0, maxX),
+                      (clamped.dy + e.delta.dy).clamp(0.0, maxY),
+                    );
+                  },
+                  onPointerUp: (_) {
+                    if (_dragDistance < 8) {
+                      // Treated as a tap → open support.
+                      appRouter.push('/feedback');
+                    } else if (_pos.value != null) {
+                      _savePosition(_pos.value!);
+                    }
+                  },
+                  child: const _SupportBubble(),
+                ),
+              );
+            },
           ),
       ],
     );

@@ -95,6 +95,10 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
 
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isBusy) return;
+    // Capture the controller locally and bail if it's gone/not ready — a frame
+    // can still arrive mid-flip after the controller was disposed/nulled.
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) return;
     _isBusy = true;
 
     try {
@@ -108,7 +112,7 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
         image.width.toDouble(),
         image.height.toDouble(),
       );
-      final camera = _cameraController!.description;
+      final camera = controller.description;
       final imageRotation =
           InputImageRotationValue.fromRawValue(camera.sensorOrientation) ??
           InputImageRotation.rotation0deg;
@@ -183,21 +187,35 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
   }
 
   Future<void> _flipCamera() async {
-    if (_isRecording || _cameraController == null) return;
+    final controller = _cameraController;
+    if (_isRecording || controller == null) return;
 
+    // Block frame processing while we tear the camera down and rebuild it.
+    _isBusy = true;
+
+    // Stop the image stream BEFORE disposing. Disposing a controller that's
+    // still streaming — or a late frame touching a disposed controller — is
+    // exactly what threw the "something went wrong" error on flip.
+    try {
+      if (controller.value.isStreamingImages) {
+        await controller.stopImageStream();
+      }
+    } catch (_) {}
+    try {
+      await controller.dispose();
+    } catch (_) {}
+    _cameraController = null;
+
+    if (!mounted) return;
     setState(() {
-      _isBusy = true; // prevent image stream processing while switching
       _cameraDirection = _cameraDirection == CameraLensDirection.front
           ? CameraLensDirection.back
           : CameraLensDirection.front;
+      _poses = [];
     });
 
-    await _cameraController!.dispose();
     await _initializeCamera();
-
-    setState(() {
-      _isBusy = false;
-    });
+    _isBusy = false;
   }
 
   @override

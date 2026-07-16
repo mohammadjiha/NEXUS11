@@ -313,9 +313,13 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
   }
 
-  void _abortAndGoLogin() {
+  Future<void> _abortAndGoLogin() async {
     completeLogin2FA();
-    FirebaseAuth.instance.signOut();
+    // AWAIT the sign-out: if we navigate before it propagates, the router still
+    // sees an authenticated user and redirects to the terms/consent (or home)
+    // screen instead of login. After awaiting, the user is truly signed out, so
+    // '/login' sticks.
+    await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     context.go('/login');
   }

@@ -270,8 +270,12 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
                 setState(() { _step = _Step.phone; _error = null; });
               } else if (_step == _Step.newPassword) {
                 setState(() { _step = _Step.otp; _error = null; });
-              } else {
+              } else if (context.canPop()) {
                 context.pop();
+              } else {
+                // Reached here via context.go (canonical location), so there's
+                // nothing to pop — go back to login explicitly.
+                context.go('/login');
               }
             },
           ),
