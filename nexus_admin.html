@@ -1615,7 +1615,11 @@ function renderUsers() {
       </td>
       <td><span class="td-mono">${fmtDate(x.createdAt)}</span></td>
       <td>
-        <div style="display:flex;gap:4px">
+        <div style="display:flex;gap:4px;align-items:center">
+          <button onclick="toggleProCamera('${x.uid}',${x.proCameraAnalysis===true})" title="تحليل الكاميرا بالذكاء (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proCameraAnalysis===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proCameraAnalysis===true?'var(--green)':'var(--text2)'}">
+            ${x.proCameraAnalysis===true?'Pro ✓':'Pro ✗'}
+          </button>
           <button class="icon-btn edit" onclick="openEditUser('${x.uid}')" title="تعديل">✏️</button>
           <button class="icon-btn danger" onclick="confirmDelete('user','${x.uid}','${esc(fullName(x))}')" title="حذف">🗑️</button>
         </div>
@@ -2752,6 +2756,19 @@ async function toggleUser(uid, currentlyActive) {
     try {
       await updateDoc(doc(db,'users',uid),{isActive:newState,updatedAt:serverTimestamp()});
       showToast(`✅ تم ${label} الحساب`,'success');
+    } catch(e){showToast('❌ '+e.message,'error');}
+  });
+}
+
+// ── Toggle Pro: AI camera form-analysis (per user) ──
+async function toggleProCamera(uid, currentlyOn) {
+  const newState = !currentlyOn;
+  const label = newState ? 'تفعيل' : 'إلغاء';
+  const user = allUsers.find(u=>u.uid===uid);
+  confirmAction(`${label} ميزة تحليل الكاميرا (Pro) للمستخدم "${user?fullName(user):uid}"؟`, async()=>{
+    try {
+      await updateDoc(doc(db,'users',uid),{proCameraAnalysis:newState,updatedAt:serverTimestamp()});
+      showToast(`✅ تم ${label} تحليل الكاميرا Pro`,'success');
     } catch(e){showToast('❌ '+e.message,'error');}
   });
 }
@@ -3943,6 +3960,7 @@ window.showPage            = showPage;
 window.toggleGym           = toggleGym;
 window.toggleCommission    = toggleCommission;
 window.toggleUser          = toggleUser;
+window.toggleProCamera     = toggleProCamera;
 window.confirmDelete       = confirmDelete;
 window.doConfirm           = doConfirm;
 window.closeModal          = closeModal;

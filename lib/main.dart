@@ -61,7 +61,9 @@ void main() async {
     await Stripe.instance.applySettings();
 
     // ── Crashlytics + Error boundaries ──────────────────────────────────────
-    // Forward all Flutter framework errors to Crashlytics and swap the ugly
+    // Forward all Flutter framework err
+    //
+    // ors to Crashlytics and swap the ugly
     // red debug screen for the app's own AppErrorScreen.
     configureGlobalErrorHandling();
 

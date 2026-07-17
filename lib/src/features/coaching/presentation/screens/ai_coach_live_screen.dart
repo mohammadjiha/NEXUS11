@@ -1,24 +1,28 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../feedback/presentation/contact_developer_screen.dart';
 import 'ai_coach_analyzing_screen.dart';
 
-class AICoachLiveScreen extends StatefulWidget {
+class AICoachLiveScreen extends ConsumerStatefulWidget {
   final String exerciseName;
   const AICoachLiveScreen({super.key, this.exerciseName = 'Squat'});
 
   @override
-  State<AICoachLiveScreen> createState() => _AICoachLiveScreenState();
+  ConsumerState<AICoachLiveScreen> createState() => _AICoachLiveScreenState();
 }
 
-class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
+class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   CameraController? _cameraController;
   final PoseDetector _poseDetector = PoseDetector(
     options: PoseDetectorOptions(),
@@ -28,17 +32,34 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
   bool _isRecording = false;
   String _detectedExercise = 'Standing';
   DateTime? _recordingStartTime;
+  // Auto-stops the clip after a few seconds — keeps the video short so the AI
+  // (video) token usage/cost stays low. Longer clips add little accuracy.
+  Timer? _autoStopTimer;
+  static const int _maxRecordSeconds = 5;
   CameraLensDirection _cameraDirection = CameraLensDirection.front;
   // Set on any camera init failure (no camera on device, permission denied,
   // CameraException, etc.) — previously unhandled, which left the screen
   // stuck on an infinite spinner forever with no feedback (or crashed on
   // `cameras.first` if availableCameras() came back empty).
   String? _cameraError;
+  // Pro gate: the AI camera form-analysis is a Pro feature the super-admin
+  // enables per player. When off, we show an upsell instead of the camera.
+  bool _locked = false;
 
   @override
   void initState() {
     super.initState();
-    _initializeCamera();
+    final isPro = ref
+            .read(currentUserModelProvider)
+            .asData
+            ?.value
+            ?.proCameraAnalysis ??
+        false;
+    if (isPro) {
+      _initializeCamera();
+    } else {
+      _locked = true;
+    }
   }
 
   double _calculateAngle(
@@ -151,24 +172,7 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
     }
 
     if (_isRecording) {
-      // Stop recording
-      setState(() => _isRecording = false);
-
-      final file = await _cameraController!.stopVideoRecording();
-
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => AICoachAnalyzingScreen(
-              videoPath: file.path,
-              exerciseName: _detectedExercise == 'Standing'
-                  ? widget.exerciseName
-                  : _detectedExercise,
-            ),
-          ),
-        );
-      }
+      await _stopRecordingAndAnalyze();
     } else {
       // Start recording a REAL video for maximum accuracy
       setState(() {
@@ -183,7 +187,35 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
       });
 
       await _cameraController!.startVideoRecording();
+
+      // Auto-stop after _maxRecordSeconds so clips stay short (lower AI cost).
+      _autoStopTimer?.cancel();
+      _autoStopTimer = Timer(const Duration(seconds: _maxRecordSeconds), () {
+        if (_isRecording) _stopRecordingAndAnalyze();
+      });
     }
+  }
+
+  Future<void> _stopRecordingAndAnalyze() async {
+    _autoStopTimer?.cancel();
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isRecordingVideo) return;
+
+    setState(() => _isRecording = false);
+    final file = await controller.stopVideoRecording();
+
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AICoachAnalyzingScreen(
+          videoPath: file.path,
+          exerciseName: _detectedExercise == 'Standing'
+              ? widget.exerciseName
+              : _detectedExercise,
+        ),
+      ),
+    );
   }
 
   Future<void> _flipCamera() async {
@@ -193,9 +225,20 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
     // Block frame processing while we tear the camera down and rebuild it.
     _isBusy = true;
 
-    // Stop the image stream BEFORE disposing. Disposing a controller that's
-    // still streaming — or a late frame touching a disposed controller — is
-    // exactly what threw the "something went wrong" error on flip.
+    // Detach the controller from the tree FIRST (null + rebuild) so build()
+    // shows the loader and never calls CameraPreview/buildPreview() on the
+    // controller we're about to dispose — that was the "buildPreview() was
+    // called on a disposed CameraController" crash on flip.
+    if (!mounted) return;
+    setState(() {
+      _cameraController = null;
+      _poses = [];
+      _cameraDirection = _cameraDirection == CameraLensDirection.front
+          ? CameraLensDirection.back
+          : CameraLensDirection.front;
+    });
+
+    // Now it's safe to stop the stream and dispose the OLD controller.
     try {
       if (controller.value.isStreamingImages) {
         await controller.stopImageStream();
@@ -204,29 +247,111 @@ class _AICoachLiveScreenState extends State<AICoachLiveScreen> {
     try {
       await controller.dispose();
     } catch (_) {}
-    _cameraController = null;
 
     if (!mounted) return;
-    setState(() {
-      _cameraDirection = _cameraDirection == CameraLensDirection.front
-          ? CameraLensDirection.back
-          : CameraLensDirection.front;
-      _poses = [];
-    });
-
     await _initializeCamera();
     _isBusy = false;
   }
 
   @override
   void dispose() {
+    _autoStopTimer?.cancel();
     _cameraController?.dispose();
     _poseDetector.close();
     super.dispose();
   }
 
+  Widget _buildLockedScreen(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return Scaffold(
+      backgroundColor: const Color(0xFF1C1C1E),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: Colors.white),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 22.w,
+                height: 22.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF34C759).withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.workspace_premium_rounded,
+                    color: const Color(0xFF34C759), size: 12.w),
+              ),
+              SizedBox(height: 3.h),
+              Text(
+                isAr ? 'ميزة Pro' : 'Pro feature',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 1.5.h),
+              Text(
+                isAr
+                    ? 'تحليل الحركة بالكاميرا بالذكاء الاصطناعي ميزة Pro. تواصل مع المطوّر لتفعيلها لحسابك.'
+                    : 'AI camera form-analysis is a Pro feature. Contact the developer to enable it on your account.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white70, fontSize: 15.sp, height: 1.5),
+              ),
+              SizedBox(height: 4.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ContactDeveloperScreen()),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF34C759),
+                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(3.w)),
+                  ),
+                  icon: const Icon(Icons.support_agent_rounded,
+                      color: Colors.white),
+                  label: Text(
+                    isAr ? 'تواصل مع المطوّر' : 'Contact the developer',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.h),
+              TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(
+                  isAr ? 'رجوع' : 'Back',
+                  style: TextStyle(color: Colors.white54, fontSize: 14.sp),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_locked) {
+      return _buildLockedScreen(context);
+    }
     if (_cameraError != null) {
       // Real error UI instead of an infinite spinner — see _initializeCamera().
       return Scaffold(

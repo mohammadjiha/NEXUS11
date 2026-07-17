@@ -88,6 +88,10 @@ class UserModel {
   final int freezeDays;
   final String? freezeReason;
 
+  // Pro feature: AI camera form-analysis. Off by default; the super-admin
+  // enables it per player from the web panel. Gated in-app with an upsell.
+  final bool proCameraAnalysis;
+
   bool get isSubscriptionExpired =>
       subscriptionEnd != null && subscriptionEnd!.isBefore(DateTime.now());
 
@@ -148,6 +152,7 @@ class UserModel {
     this.freezeDays = 0,
     this.freezeReason,
     this.commissionPaid,
+    this.proCameraAnalysis = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -214,6 +219,7 @@ class UserModel {
     'freezeDays': freezeDays,
     'freezeReason': freezeReason,
     'commissionPaid': commissionPaid,
+    'proCameraAnalysis': proCameraAnalysis,
   };
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
@@ -281,6 +287,7 @@ class UserModel {
         freezeDays: _parseInt(map['freezeDays']) ?? 0,
         freezeReason: map['freezeReason'] as String?,
         commissionPaid: (map['commissionPaid'] as num?)?.toDouble(),
+        proCameraAnalysis: map['proCameraAnalysis'] as bool? ?? false,
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -364,6 +371,7 @@ class UserModel {
     DateTime? frozenAt,
     int? freezeDays,
     String? freezeReason,
+    bool? proCameraAnalysis,
   }) {
     return UserModel(
       uid: uid,
@@ -420,6 +428,7 @@ class UserModel {
       frozenAt: frozenAt ?? this.frozenAt,
       freezeDays: freezeDays ?? this.freezeDays,
       freezeReason: freezeReason ?? this.freezeReason,
+      proCameraAnalysis: proCameraAnalysis ?? this.proCameraAnalysis,
     );
   }
 }
