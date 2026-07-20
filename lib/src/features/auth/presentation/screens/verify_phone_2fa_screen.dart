@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pinput/pinput.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -434,39 +435,66 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           ),
                         )
                       else ...[
-                        // OTP input
-                        TextField(
-                          controller: _otpCtrl,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
+                        // OTP input (Custom Native)
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // Hidden TextField to capture input
+                            Opacity(
+                              opacity: 0.0,
+                              child: TextField(
+                                controller: _otpCtrl,
+                                keyboardType: TextInputType.number,
+                                maxLength: 6,
+                                autofocus: true,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                onChanged: (val) {
+                                  if (val.length == 6 && !_isLoading) {
+                                    _verifyOtp();
+                                  }
+                                },
+                              ),
+                            ),
+                            // Visual boxes
+                            AnimatedBuilder(
+                              animation: _otpCtrl,
+                              builder: (context, child) {
+                                final text = _otpCtrl.text;
+                                return Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: List.generate(6, (index) {
+                                    final isFocused = text.length == index;
+                                    final hasChar = index < text.length;
+                                    
+                                    return Container(
+                                      width: 12.w,
+                                      height: 14.w,
+                                      margin: EdgeInsets.symmetric(horizontal: 1.w),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF5F5F7),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isFocused ? const Color(0xFF007AFF) : Colors.transparent,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        hasChar ? text[index] : '',
+                                        style: TextStyle(
+                                          fontSize: 22.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF1C1C1E),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                );
+                              },
+                            ),
                           ],
-                          maxLength: 6,
-                          textDirection: TextDirection.ltr,
-                          autofocus: true,
-                          style: TextStyle(
-                            fontSize: 26.sp,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 10,
-                            color: const Color(0xFF1C1C1E),
-                          ),
-                          decoration: InputDecoration(
-                            counterText: '',
-                            hintText: '- - - - - -',
-                            hintStyle: TextStyle(
-                              fontSize: 26.sp,
-                              color: const Color(0xFFC7C7CC),
-                              letterSpacing: 10,
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFF5F5F7),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
-                            ),
-                            contentPadding: EdgeInsets.symmetric(vertical: 2.h),
-                          ),
                         ),
                         SizedBox(height: 1.5.h),
 
