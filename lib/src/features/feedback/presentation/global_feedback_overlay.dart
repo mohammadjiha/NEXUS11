@@ -23,6 +23,8 @@ class GlobalFeedbackOverlay extends ConsumerStatefulWidget {
 class _GlobalFeedbackOverlayState
     extends ConsumerState<GlobalFeedbackOverlay> {
   static const double _size = 44;
+  // Master switch for the floating support bubble (moved into Settings).
+  static const bool _showBubble = false;
   static const _kPosXKey = 'feedback_fab_x_v3';
   static const _kPosYKey = 'feedback_fab_y_v3';
 
@@ -46,8 +48,9 @@ class _GlobalFeedbackOverlayState
     if (!_initialized) {
       _initialized = true;
       final size = MediaQuery.of(context).size;
-      // Default: right edge, clearly above the bottom navigation bar.
-      _pos.value = Offset(size.width - _size - 8, size.height - 220);
+      // Default: right edge, lowered near the bottom but still kept clear of
+      // the nav bar (see the cap in _loadSavedPosition).
+      _pos.value = Offset(size.width - _size - 8, size.height - 200);
       _loadSavedPosition();
     }
   }
@@ -58,7 +61,11 @@ class _GlobalFeedbackOverlayState
       final x = prefs.getDouble(_kPosXKey);
       final y = prefs.getDouble(_kPosYKey);
       if (x != null && y != null && mounted) {
-        _pos.value = Offset(x, y);
+        // Cap the remembered Y so an old low position can never sit over the
+        // bottom CTA + nav band (keeps the bubble clear of sticky buttons).
+        final size = MediaQuery.of(context).size;
+        final maxSafeY = (size.height - 160).clamp(0.0, 99999.0);
+        _pos.value = Offset(x, y.clamp(0.0, maxSafeY));
       }
     } catch (_) {}
   }
@@ -82,20 +89,21 @@ class _GlobalFeedbackOverlayState
       });
     }
 
-    final size = MediaQuery.of(context).size;
-    final maxX = (size.width - _size).clamp(0.0, 99999.0);
-    final maxY = (size.height - _size).clamp(0.0, 99999.0);
-
     return Stack(
       children: [
         widget.child,
-        if (signedIn)
+        // Floating support bubble disabled — feedback is now reachable from
+        // Settings → "Feedback & Support". Flip _showBubble to re-enable.
+        if (signedIn && _showBubble)
           // Only this builder rebuilds while dragging (not widget.child), so the
           // bubble tracks the finger smoothly with no whole-app rebuild lag.
           ValueListenableBuilder<Offset?>(
             valueListenable: _pos,
             builder: (context, value, _) {
-              final pos = value ?? Offset(maxX - 8, size.height - 220);
+              final size = MediaQuery.of(context).size;
+              final maxX = (size.width - _size).clamp(0.0, 99999.0);
+              final maxY = (size.height - _size).clamp(0.0, 99999.0);
+              final pos = value ?? Offset(maxX - 8, size.height - 200);
               final clamped = Offset(
                 pos.dx.clamp(0.0, maxX),
                 pos.dy.clamp(0.0, maxY),

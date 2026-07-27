@@ -357,7 +357,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: _buildAppBar(),
       body: _isInitializing
           ? const Center(
@@ -406,72 +406,74 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Color(0xFF1C1C1E),
-          size: 20,
+      toolbarHeight: 7.h,
+      leadingWidth: 11.w,
+      leading: Center(
+        child: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: 8.w,
+            height: 8.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF0F3),
+              borderRadius: BorderRadius.circular(2.6.w),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: const Color(0xFF0D0D0F),
+              size: 13.sp,
+            ),
+          ),
         ),
-        onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
       title: Row(
         children: [
-          Stack(
-            children: [
-              Container(
-                width: 10.w,
-                height: 10.w,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1C1C1E),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.show_chart_rounded,
-                  color: Colors.white,
-                  size: 19.sp,
-                ),
-              ),
-              PositionedDirectional(
-                bottom: 0,
-                end: 0,
-                child: Container(
-                  width: 3.w,
-                  height: 3.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF34C759),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _aiLogo(8.w),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'nexus_ai_coach'.tr(context),
                   style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF0D0D0F),
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 0.2.h),
-                Text(
-                  L.t('● Online — always here for you',
-                      '● متصل — دائماً هنا لأجلك'),
-                  style: TextStyle(
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF34C759),
-                  ),
+                SizedBox(height: 0.1.h),
+                Row(
+                  children: [
+                    Container(
+                      width: 1.6.w,
+                      height: 1.6.w,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF34C759),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 1.5.w),
+                    Flexible(
+                      child: Text(
+                        L.t('Online — always here for you',
+                            'متصل — دائماً هنا لأجلك'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF34C759),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -479,14 +481,27 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         ],
       ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF3A3A3C)),
-          onPressed: _showChatMenu,
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: 3.w),
+          child: GestureDetector(
+            onTap: _showChatMenu,
+            child: Container(
+              width: 8.w,
+              height: 8.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF0F3),
+                borderRadius: BorderRadius.circular(2.6.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.more_horiz_rounded,
+                  color: const Color(0xFF0D0D0F), size: 16.sp),
+            ),
+          ),
         ),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(0.5),
-        child: Container(color: const Color(0xFFE5E5EA), height: 0.5),
+        child: Container(color: const Color(0xFFE7E9ED), height: 0.5),
       ),
     );
   }
@@ -515,16 +530,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1C1C1E),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(Icons.auto_awesome, color: Colors.white, size: 15.sp),
-          ),
+          _aiLogo(6.5.w),
           SizedBox(width: 2.w),
           Expanded(
             child: Column(
@@ -541,11 +547,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       topLeft: Radius.circular(18),
                       topRight: Radius.circular(18),
                       bottomRight: Radius.circular(18),
-                      bottomLeft: Radius.circular(4),
+                      bottomLeft: Radius.circular(6),
                     ),
                     border: Border.all(
-                      color: const Color(0xFFE5E5EA),
-                      width: 0.5,
+                      color: const Color(0xFFE7E9ED),
                     ),
                   ),
                   child: _parseBoldText(msg['text']),
@@ -633,12 +638,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     vertical: 1.5.h,
                   ),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF1C1C1E),
+                    color: Color(0xFFFA4D5E),
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(18),
                       topRight: Radius.circular(18),
                       bottomLeft: Radius.circular(18),
-                      bottomRight: Radius.circular(4),
+                      bottomRight: Radius.circular(6),
                     ),
                   ),
                   child: Text(
@@ -675,16 +680,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1C1C1E),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(Icons.auto_awesome, color: Colors.white, size: 15.sp),
-          ),
+          _aiLogo(6.5.w),
           SizedBox(width: 2.w),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
@@ -694,9 +690,9 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 topLeft: Radius.circular(18),
                 topRight: Radius.circular(18),
                 bottomRight: Radius.circular(18),
-                bottomLeft: Radius.circular(4),
+                bottomLeft: Radius.circular(6),
               ),
-              border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+              border: Border.all(color: const Color(0xFFE7E9ED)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -711,6 +707,21 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // AI avatar = the app logo on the SAME grey rounded square as the header
+  // buttons, so the whole header reads as one consistent set.
+  Widget _aiLogo(double size) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFFEEF0F3),
+        borderRadius: BorderRadius.circular(size * 0.30),
+      ),
+      padding: EdgeInsets.all(size * 0.26),
+      child: Image.asset('assets/images/nexus_logo.png', fit: BoxFit.contain),
     );
   }
 
@@ -731,21 +742,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: isPrimary ? const Color(0xFF1C1C1E) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: isPrimary ? const Color(0xFFFA4D5E) : Colors.white,
+          borderRadius: BorderRadius.circular(99),
           border: Border.all(
             color: isPrimary
-                ? const Color(0xFF1C1C1E)
-                : const Color(0xFFE5E5EA),
-            width: 0.5,
+                ? const Color(0xFFFA4D5E)
+                : const Color(0xFFE7E9ED),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: isPrimary ? Colors.white : const Color(0xFF1C1C1E),
+            fontWeight: FontWeight.w700,
+            color: isPrimary ? Colors.white : const Color(0xFF0D0D0F),
           ),
         ),
       ),
@@ -753,16 +763,21 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   }
 
   Widget _buildQuickActionsBar() {
+    // Material icons instead of emoji (app rule: no emoji). Same labels are
+    // still what get sent to _sendMessage — logic unchanged.
     final actions = [
-      {'icon': '✏️', 'label': L.t('Customize workout', 'تعديل التمرين')},
-      {'icon': '📊', 'label': L.t('Progress', 'التقدّم')},
-      {'icon': '🩹', 'label': L.t('Injury concern', 'إصابة أو ألم')},
-      {'icon': '🍽️', 'label': L.t('Meal plan', 'خطة وجبات')},
-      {'icon': '🎥', 'label': L.t('Form check', 'فحص الأداء')},
+      {'icon': Icons.eco_rounded, 'label': L.t('Nutrition', 'التغذية')},
+      {
+        'icon': Icons.fitness_center_rounded,
+        'label': L.t('Today\'s workout', 'تمرين اليوم')
+      },
+      {'icon': Icons.show_chart_rounded, 'label': L.t('Progress', 'تقدّمي')},
+      {'icon': Icons.healing_rounded, 'label': L.t('Injury or pain', 'إصابة أو ألم')},
+      {'icon': Icons.videocam_outlined, 'label': L.t('Form check', 'فحص الأداء')},
     ];
 
     return Container(
-      padding: EdgeInsets.only(top: 1.5.h, bottom: 0.5.h),
+      padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),
       color: Colors.white,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -773,30 +788,28 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 (a) => Padding(
                   padding: EdgeInsetsDirectional.only(end: 2.w),
                   child: GestureDetector(
-                    onTap: () => _sendMessage(a['label']!),
+                    onTap: () => _sendMessage(a['label']! as String),
                     child: Container(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 3.w,
+                        horizontal: 3.5.w,
                         vertical: 1.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFFE5E5EA),
-                          width: 0.5,
-                        ),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: const Color(0xFFE7E9ED)),
                       ),
                       child: Row(
                         children: [
-                          Text(a['icon']!, style: TextStyle(fontSize: 15.sp)),
-                          SizedBox(width: 1.5.w),
+                          Icon(a['icon']! as IconData,
+                              size: 15.sp, color: const Color(0xFFFA4D5E)),
+                          SizedBox(width: 1.8.w),
                           Text(
-                            a['label']!,
+                            a['label']! as String,
                             style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF3A3A3C),
+                              fontSize: 13.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0D0D0F),
                             ),
                           ),
                         ],
@@ -815,20 +828,24 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     return SafeArea(
       top: false,
       child: Container(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
-      decoration: const BoxDecoration(color: Colors.white),
+      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 1.5.h),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE7E9ED))),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          // Field with send button inside (trailing).
           Expanded(
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                color: const Color(0xFFEEF0F3),
+                borderRadius: BorderRadius.circular(4.5.w),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
@@ -838,52 +855,40 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'ask_your_ai_coach'.tr(context),
                         hintStyle: TextStyle(
-                          color: const Color(0xFFC7C7CC),
+                          color: const Color(0xFF8A8A90),
                           fontSize: 16.sp,
                         ),
                         border: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        enabledBorder: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
                       ),
                       style: TextStyle(
                         fontSize: 16.sp,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0D0D0F),
                       ),
                     ),
                   ),
-                  SizedBox(width: 2.w),
-                  GestureDetector(
-                    onTap: () {}, // show bottom sheet context attach
-                    child: Container(
-                      width: 6.w,
-                      height: 6.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE5E5EA),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.add,
-                        color: const Color(0xFF8E8E93),
-                        size: 17.sp,
+                  SizedBox(width: 1.5.w),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 0.9.h),
+                    child: GestureDetector(
+                      onTap: () => _sendMessage(_controller.text),
+                      child: Container(
+                        width: 9.5.w,
+                        height: 9.5.w,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFA4D5E),
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(Icons.send_rounded,
+                            color: Colors.white, size: 18.sp),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          SizedBox(width: 2.w),
-          GestureDetector(
-            onTap: () => _sendMessage(_controller.text),
-            child: Container(
-              width: 12.w,
-              height: 12.w,
-              decoration: const BoxDecoration(
-                color: Color(0xFF1C1C1E),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(Icons.send_rounded, color: Colors.white, size: 21.sp),
             ),
           ),
         ],

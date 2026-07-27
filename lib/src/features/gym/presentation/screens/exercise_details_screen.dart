@@ -320,14 +320,12 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                         vertical: 2.h,
                       ),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF4A00E0), Color(0xFF8E2DE2)],
-                        ),
+                        color: const Color(0xFFFA4D5E),
                         borderRadius: BorderRadius.circular(4.w),
                         boxShadow: [
                           BoxShadow(
                             color: const Color(
-                              0xFF8E2DE2,
+                              0xFFFA4D5E,
                             ).withValues(alpha: 0.3),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
@@ -538,9 +536,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                             : 'add_to_my_plan'.tr(context),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isSaved
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFF1C1C1E),
+                        backgroundColor: const Color(0xFFFA4D5E),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: EdgeInsets.symmetric(vertical: 2.h),

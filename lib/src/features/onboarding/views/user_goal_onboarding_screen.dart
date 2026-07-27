@@ -140,7 +140,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF007AFF),
+              color: const Color(0xFFFA4D5E),
             ),
           ),
         ),

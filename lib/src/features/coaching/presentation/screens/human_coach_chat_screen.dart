@@ -112,7 +112,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
     final currentUser = ref.watch(currentUserModelProvider).value;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: _buildAppBar(),
       body: Column(
         children: [
@@ -187,75 +187,109 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
     );
   }
 
+  String get _initial {
+    final n = widget.participantName.trim();
+    return n.isNotEmpty ? n.substring(0, 1).toUpperCase() : '?';
+  }
+
+  // Circle avatar with the participant's initial + optional green online dot.
+  Widget _participantAvatar(double size, {bool online = false}) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF5B6472), Color(0xFF333A44)],
+            ),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            _initial,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: size * 0.4,
+            ),
+          ),
+        ),
+        if (online)
+          PositionedDirectional(
+            bottom: 0,
+            start: 0,
+            child: Container(
+              width: size * 0.3,
+              height: size * 0.3,
+              decoration: BoxDecoration(
+                color: const Color(0xFF34C759),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Color(0xFF1C1C1E),
-          size: 20,
+      toolbarHeight: 7.h,
+      leadingWidth: 11.w,
+      leading: Center(
+        child: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: 8.w,
+            height: 8.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF0F3),
+              borderRadius: BorderRadius.circular(2.6.w),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.arrow_back_ios_new_rounded,
+                color: const Color(0xFF0D0D0F), size: 13.sp),
+          ),
         ),
-        onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
       title: Row(
         children: [
-          Stack(
-            children: [
-              Container(
-                width: 10.w,
-                height: 10.w,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8FFF0),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  widget.isCoachView ? 'P' : 'C',
-                  style: TextStyle(fontSize: 19.sp),
-                ),
-              ),
-              PositionedDirectional(
-                bottom: 0,
-                end: 0,
-                child: Container(
-                  width: 3.w,
-                  height: 3.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF34C759),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _participantAvatar(9.w, online: true),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   widget.participantName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 17.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1C1C1E),
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF0D0D0F),
                   ),
                 ),
                 Text(
-                  'online_now'.tr(context),
+                  widget.isCoachView
+                      ? '${L.t('Your player', 'لاعبك')} · ${'online_now'.tr(context)}'
+                      : 'online_now'.tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF34C759),
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF8A8A90),
                   ),
                 ),
               ],
@@ -264,16 +298,27 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         ],
       ),
       actions: [
-        IconButton(
-          tooltip: 'delete_chat_q'.tr(context),
-          icon: const Icon(Icons.delete_outline_rounded,
-              color: Color(0xFFFF3B30)),
-          onPressed: _confirmDeleteChat,
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: 3.w),
+          child: GestureDetector(
+            onTap: _confirmDeleteChat,
+            child: Container(
+              width: 8.w,
+              height: 8.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF0F3),
+                borderRadius: BorderRadius.circular(2.6.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.delete_outline_rounded,
+                  color: const Color(0xFFFF3B30), size: 16.sp),
+            ),
+          ),
         ),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(0.5),
-        child: Container(color: const Color(0xFFE5E5EA), height: 0.5),
+        child: Container(color: const Color(0xFFE7E9ED), height: 0.5),
       ),
     );
   }
@@ -353,19 +398,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8FFF0),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              widget.isCoachView ? '💪' : '👨‍💼',
-              style: TextStyle(fontSize: 15.sp),
-            ),
-          ),
+          _participantAvatar(7.w),
           SizedBox(width: 2.w),
           Expanded(
             child: Column(
@@ -376,20 +409,21 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     horizontal: 4.w,
                     vertical: 1.5.h,
                   ),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.only(
+                    borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(18),
                       topRight: Radius.circular(18),
                       bottomRight: Radius.circular(18),
-                      bottomLeft: Radius.circular(4),
+                      bottomLeft: Radius.circular(6),
                     ),
+                    border: Border.all(color: const Color(0xFFE7E9ED)),
                   ),
                   child: Text(
                     msg.text,
                     style: TextStyle(
                       fontSize: 15.sp,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0D0D0F),
                       height: 1.4,
                     ),
                   ),
@@ -432,12 +466,12 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     vertical: 1.5.h,
                   ),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF1C1C1E),
+                    color: Color(0xFFFA4D5E),
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(18),
                       topRight: Radius.circular(18),
                       bottomLeft: Radius.circular(18),
-                      bottomRight: Radius.circular(4),
+                      bottomRight: Radius.circular(6),
                     ),
                   ),
                   child: Text(
@@ -452,12 +486,20 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                 SizedBox(height: 0.5.h),
                 Padding(
                   padding: EdgeInsetsDirectional.only(end: 2.w),
-                  child: Text(
-                    '${DateFormat('h:mm a').format(msg.timestamp)} ✓',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: const Color(0xFFC7C7CC),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DateFormat('h:mm a').format(msg.timestamp),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: const Color(0xFFB3B6BC),
+                        ),
+                      ),
+                      SizedBox(width: 1.w),
+                      Icon(Icons.done_all_rounded,
+                          size: 14.sp, color: const Color(0xFF34C759)),
+                    ],
                   ),
                 ),
               ],
@@ -472,54 +514,67 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
     return SafeArea(
       top: false,
       child: Container(
-      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
+      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 1.5.h),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E5EA), width: 0.5)),
+        border: Border(top: BorderSide(color: Color(0xFFE7E9ED))),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                color: const Color(0xFFEEF0F3),
+                borderRadius: BorderRadius.circular(4.5.w),
               ),
-              child: TextField(
-                controller: _controller,
-                maxLines: 4,
-                minLines: 1,
-                decoration: InputDecoration(
-                  hintText:
-                      '${'message'.tr(context)} ${widget.participantName}...',
-                  hintStyle: TextStyle(
-                    color: const Color(0xFFC7C7CC),
-                    fontSize: 16.sp,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      maxLines: 4,
+                      minLines: 1,
+                      decoration: InputDecoration(
+                        hintText:
+                            '${'message'.tr(context)} ${widget.participantName}...',
+                        hintStyle: TextStyle(
+                          color: const Color(0xFF8A8A90),
+                          fontSize: 16.sp,
+                        ),
+                        border: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
+                      ),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        color: const Color(0xFF0D0D0F),
+                      ),
+                    ),
                   ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
-                ),
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  color: const Color(0xFF1C1C1E),
-                ),
+                  SizedBox(width: 1.5.w),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 0.9.h),
+                    child: GestureDetector(
+                      onTap: () => _sendMessage(_controller.text, context),
+                      child: Container(
+                        width: 9.5.w,
+                        height: 9.5.w,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFA4D5E),
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(Icons.send_rounded,
+                            color: Colors.white, size: 18.sp),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          SizedBox(width: 2.w),
-          GestureDetector(
-            onTap: () => _sendMessage(_controller.text, context),
-            child: Container(
-              width: 12.w,
-              height: 12.w,
-              decoration: const BoxDecoration(
-                color: Color(0xFF1A7A30),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(Icons.send_rounded, color: Colors.white, size: 21.sp),
             ),
           ),
         ],

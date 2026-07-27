@@ -75,66 +75,18 @@ class FoodDetailScreen extends StatelessWidget {
           ),
         ],
       ),
+      // This screen is reached from the food-search browser — it's for
+      // viewing nutrition info only, so there's no "add to meal" button
+      // (adding happens inside the meal-plan picker, not here).
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: 15.h),
+          padding: EdgeInsets.only(bottom: 4.h),
           child: Column(
             children: [
               _buildHero(context),
               _buildMacroGrid(context),
               _buildGymPerformance(context),
               _buildGymScoreFull(context),
-            ],
-          ),
-        ),
-      ),
-      bottomSheet: Container(
-        padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 6.5.h),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [
-              const Color(0xFFF5F5F7),
-              const Color(0xFFF5F5F7).withValues(alpha: 0.0),
-            ],
-            stops: const [0.68, 1.0],
-          ),
-        ),
-        child: ElevatedButton(
-          onPressed: () {
-            final displayName = food.localizedName(
-              Localizations.localeOf(context).languageCode,
-            );
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '$displayName${'added_to_meal_toast'.tr(context)}',
-                ),
-              ),
-            );
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1C1C1E),
-            minimumSize: Size(double.infinity, 6.5.h),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(3.5.w),
-            ),
-            elevation: 0,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.add_rounded, color: Colors.white, size: 18.sp),
-              SizedBox(width: 2.w),
-              Text(
-                'add_to_meal'.tr(context),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
             ],
           ),
         ),

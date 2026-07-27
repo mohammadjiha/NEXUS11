@@ -16,6 +16,7 @@ import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
+import 'workout_log_screen.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
   const SmartWorkoutHomeScreen({super.key});
@@ -175,9 +176,33 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (!planPrefs.lockedByCoach)
-                      Row(
-                        children: [
+                    Row(
+                      children: [
+                        // My Log — full workout history (always available).
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const WorkoutLogScreen(),
+                            ),
+                          ),
+                          child: Container(
+                            width: 11.w,
+                            height: 11.w,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFFE5E5EA)),
+                            ),
+                            child: Icon(
+                              Icons.history_rounded,
+                              color: const Color(0xFF1C1C1E),
+                              size: 20.sp,
+                            ),
+                          ),
+                        ),
+                        if (!planPrefs.lockedByCoach) ...[
+                          SizedBox(width: 2.w),
                           // Edit Plan
                           GestureDetector(
                             onTap: () {
@@ -273,7 +298,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                      ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -774,7 +800,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ...routine.exercises
-                    .take(3)
+                    .take(1)
                     .map(
                       (ex) => Padding(
                         padding: EdgeInsets.only(bottom: 1.5.h),
@@ -813,7 +839,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                if (routine.exercises.length > 3)
+                if (routine.exercises.length > 1)
                   GestureDetector(
                     onTap: () => _showRoutineDetails(context, routine),
                     child: Padding(
@@ -822,7 +848,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         bottom: 2.h,
                       ),
                       child: Text(
-                        '+${routine.exercises.length - 3} ${'more_exercises'.tr(context)}',
+                        '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
                         style: TextStyle(
                           fontSize: 15.sp,
                           color: const Color(0xFF007AFF),
@@ -851,7 +877,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         child: Container(
                           padding: EdgeInsets.symmetric(vertical: 1.8.h),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1C1C1E),
+                            color: const Color(0xFFFA4D5E),
                             borderRadius: BorderRadius.circular(3.5.w),
                           ),
                           child: Row(

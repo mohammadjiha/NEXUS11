@@ -24,7 +24,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   static const _bg = Color(0xFFF5F5F7);
   static const _ink = Color(0xFF1C1C1E);
   static const _gray = Color(0xFF8E8E93);
-  static const _accent = Color(0xFF007AFF);
+  static const _accent = Color(0xFFFA4D5E);
 
   final _messageCtrl = TextEditingController();
   String _category = 'bug';
@@ -163,7 +163,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         children: [
                           Icon(c.$2,
                               size: 16.sp,
-                              color: selected ? Colors.white : _gray),
+                              color: selected ? Colors.white : _accent),
                           SizedBox(width: 1.5.w),
                           Text(
                             _catLabel(context, c.$1),

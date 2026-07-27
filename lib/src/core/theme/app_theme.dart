@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
+  /// Tajawal — the same formal Arabic typeface used across the approved
+  /// reference designs. Applied app-wide via [ThemeData.fontFamily] (inline
+  /// TextStyles without an explicit family inherit it automatically).
+  static String? get _fontFamily => GoogleFonts.tajawal().fontFamily;
   // ── Light Theme (المستخدم في الشاشات البيضاء الحالية) ──
   static ThemeData get lightTheme {
     return ThemeData(
       brightness: Brightness.light,
+      fontFamily: _fontFamily,
       scaffoldBackgroundColor: const Color(0xFFF5F5F7),
       primaryColor: const Color(0xFF1C1C1E),
       colorScheme: const ColorScheme.light(
         primary: Color(0xFF1C1C1E),
         secondary: Color(0xFF007AFF),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: Color(0xFF1C1C1E)),
+        iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
         titleTextStyle: TextStyle(
-          color: Color(0xFF1C1C1E),
+          fontFamily: _fontFamily,
+          color: const Color(0xFF1C1C1E),
           fontSize: 17,
           fontWeight: FontWeight.w600,
         ),
@@ -48,10 +55,12 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
         ),
       ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Color(0xFF1C1C1E)),
-        bodyMedium: TextStyle(color: Color(0xFF3A3A3C)),
-        bodySmall: TextStyle(color: Color(0xFF6E6E73)),
+      textTheme: GoogleFonts.tajawalTextTheme(
+        const TextTheme(
+          bodyLarge: TextStyle(color: Color(0xFF1C1C1E)),
+          bodyMedium: TextStyle(color: Color(0xFF3A3A3C)),
+          bodySmall: TextStyle(color: Color(0xFF6E6E73)),
+        ),
       ),
       // Smooth, consistent page transitions on every platform (fade + gentle
       // rise) — used by MaterialPageRoute pushes and any default routes, so
@@ -72,7 +81,8 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF1C1C1E),
-        contentTextStyle: const TextStyle(
+        contentTextStyle: TextStyle(
+          fontFamily: _fontFamily,
           color: Colors.white,
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -91,6 +101,7 @@ class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
       brightness: Brightness.dark,
+      fontFamily: _fontFamily,
       primaryColor: Colors.white,
       scaffoldBackgroundColor: const Color(0xFF000000), // Pure black
       colorScheme: const ColorScheme.dark(
@@ -98,12 +109,13 @@ class AppTheme {
         secondary: Color(0xFF0A84FF), // iOS dark blue
         surface: Color(0xFF1C1C1E), // Dark gray for cards
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF000000),
+      appBarTheme: AppBarTheme(
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Colors.white),
         titleTextStyle: TextStyle(
+          fontFamily: _fontFamily,
           color: Colors.white,
           fontSize: 17,
           fontWeight: FontWeight.w600,
@@ -135,10 +147,12 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFF0A84FF), width: 1.5),
         ),
       ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Colors.white),
-        bodyMedium: TextStyle(color: Color(0xFFEBEBF5)),
-        bodySmall: TextStyle(color: Color(0xFF8E8E93)),
+      textTheme: GoogleFonts.tajawalTextTheme(
+        const TextTheme(
+          bodyLarge: TextStyle(color: Colors.white),
+          bodyMedium: TextStyle(color: Color(0xFFEBEBF5)),
+          bodySmall: TextStyle(color: Color(0xFF8E8E93)),
+        ),
       ),
     );
   }

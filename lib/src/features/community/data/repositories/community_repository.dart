@@ -72,6 +72,51 @@ class CommunityRepository {
     });
   }
 
+  /// Deletes a post (owner-only, enforced by security rules). Best-effort
+  /// deletes the loaded comments too so orphans don't linger.
+  Future<void> deletePost(String postId) async {
+    final postRef = _firestore.collection('communityPosts').doc(postId);
+    try {
+      final comments = await postRef.collection('comments').get();
+      for (final c in comments.docs) {
+        await c.reference.delete();
+      }
+    } catch (_) {}
+    await postRef.delete();
+  }
+
+  /// Edits a comment's text (owner-only, enforced by security rules).
+  Future<void> updateCommentContent(
+    String postId,
+    String commentId,
+    String content,
+  ) async {
+    await _firestore
+        .collection('communityPosts')
+        .doc(postId)
+        .collection('comments')
+        .doc(commentId)
+        .update({
+      'content': content,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Deletes a comment and decrements the post's commentsCount (owner-only).
+  Future<void> deleteComment(String postId, String commentId) async {
+    final postRef = _firestore.collection('communityPosts').doc(postId);
+    final commentRef = postRef.collection('comments').doc(commentId);
+    await _firestore.runTransaction((transaction) async {
+      final postSnap = await transaction.get(postRef);
+      transaction.delete(commentRef);
+      if (postSnap.exists) {
+        final post = Post.fromFirestore(postSnap);
+        final next = post.commentsCount > 0 ? post.commentsCount - 1 : 0;
+        transaction.update(postRef, {'commentsCount': next});
+      }
+    });
+  }
+
   Future<void> toggleLike(String postId, String userId) async {
     final docRef = _firestore.collection('communityPosts').doc(postId);
 
@@ -96,12 +141,16 @@ class CommunityRepository {
     });
   }
 
-  Stream<List<Comment>> getCommentsStream(String postId) {
+  /// Paginated comments: fetches the newest [limit] comments (server-side
+  /// sort + limit). Increasing [limit] as the user scrolls loads older ones,
+  /// so a post with hundreds of comments never loads them all at once.
+  Stream<List<Comment>> getCommentsStream(String postId, {int limit = 15}) {
     return _firestore
         .collection('communityPosts')
         .doc(postId)
         .collection('comments')
-        .orderBy('createdAt')   // server-side sort avoids in-memory sort issues
+        .orderBy('createdAt', descending: true) // newest first
+        .limit(limit)
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => Comment.fromFirestore(doc))
@@ -215,10 +264,14 @@ final postsStreamProvider = StreamProvider.family
 
 // NOT autoDispose — BottomSheet lifecycle can cause the stream to be cancelled
 // before Firestore returns the first snapshot if autoDispose is on.
-final commentsStreamProvider = StreamProvider.family<List<Comment>, String>(
-    (ref, postId) {
+// Keyed by (postId, limit): bumping the limit re-subscribes with more rows
+// (pagination-on-scroll) while staying real-time.
+typedef CommentsQuery = ({String postId, int limit});
+
+final commentsStreamProvider =
+    StreamProvider.family<List<Comment>, CommentsQuery>((ref, q) {
       final repo = ref.watch(communityRepositoryProvider);
-      return repo.getCommentsStream(postId);
+      return repo.getCommentsStream(q.postId, limit: q.limit);
     });
 
 final challengesStreamProvider = StreamProvider.family

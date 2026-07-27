@@ -669,7 +669,7 @@ class _AiCoachDashboardScreenState
               child: Column(
                 children: [
                   ...routine.exercises
-                      .take(3)
+                      .take(1)
                       .map(
                         (ex) => _buildPreviewEx(
                           true,
@@ -677,7 +677,7 @@ class _AiCoachDashboardScreenState
                           '${ex.sets}×${ex.reps}',
                         ),
                       ),
-                  if (routine.exercises.length > 3)
+                  if (routine.exercises.length > 1)
                     Padding(
                       padding: EdgeInsetsDirectional.only(
                         start: 4.w,
@@ -687,7 +687,7 @@ class _AiCoachDashboardScreenState
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          '+${routine.exercises.length - 3} ${'more_exercises'.tr(context)}',
+                          '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
                           style: TextStyle(
                             fontSize: 11.sp,
                             color: const Color(0xFF8E8E93),
@@ -703,7 +703,7 @@ class _AiCoachDashboardScreenState
                             context.push('/active-session', extra: routine);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1C1C1E),
+                            backgroundColor: const Color(0xFFFA4D5E),
                             padding: EdgeInsets.symmetric(vertical: 1.8.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(3.5.w),

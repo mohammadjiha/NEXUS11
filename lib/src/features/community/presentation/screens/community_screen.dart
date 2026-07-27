@@ -82,13 +82,15 @@ class CommunityScreen extends ConsumerWidget {
 
   Widget _buildTopBar(BuildContext context) {
     return Container(
-      color: Colors.white,
+      // Same as the body — no white block, so the header doesn't look like a
+      // cropped strip against the grey feed.
+      color: const Color(0xFFF5F5F7),
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            "${'nav_community'.tr(context)} 🌍",
+            'nav_community'.tr(context),
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.w800,
@@ -126,8 +128,8 @@ class CommunityScreen extends ConsumerWidget {
           'tab_rankings'.tr(context),
         ];
         return Container(
-          color: Colors.white,
-          padding: EdgeInsets.symmetric(vertical: 1.h),
+          color: const Color(0xFFF5F5F7),
+          padding: EdgeInsets.only(bottom: 1.h),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -538,7 +540,7 @@ class CommunityScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
-                      L.t('🏆  Global Rank', '🏆  الرانك العام'),
+                      L.t('Global Rank', 'الرانك العام'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.sp,
@@ -899,12 +901,21 @@ class CommunityScreen extends ConsumerWidget {
                     onSelected: (value) {
                       if (value == 'edit') {
                         _showEditPostBottomSheet(context, ref, post);
+                      } else if (value == 'delete') {
+                        _confirmDeletePost(context, ref, post);
                       }
                     },
                     itemBuilder: (context) => [
                       PopupMenuItem(
                         value: 'edit',
                         child: Text('edit_post'.tr(context)),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          L.t('Delete post', 'حذف المنشور'),
+                          style: const TextStyle(color: Color(0xFFFF3B30)),
+                        ),
                       ),
                     ],
                   )
@@ -979,18 +990,7 @@ class CommunityScreen extends ConsumerWidget {
                     _showCommentsBottomSheet(context, ref, post);
                   },
                 ),
-                SizedBox(width: 4.w),
-                _buildActionButton(
-                  icon: Icons.ios_share_rounded,
-                  count: '',
-                  onTap: () {},
-                ),
-                const Spacer(),
-                _buildActionButton(
-                  icon: Icons.bookmark_border_rounded,
-                  count: '',
-                  onTap: () {},
-                ),
+                // Share + bookmark removed (they were dead no-op buttons).
               ],
             ),
           ),
@@ -1146,6 +1146,142 @@ class CommunityScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmDeletePost(
+    BuildContext context,
+    WidgetRef ref,
+    Post post,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text(L.t('Delete post?', 'حذف المنشور؟'),
+            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+        content: Text(
+          L.t('This will permanently remove your post and its comments.',
+              'سيُحذف منشورك وتعليقاته نهائيًا.'),
+          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(communityRepositoryProvider).deletePost(post.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+    }
+  }
+
+  Future<void> _confirmDeleteComment(
+    BuildContext context,
+    WidgetRef ref,
+    Post post,
+    Comment comment,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text(L.t('Delete comment?', 'حذف التعليق؟'),
+            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('delete'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(communityRepositoryProvider)
+          .deleteComment(post.id, comment.id);
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+    }
+  }
+
+  void _showEditCommentSheet(
+    BuildContext context,
+    WidgetRef ref,
+    Post post,
+    Comment comment,
+  ) {
+    final ctrl = TextEditingController(text: comment.content);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text(L.t('Edit comment', 'تعديل التعليق'),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 4,
+          style: TextStyle(fontSize: 14.sp),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: const Color(0xFFF5F5F7),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(3.w),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () async {
+              final text = ctrl.text.trim();
+              Navigator.pop(ctx);
+              if (text.isEmpty || text == comment.content) return;
+              try {
+                await ref
+                    .read(communityRepositoryProvider)
+                    .updateCommentContent(post.id, comment.id, text);
+              } catch (_) {}
+            },
+            child: Text('save'.tr(context),
+                style: const TextStyle(
+                    color: Color(0xFF1C1C1E), fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showEditPostBottomSheet(
     BuildContext context,
     WidgetRef ref,
@@ -1284,7 +1420,23 @@ class CommunityScreen extends ConsumerWidget {
   ) {
     final commentController = TextEditingController();
 
-    showModalBottomSheet(useSafeArea: true, 
+    // ── Pagination: start with 15 comments, load 15 more on scroll-to-bottom.
+    const pageSize = 15;
+    final scrollController = ScrollController();
+    final limitN = ValueNotifier<int>(pageSize);
+    int lastCount = 0; // how many are currently loaded (set in builder)
+    scrollController.addListener(() {
+      if (!scrollController.hasClients) return;
+      final pos = scrollController.position;
+      // Near the bottom AND the last batch filled the limit (so there may be
+      // more) → request the next page.
+      if (pos.pixels >= pos.maxScrollExtent - 200 &&
+          lastCount >= limitN.value) {
+        limitN.value += pageSize;
+      }
+    });
+
+    showModalBottomSheet(useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1292,10 +1444,12 @@ class CommunityScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
       ),
       builder: (ctx) {
-        return Consumer(
+        return ValueListenableBuilder<int>(
+          valueListenable: limitN,
+          builder: (ctx, limit, _) => Consumer(
           builder: (context, sheetRef, _) {
             final commentsAsync = sheetRef.watch(
-              commentsStreamProvider(post.id),
+              commentsStreamProvider((postId: post.id, limit: limit)),
             );
 
             return Padding(
@@ -1345,6 +1499,12 @@ class CommunityScreen extends ConsumerWidget {
                           ),
                         ),
                         data: (comments) {
+                          lastCount = comments.length;
+                          final myUid = sheetRef
+                              .read(authStateProvider)
+                              .asData
+                              ?.value
+                              ?.uid;
                           if (comments.isEmpty) {
                             return Center(
                               child: Text(
@@ -1358,15 +1518,33 @@ class CommunityScreen extends ConsumerWidget {
                             );
                           }
 
+                          // Full batch → there may be more to page in.
+                          final hasMore = comments.length >= limit;
                           return ListView.separated(
+                            controller: scrollController,
                             padding: EdgeInsets.symmetric(
                               horizontal: 5.w,
                               vertical: 2.h,
                             ),
-                            itemCount: comments.length,
+                            itemCount: comments.length + (hasMore ? 1 : 0),
                             separatorBuilder: (context, index) =>
                                 SizedBox(height: 1.5.h),
                             itemBuilder: (context, index) {
+                              if (index >= comments.length) {
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 2.h),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF8E8E93),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
                               final comment = comments[index];
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1428,6 +1606,37 @@ class CommunityScreen extends ConsumerWidget {
                                       ],
                                     ),
                                   ),
+                                  // Owner-only edit/delete for this comment.
+                                  if (comment.userId == myUid)
+                                    PopupMenuButton<String>(
+                                      padding: EdgeInsets.zero,
+                                      icon: Icon(Icons.more_horiz_rounded,
+                                          size: 16.sp,
+                                          color: const Color(0xFF8E8E93)),
+                                      onSelected: (v) {
+                                        if (v == 'edit') {
+                                          _showEditCommentSheet(
+                                              context, ref, post, comment);
+                                        } else if (v == 'delete') {
+                                          _confirmDeleteComment(
+                                              context, ref, post, comment);
+                                        }
+                                      },
+                                      itemBuilder: (_) => [
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text(L.t('Edit', 'تعديل')),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text(
+                                            L.t('Delete', 'حذف'),
+                                            style: const TextStyle(
+                                                color: Color(0xFFFF3B30)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                 ],
                               );
                             },
@@ -1527,9 +1736,14 @@ class CommunityScreen extends ConsumerWidget {
               ),
             );
           },
+          ),
         );
       },
-    );
+    ).whenComplete(() {
+      scrollController.dispose();
+      limitN.dispose();
+      commentController.dispose();
+    });
   }
 
   void _showCreatePostBottomSheet(BuildContext context, WidgetRef ref) {

@@ -3,17 +3,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/data/auth_repository.dart';
 
 class PersonalRecord {
+  /// All-time heaviest working weight (personal record).
   final double weight;
   final String dateIso;
 
-  PersonalRecord({required this.weight, required this.dateIso});
+  /// LAST session's actual working weight & reps — used to carry progress
+  /// week-to-week and pre-fill the next session (progressive overload).
+  final double lastWeight;
+  final int lastReps;
 
-  Map<String, dynamic> toJson() => {'weight': weight, 'dateIso': dateIso};
+  /// Whether the last session hit the full target (all sets completed). Used
+  /// to decide whether to suggest a small weight bump next time.
+  final bool lastReachedTarget;
 
-  factory PersonalRecord.fromJson(Map<String, dynamic> json) => PersonalRecord(
-    weight: (json['weight'] as num?)?.toDouble() ?? 0.0,
-    dateIso: json['dateIso'] as String? ?? DateTime.now().toIso8601String(),
-  );
+  PersonalRecord({
+    required this.weight,
+    required this.dateIso,
+    double? lastWeight,
+    this.lastReps = 0,
+    this.lastReachedTarget = false,
+  }) : lastWeight = lastWeight ?? weight;
+
+  Map<String, dynamic> toJson() => {
+    'weight': weight,
+    'dateIso': dateIso,
+    'lastWeight': lastWeight,
+    'lastReps': lastReps,
+    'lastReachedTarget': lastReachedTarget,
+  };
+
+  factory PersonalRecord.fromJson(Map<String, dynamic> json) {
+    final w = (json['weight'] as num?)?.toDouble() ?? 0.0;
+    return PersonalRecord(
+      weight: w,
+      dateIso: json['dateIso'] as String? ?? DateTime.now().toIso8601String(),
+      lastWeight: (json['lastWeight'] as num?)?.toDouble() ?? w,
+      lastReps: (json['lastReps'] as num?)?.toInt() ?? 0,
+      lastReachedTarget: json['lastReachedTarget'] as bool? ?? false,
+    );
+  }
 }
 
 class ExerciseHistoryNotifier
@@ -83,6 +111,60 @@ class ExerciseHistoryNotifier
 
   double getPreviousWeight(String exerciseName) {
     return state.value?[exerciseName]?.weight ?? 0.0;
+  }
+
+  /// Records a session's actual performance for [exerciseName]: stores the
+  /// last working weight/reps (for week-to-week carry-over) and bumps the
+  /// all-time PR when [weight] is a new max. [reachedTarget] means every set
+  /// was completed — used later to suggest a small weight increase.
+  Future<void> recordPerformance(
+    String exerciseName, {
+    required double weight,
+    required int reps,
+    required bool reachedTarget,
+  }) async {
+    final user = ref.read(authStateProvider).asData?.value;
+    if (user == null) return;
+    if (weight <= 0 && reps <= 0) return;
+
+    final currentState = state.value ?? {};
+    final existing = currentState[exerciseName];
+    final newMax = (existing?.weight ?? 0.0) > weight
+        ? existing!.weight
+        : weight;
+
+    final record = PersonalRecord(
+      weight: newMax,
+      dateIso: DateTime.now().toIso8601String(),
+      lastWeight: weight,
+      lastReps: reps,
+      lastReachedTarget: reachedTarget,
+    );
+    final newState = Map<String, PersonalRecord>.from(currentState);
+    newState[exerciseName] = record;
+
+    final firestore = FirebaseFirestore.instance;
+    final batch = firestore.batch();
+    batch.set(
+      firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('exerciseHistory')
+          .doc('personal_records'),
+      {
+        'userId': user.uid,
+        'records': newState.map((k, v) => MapEntry(k, v.toJson())),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+    batch.set(
+      firestore.collection('users').doc(user.uid),
+      {'lastActivityLogAt': FieldValue.serverTimestamp()},
+      SetOptions(merge: true),
+    );
+    await batch.commit();
+    state = AsyncData(newState);
   }
 }
 

@@ -1110,7 +1110,13 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read, write: if isSuperAdmin();
-        allow read: if isSameGym(resource.data.gymId);
+        // Read a post's comments if you can read the PARENT post (same gym) —
+        // derived from the post itself, so it never breaks when an individual
+        // comment doc is missing/mismatched on gymId (which used to deny the
+        // whole comments list with PERMISSION_DENIED and hang the sheet).
+        allow read: if isSameGym(
+          get(/databases/$(database)/documents/communityPosts/$(postId)).data.gymId
+        );
         allow create: if canCreateInOwnGym(request.resource.data.gymId) &&
           request.resource.data.userId == request.auth.uid;
         allow update, delete: if isSameGym(resource.data.gymId) &&

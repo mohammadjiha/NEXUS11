@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -199,6 +200,16 @@ class ProfileSettingsScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Subscription details — moved here from the Profile screen.
+          _buildGroupTitle('sub_card_title'.tr(context)),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: _buildSubscriptionDetails(context, ref),
+          ),
           _buildGroupTitle('account'.tr(context)),
           _buildSettingsGroup([
             _buildSettingsRow(
@@ -326,6 +337,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               iconColor: const Color(0xFF007AFF),
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
+            ),
+            _buildSettingsRow(
+              icon: Icons.feedback_outlined,
+              bg: const Color(0xFFFDE9EB),
+              iconColor: const Color(0xFFFA4D5E),
+              label: L.t('Feedback & Support', 'الملاحظات والدعم'),
+              onTap: () => context.push('/feedback'),
             ),
           ]),
           SizedBox(height: 1.h),
@@ -457,6 +475,107 @@ class ProfileSettingsScreen extends ConsumerWidget {
           ]),
         ],
       ),
+    );
+  }
+
+  /// Subscription details — reads the live user document. Same content that
+  /// used to live on the Profile screen.
+  Widget _buildSubscriptionDetails(BuildContext context, WidgetRef ref) {
+    final userModel = ref.watch(currentUserModelProvider).asData?.value;
+    final plan = userModel?.subscriptionPlan?.trim();
+    final start = userModel?.subscriptionStart;
+    final end = userModel?.subscriptionEnd;
+    final paid = userModel?.amountPaid ?? 0.0;
+    final remaining = userModel?.amountRemaining ?? 0.0;
+    final hasSub = end != null;
+    final now = DateTime.now();
+    final daysLeft = end == null
+        ? null
+        : (end.isBefore(now) ? -1 : end.difference(now).inDays);
+    final expired = daysLeft != null && daysLeft < 0;
+    final dateFmt = DateFormat('yyyy/MM/dd');
+
+    Color statusColor;
+    String statusText;
+    if (!hasSub) {
+      statusColor = const Color(0xFF8E8E93);
+      statusText = 'sub_card_none'.tr(context);
+    } else if (expired) {
+      statusColor = const Color(0xFFE53935);
+      statusText = 'sub_card_expired'.tr(context);
+    } else {
+      statusColor = const Color(0xFF34C759);
+      statusText = 'sub_card_active'.tr(context);
+    }
+
+    Widget infoRow(String labelKey, String value, {Color? valueColor}) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 0.7.h),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              labelKey.tr(context),
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                color: const Color(0xFF8E8E93),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                color: valueColor ?? const Color(0xFF1C1C1E),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(2.w),
+            ),
+            child: Text(
+              statusText,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w800,
+                color: statusColor,
+              ),
+            ),
+          ),
+        ),
+        if (hasSub) ...[
+          SizedBox(height: 1.h),
+          if (plan != null && plan.isNotEmpty) infoRow('sub_card_plan', plan),
+          if (start != null) infoRow('sub_card_start', dateFmt.format(start)),
+          infoRow('sub_card_end', dateFmt.format(end)),
+          infoRow(
+            'sub_card_days_left',
+            '${expired ? 0 : (daysLeft ?? 0)} ${'days'.tr(context)}',
+            valueColor:
+                expired ? const Color(0xFFE53935) : const Color(0xFF1C1C1E),
+          ),
+          Divider(height: 2.5.h, color: const Color(0xFFECECEC)),
+          infoRow('sub_card_paid', '${paid.toStringAsFixed(0)} JD',
+              valueColor: const Color(0xFF34C759)),
+          infoRow('sub_card_remaining', '${remaining.toStringAsFixed(0)} JD',
+              valueColor: remaining > 0
+                  ? const Color(0xFFE53935)
+                  : const Color(0xFF34C759)),
+        ],
+      ],
     );
   }
 

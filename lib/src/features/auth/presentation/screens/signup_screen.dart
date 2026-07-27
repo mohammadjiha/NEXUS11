@@ -237,7 +237,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 width: 2.5.w,
                 height: 2.5.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF007AFF),
+                  color: Color(0xFFFA4D5E),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -265,7 +265,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               color: isOk
                   ? const Color(0xFF34C759)
                   : (isFocusedBlue
-                        ? const Color(0xFF007AFF)
+                        ? const Color(0xFFFA4D5E)
                         : const Color(0xFFE5E5EA)),
               width: isOk || isFocusedBlue ? 1.5 : 1,
             ),
@@ -371,7 +371,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF007AFF),
+            color: const Color(0xFFFA4D5E),
             letterSpacing: 0.5,
           ),
         ),
@@ -447,7 +447,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           borderRadius: BorderRadius.circular(4.w),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF007AFF)
+                ? const Color(0xFFFA4D5E)
                 : const Color(0xFFE5E5EA),
             width: isSelected ? 1.5 : 1,
           ),
@@ -490,10 +490,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF007AFF) : const Color(0xFFD1D1D6),
+                  color: isSelected ? const Color(0xFFFA4D5E) : const Color(0xFFD1D1D6),
                   width: 1.5,
                 ),
-                color: isSelected ? const Color(0xFF007AFF) : Colors.transparent,
+                color: isSelected ? const Color(0xFFFA4D5E) : Colors.transparent,
               ),
               child: isSelected
                   ? Center(
@@ -557,7 +557,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               isFocusedBlue: _isEmailOk,
               prefixIcon: Icons.email_outlined,
               prefixIconColor: _isEmailOk
-                  ? const Color(0xFF007AFF)
+                  ? const Color(0xFFFA4D5E)
                   : const Color(0xFF8E8E93),
             ),
             SizedBox(height: 2.h),
@@ -568,7 +568,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               isFocusedBlue: _isPhoneOk,
               prefixIcon: Icons.phone_iphone_outlined,
               prefixIconColor: _isPhoneOk
-                  ? const Color(0xFF007AFF)
+                  ? const Color(0xFFFA4D5E)
                   : const Color(0xFF8E8E93),
               prefixText: '+',
               suffixWidget: Text(
@@ -576,7 +576,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF007AFF),
+                  color: const Color(0xFFFA4D5E),
                 ),
               ),
             ),
@@ -746,7 +746,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             title: 'auth_role_player'.tr(context),
             subtitle: 'auth_role_player_desc'.tr(context),
             icon: Icons.person_outline,
-            iconColor: const Color(0xFF007AFF),
+            iconColor: const Color(0xFFFA4D5E),
             iconBg: const Color(0xFFE8F5FF),
             selectedRole: selectedRole,
           ),
@@ -834,7 +834,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     border: Border.all(
                       color: state.emailVerified
                           ? const Color(0xFF34C759)
-                          : const Color(0xFF007AFF),
+                          : const Color(0xFFFA4D5E),
                       width: 1.5,
                     ),
                   ),
@@ -847,7 +847,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             : Icons.link,
                         color: state.emailVerified
                             ? const Color(0xFF34C759)
-                            : const Color(0xFF007AFF),
+                            : const Color(0xFFFA4D5E),
                         size: 20.sp,
                       ),
                       SizedBox(width: 2.w),
@@ -860,7 +860,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           fontWeight: FontWeight.w600,
                           color: state.emailVerified
                               ? const Color(0xFF1A7A30)
-                              : const Color(0xFF007AFF),
+                              : const Color(0xFFFA4D5E),
                         ),
                       ),
                     ],
@@ -889,7 +889,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: canResend
-                              ? const Color(0xFF007AFF)
+                              ? const Color(0xFFFA4D5E)
                               : const Color(0xFF1C1C1E),
                           fontWeight: FontWeight.w600,
                         ),
@@ -922,7 +922,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: const Color(0xFF007AFF), size: 20.sp),
+                Icon(Icons.info_outline, color: const Color(0xFFFA4D5E), size: 20.sp),
                 SizedBox(width: 4.w),
                 Expanded(
                   child: Text(
@@ -1118,7 +1118,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ElevatedButton(
             onPressed: () => context.go('/dashboard'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1C1C1E),
+              backgroundColor: const Color(0xFFFA4D5E),
               minimumSize: Size(double.infinity, 7.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4.w),
@@ -1276,7 +1276,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                     ? null
                                     : () => _handleNext(state, context),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF1C1C1E),
+                                  backgroundColor: const Color(0xFFFA4D5E),
                                   padding: EdgeInsets.symmetric(
                                     vertical: 2.5.h,
                                   ),
@@ -1314,7 +1314,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                   ),
                                 ),
                               ),
-                            // if (state.currentStep == 1) Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text("Have an account? ", style: TextStyle(fontSize: 14.sp, color: Color(0xFF8E8E93))), GestureDetector(onTap: () => context.pop(), child: Text('Sign In', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: Color(0xFF007AFF))))]),
+                            // if (state.currentStep == 1) Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text("Have an account? ", style: TextStyle(fontSize: 14.sp, color: Color(0xFF8E8E93))), GestureDetector(onTap: () => context.pop(), child: Text('Sign In', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: Color(0xFFFA4D5E))))]),
                           ],
                         ),
                       ),

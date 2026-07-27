@@ -65,6 +65,35 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
   return {'cKcal': 0, 'tKcal': 0};
 });
 
+// Sum of consumed kcal over the last 7 days (today included) — read from the
+// same `nutrition_history` prefs blob nutritionTodayProvider uses.
+final weeklyKcalTotalProvider = Provider<int>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final historyStr = prefs.getString('nutrition_history');
+  if (historyStr == null) return 0;
+
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  var total = 0;
+  try {
+    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
+    for (final entry in historyJson) {
+      if (entry is! Map) continue;
+      final dateStr = entry['date'];
+      if (dateStr is! String) continue;
+      final date = DateTime.tryParse(dateStr);
+      if (date == null) continue;
+      final diff = today
+          .difference(DateTime(date.year, date.month, date.day))
+          .inDays;
+      if (diff < 0 || diff > 6) continue;
+      total += ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
+          .round();
+    }
+  } catch (_) {}
+  return total;
+});
+
 final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final planPrefs = ref.watch(planSourceProvider).asData?.value;
   final now = DateTime.now();
@@ -104,8 +133,9 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final todayIndex = differenceInDays % 7;
 
   // Guard against plans shorter than 7 days (BUG-2 fix — RangeError).
-  final today =
-      todayIndex < generatedPlan.length ? generatedPlan[todayIndex] : null;
+  final today = todayIndex < generatedPlan.length
+      ? generatedPlan[todayIndex]
+      : null;
   final routineId = today?.assignedRoutineId;
 
   if (today == null || today.isRest || routineId == null) {
@@ -155,7 +185,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       final user = ref.read(authStateProvider).asData?.value;
       if (user == null || !mounted) return;
       final lang = Localizations.localeOf(context).languageCode;
-      ref.read(aiTrackingServiceProvider).runDailyIfNeeded(
+      ref
+          .read(aiTrackingServiceProvider)
+          .runDailyIfNeeded(
             user.uid,
             languageCode: lang,
             followedPlan: ref.read(followedWeeklyPlanProvider),
@@ -401,7 +433,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               ),
             ),
             SizedBox(height: 1.7.h),
-            _buildMetricsGrid(context, ref, metrics, nutrition),
+            _buildTodayStatsCard(context, ref, metrics, nutrition),
             SizedBox(height: 3.3.h),
             _buildSectionHeader(
               title: 'todays_workout'.tr(context),
@@ -412,107 +444,123 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             SizedBox(height: 1.7.h),
             _buildTodayWorkoutCard(context, todaysRoutine, ref),
             SizedBox(height: 3.3.h),
-            _buildSectionHeader(
-              title: 'form_checker'.tr(context),
-              linkText: 'open_camera'.tr(context),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AICoachLiveScreen()),
-              ),
-            ),
-            SizedBox(height: 1.7.h),
             _buildFormCheckerCard(context),
             SizedBox(height: 3.3.h),
             Text(
-              'your_coaches'.tr(context),
+              L.t('Your Coaches', 'مدرباك'),
               style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF8E8E93),
-                letterSpacing: 0.5,
+                fontSize: 19.1.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0D0D0F),
               ),
             ),
-            SizedBox(height: 1.5.h),
-            _buildCoachCard(
-              title: 'dash_nexus_ai_coach'.tr(context),
-              role: 'dash_ai_coach_role'.tr(context),
-              preview:
-                  "${'dash_ai_coach_preview'.tr(context)}${ref.watch(recoveryScoreProvider('Chest'))}${'dash_ai_coach_preview_ready'.tr(context)}",
-              time: 'dash_now'.tr(context),
-              // No real unread-count source yet — don't fake one (BUG-7 fix).
-              badgeCount: 0,
-              avatarBg: const Color(0xFF1C1C1E),
-              avatarWidget: Icon(
-                Icons.show_chart_rounded,
-                color: Colors.white,
-                size: 18.sp,
-              ),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AiCoachChatScreen()),
+            SizedBox(height: 1.7.h),
+            Builder(
+              builder: (context) {
+                // Derive live name: prefer streaming coach doc, fall back to
+                // cached field.
+                final coachFirstName = coach?.firstName?.trim() ?? '';
+                final coachLastName = coach?.lastName?.trim() ?? '';
+                final liveName =
+                    (coachFirstName.isNotEmpty || coachLastName.isNotEmpty)
+                    ? '$coachFirstName $coachLastName'.trim()
+                    : (userModel?.assignedCoachName?.trim().isNotEmpty ?? false
+                          ? userModel!.assignedCoachName!
+                          : null);
+
+                // Online: lastLogin within last 2 hours.
+                final isCoachOnline =
+                    coach?.lastLogin != null &&
+                    DateTime.now().difference(coach!.lastLogin!) <=
+                        const Duration(hours: 2);
+
+                // IntrinsicHeight bounds the stretch — a bare stretch Row
+                // inside this unbounded scroll column blows up layout with
+                // infinite height (blank screen).
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _buildCoachTile(
+                          icon: Icons.smart_toy_outlined,
+                          iconColor: const Color(0xFF9B7BF0),
+                          iconBg: const Color(0xFFEFEAFE),
+                          title: L.t('Smart Coach', 'المدرب الذكي'),
+                          subtitle: L.t(
+                            'AI chat that knows your context',
+                            'شات AI يعرف سياقك',
+                          ),
+                          subtitleColor: const Color(0xFF8A8A90),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AiCoachChatScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 3.w),
+                      Expanded(
+                        child: _buildCoachTile(
+                          icon: Icons.person_outline_rounded,
+                          iconColor: const Color(0xFF55565B),
+                          iconBg: const Color(0xFFECEEF1),
+                          // Monochrome asset tinted to match the tile palette.
+                          iconOverride: Padding(
+                            padding: EdgeInsets.all(2.6.w),
+                            child: Image.asset(
+                              'assets/images/coach.png',
+                              color: const Color(0xFF55565B),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                          title: liveName ?? 'dash_assigned_coach'.tr(context),
+                          subtitle: coach != null && isCoachOnline
+                              ? L.t('Online now', 'متصل الآن')
+                              : 'dash_human_coach_preview'.tr(context),
+                          subtitleColor: coach != null && isCoachOnline
+                              ? const Color(0xFF34C759)
+                              : const Color(0xFF8A8A90),
+                          showOnlineDot: coach != null && isCoachOnline,
+                          onTap: () {
+                            final coachUid = userModel?.assignedCoachUid
+                                ?.trim();
+                            final playerUid = userModel?.uid.trim();
+                            if (coachUid != null &&
+                                playerUid != null &&
+                                coachUid.isNotEmpty &&
+                                playerUid.isNotEmpty) {
+                              final chatId = '${playerUid}_$coachUid';
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => HumanCoachChatScreen(
+                                    chatId: chatId,
+                                    participantName:
+                                        liveName ?? 'coach_label'.tr(context),
+                                  ),
+                                ),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'no_coach_assigned_yet'.tr(context),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
-            SizedBox(height: 1.h),
-            Builder(builder: (context) {
-              // Derive live name: prefer streaming coach doc, fall back to cached field
-              final coachFirstName = coach?.firstName?.trim() ?? '';
-              final coachLastName = coach?.lastName?.trim() ?? '';
-              final liveName = (coachFirstName.isNotEmpty || coachLastName.isNotEmpty)
-                  ? '$coachFirstName $coachLastName'.trim()
-                  : (userModel?.assignedCoachName?.trim().isNotEmpty ?? false
-                      ? userModel!.assignedCoachName!
-                      : null);
-
-              // Online: lastLogin within last 2 hours
-              final isCoachOnline = coach?.lastLogin != null &&
-                  DateTime.now().difference(coach!.lastLogin!) <=
-                      const Duration(hours: 2);
-
-              return _buildCoachCard(
-                title: liveName ?? 'dash_assigned_coach'.tr(context),
-                role: 'dash_human_coach_role'.tr(context),
-                preview: coach != null
-                    ? (isCoachOnline
-                        ? 'dash_coach_online'.tr(context)
-                        : 'dash_human_coach_preview'.tr(context))
-                    : 'dash_human_coach_preview'.tr(context),
-                time: '',
-                badgeCount: 0,
-                isOnline: coach != null && isCoachOnline,
-                avatarBg: const Color(0xFFE8FFF0),
-                avatarWidget: Text(
-                  'coach_emoji'.tr(context),
-                  style: TextStyle(fontSize: 20.sp),
-                ),
-                onTap: () {
-                  final coachUid = userModel?.assignedCoachUid?.trim();
-                  final playerUid = userModel?.uid.trim();
-                  if (coachUid != null &&
-                      playerUid != null &&
-                      coachUid.isNotEmpty &&
-                      playerUid.isNotEmpty) {
-                    final chatId = '${playerUid}_$coachUid';
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => HumanCoachChatScreen(
-                          chatId: chatId,
-                          participantName: liveName ?? 'coach_label'.tr(context),
-                        ),
-                      ),
-                    );
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('no_coach_assigned_yet'.tr(context)),
-                      ),
-                    );
-                  }
-                },
-              );
-            }),
             SizedBox(height: 3.3.h),
           ],
         ),
@@ -527,13 +575,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     String? firstName,
     String initials = '?',
   }) {
+    // L.t (inline strings) instead of new .tr keys — immune to the
+    // static-translation-map cache that only refreshes on full restart.
     final greeting = firstName != null
-        ? '${'dash_good_morning_name'.tr(context)}$firstName 👋'
-        : 'dash_good_morning'.tr(context);
+        ? '${L.t('Hello, ', 'مرحباً، ')}$firstName'
+        : L.t('Hello', 'مرحباً');
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final todayStr = DateFormat(
-      'EEEE, MMM d',
+      isAr ? 'EEEE، d MMMM' : 'EEEE, MMMM d',
       Localizations.localeOf(context).languageCode,
-    ).format(DateTime.now()).toUpperCase();
+    ).format(DateTime.now());
     final hasMissingProfileData = !metrics.hasRequiredProfileData;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -550,27 +601,26 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  todayStr,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF8E8E93),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                SizedBox(height: 0.6.h),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     greeting,
                     style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      fontSize: 20.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF0D0D0F),
                       letterSpacing: -0.5,
                     ),
+                  ),
+                ),
+                SizedBox(height: 0.5.h),
+                Text(
+                  todayStr,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF8A8A90),
                   ),
                 ),
               ],
@@ -601,13 +651,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     child: Container(
                       width: 12.2.w,
                       height: 12.2.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF1C1C1E),
-                        shape: BoxShape.circle,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(3.8.w),
+                        border: Border.all(color: const Color(0xFFE9EBEE)),
                       ),
                       child: Icon(
                         Icons.admin_panel_settings_rounded,
-                        color: Colors.white,
+                        color: const Color(0xFF1C1C1E),
                         size: 20.sp,
                       ),
                     ),
@@ -624,8 +675,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 height: 12.2.w,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
+                  borderRadius: BorderRadius.circular(3.8.w),
+                  border: Border.all(color: const Color(0xFFE9EBEE)),
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -676,18 +727,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               child: Container(
                 width: 12.2.w,
                 height: 12.2.w,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1C1C1E),
-                  shape: BoxShape.circle,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(3.8.w),
+                  border: Border.all(color: const Color(0xFFE9EBEE)),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    fontSize: 17.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
+                child: Icon(
+                  Icons.person_outline_rounded,
+                  color: const Color(0xFFFA4D5E),
+                  size: 21.sp,
                 ),
               ),
             ),
@@ -698,7 +747,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   }
 
   void _showNotificationsModal(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -742,8 +792,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       if (day.isBefore(planStartDay)) return false;
       final diffDays = day.difference(planStartDay).inDays;
       final index = diffDays % 7;
-      final planDay =
-          index < generatedPlan.length ? generatedPlan[index] : null;
+      final planDay = index < generatedPlan.length
+          ? generatedPlan[index]
+          : null;
       return planDay?.isRest ?? false;
     }
 
@@ -768,145 +819,67 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     return streak;
   }
 
+  // Active-days strip (approved reference): header row = title + "<streak>
+  // يوم" in accent, then one row of 7 day cells — short day name over a
+  // number circle. Circle colors: today → accent fill (same as reference),
+  // played → green, missed training day → red, rest day → thin grey outline,
+  // future/no-state → plain number. Monday-start week to match the
+  // reference dates. Same streak / history / plan logic as before.
   Widget _buildStreakCard(
     BuildContext context,
     WidgetRef ref,
     List<CompletedSession> history,
   ) {
-    final now = DateTime.now();
-    final user = ref.watch(currentUserModelProvider).asData?.value;
-
     final generatedPlan = ref.watch(generatedPlanProvider);
     final setupData = ref.watch(splitSetupDataProvider).value;
     final planStartDate = setupData?.planStartDate;
 
-    // "Active days" used to just be days-since-subscriptionStart (membership
-    // tenure, effectively never 0 — the "start_streak" copy below could
-    // basically never show). That's not a streak, it's an account age. Count
-    // actual consecutive active days instead: a day counts if a workout was
-    // completed; a scheduled rest day doesn't break the streak; a missed
-    // training day does.
+    // A day counts if a workout was completed; a scheduled rest day doesn't
+    // break the streak; a missed training day does.
     final streak = _computeWorkoutStreak(history, generatedPlan, planStartDate);
 
-    Color fireIconColor = Colors.white.withValues(alpha: 0.8);
-    Color fireBgColor = Colors.white.withValues(alpha: 0.08);
-
-    if (user != null) {
-      if (!user.isActive) {
-        fireIconColor = const Color(0xFFFF3B30); // Red
-        fireBgColor = const Color(0xFFFF3B30).withValues(alpha: 0.15);
-      } else if (user.subscriptionEnd != null) {
-        final daysLeft = user.subscriptionEnd!
-            .difference(DateTime.now())
-            .inDays;
-        if (daysLeft < 0) {
-          fireIconColor = const Color(0xFFFF3B30);
-          fireBgColor = const Color(0xFFFF3B30).withValues(alpha: 0.15);
-        } else if (daysLeft <= 3) {
-          fireIconColor = const Color(0xFFFF9500);
-          fireBgColor = const Color(0xFFFF9500).withValues(alpha: 0.15);
-        } else {
-          fireIconColor = const Color(0xFF34C759);
-          fireBgColor = const Color(0xFF34C759).withValues(alpha: 0.15);
-        }
-      } else {
-        fireIconColor = const Color(0xFF34C759);
-        fireBgColor = const Color(0xFF34C759).withValues(alpha: 0.15);
-      }
-    }
-
     return Container(
-      padding: EdgeInsets.all(4.4.w),
+      padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 2.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(5.5.w),
+        border: Border.all(color: const Color(0xFFE9EBEE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'active_days'.tr(context).toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 13.8.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.5),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    SizedBox(height: 0.6.h),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$streak',
-                          style: TextStyle(
-                            fontSize: 31.9.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            letterSpacing: -1,
-                          ),
-                        ),
-                        SizedBox(width: 1.1.w),
-                        Text(
-                          'days'.tr(context),
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 0.3.h),
-                    Text(
-                      streak > 0
-                          ? 'keep_it_up'.tr(context)
-                          : 'start_streak'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.9.sp,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ],
+              Text(
+                'active_days'.tr(context),
+                style: TextStyle(
+                  fontSize: 17.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF0D0D0F),
                 ),
               ),
-              SizedBox(width: 3.3.w),
-              Container(
-                width: 15.5.w,
-                height: 15.5.w,
-                decoration: BoxDecoration(
-                  color: fireBgColor,
-                  borderRadius: BorderRadius.circular(3.8.w),
-                ),
-                child: Icon(
-                  Icons.local_fire_department_rounded,
-                  color: fireIconColor,
-                  size: 28.7.sp,
+              Text(
+                '$streak ${'day_unit'.tr(context)}',
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFFFA4D5E),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 3.h),
+          SizedBox(height: 2.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(7, (i) {
               final now = DateTime.now();
-              // Calculate offset from Saturday (0) to Friday (6)
-              final offsetFromSaturday = (now.weekday + 1) % 7;
+              // Saturday-start week (Sat → Fri).
               final startOfWeek = now.subtract(
-                Duration(days: offsetFromSaturday),
+                Duration(days: (now.weekday + 1) % 7),
               );
               final d = startOfWeek.add(Duration(days: i));
 
-              final dayInitial = DateFormat('E').format(d)[0];
-              final dateNum = d.day.toString();
               final isToday =
                   d.year == now.year &&
                   d.month == now.month &&
@@ -927,37 +900,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 }
               }
 
-              bool isMissed = false;
-              bool isRestDay = false;
               final todayDay = DateTime(now.year, now.month, now.day);
               final dDay = DateTime(d.year, d.month, d.day);
-              if (dDay.isBefore(todayDay) && !isDone && planStartDate != null) {
-                final planStartDay = DateTime(
-                  planStartDate.year,
-                  planStartDate.month,
-                  planStartDate.day,
-                );
-                if (!dDay.isBefore(planStartDay)) {
-                  final diffDays = dDay.difference(planStartDay).inDays;
-                  final index = diffDays >= 0 ? (diffDays % 7) : 0;
-                  // Length guard — plans can be shorter than 7 days (BUG-2).
-                  final planDay =
-                      index < generatedPlan.length ? generatedPlan[index] : null;
-                  if (planDay != null && !planDay.isRest) {
-                    isMissed = true;
-                  } else if (planDay != null && planDay.isRest) {
-                    isRestDay = true;
-                  }
-                }
-              }
+              final isFuture = dDay.isAfter(todayDay);
 
               return _buildStreakDay(
-                dayInitial,
-                dateNum,
-                isDone,
-                isToday,
-                isMissed,
-                isRestDay,
+                context,
+                d,
+                isDone: isDone,
+                isToday: isToday,
+                isFuture: isFuture,
               );
             }),
           ),
@@ -966,72 +918,62 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
+  static const _arDayShort = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
+
   Widget _buildStreakDay(
-    String dayInitial,
-    String dateNum,
-    bool isDone,
-    bool isToday,
-    bool isMissed,
-    bool isRestDay,
-  ) {
-    return Container(
-      width: 11.w,
-      height: 15.5.w,
-      decoration: BoxDecoration(
-        color: isToday
-            ? Colors.white
-            : (isDone
-                  ? Colors.white.withValues(alpha: 0.15)
-                  : Colors.white.withValues(alpha: 0.08)),
-        borderRadius: BorderRadius.circular(4.w),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            dayInitial,
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: isToday
-                  ? const Color(0xFF8E8E93)
-                  : (isDone
-                        ? Colors.white.withValues(alpha: 0.5)
-                        : Colors.white.withValues(alpha: 0.2)),
-            ),
+    BuildContext context,
+    DateTime d, {
+    required bool isDone,
+    required bool isToday,
+    required bool isFuture,
+  }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final label = isAr ? _arDayShort[d.weekday - 1] : DateFormat('E').format(d);
+
+    // Simple rule: today → accent, played → green, any other past day →
+    // dark red (clearly darker than today's accent), future → dim number.
+    Color fill = Colors.transparent;
+    Color numColor;
+    if (isToday) {
+      fill = const Color(0xFFFA4D5E);
+      numColor = Colors.white;
+    } else if (isDone) {
+      fill = const Color(0xFF34C759);
+      numColor = Colors.white;
+    } else if (!isFuture) {
+      fill = const Color(0xFFB71C1C);
+      numColor = Colors.white;
+    } else {
+      numColor = const Color(0xFFB3B6BC);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w700,
+            color: isFuture ? const Color(0xFFB3B6BC) : const Color(0xFF8A8A90),
           ),
-          SizedBox(height: 0.2.h),
-          Text(
-            dateNum,
+        ),
+        SizedBox(height: 0.9.h),
+        Container(
+          width: 9.8.w,
+          height: 9.8.w,
+          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text(
+            d.day.toString(),
             style: TextStyle(
-              fontSize: 17.sp,
+              fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: isToday
-                  ? const Color(0xFF1C1C1E)
-                  : (isDone
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.3)),
+              color: numColor,
             ),
           ),
-          SizedBox(height: 0.5.h),
-          Container(
-            width: 2.w,
-            height: 2.w,
-            decoration: BoxDecoration(
-              color: isToday
-                  ? const Color(0xFF007AFF)          // today → blue
-                  : isDone
-                      ? const Color(0xFF34C759)      // played → green
-                      : isRestDay
-                          ? const Color(0xFFFF9500)  // rest → orange
-                          : isMissed
-                              ? const Color(0xFFFF3B30) // missed → red
-                              : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1053,238 +995,441 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         ),
         GestureDetector(
           onTap: onTap,
-          child: Text(
-            linkText,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF007AFF),
-            ),
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                // Strip legacy text arrows (the icon below is the only
+                // arrow now) — also covers the stale pre-restart cache.
+                linkText.replaceAll('←', '').replaceAll('→', '').trim(),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFFFA4D5E),
+                ),
+              ),
+              SizedBox(width: 1.w),
+              // arrow_forward_ios auto-mirrors in RTL → points like the
+              // reference (التفاصيل ‹).
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14.sp,
+                color: const Color(0xFFFA4D5E),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildMetricsGrid(
+  // Today's stats — unified panel (reference: nexus-stats-alt.html): one row
+  // per metric with a rounded-square icon chip, the detail line (bar / spark /
+  // hint) under the title, and a stacked end column (status pill over the big
+  // value, or the value over a "connect" button). Two summary tiles (week
+  // kcal total / overall weight change) sit below the panel. Same data
+  // sources and taps as before.
+  Widget _buildTodayStatsCard(
     BuildContext context,
     WidgetRef ref,
     BodyMetrics metrics,
     Map<String, int> nutrition,
   ) {
+    final cKcal = nutrition['cKcal'] ?? 0;
+    final tKcal = nutrition['tKcal'] ?? 0;
+    final kcalFraction = tKcal > 0 ? (cKcal / tKcal).clamp(0.0, 1.0) : 0.0;
+
     final weightStr = metrics.weight > 0
         ? metrics.weight.toStringAsFixed(1)
         : '--';
+    final kgUnit = 'kg_upper'.tr(context).toLowerCase();
+    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
 
-    final cKcal = nutrition['cKcal'] ?? 0;
-    final tKcal = nutrition['tKcal'] ?? 0;
-    final kcalProgress = tKcal > 0 ? (cKcal / tKcal).clamp(0.0, 1.0) : 0.0;
-    final kcalBadge = tKcal == 0
-        ? 'dash_no_plan'.tr(context)
-        : (cKcal > tKcal
-              ? 'dash_over'.tr(context)
-              : 'dash_on_track'.tr(context));
+    // Latest-entry delta (sparkline caption in the weight row).
+    final hasDelta = metrics.weight > 0 && metrics.previousWeight > 0;
+    final delta = hasDelta ? metrics.weight - metrics.previousWeight : 0.0;
 
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 3.3.w,
-      mainAxisSpacing: 3.3.w,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.15,
+    // Overall change since the first recorded weight (summary tile).
+    final hasChange = metrics.weight > 0 && metrics.initialWeight > 0;
+    final change = hasChange ? metrics.weight - metrics.initialWeight : 0.0;
+    final changeStr = hasChange
+        ? '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}'
+        : '--';
+
+    final weekKcal = ref.watch(weeklyKcalTotalProvider);
+
+    final divider = Container(height: 0.5, color: const Color(0xFFF0F2F5));
+
+    return Column(
       children: [
-        _buildMetricCard(
-          icon: Icons.monitor_weight_outlined,
-          iconColor: const Color(0xFFFF6B35),
-          iconBg: const Color(0xFFFFF0E8),
-          badgeText: 'dash_updated'.tr(context),
-          badgeColor: const Color(0xFFFF6B35),
-          badgeBg: const Color(0xFFFFF0E8),
-          value: weightStr,
-          unit: ' ${'kg_upper'.tr(context).toLowerCase()}',
-          label: 'dash_body_weight'.tr(context),
-          progress: 1.0,
-          progressColor: const Color(0xFFFF6B35),
-          // Was setIndex(4) — tab 4 is Community, not Profile. Open Profile.
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ProfileScreen()),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.4.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6.w),
+            border: Border.all(color: const Color(0xFFE9EBEE)),
+          ),
+          child: Column(
+            children: [
+              _statRow(
+                icon: Icons.local_fire_department_rounded,
+                iconColor: const Color(0xFFFA4D5E),
+                iconBg: const Color(0xFFFDE9EB),
+                title: 'dash_calories_today'.tr(context),
+                middle: Container(
+                  height: 0.8.h,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECEEF1),
+                    borderRadius: BorderRadius.circular(0.4.h),
+                  ),
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: kcalFraction,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFA4D5E),
+                        borderRadius: BorderRadius.circular(0.4.h),
+                      ),
+                    ),
+                  ),
+                ),
+                endTop: tKcal <= 0
+                    ? _statusChip(
+                        'dash_no_plan'.tr(context),
+                        const Color(0xFFC47D18),
+                        const Color(0xFFFFF4E6),
+                      )
+                    : _statusChip(
+                        cKcal > tKcal
+                            ? 'dash_over'.tr(context)
+                            : 'dash_on_track'.tr(context),
+                        cKcal > tKcal
+                            ? const Color(0xFFE53935)
+                            : const Color(0xFF1F9D4D),
+                        cKcal > tKcal
+                            ? const Color(0xFFFDE9EB)
+                            : const Color(0xFFE7F8EE),
+                      ),
+                endBottom: _bigValue(
+                  '$cKcal',
+                  tKcal > 0 ? '/ $tKcal' : kcalUnit,
+                ),
+                onTap: () =>
+                    ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+              ),
+              divider,
+              _statRow(
+                icon: Icons.monitor_weight_rounded,
+                iconColor: const Color(0xFF159B8F),
+                iconBg: const Color(0xFFE2F6F4),
+                title: 'dash_body_weight'.tr(context),
+                middle: Row(
+                  children: [
+                    SizedBox(
+                      width: 19.w,
+                      height: 2.4.h,
+                      child: CustomPaint(
+                        painter: _SparklinePainter(upward: delta >= 0),
+                      ),
+                    ),
+                    if (hasDelta && delta.abs() >= 0.05) ...[
+                      SizedBox(width: 2.w),
+                      Icon(
+                        delta >= 0
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: const Color(0xFF34C759),
+                        size: 16.sp,
+                      ),
+                      Text(
+                        delta.abs().toStringAsFixed(1),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF34C759),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                endTop: metrics.weight > 0
+                    ? _statusChip(
+                        'dash_updated'.tr(context),
+                        const Color(0xFF1F9D4D),
+                        const Color(0xFFE7F8EE),
+                      )
+                    : const SizedBox.shrink(),
+                endBottom: _bigValue(weightStr, kgUnit),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
+              ),
+              divider,
+              _statRow(
+                icon: Icons.bedtime_rounded,
+                iconColor: const Color(0xFF6F4FE0),
+                iconBg: const Color(0xFFEFEAFE),
+                title: 'dash_sleep_last_night'.tr(context),
+                middle: Text(
+                  'dash_no_watch_yet'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: const Color(0xFF8A8A90),
+                  ),
+                ),
+                endTop: _bigValue(
+                  '— —',
+                  'dash_hour_unit'.tr(context),
+                  dim: true,
+                ),
+                endBottom: _connectButton(context),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ConnectDeviceScreen(),
+                  ),
+                ),
+              ),
+              divider,
+              _statRow(
+                icon: Icons.favorite_rounded,
+                iconColor: const Color(0xFF1F9D4D),
+                iconBg: const Color(0xFFE7F8EE),
+                title: 'dash_avg_hr'.tr(context),
+                middle: Text(
+                  'dash_no_watch_yet'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: const Color(0xFF8A8A90),
+                  ),
+                ),
+                endTop: _bigValue('— —', 'bpm', dim: true),
+                endBottom: _connectButton(context),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ConnectDeviceScreen(),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        _buildMetricCard(
-          icon: Icons.local_fire_department_outlined,
-          iconColor: const Color(0xFF007AFF),
-          iconBg: const Color(0xFFE8F5FF),
-          badgeText: kcalBadge,
-          badgeColor: const Color(0xFF1A7A30),
-          badgeBg: const Color(0xFFE8FFF0),
-          value: cKcal.toString(),
-          unit: ' ${'calories_upper'.tr(context).toLowerCase()}',
-          label: 'dash_calories_today'.tr(context),
-          progress: kcalProgress,
-          progressColor: const Color(0xFF007AFF),
-          // Was setIndex(2) — tab 2 is Hub; Nutrition is tab 3.
-          onTap: () =>
-              ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-        ),
-        // No wearable data yet — show placeholders, not fake readings
-        // (BUG-6 fix: values were hardcoded to 148 bpm / +12%).
-        _buildMetricCard(
-          icon: Icons.favorite_border_rounded,
-          iconColor: const Color(0xFF34C759),
-          iconBg: const Color(0xFFE8FFF0),
-          badgeText: 'connect_device'.tr(context),
-          badgeColor: const Color(0xFF8E8E93),
-          badgeBg: const Color(0xFFF0F0F5),
-          value: '--',
-          unit: ' bpm',
-          label: 'dash_avg_hr'.tr(context),
-          progress: 0.0,
-          progressColor: const Color(0xFF34C759),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
-            );
-          },
-        ),
-        // No wearable data yet — placeholder (BUG-6 fix: was hardcoded 7.2).
-        _buildMetricCard(
-          icon: Icons.bedtime_outlined,
-          iconColor: const Color(0xFF7B5CF0),
-          iconBg: const Color(0xFFF0EEFF),
-          badgeText: 'connect_device'.tr(context),
-          badgeColor: const Color(0xFF8E8E93),
-          badgeBg: const Color(0xFFF0F0F5),
-          value: '--',
-          unit: ' hrs',
-          label: 'dash_sleep_last_night'.tr(context),
-          progress: 0.0,
-          progressColor: const Color(0xFF7B5CF0),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
-            );
-          },
+        SizedBox(height: 1.6.h),
+        Row(
+          children: [
+            Expanded(
+              child: _summaryTile(
+                label: 'dash_week_total'.tr(context),
+                value: NumberFormat('#,##0').format(weekKcal),
+                unit: kcalUnit,
+                onTap: () =>
+                    ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: _summaryTile(
+                label: 'dash_weight_change'.tr(context),
+                value: changeStr,
+                unit: hasChange ? kgUnit : '',
+                valueColor: hasChange ? const Color(0xFF159B8F) : null,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildMetricCard({
+  Widget _statRow({
     required IconData icon,
     required Color iconColor,
     required Color iconBg,
-    required String badgeText,
-    required Color badgeColor,
-    required Color badgeBg,
-    required String value,
-    required String unit,
-    required String label,
-    required double progress,
-    required Color progressColor,
+    required String title,
+    Widget? middle,
+    required Widget endTop,
+    Widget? endBottom,
     VoidCallback? onTap,
   }) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 1.9.h),
+        child: Row(
+          children: [
+            Container(
+              width: 11.7.w,
+              height: 11.7.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(3.8.w),
+              ),
+              child: Icon(icon, color: iconColor, size: 20.sp),
+            ),
+            SizedBox(width: 3.5.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0D0D0F),
+                    ),
+                  ),
+                  if (middle != null) ...[SizedBox(height: 0.9.h), middle],
+                ],
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                endTop,
+                if (endBottom != null) ...[SizedBox(height: 0.9.h), endBottom],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusChip(String label, Color color, Color bg) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.45.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(2.2.w),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _bigValue(String value, String unit, {bool dim = false}) {
+    return Text.rich(
+      TextSpan(
+        text: value,
+        style: TextStyle(
+          fontSize: 19.5.sp,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.5,
+          color: dim ? const Color(0xFFB3B6BC) : const Color(0xFF0D0D0F),
+        ),
+        children: [
+          TextSpan(
+            text: ' $unit',
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+              color: const Color(0xFF8A8A90),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _connectButton(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.8.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFECEEF1),
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.link_rounded, size: 15.sp, color: const Color(0xFF8A8A90)),
+          SizedBox(width: 1.5.w),
+          Text(
+            'dash_connect'.tr(context),
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF0D0D0F),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryTile({
+    required String label,
+    required String value,
+    required String unit,
+    Color? valueColor,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(3.3.w),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(4.4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+          borderRadius: BorderRadius.circular(4.5.w),
+          border: Border.all(color: const Color(0xFFE9EBEE)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 8.3.w,
-                  height: 8.3.w,
-                  decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: BorderRadius.circular(2.2.w),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20.2.sp),
-                ),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 1.7.w,
-                    vertical: 0.3.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(2.2.w),
-                  ),
-                  child: Text(
-                    badgeText,
-                    style: TextStyle(
-                      fontSize: 12.8.sp,
-                      fontWeight: FontWeight.w700,
-                      color: badgeColor,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF8A8A90),
+              ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      value,
+            SizedBox(height: 0.7.h),
+            Text.rich(
+              TextSpan(
+                text: value,
+                style: TextStyle(
+                  fontSize: 18.5.sp,
+                  fontWeight: FontWeight.w900,
+                  color: valueColor ?? const Color(0xFF0D0D0F),
+                ),
+                children: [
+                  if (unit.isNotEmpty)
+                    TextSpan(
+                      text: ' $unit',
                       style: TextStyle(
-                        fontSize: 23.4.sp,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
-                        letterSpacing: -0.5,
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF8A8A90),
                       ),
                     ),
-                    Text(
-                      unit,
-                      style: TextStyle(
-                        fontSize: 14.9.sp,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF8E8E93),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 0.3.h),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13.8.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
-                SizedBox(height: 1.1.h),
-                Container(
-                  height: 0.6.h,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0F0F5),
-                    borderRadius: BorderRadius.circular(1.1.w),
-                  ),
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FractionallySizedBox(
-                    widthFactor: progress,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: progressColor,
-                        borderRadius: BorderRadius.circular(1.1.w),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -1311,12 +1456,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: const Color(0xFF007AFF).withValues(alpha: 0.1),
+                color: const Color(0xFFFA4D5E).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.auto_awesome_rounded,
-                color: const Color(0xFF007AFF),
+                color: const Color(0xFFFA4D5E),
                 size: 26.sp,
               ),
             ),
@@ -1348,7 +1493,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 onPressed: () =>
                     ref.read(bottomNavIndexProvider.notifier).setIndex(1),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF007AFF),
+                  backgroundColor: const Color(0xFFFA4D5E),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w),
@@ -1403,7 +1548,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                       vertical: 0.4.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5FF),
+                      color: const Color(0xFFFDE9EB),
                       borderRadius: BorderRadius.circular(2.2.w),
                     ),
                     child: Text(
@@ -1411,32 +1556,30 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF007AFF),
+                        color: const Color(0xFFFA4D5E),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            ...todaysRoutine.exercises.take(4).toList().asMap().entries.map((
-              entry,
-            ) {
-              final i = entry.key;
-              final e = entry.value;
-              return _buildWorkoutRow(
-                '${i + 1}',
+            // Only the first exercise is listed; the rest collapse into a
+            // "+N more exercises" line (tap still opens the full plan).
+            ...todaysRoutine.exercises.take(1).map(
+              (e) => _buildWorkoutRow(
+                '1',
                 e.name,
                 '${e.sets} ${'sets'.tr(context).toLowerCase()} × ${e.reps} ${'reps'.tr(context).toLowerCase()} · ${e.weight} kg',
                 false, // isDone
                 false, // isActive
-                isLast: i == 3 || i == todaysRoutine.exercises.length - 1,
-              );
-            }),
-            if (todaysRoutine.exercises.length > 4)
+                isLast: true,
+              ),
+            ),
+            if (todaysRoutine.exercises.length > 1)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 1.5.h),
                 child: Text(
-                  '+ ${todaysRoutine.exercises.length - 4} ${'more_exercises'.tr(context)}',
+                  '+ ${todaysRoutine.exercises.length - 1} ${'more_exercises'.tr(context)}',
                   style: TextStyle(
                     color: const Color(0xFF8E8E93),
                     fontSize: 13.sp,
@@ -1475,7 +1618,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               color: isDone
                   ? const Color(0xFFE8FFF0)
                   : (isActive
-                        ? const Color(0xFFE8F5FF)
+                        ? const Color(0xFFFDE9EB)
                         : const Color(0xFFF5F5F7)),
               borderRadius: BorderRadius.circular(1.7.w),
             ),
@@ -1488,7 +1631,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 color: isDone
                     ? const Color(0xFF1A7A30)
                     : (isActive
-                          ? const Color(0xFF007AFF)
+                          ? const Color(0xFFFA4D5E)
                           : const Color(0xFF3A3A3C)),
               ),
             ),
@@ -1504,7 +1647,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
                     color: isActive
-                        ? const Color(0xFF007AFF)
+                        ? const Color(0xFFFA4D5E)
                         : const Color(0xFF1C1C1E),
                   ),
                 ),
@@ -1528,7 +1671,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 color: isDone
                     ? const Color(0xFF34C759)
                     : (isActive
-                          ? const Color(0xFF007AFF)
+                          ? const Color(0xFFFA4D5E)
                           : const Color(0xFFD1D1D6)),
                 width: 1.5,
               ),
@@ -1542,7 +1685,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                           width: 2.7.w,
                           height: 2.7.w,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF007AFF),
+                            color: Color(0xFFFA4D5E),
                             shape: BoxShape.circle,
                           ),
                         )
@@ -1553,121 +1696,80 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
-  Widget _buildCoachCard({
+  // Compact square coach tile (approved reference): icon chip on top, bold
+  // title, one-line status/subtitle. Same taps and online logic as the old
+  // full-width coach cards.
+  Widget _buildCoachTile({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String title,
-    required String role,
-    required String preview,
-    required String time,
-    required int badgeCount,
-    required Color avatarBg,
-    required Widget avatarWidget,
+    required String subtitle,
+    required Color subtitleColor,
+    bool showOnlineDot = false,
+    Widget? iconOverride,
     required VoidCallback onTap,
-    bool isOnline = true,
   }) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+        padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(4.4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+          borderRadius: BorderRadius.circular(5.w),
+          border: Border.all(color: const Color(0xFFE9EBEE)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                Container(
-                  width: 13.w,
-                  height: 13.w,
-                  decoration: BoxDecoration(
-                    color: avatarBg,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: avatarWidget,
-                ),
-                PositionedDirectional(
-                  bottom: 0,
-                  end: 0,
-                  child: Container(
-                    width: 3.5.w,
-                    height: 3.5.w,
-                    decoration: BoxDecoration(
-                      color: isOnline
-                          ? const Color(0xFF34C759)
-                          : const Color(0xFF8E8E93),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ),
-              ],
+            Container(
+              width: 12.5.w,
+              height: 12.5.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(4.w),
+              ),
+              child: iconOverride ??
+                  Icon(icon, color: iconColor, size: 21.sp),
             ),
-            SizedBox(width: 3.5.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
-                    ),
-                  ),
-                  SizedBox(height: 0.3.h),
-                  Text(
-                    role,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      color: const Color(0xFF8E8E93),
-                    ),
-                  ),
-                  SizedBox(height: 0.5.h),
-                  Text(
-                    preview,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      color: const Color(0xFF3A3A3C),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+            SizedBox(height: 1.4.h),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15.5.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0D0D0F),
               ),
             ),
-            SizedBox(width: 2.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            SizedBox(height: 0.5.h),
+            Row(
               children: [
-                Text(
-                  time,
-                  style: TextStyle(
-                    fontSize: 10.5.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
-                SizedBox(height: 0.5.h),
-                if (badgeCount > 0)
+                if (showOnlineDot) ...[
                   Container(
-                    width: 5.w,
-                    height: 5.w,
+                    width: 2.w,
+                    height: 2.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFF3B30),
+                      color: Color(0xFF34C759),
                       shape: BoxShape.circle,
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      badgeCount.toString(),
-                      style: TextStyle(
-                        fontSize: 9.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
+                  ),
+                  SizedBox(width: 1.5.w),
+                ],
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                      color: subtitleColor,
                     ),
                   ),
+                ),
               ],
             ),
           ],
@@ -1685,48 +1787,71 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       child: Container(
         padding: EdgeInsets.all(4.4.w),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF007AFF), Color(0xFF0056B3)],
-          ),
-          borderRadius: BorderRadius.circular(4.4.w),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(5.w),
+          border: Border.all(color: const Color(0xFFE9EBEE)),
         ),
         child: Row(
           children: [
             Container(
-              width: 12.w,
-              height: 12.w,
+              width: 13.w,
+              height: 13.w,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
+                color: const Color(0xFFFDE9EB),
+                borderRadius: BorderRadius.circular(4.w),
               ),
-              child: const Icon(
-                Icons.camera_front_rounded,
-                color: Colors.white,
+              child: Icon(
+                Icons.photo_camera_outlined,
+                color: const Color(0xFFFA4D5E),
+                size: 22.sp,
               ),
             ),
-            SizedBox(width: 4.w),
+            SizedBox(width: 3.5.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ai_video_coach'.tr(context),
+                    L.t('Form Checker', 'فاحص الأداء'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
                       fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0D0D0F),
                     ),
                   ),
                   SizedBox(height: 0.5.h),
                   Text(
-                    'ai_video_coach_desc'.tr(context),
+                    L.t(
+                      'Analyze your form with the camera and get instant feedback',
+                      'حلّل حركتك بالكاميرا واحصل على تقييم فوري',
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontSize: 11.sp,
+                      fontSize: 13.sp,
+                      color: const Color(0xFF8A8A90),
                       height: 1.4,
                     ),
                   ),
                 ],
+              ),
+            ),
+            SizedBox(width: 2.5.w),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 0.6.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFA4D5E),
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Text(
+                'Pro',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -1769,13 +1894,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 _buildNavItem(
                   Icons.home_outlined,
                   Icons.home_rounded,
+                  L.t('Home', 'الرئيسية'),
                   0,
                   currentIndex,
                   ref,
                 ),
                 _buildNavItem(
-                  Icons.bolt_outlined,
-                  Icons.bolt_rounded,
+                  Icons.fitness_center_outlined,
+                  Icons.fitness_center_rounded,
+                  L.t('Workout', 'التمرين'),
                   1,
                   currentIndex,
                   ref,
@@ -1783,20 +1910,23 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 _buildNavItem(
                   Icons.grid_view_outlined,
                   Icons.grid_view_rounded,
+                  L.t('Hub', 'المركز'),
                   2,
                   currentIndex,
                   ref,
                 ),
                 _buildNavItem(
-                  Icons.restaurant_outlined,
-                  Icons.restaurant_rounded,
+                  Icons.eco_outlined,
+                  Icons.eco_rounded,
+                  L.t('Nutrition', 'التغذية'),
                   3,
                   currentIndex,
                   ref,
                 ),
                 _buildNavItem(
-                  Icons.public_outlined,
-                  Icons.public_rounded,
+                  Icons.people_alt_outlined,
+                  Icons.people_alt_rounded,
+                  L.t('Community', 'المجتمع'),
                   4,
                   currentIndex,
                   ref,
@@ -1812,22 +1942,82 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   Widget _buildNavItem(
     IconData inactiveIcon,
     IconData activeIcon,
+    String label,
     int index,
     int currentIndex,
     WidgetRef ref,
   ) {
     final isSelected = index == currentIndex;
+    // Selected tab = accent (matches the reference bar); others grey.
+    final color = isSelected
+        ? const Color(0xFFFA4D5E)
+        : const Color(0xFF8E8E93);
     return GestureDetector(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 13.w,
-        child: Icon(
-          isSelected ? activeIcon : inactiveIcon,
-          size: 22.sp,
-          color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFF8E8E93),
+        width: 16.w,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : inactiveIcon,
+              size: 21.sp,
+              color: color,
+            ),
+            SizedBox(height: 0.4.h),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+// Tiny sparkline for the weight row (reference: nexus-stats-alt.html) — a
+// fixed teal wave with an end dot; flipped vertically when the latest weight
+// delta points down (there is no full weight-history series to plot yet).
+class _SparklinePainter extends CustomPainter {
+  final bool upward;
+
+  _SparklinePainter({required this.upward});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const xs = [0.0, 0.167, 0.333, 0.5, 0.667, 0.833, 1.0];
+    const upYs = [0.73, 0.59, 0.68, 0.41, 0.5, 0.27, 0.36];
+    final ys = upward ? upYs : [for (final y in upYs) 1.0 - y];
+
+    final path = Path()..moveTo(0, ys.first * size.height);
+    for (var i = 1; i < xs.length; i++) {
+      path.lineTo(xs[i] * size.width, ys[i] * size.height);
+    }
+
+    const color = Color(0xFF159B8F);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, paint);
+
+    canvas.drawCircle(
+      Offset(size.width - 3, ys.last * size.height),
+      2.6,
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter old) => old.upward != upward;
 }

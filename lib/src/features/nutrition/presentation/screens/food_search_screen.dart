@@ -446,7 +446,13 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                     color: const Color(0xFFC7C7CC),
                     fontSize: 16.sp,
                   ),
+                  // All states none — otherwise the theme's blue focusedBorder
+                  // shows an underline while typing.
                   border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -566,31 +572,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 ),
               ],
             ),
-            SizedBox(width: 3.w),
-            GestureDetector(
-              onTap: () => _showAdded(food, context),
-              child: Container(
-                width: 8.5.w,
-                height: 8.5.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(2.2.w),
-                ),
-                alignment: Alignment.center,
-                child: Icon(Icons.add, color: Colors.white, size: 17.sp),
-              ),
-            ),
+            // "+" quick-add removed — tapping the row opens the food details
+            // (where the amount is entered) instead.
           ],
         ),
       ),
-    );
-  }
-
-  void _showAdded(FoodModel food, BuildContext context) {
-    final locale = ref.read(localeProvider).languageCode;
-    final displayName = food.localizedName(locale);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$displayName${'added'.tr(context)}')),
     );
   }
 

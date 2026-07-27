@@ -179,59 +179,6 @@ class _SplitSetupWizardScreenState
     }
   }
 
-  // FIX: Skip now shows a confirmation dialog instead of skipping immediately
-  void _handleSkip(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text(
-          'skip_setup_question'.tr(context),
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
-          ),
-        ),
-        content: Text(
-          'skip_setup_desc'.tr(context),
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: const Color(0xFF6E6E73),
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'go_back'.tr(context),
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: const Color(0xFF8E8E93),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ref.read(splitSetupStatusProvider.notifier).completeSetup();
-            },
-            child: Text(
-              'skip'.tr(context),
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: const Color(0xFFFF3B30),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -308,18 +255,8 @@ class _SplitSetupWizardScreenState
               );
             }),
           ),
-          // FIX: Skip now shows confirmation dialog
-          GestureDetector(
-            onTap: () => _handleSkip(context),
-            child: Text(
-              _isAr ? 'تخطّي ←' : 'Skip →',
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF8E8E93),
-              ),
-            ),
-          ),
+          // Skip removed — equal-width spacer keeps the step dots centered.
+          SizedBox(width: 8.w),
         ],
       ),
     );
@@ -585,15 +522,22 @@ class _SplitSetupWizardScreenState
                         style: TextStyle(
                           fontSize: 32.sp,
                           fontWeight: FontWeight.w800,
+                          // Tajawal's tall metrics push glyphs upward —
+                          // tighten the line box so the number sits centered.
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
                           // FIX: withOpacity → withValues
                           color: isSel ? Colors.white : const Color(0xFF3A3A3C),
                         ),
                       ),
+                      SizedBox(height: 0.6.h),
                       Text(
                         'days'.tr(context).toUpperCase(),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w800,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
                           // FIX: withOpacity → withValues
                           color: isSel
                               ? Colors.white.withValues(alpha: 0.5)
@@ -1541,7 +1485,7 @@ class _SplitSetupWizardScreenState
         child: ElevatedButton.icon(
           onPressed: generating ? null : () => generateAiWorkoutPlan(ref),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1C1C1E),
+            backgroundColor: const Color(0xFFFA4D5E),
             foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(vertical: 1.7.h),
             shape: RoundedRectangleBorder(
@@ -1559,11 +1503,11 @@ class _SplitSetupWizardScreenState
                 ? (_isAr ? 'الذكاء يبني خطتك…' : 'AI is building…')
                 : built
                     ? (_isAr
-                        ? '✅ بُنيت بالذكاء — أعد البناء'
-                        : '✅ AI-built — rebuild')
+                        ? 'بُنيت بالذكاء — أعد البناء'
+                        : 'AI-built — rebuild')
                     : (_isAr
-                        ? '🤖 دع الذكاء يبني تماريني'
-                        : '🤖 Let AI build my workouts'),
+                        ? 'دع الذكاء يبني تماريني'
+                        : 'Let AI build my workouts'),
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
           ),
         ),
@@ -1930,7 +1874,7 @@ class _SplitSetupWizardScreenState
     if (_currentPage == 1) btnText = _isAr ? 'متابعة ← اختر التقسيم' : 'Continue → Choose Split';
     if (_currentPage == 2) btnText = _isAr ? 'متابعة ← حدّد الأيام' : 'Continue → Pick Days';
     if (_currentPage == 3) btnText = _isAr ? 'متابعة ← تأكيد الذكاء' : 'Continue → AI Confirmation';
-    if (_currentPage == 4) btnText = _isAr ? 'يلا نبدأ — افتح اللوحة 🚀' : "Let's Go — Open Dashboard";
+    if (_currentPage == 4) btnText = _isAr ? 'يلا نبدأ — افتح اللوحة' : "Let's Go — Open Dashboard";
 
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
@@ -1967,11 +1911,8 @@ class _SplitSetupWizardScreenState
       child: ElevatedButton(
         onPressed: canContinue ? _onContinuePressed : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: !canContinue
-              ? const Color(0xFFE5E5EA)
-              : (_currentPage == 4
-                    ? const Color(0xFF34C759)
-                    : const Color(0xFF1C1C1E)),
+          backgroundColor:
+              !canContinue ? const Color(0xFFE5E5EA) : const Color(0xFFFA4D5E),
           padding: EdgeInsets.symmetric(vertical: 2.8.h),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(4.w),

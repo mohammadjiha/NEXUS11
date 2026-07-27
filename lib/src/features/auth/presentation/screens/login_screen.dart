@@ -154,7 +154,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               color: isOk
                   ? const Color(0xFF34C759)
                   : (isFocusedBlue
-                        ? const Color(0xFF007AFF)
+                        ? const Color(0xFFFA4D5E)
                         : const Color(0xFFE5E5EA)),
               width: isOk || isFocusedBlue ? 1.5 : 1,
             ),
@@ -392,7 +392,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   isOk: _isEmailOk,
                   prefixIcon: Icons.email_outlined,
                   prefixIconColor: _isEmailOk
-                      ? const Color(0xFF007AFF)
+                      ? const Color(0xFFFA4D5E)
                       : const Color(0xFF8E8E93),
                 ),
 
@@ -433,7 +433,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 setState(() => _rememberMe = val);
                               }
                             },
-                            activeColor: const Color(0xFF1C1C1E),
+                            activeColor: const Color(0xFFFA4D5E),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
@@ -466,7 +466,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF007AFF),
+                          color: const Color(0xFFFA4D5E),
                         ),
                       ),
                     ),
@@ -482,7 +482,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFFFA4D5E),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
@@ -496,7 +496,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             )
                           : Text(
-                              '${'auth_sign_in'.tr(context)} →',
+                              'auth_sign_in'.tr(context),
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w600,

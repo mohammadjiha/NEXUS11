@@ -98,7 +98,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF007AFF),
+            color: const Color(0xFFFA4D5E),
             letterSpacing: 0.5,
           ),
         ),
@@ -261,7 +261,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleContinue,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
+                    backgroundColor: const Color(0xFFFA4D5E),
                     padding: EdgeInsets.symmetric(vertical: 2.5.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

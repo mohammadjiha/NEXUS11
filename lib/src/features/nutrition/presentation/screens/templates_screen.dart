@@ -288,9 +288,17 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    '$icon $name',
-                    style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), letterSpacing: -0.2),
+                  child: Row(
+                    children: [
+                      icon,
+                      SizedBox(width: 2.w),
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), letterSpacing: -0.2),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -344,11 +352,23 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     );
   }
 
-  String _getIconForGoal(String goal) {
-    if (goal.toLowerCase().contains('cut') || goal.toLowerCase().contains('fat')) return '🔥';
-    if (goal.toLowerCase().contains('bulk') || goal.toLowerCase().contains('muscle')) return '🏗️';
-    if (goal.toLowerCase().contains('maintain')) return '⚖️';
-    return '🍽️';
+  // Asset/Material icon per goal — the app never uses emoji.
+  Widget _getIconForGoal(String goal) {
+    final g = goal.toLowerCase();
+    if (g.contains('cut') || g.contains('fat')) {
+      return Image.asset('assets/images/burn.png',
+          width: 6.w, height: 6.w, fit: BoxFit.contain);
+    }
+    if (g.contains('bulk') || g.contains('muscle')) {
+      return Image.asset('assets/images/gym.png',
+          width: 6.w, height: 6.w, fit: BoxFit.contain);
+    }
+    if (g.contains('maintain')) {
+      return Icon(Icons.balance_rounded,
+          size: 6.w, color: const Color(0xFF1A7A30));
+    }
+    return Icon(Icons.restaurant_rounded,
+        size: 6.w, color: const Color(0xFF8E8E93));
   }
 
   String _localizeBodyType(String type, BuildContext context) {

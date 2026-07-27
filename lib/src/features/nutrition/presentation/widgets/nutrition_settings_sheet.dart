@@ -47,7 +47,9 @@ class NutritionSettingsSheet {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
         ),
-        padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
+        // Extra bottom padding lifts content clear of the app's persistent
+        // bottom nav bar, which overlays this sheet and hid the last option.
+        padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

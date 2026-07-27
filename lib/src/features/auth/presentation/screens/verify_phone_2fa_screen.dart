@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pinput/pinput.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -27,6 +26,7 @@ class VerifyPhone2FAScreen extends ConsumerStatefulWidget {
 
 class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   final _otpCtrl = TextEditingController();
+  final _otpFocus = FocusNode();
 
   String? _phone;
   String? _verificationId;
@@ -47,6 +47,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   @override
   void dispose() {
     _otpCtrl.dispose();
+    _otpFocus.dispose();
     _resendTimer?.cancel();
     super.dispose();
   }
@@ -393,14 +394,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         width: 16.w,
                         height: 16.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5FF),
+                          color: const Color(0xFFFDE9EB),
                           borderRadius: BorderRadius.circular(4.w),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.shield_outlined,
                           size: 28.sp,
-                          color: const Color(0xFF007AFF),
+                          color: const Color(0xFFFA4D5E),
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -431,70 +432,88 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       if (_isLoading && !_otpSent)
                         const Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFF007AFF),
+                            color: Color(0xFFFA4D5E),
                           ),
                         )
                       else ...[
-                        // OTP input (Custom Native)
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Hidden TextField to capture input
-                            Opacity(
-                              opacity: 0.0,
-                              child: TextField(
-                                controller: _otpCtrl,
-                                keyboardType: TextInputType.number,
-                                maxLength: 6,
-                                autofocus: true,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                onChanged: (val) {
-                                  if (val.length == 6 && !_isLoading) {
-                                    _verifyOtp();
-                                  }
+                        // OTP input — 6 separate boxes over one hidden field.
+                        // Logic unchanged: still reads/writes _otpCtrl (max 6
+                        // digits); the boxes are just a visual overlay.
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _otpFocus.requestFocus(),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Real input — invisible & tiny, drives the boxes.
+                              SizedBox(
+                                width: 1,
+                                height: 1,
+                                child: Opacity(
+                                  opacity: 0,
+                                  child: TextField(
+                                    controller: _otpCtrl,
+                                    focusNode: _otpFocus,
+                                    keyboardType: TextInputType.number,
+                                    textDirection: TextDirection.ltr,
+                                    autofocus: true,
+                                    showCursor: false,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    maxLength: 6,
+                                    decoration: const InputDecoration(
+                                      counterText: '',
+                                      border: InputBorder.none,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Visible digit boxes.
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _otpCtrl,
+                                builder: (context, value, _) {
+                                  final text = value.text;
+                                  return Row(
+                                    children: List.generate(6, (i) {
+                                      final filled = i < text.length;
+                                      final isActive = i == text.length;
+                                      return Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsetsDirectional.only(
+                                            end: i < 5 ? 2.w : 0,
+                                          ),
+                                          child: Container(
+                                            height: 7.h,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF5F5F7),
+                                              borderRadius:
+                                                  BorderRadius.circular(3.w),
+                                              border: Border.all(
+                                                color: isActive
+                                                    ? const Color(0xFFFA4D5E)
+                                                    : const Color(0xFFE5E5EA),
+                                                width: isActive ? 1.6 : 1,
+                                              ),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              filled ? text[i] : '',
+                                              style: TextStyle(
+                                                fontSize: 24.sp,
+                                                fontWeight: FontWeight.w900,
+                                                color: const Color(0xFF1C1C1E),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  );
                                 },
                               ),
-                            ),
-                            // Visual boxes
-                            AnimatedBuilder(
-                              animation: _otpCtrl,
-                              builder: (context, child) {
-                                final text = _otpCtrl.text;
-                                return Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: List.generate(6, (index) {
-                                    final isFocused = text.length == index;
-                                    final hasChar = index < text.length;
-                                    
-                                    return Container(
-                                      width: 12.w,
-                                      height: 14.w,
-                                      margin: EdgeInsets.symmetric(horizontal: 1.w),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF5F5F7),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isFocused ? const Color(0xFF007AFF) : Colors.transparent,
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        hasChar ? text[index] : '',
-                                        style: TextStyle(
-                                          fontSize: 22.sp,
-                                          fontWeight: FontWeight.w700,
-                                          color: const Color(0xFF1C1C1E),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                );
-                              },
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         SizedBox(height: 1.5.h),
 
@@ -542,7 +561,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _verifyOtp,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1C1C1E),
+                              backgroundColor: const Color(0xFFFA4D5E),
                               disabledBackgroundColor: const Color(
                                 0xFF1C1C1E,
                               ).withAlpha(100),

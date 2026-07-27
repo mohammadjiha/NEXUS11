@@ -120,12 +120,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           if (decoded['targetCarbs'] != null) {
             _targetCarbs = (decoded['targetCarbs'] as num).toInt();
           }
-          if (decoded['targetFat'] != null) _targetFat = (decoded['targetFat'] as num).toInt();
+          if (decoded['targetFat'] != null)
+            _targetFat = (decoded['targetFat'] as num).toInt();
           if (decoded['targetFiber'] != null) {
             _targetFiber = (decoded['targetFiber'] as num).toInt();
           }
           if (decoded['targetWaterLiters'] != null) {
-            _targetWaterLiters = (decoded['targetWaterLiters'] as num).toDouble();
+            _targetWaterLiters = (decoded['targetWaterLiters'] as num)
+                .toDouble();
           }
         });
 
@@ -169,19 +171,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   }
 
   void _nextStep(BuildContext context) {
-    if (_currentStep == 2 && _getMacroWarnings().isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'resolve_warnings_proceed'.tr(context),
-            style: TextStyle(fontSize: 14.sp),
-          ),
-          backgroundColor: const Color(0xFFFF3B30),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-      return;
+    if (_currentStep == 2) {
+      final warnings = _getMacroWarnings();
+      if (warnings.isNotEmpty) {
+        // Show the player exactly WHY they can't proceed — every active
+        // warning in detail — instead of a generic one-liner snackbar.
+        _showMacroWarningsSheet(context, warnings);
+        return;
+      }
     }
     if (_currentStep < 4) {
       setState(() {
@@ -192,6 +189,127 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         curve: Curves.easeInOut,
       );
     }
+  }
+
+  /// Bottom sheet listing every active macro warning in detail, so the
+  /// player understands the exact reason the "continue" button is blocked.
+  void _showMacroWarningsSheet(BuildContext context, List<String> warnings) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          // Extra bottom padding lifts the whole sheet clear of the app's
+          // persistent bottom nav bar (which overlays this modal), so the
+          // warnings and the "Got it" button aren't hidden behind it.
+          padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 12.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 11.w,
+                    height: 11.w,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4E6),
+                      borderRadius: BorderRadius.circular(3.5.w),
+                    ),
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      color: const Color(0xFFF57C00),
+                      size: 20.sp,
+                    ),
+                  ),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Text(
+                      'resolve_warnings_proceed'.tr(context),
+                      style: TextStyle(
+                        fontSize: 16.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF1C1C1E),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 2.h),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: warnings.map((w) {
+                      // The stored strings carry a legacy "⚠️ " prefix — the
+                      // row already has its own icon, so strip it.
+                      final text = w.replaceFirst('⚠️', '').trim();
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 1.4.h),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(top: 0.7.h),
+                              child: Container(
+                                width: 2.2.w,
+                                height: 2.2.w,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF57C00),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 2.5.w),
+                            Expanded(
+                              child: Text(
+                                text,
+                                style: TextStyle(
+                                  fontSize: 14.5.sp,
+                                  height: 1.6,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF3A3A3C),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.5.h),
+              SizedBox(
+                width: double.infinity,
+                height: 6.h,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1C1C1E),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(3.5.w),
+                    ),
+                  ),
+                  child: Text(
+                    L.t('Got it', 'فهمت'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _prevStep() async {
@@ -214,16 +332,16 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
 
   int _getLoggedKcal() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.calories.toInt());
+      .fold(0, (sum, item) => sum + item.totalCalories.round());
   int _getLoggedProtein() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.protein.toInt());
+      .fold(0, (sum, item) => sum + item.totalProtein.round());
   int _getLoggedCarbs() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.carbs.toInt());
+      .fold(0, (sum, item) => sum + item.totalCarbs.round());
   int _getLoggedFat() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.fat.toInt());
+      .fold(0, (sum, item) => sum + item.totalFat.round());
 
   void _checkWarningsAndStartTimer() {
     final w = _getMacroWarnings();
@@ -630,11 +748,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
 
     List<DietTemplateMeal> finalMeals = [];
     _meals.forEach((name, foods) {
-      int cals = foods.fold(0, (s, f) => s + f.calories.toInt());
-      int p = foods.fold(0, (s, f) => s + f.protein.toInt());
-      int c = foods.fold(0, (s, f) => s + f.carbs.toInt());
-      int fA = foods.fold(0, (s, f) => s + f.fat.toInt());
-      int fib = foods.fold(0, (s, f) => s + f.fiber.toInt());
+      int cals = foods.fold(0, (s, f) => s + f.totalCalories.round());
+      int p = foods.fold(0, (s, f) => s + f.totalProtein.round());
+      int c = foods.fold(0, (s, f) => s + f.totalCarbs.round());
+      int fA = foods.fold(0, (s, f) => s + f.totalFat.round());
+      int fib = foods.fold(0, (s, f) => s + f.totalFiber.round());
 
       finalMeals.add(
         DietTemplateMeal(
@@ -645,8 +763,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               .map(
                 (f) => DietTemplateItem(
                   name: f.name,
-                  amount: f.servingSize,
-                  calories: f.calories.toInt(),
+                  // Saved plan shows the real logged weight in grams.
+                  amount: '${f.grams.round()}g',
+                  calories: f.totalCalories.round(),
                 ),
               )
               .toList(),
@@ -772,37 +891,12 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               );
             }),
           ),
-          if (showSkip)
-            GestureDetector(
-              onTap: () => _nextStep(context),
-              child: Text(
-                'skip'.tr(context),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF8E8E93),
-                ),
-              ),
-            )
-          else if (isDone)
-            GestureDetector(
-              onTap: () => _nextStep(context),
-              child: Container(
-                width: 12.w,
-                height: 12.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.check,
-                  size: 24.sp,
-                  color: const Color(0xFF1C1C1E),
-                ),
-              ),
-            )
+          // Skip + Done(check) actions removed — the sticky bottom button
+          // ("متابعة" / "حفظ خطتي") already handles proceeding, so these were
+          // redundant. Keep an equal-width spacer so the step dots stay
+          // centered.
+          if (showSkip || isDone)
+            SizedBox(width: 12.w, height: 12.w)
           else
             GestureDetector(
               onTap: () {
@@ -916,7 +1010,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   // --- STEP 1 UI ---
   Widget _buildGoalCard(
     String id,
-    String icon,
+    Widget icon,
     Color iconBg,
     String title,
     String sub,
@@ -950,7 +1044,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 borderRadius: BorderRadius.circular(3.w),
               ),
               alignment: Alignment.center,
-              child: Text(icon, style: TextStyle(fontSize: 28.sp)),
+              child: icon,
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -1049,7 +1143,13 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       children: [
                         _buildGoalCard(
                           'bulk',
-                          '🏗️',
+                          Padding(
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/gym.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                           const Color(0xFFFFF8E8),
                           'lean_bulk'.tr(context),
                           'build_muscle_minimal_fat'.tr(context),
@@ -1058,7 +1158,13 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         ),
                         _buildGoalCard(
                           'fat',
-                          '🔥',
+                          Padding(
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/burn.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                           const Color(0xFFFFF0F0),
                           'fat_loss'.tr(context),
                           'aggressive_cut'.tr(context),
@@ -1067,7 +1173,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         ),
                         _buildGoalCard(
                           'maint',
-                          '⚖️',
+                          Icon(
+                            Icons.balance_rounded,
+                            size: 24.sp,
+                            color: const Color(0xFF1A7A30),
+                          ),
                           const Color(0xFFE8FFF0),
                           'maintenance_goal'.tr(context),
                           'keep_current_weight'.tr(context),
@@ -1076,7 +1186,13 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         ),
                         _buildGoalCard(
                           'custom',
-                          '✏️',
+                          Padding(
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/customization.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                           const Color(0xFFF0EEFF),
                           'custom_goal'.tr(context),
                           'set_own_targets'.tr(context),
@@ -1656,14 +1772,140 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     );
   }
 
+  // Converts an entered weight (grams) into the servings multiplier the food
+  // stores, so every macro scales by the exact grams the player logs.
+  void _setGrams(String mealName, int idx, double grams) {
+    final f = _meals[mealName]![idx];
+    final base = f.baseGrams;
+    final clamped = grams.clamp(1.0, 5000.0);
+    final servings = base > 0 ? clamped / base : 1.0;
+    setState(() {
+      _meals[mealName]![idx] = f.copyWith(servings: servings);
+    });
+    _savePlanToPrefs();
+  }
+
+  // Tap the weight to type an exact value on the numeric keypad.
+  void _editWeightDialog(String mealName, int idx, FoodModel f) {
+    final ctrl = TextEditingController(text: f.grams.round().toString());
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4.w),
+        ),
+        title: Text(
+          L.t('Weight (g)', 'الوزن (غرام)'),
+          style: TextStyle(
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF1C1C1E),
+          ),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(
+            suffixText: L.t('g', 'غ'),
+            hintText: '${f.baseGrams.round()}',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'cancel'.tr(context),
+              style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final g = double.tryParse(ctrl.text.trim());
+              Navigator.pop(ctx);
+              if (g != null && g > 0) _setGrams(mealName, idx, g);
+            },
+            child: Text(
+              'save'.tr(context),
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: const Color(0xFF1C1C1E),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Weight-in-grams control: − / editable grams / +. The player types the
+  // weight; kcal + protein/carbs/fat are computed from it automatically.
+  Widget _buildWeightRow(String mealName, int idx, FoodModel f) {
+    Widget btn(IconData icon, VoidCallback onTap) => GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 8.w,
+        height: 8.w,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF5F5F7),
+          borderRadius: BorderRadius.circular(2.w),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
+      ),
+    );
+
+    final grams = f.grams;
+    return Row(
+      children: [
+        Text(
+          L.t('Weight', 'الوزن'),
+          style: TextStyle(
+            fontSize: 11.sp,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF8E8E93),
+          ),
+        ),
+        const Spacer(),
+        btn(Icons.remove_rounded, () => _setGrams(mealName, idx, grams - 5)),
+        GestureDetector(
+          onTap: () => _editWeightDialog(mealName, idx, f),
+          child: Container(
+            constraints: BoxConstraints(minWidth: 16.w),
+            margin: EdgeInsets.symmetric(horizontal: 1.w),
+            padding: EdgeInsets.symmetric(vertical: 0.6.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(2.w),
+              border: Border.all(color: const Color(0xFFE5E5EA)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${grams.round()} ${L.t('g', 'غ')}',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
+          ),
+        ),
+        btn(Icons.add_rounded, () => _setGrams(mealName, idx, grams + 5)),
+      ],
+    );
+  }
+
   Widget _buildMealCard(String mealName, BuildContext context) {
     final foods = _meals[mealName]!;
     final time = _mealTimes[mealName];
     String timeStr = time != null ? time.format(context) : 'Set Time';
-    int mKcal = foods.fold(0, (sum, f) => sum + f.calories.toInt());
-    int mP = foods.fold(0, (sum, f) => sum + f.protein.toInt());
-    int mC = foods.fold(0, (sum, f) => sum + f.carbs.toInt());
-    int mF = foods.fold(0, (sum, f) => sum + f.fat.toInt());
+    int mKcal = foods.fold(0, (sum, f) => sum + f.totalCalories.round());
+    int mP = foods.fold(0, (sum, f) => sum + f.totalProtein.round());
+    int mC = foods.fold(0, (sum, f) => sum + f.totalCarbs.round());
+    int mF = foods.fold(0, (sum, f) => sum + f.totalFat.round());
 
     return Container(
       margin: EdgeInsetsDirectional.only(bottom: 1.h, start: 4.w, end: 4.w),
@@ -1698,7 +1940,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     children: [
                       Text(
                         localizeMealName(
-                            mealName, Localizations.localeOf(context).languageCode),
+                          mealName,
+                          Localizations.localeOf(context).languageCode,
+                        ),
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
@@ -1749,63 +1993,71 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       horizontal: 3.w,
                       vertical: 1.h,
                     ),
-                    child: Row(
+                    child: Column(
                       children: [
-                        Text(f.emoji, style: TextStyle(fontSize: 18.sp)),
-                        SizedBox(width: 3.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                f.name,
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF1C1C1E),
+                        Row(
+                          children: [
+                            Text(f.emoji, style: TextStyle(fontSize: 18.sp)),
+                            SizedBox(width: 3.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    f.name,
+                                    style: TextStyle(
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF1C1C1E),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${f.grams.round()}${L.t('g', 'غ')} · P:${f.totalProtein.round()}g · C:${f.totalCarbs.round()}g · F:${f.totalFat.round()}g',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: const Color(0xFF8E8E93),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${f.totalCalories.round()}',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1C1C1E),
+                              ),
+                            ),
+                            SizedBox(width: 3.w),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _meals[mealName]!.removeAt(idx);
+                                });
+                                _savePlanToPrefs();
+                              },
+                              child: Container(
+                                width: 8.w,
+                                height: 8.w,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0F0),
+                                  borderRadius: BorderRadius.circular(2.w),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.close,
+                                  color: const Color(0xFFFF3B30),
+                                  size: 16.sp,
                                 ),
                               ),
-                              Text(
-                                '${f.servingSize} · P:${f.protein.toInt()}g · C:${f.carbs.toInt()}g · F:${f.fat.toInt()}g',
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  color: const Color(0xFF8E8E93),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          '${f.calories.toInt()}',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1C1C1E),
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _meals[mealName]!.removeAt(idx);
-                            });
-                            _savePlanToPrefs();
-                          },
-                          child: Container(
-                            width: 8.w,
-                            height: 8.w,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF0F0),
-                              borderRadius: BorderRadius.circular(2.w),
                             ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.close,
-                              color: const Color(0xFFFF3B30),
-                              size: 16.sp,
-                            ),
-                          ),
+                          ],
                         ),
+                        SizedBox(height: 1.h),
+                        // Weight (grams) input — every macro above (kcal / P /
+                        // C / F) is computed from the entered weight.
+                        _buildWeightRow(mealName, idx, f),
                       ],
                     ),
                   );
@@ -2339,13 +2591,15 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                 GestureDetector(
                   onTap: () async {
                     final result =
-                        await Navigator.of(context, rootNavigator: true)
-                            .push<FoodModel?>(
-                      MaterialPageRoute(
-                        fullscreenDialog: true,
-                        builder: (_) => const BarcodeScannerScreen(),
-                      ),
-                    );
+                        await Navigator.of(
+                          context,
+                          rootNavigator: true,
+                        ).push<FoodModel?>(
+                          MaterialPageRoute(
+                            fullscreenDialog: true,
+                            builder: (_) => const BarcodeScannerScreen(),
+                          ),
+                        );
                     if (result != null && mounted) {
                       widget.onAdd(result);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -2417,46 +2671,57 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Container(
-              height: 6.h, // Adjusted search bar height to be slightly larger
-              padding: EdgeInsets.symmetric(horizontal: 3.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(3.w),
-                border: Border.all(color: const Color(0xFFE5E5EA)),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.search,
-                    color: const Color(0xFF8E8E93),
-                    size: 16.sp,
-                  ),
-                  SizedBox(width: 2.w),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      decoration: InputDecoration(
-                        hintText: 'search_food'.tr(context),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                        hintStyle: TextStyle(
-                          fontSize: 12.sp,
-                          color: const Color(0xFFC7C7CC),
-                        ),
+          Container(
+            // Same clean white box as the main food-search page — full width,
+            // subtle shadow, icon + expanded field, no inner border.
+            margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.h),
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4.w),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search_rounded,
+                  color: const Color(0xFF8E8E93),
+                  size: 22.sp,
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _onSearchChanged,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      color: const Color(0xFF1C1C1E),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'search_food'.tr(context),
+                      hintStyle: TextStyle(
+                        color: const Color(0xFFC7C7CC),
+                        fontSize: 16.sp,
                       ),
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: const Color(0xFF1C1C1E),
-                      ),
+                      // All border states none — otherwise the theme's blue
+                      // focusedBorder shows an underline while typing.
+                      border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           SizedBox(height: 2.h),

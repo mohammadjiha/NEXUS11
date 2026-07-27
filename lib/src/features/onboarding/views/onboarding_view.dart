@@ -11,40 +11,53 @@ class OnboardingView extends StatefulWidget {
   State<OnboardingView> createState() => _OnboardingViewState();
 }
 
+class _OnboardingSlide {
+  final String titleEn;
+  final String titleAr;
+  final String descEn;
+  final String descAr;
+  const _OnboardingSlide(
+      this.titleEn, this.titleAr, this.descEn, this.descAr);
+}
+
 class _OnboardingViewState extends State<OnboardingView> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<Map<String, String>> _onboardingData = [
-    {
-      'titleKey': 'onboarding_slide1_title',
-      'subtitleKey': 'onboarding_slide1_desc',
-      'icon': 'fitness_center',
-    },
-    {
-      'titleKey': 'onboarding_slide2_title',
-      'subtitleKey': 'onboarding_slide2_desc',
-      'icon': 'bar_chart',
-    },
-    {
-      'titleKey': 'onboarding_slide3_title',
-      'subtitleKey': 'onboarding_slide3_desc',
-      'icon': 'bolt',
-    },
+  static const _slides = <_OnboardingSlide>[
+    _OnboardingSlide(
+      'All your club in one app',
+      'كل ناديك في تطبيق واحد',
+      'A system linking the player, coach, club owner and management in one '
+          'place — subscriptions, attendance, workouts and nutrition.',
+      'منظومة تربط اللاعب والمدرب وصاحب النادي والإدارة في مكان واحد — '
+          'اشتراكات، حضور، وتمرين، وتغذية.',
+    ),
+    _OnboardingSlide(
+      'Training & nutrition built for you',
+      'تمرين وتغذية مصمّمة لك',
+      'Plans auto-generated for your goal, a clear calories & macros ring, and '
+          'a food scanner that reads your plate from a photo.',
+      'خطط تُولَد تلقائياً حسب هدفك، حلقة سعرات وماكروز واضحة، وماسح طعام يقرأ '
+          'صحنك من صورة.',
+    ),
+    _OnboardingSlide(
+      'Analyze your form with the camera',
+      'حلّل حركتك بالكاميرا',
+      'Joint tracking counts your reps and rates every move in real time, with '
+          'instant form corrections and a performance score.',
+      'تتبع للمفاصل يعد التكرارات ويقيّم كل حركة لحظياً، مع ملاحظات تصحيح فورية '
+          'ودرجة أداء.',
+    ),
+    _OnboardingSlide(
+      'Challenge yourself and your community',
+      'تحدَّ نفسك ومجتمعك',
+      'Challenges and leaderboards, auto achievement posts with your session '
+          'stats, and points and cups for your consistency.',
+      'تحديات ولوحات ترتيب، منشورات إنجاز تلقائية بإحصاءات جلستك، ونقاط وكؤوس '
+          'على التزامك.',
+    ),
   ];
-
-  IconData _getIcon(String iconName) {
-    switch (iconName) {
-      case 'fitness_center':
-        return Icons.fitness_center;
-      case 'bar_chart':
-        return Icons.bar_chart;
-      case 'bolt':
-        return Icons.bolt;
-      default:
-        return Icons.star;
-    }
-  }
 
   @override
   void dispose() {
@@ -52,28 +65,40 @@ class _OnboardingViewState extends State<OnboardingView> {
     super.dispose();
   }
 
+  bool get _isLast => _currentPage == _slides.length - 1;
+
+  void _onNext() {
+    if (_isLast) {
+      context.push('/onboarding_gym');
+    } else {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // Background Glow effect
+          // Soft pink glow at the top, fading into white.
           Positioned(
-            top: -10.h,
-            right: -10.w,
-            child: Container(
-              width: 70.w,
-              height: 70.w,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 45.h,
+            child: const DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1C1C1E).withValues(alpha: 0.05),
-                    blurRadius: 120,
-                    spreadRadius: 60,
-                  ),
-                ],
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFCE7EA), Colors.white],
+                ),
               ),
             ),
           ),
@@ -81,72 +106,57 @@ class _OnboardingViewState extends State<OnboardingView> {
           SafeArea(
             child: Column(
               children: [
-                // Logo Header
+                // NEXUS logo mark.
                 Padding(
-                  padding: EdgeInsets.only(top: 4.h, bottom: 2.h),
+                  padding: EdgeInsets.only(top: 3.h, bottom: 1.h),
                   child: Image.asset(
                     'assets/images/nexus_logo.png',
-                    width: 15.w,
-                    height: 15.w,
-                    color: const Color(0xFF1C1C1E),
+                    width: 13.w,
+                    height: 13.w,
+                    color: const Color(0xFF0D0D0F),
                     errorBuilder: (c, e, s) => Icon(
                       Icons.change_history,
-                      size: 15.w,
-                      color: const Color(0xFF1C1C1E),
+                      size: 13.w,
+                      color: const Color(0xFF0D0D0F),
                     ),
                   ),
                 ),
 
-                // Page View
                 Expanded(
                   child: PageView.builder(
                     controller: _pageController,
-                    onPageChanged: (index) {
-                      setState(() {
-                        _currentPage = index;
-                      });
-                    },
-                    itemCount: _onboardingData.length,
+                    onPageChanged: (index) =>
+                        setState(() => _currentPage = index),
+                    itemCount: _slides.length,
                     itemBuilder: (context, index) {
+                      final s = _slides[index];
                       return Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8.w),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: EdgeInsets.all(8.w),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF5F5F7),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFD1D1D6),
-                                ),
-                              ),
-                              child: Icon(
-                                _getIcon(_onboardingData[index]['icon']!),
-                                size: 24.w,
-                                color: const Color(0xFF1C1C1E),
+                            Text(
+                              isAr ? s.titleAr : s.titleEn,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 28.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.25,
+                                letterSpacing: -0.5,
+                                color: const Color(0xFF0D0D0F),
                               ),
                             ),
-                            SizedBox(height: 8.h),
+                            SizedBox(height: 2.5.h),
                             Text(
-                              _onboardingData[index]['titleKey']!.tr(context),
-                              style: TextStyle(
-                                fontSize: 24.sp,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF1C1C1E),
-                              ),
+                              isAr ? s.descAr : s.descEn,
                               textAlign: TextAlign.center,
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              _onboardingData[index]['subtitleKey']!.tr(context),
                               style: TextStyle(
-                                fontSize: 14.sp,
-                                color: const Color(0xFF6E6E73), // Grey
-                                height: 1.5,
+                                fontSize: 14.5.sp,
+                                height: 1.7,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF8A8A90),
                               ),
-                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
@@ -155,67 +165,53 @@ class _OnboardingViewState extends State<OnboardingView> {
                   ),
                 ),
 
-                // Bottom Controls
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-                  child: Column(
-                    children: [
-                      // Page Indicators
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          _onboardingData.length,
-                          (index) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 300),
-                            margin: EdgeInsets.symmetric(horizontal: 1.w),
-                            width: _currentPage == index ? 8.w : 2.5.w,
-                            height: 1.h,
-                            decoration: BoxDecoration(
-                              color: _currentPage == index
-                                  ? const Color(0xFF1C1C1E)
-                                  : const Color(0xFFD1D1D6),
-                              borderRadius: BorderRadius.circular(1.h),
-                            ),
-                          ),
-                        ),
+                // Page indicators.
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    _slides.length,
+                    (index) => AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: EdgeInsets.symmetric(horizontal: 1.w),
+                      width: _currentPage == index ? 7.w : 2.2.w,
+                      height: 2.2.w,
+                      decoration: BoxDecoration(
+                        color: _currentPage == index
+                            ? const Color(0xFFFA4D5E)
+                            : const Color(0xFFD8DBDF),
+                        borderRadius: BorderRadius.circular(2.w),
                       ),
-                      SizedBox(height: 5.h),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 3.h),
 
-                      // Next / Get Started Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 7.h,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1C1C1E),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4.w),
-                            ),
-                            elevation: 0,
-                          ),
-                          onPressed: () {
-                            if (_currentPage == _onboardingData.length - 1) {
-                              context.push('/onboarding_gym'); // Next step from original flow
-                            } else {
-                              _pageController.nextPage(
-                                duration: const Duration(milliseconds: 400),
-                                curve: Curves.easeInOut,
-                              );
-                            }
-                          },
-                          child: Text(
-                            _currentPage == _onboardingData.length - 1
-                                ? 'onboarding_get_started'.tr(context)
-                                : 'onboarding_next'.tr(context),
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                // Next / Get started button.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(6.w, 0, 6.w, 2.5.h),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 7.h,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFA4D5E),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: _onNext,
+                      child: Text(
+                        _isLast
+                            ? 'onboarding_get_started'.tr(context)
+                            : 'onboarding_next'.tr(context),
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
