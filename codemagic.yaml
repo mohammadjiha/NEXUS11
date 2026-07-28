@@ -66,12 +66,17 @@ workflows:
         script: |
           set -e
           keychain initialize
-          # Create the distribution certificate + App Store provisioning profile
-          # if they don't exist yet. The --create flag is what the automatic
-          # ios_signing block was missing → it only FETCHED (found nothing) and
-          # never created one, hence "No matching profiles found".
+          # Generate our OWN private key so Codemagic controls a distribution
+          # certificate it can actually sign with. The previous run failed with
+          # "Cannot save Signing Certificates without certificate private key"
+          # because the account's existing cert has its private key on someone
+          # else's Mac. With a fresh --certificate-key, `--create` mints a brand
+          # new distribution certificate tied to THIS key, plus the App Store
+          # provisioning profile for the bundle id.
+          openssl genrsa -out /tmp/dist_key.pem 2048
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key=@file:/tmp/dist_key.pem \
             --create
           keychain add-certificates
           # Apply the fetched/created profile to the Xcode project and write
