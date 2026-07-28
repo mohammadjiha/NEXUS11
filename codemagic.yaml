@@ -25,13 +25,11 @@ workflows:
     integrations:
       app_store_connect: Codemagic
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.veltrionnexus.core
       flutter: stable
       xcode: latest
       cocoapods: default
       vars:
+        BUNDLE_ID: "com.veltrionnexus.core"
         # Numeric Apple ID of the app in App Store Connect (used to look up the
         # latest build number so each upload auto-increments).
         APP_STORE_APPLE_ID: "6795261287"
@@ -66,9 +64,18 @@ workflows:
 
       - name: Set up code signing
         script: |
-          # Applies the distribution cert + App Store provisioning profile that
-          # Codemagic fetched (from the ios_signing block above) to the Xcode
-          # project, and writes /Users/builder/export_options.plist.
+          set -e
+          keychain initialize
+          # Create the distribution certificate + App Store provisioning profile
+          # if they don't exist yet. The --create flag is what the automatic
+          # ios_signing block was missing → it only FETCHED (found nothing) and
+          # never created one, hence "No matching profiles found".
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          # Apply the fetched/created profile to the Xcode project and write
+          # /Users/builder/export_options.plist for `flutter build ipa`.
           xcode-project use-profiles
 
       - name: Flutter build signed IPA
