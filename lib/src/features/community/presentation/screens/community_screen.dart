@@ -218,6 +218,12 @@ class CommunityScreen extends ConsumerWidget {
       error: (e, st) =>
           Center(child: Text("${'error_loading_posts'.tr(context)}$e")),
       data: (posts) {
+        // Community moderation (App Store 1.2): hide posts from users this
+        // person has blocked.
+        final blocked = userModel?.blockedUsers ?? const <String>[];
+        if (blocked.isNotEmpty) {
+          posts = posts.where((p) => !blocked.contains(p.userId)).toList();
+        }
         Challenge? activeChallenge;
         final challenges = challengesAsync.asData?.value ?? const <Challenge>[];
         for (final challenge in challenges) {
@@ -920,10 +926,45 @@ class CommunityScreen extends ConsumerWidget {
                     ],
                   )
                 else
-                  Icon(
-                    Icons.more_horiz_rounded,
-                    color: const Color(0xFF8E8E93),
-                    size: 18.sp,
+                  PopupMenuButton<String>(
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      color: const Color(0xFF8E8E93),
+                      size: 18.sp,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'report') {
+                        _confirmReport(
+                          context,
+                          ref,
+                          targetType: 'post',
+                          targetId: post.id,
+                          reportedUserId: post.userId,
+                          reportedUserName: post.userName,
+                          contentSnapshot: post.content,
+                        );
+                      } else if (value == 'block') {
+                        _confirmBlockUser(
+                          context,
+                          ref,
+                          blockedUid: post.userId,
+                          blockedName: post.userName,
+                        );
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Text(L.t('Report post', 'الإبلاغ عن المنشور')),
+                      ),
+                      PopupMenuItem(
+                        value: 'block',
+                        child: Text(
+                          L.t('Block user', 'حظر المستخدم'),
+                          style: const TextStyle(color: Color(0xFFFF3B30)),
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -1144,6 +1185,161 @@ class CommunityScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Report content (App Store Guideline 1.2). Presents a reason picker and
+  /// files an immutable report for gym staff / super-admin to review.
+  Future<void> _confirmReport(
+    BuildContext context,
+    WidgetRef ref, {
+    required String targetType,
+    required String targetId,
+    String? postId,
+    required String reportedUserId,
+    String? reportedUserName,
+    String? contentSnapshot,
+  }) async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final gymId = me?.gymId?.trim() ?? '';
+    if (me == null || gymId.isEmpty) return;
+
+    final reasons = <String, String>{
+      'spam': L.t('Spam or misleading', 'محتوى مزعج أو مضلّل'),
+      'harassment': L.t('Harassment or bullying', 'تنمّر أو مضايقة'),
+      'inappropriate':
+          L.t('Inappropriate or offensive', 'محتوى غير لائق أو مسيء'),
+      'violence': L.t('Violence or dangerous', 'عنف أو محتوى خطير'),
+      'other': L.t('Something else', 'سبب آخر'),
+    };
+
+    final chosen = await showModalBottomSheet<String>(
+      useSafeArea: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 0.5.h),
+                child: Text(
+                  L.t('Report', 'الإبلاغ'),
+                  style:
+                      TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
+                child: Text(
+                  L.t('Why are you reporting this?',
+                      'ليش تبلّغ عن هذا المحتوى؟'),
+                  style: TextStyle(
+                      fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                ),
+              ),
+              ...reasons.entries.map(
+                (e) => ListTile(
+                  title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
+                  onTap: () => Navigator.pop(ctx, e.key),
+                ),
+              ),
+              SizedBox(height: 1.h),
+            ],
+          ),
+        );
+      },
+    );
+    if (chosen == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(communityRepositoryProvider).reportContent(
+            reporterId: me.uid,
+            gymId: gymId,
+            targetType: targetType,
+            targetId: targetId,
+            postId: postId,
+            reportedUserId: reportedUserId,
+            reportedUserName: reportedUserName,
+            contentSnapshot: contentSnapshot,
+            reason: chosen,
+          );
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t(
+            'Thanks for reporting. Our team will review this within 24 hours.',
+            'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
+      ));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t('Could not send report. Try again.',
+            'تعذّر إرسال البلاغ. حاول مرة أخرى.')),
+      ));
+    }
+  }
+
+  /// Block a user (App Store Guideline 1.2). Confirms, then adds them to the
+  /// current user's block list so their content disappears from the feed.
+  Future<void> _confirmBlockUser(
+    BuildContext context,
+    WidgetRef ref, {
+    required String blockedUid,
+    String? blockedName,
+  }) async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    if (me == null || blockedUid.isEmpty || blockedUid == me.uid) return;
+
+    final name = (blockedName == null || blockedName.trim().isEmpty)
+        ? L.t('this user', 'هذا المستخدم')
+        : blockedName;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        title: Text(L.t('Block $name?', 'حظر $name؟'),
+            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+        content: Text(
+          L.t("You won't see their posts or comments anymore.",
+              'لن ترى منشوراته أو تعليقاته بعد الآن.'),
+          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('cancel'.tr(context),
+                style: const TextStyle(color: Color(0xFF8E8E93))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L.t('Block', 'حظر'),
+                style: const TextStyle(
+                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(communityRepositoryProvider)
+          .blockUser(me.uid, blockedUid);
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t('User blocked.', 'تم حظر المستخدم.')),
+      ));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t('Could not block. Try again.',
+            'تعذّر الحظر. حاول مرة أخرى.')),
+      ));
+    }
   }
 
   Future<void> _confirmDeletePost(
@@ -1505,6 +1701,18 @@ class CommunityScreen extends ConsumerWidget {
                               .asData
                               ?.value
                               ?.uid;
+                          // Hide comments from blocked users (App Store 1.2).
+                          final blocked = sheetRef
+                                  .read(currentUserModelProvider)
+                                  .asData
+                                  ?.value
+                                  ?.blockedUsers ??
+                              const <String>[];
+                          if (blocked.isNotEmpty) {
+                            comments = comments
+                                .where((c) => !blocked.contains(c.userId))
+                                .toList();
+                          }
                           if (comments.isEmpty) {
                             return Center(
                               child: Text(
@@ -1631,6 +1839,51 @@ class CommunityScreen extends ConsumerWidget {
                                           value: 'delete',
                                           child: Text(
                                             L.t('Delete', 'حذف'),
+                                            style: const TextStyle(
+                                                color: Color(0xFFFF3B30)),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  // Non-owner: report the comment or block
+                                  // its author (App Store 1.2).
+                                  else
+                                    PopupMenuButton<String>(
+                                      padding: EdgeInsets.zero,
+                                      icon: Icon(Icons.more_horiz_rounded,
+                                          size: 16.sp,
+                                          color: const Color(0xFF8E8E93)),
+                                      onSelected: (v) {
+                                        if (v == 'report') {
+                                          _confirmReport(
+                                            context,
+                                            ref,
+                                            targetType: 'comment',
+                                            targetId: comment.id,
+                                            postId: post.id,
+                                            reportedUserId: comment.userId,
+                                            reportedUserName: comment.userName,
+                                            contentSnapshot: comment.content,
+                                          );
+                                        } else if (v == 'block') {
+                                          _confirmBlockUser(
+                                            context,
+                                            ref,
+                                            blockedUid: comment.userId,
+                                            blockedName: comment.userName,
+                                          );
+                                        }
+                                      },
+                                      itemBuilder: (_) => [
+                                        PopupMenuItem(
+                                          value: 'report',
+                                          child: Text(L.t(
+                                              'Report', 'إبلاغ')),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'block',
+                                          child: Text(
+                                            L.t('Block user', 'حظر المستخدم'),
                                             style: const TextStyle(
                                                 color: Color(0xFFFF3B30)),
                                           ),

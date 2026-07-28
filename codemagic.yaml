@@ -12,6 +12,89 @@
 # Apple Developer account).
 
 workflows:
+  # ── SIGNED App Store release ──────────────────────────────────────────────
+  # Builds a SIGNED .ipa and uploads it straight to App Store Connect /
+  # TestFlight. Requires the "Codemagic" App Store Connect API key to be
+  # connected under Codemagic → Settings → Integrations → Developer Portal.
+  # Signing is AUTOMATIC (Codemagic fetches the distribution cert + App Store
+  # provisioning profile for the bundle id from your Apple account).
+  ios-release:
+    name: iOS App Store release
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.veltrionnexus.core
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        # Numeric Apple ID of the app in App Store Connect (used to look up the
+        # latest build number so each upload auto-increments).
+        APP_STORE_APPLE_ID: "6795261287"
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: "YES"
+        COMPILER_INDEX_STORE_ENABLE: "NO"
+    scripts:
+      - name: Configure Flutter features
+        script: |
+          flutter config --no-enable-swift-package-manager
+          flutter config --enable-native-assets
+
+      - name: Flutter pub get
+        script: flutter pub get
+
+      - name: Patch camera_avfoundation
+        script: |
+          find "$HOME/.pub-cache" -path "*/camera_avfoundation*/DefaultCamera.swift" | while read f; do
+            echo "Patching: $f"
+            sed -i '' \
+              's/AVCaptureSession\.wasInterruptedNotification/NSNotification.Name("AVCaptureSessionWasInterruptedNotification")/g' \
+              "$f"
+            sed -i '' \
+              's/AVCaptureSession\.runtimeErrorNotification/NSNotification.Name("AVCaptureSessionRuntimeErrorNotification")/g' \
+              "$f"
+          done
+
+      - name: Pod install
+        script: |
+          cd ios
+          pod install --repo-update
+
+      - name: Set up code signing
+        script: |
+          # Applies the distribution cert + App Store provisioning profile that
+          # Codemagic fetched (from the ios_signing block above) to the Xcode
+          # project, and writes /Users/builder/export_options.plist.
+          xcode-project use-profiles
+
+      - name: Flutter build signed IPA
+        script: |
+          set -e
+          # Auto-increment the build number above whatever is already on App
+          # Store Connect (App Store rejects a duplicate build number).
+          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "0")
+          NEXT=$((LATEST + 1))
+          echo "Latest on App Store Connect: $LATEST → building build number $NEXT"
+          flutter build ipa --release --no-tree-shake-icons \
+            --build-number=$NEXT \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Uploads the build and releases it to your internal TestFlight testers.
+        # (App Store review submission is still done manually from App Store
+        # Connect once you're happy with the TestFlight build.)
+        submit_to_testflight: true
+
+  # ── UNSIGNED IPA (fallback, no Apple account needed) ──────────────────────
   ios-unsigned:
     name: iOS unsigned IPA
     instance_type: mac_mini_m2

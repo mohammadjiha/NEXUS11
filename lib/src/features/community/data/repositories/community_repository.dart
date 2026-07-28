@@ -172,6 +172,56 @@ class CommunityRepository {
     });
   }
 
+  /// Files a moderation report about user-generated content (App Store
+  /// Guideline 1.2). Writes an immutable doc to `contentReports` that gym
+  /// staff / super-admin can triage. [targetType] is 'post' | 'comment' |
+  /// 'message' | 'user'.
+  Future<void> reportContent({
+    required String reporterId,
+    required String gymId,
+    required String targetType,
+    required String targetId,
+    String? postId,
+    required String reportedUserId,
+    String? reportedUserName,
+    String? contentSnapshot,
+    String reason = '',
+  }) async {
+    await _firestore.collection('contentReports').add({
+      'reporterId': reporterId,
+      'gymId': gymId,
+      'targetType': targetType,
+      'targetId': targetId,
+      if (postId != null) 'postId': postId,
+      'reportedUserId': reportedUserId,
+      if (reportedUserName != null) 'reportedUserName': reportedUserName,
+      if (contentSnapshot != null)
+        'contentSnapshot': contentSnapshot.length > 500
+            ? contentSnapshot.substring(0, 500)
+            : contentSnapshot,
+      'reason': reason,
+      'status': 'open',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Adds [blockedUid] to the current user's block list — their posts and
+  /// comments are then hidden from this user's feed (client-side filter).
+  Future<void> blockUser(String myUid, String blockedUid) async {
+    await _firestore.collection('users').doc(myUid).update({
+      'blockedUsers': FieldValue.arrayUnion([blockedUid]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Removes [blockedUid] from the current user's block list.
+  Future<void> unblockUser(String myUid, String blockedUid) async {
+    await _firestore.collection('users').doc(myUid).update({
+      'blockedUsers': FieldValue.arrayRemove([blockedUid]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Stream<List<Challenge>> getChallengesStream(String gymId) {
     return _firestore
         .collection('challenges')

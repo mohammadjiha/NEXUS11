@@ -92,6 +92,10 @@ class UserModel {
   // enables it per player from the web panel. Gated in-app with an upsell.
   final bool proCameraAnalysis;
 
+  // Community moderation (App Store Guideline 1.2): UIDs this user has blocked.
+  // Their posts/comments are hidden from this user's community feed.
+  final List<String> blockedUsers;
+
   bool get isSubscriptionExpired =>
       subscriptionEnd != null && subscriptionEnd!.isBefore(DateTime.now());
 
@@ -153,6 +157,7 @@ class UserModel {
     this.freezeReason,
     this.commissionPaid,
     this.proCameraAnalysis = false,
+    this.blockedUsers = const [],
   });
 
   Map<String, dynamic> toMap() => {
@@ -220,6 +225,7 @@ class UserModel {
     'freezeReason': freezeReason,
     'commissionPaid': commissionPaid,
     'proCameraAnalysis': proCameraAnalysis,
+    'blockedUsers': blockedUsers,
   };
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
@@ -288,6 +294,10 @@ class UserModel {
         freezeReason: map['freezeReason'] as String?,
         commissionPaid: (map['commissionPaid'] as num?)?.toDouble(),
         proCameraAnalysis: map['proCameraAnalysis'] as bool? ?? false,
+        blockedUsers: (map['blockedUsers'] as List?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -372,6 +382,7 @@ class UserModel {
     int? freezeDays,
     String? freezeReason,
     bool? proCameraAnalysis,
+    List<String>? blockedUsers,
   }) {
     return UserModel(
       uid: uid,
@@ -429,6 +440,7 @@ class UserModel {
       freezeDays: freezeDays ?? this.freezeDays,
       freezeReason: freezeReason ?? this.freezeReason,
       proCameraAnalysis: proCameraAnalysis ?? this.proCameraAnalysis,
+      blockedUsers: blockedUsers ?? this.blockedUsers,
     );
   }
 }

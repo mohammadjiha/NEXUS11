@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../community/data/repositories/community_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';
 import '../../providers/chat_provider.dart';
@@ -298,6 +299,24 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         ],
       ),
       actions: [
+        // Report this conversation (App Store Guideline 1.2).
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: 2.w),
+          child: GestureDetector(
+            onTap: _confirmReportChat,
+            child: Container(
+              width: 8.w,
+              height: 8.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF0F3),
+                borderRadius: BorderRadius.circular(2.6.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.flag_outlined,
+                  color: const Color(0xFF8E8E93), size: 16.sp),
+            ),
+          ),
+        ),
         Padding(
           padding: EdgeInsetsDirectional.only(end: 3.w),
           child: GestureDetector(
@@ -321,6 +340,82 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         child: Container(color: const Color(0xFFE7E9ED), height: 0.5),
       ),
     );
+  }
+
+  /// Report the other participant / this conversation (App Store 1.2).
+  Future<void> _confirmReportChat() async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final auth = ref.read(authStateProvider).asData?.value;
+    final myUid = auth?.uid ?? me?.uid ?? '';
+    final gymId = me?.gymId?.trim() ?? '';
+    if (myUid.isEmpty || gymId.isEmpty) return;
+
+    final otherUid = widget.chatId
+        .split('_')
+        .firstWhere((id) => id != myUid, orElse: () => '');
+
+    final reasons = <String, String>{
+      'harassment': L.t('Harassment or bullying', 'تنمّر أو مضايقة'),
+      'inappropriate':
+          L.t('Inappropriate or offensive', 'محتوى غير لائق أو مسيء'),
+      'spam': L.t('Spam or scam', 'محتوى مزعج أو احتيال'),
+      'other': L.t('Something else', 'سبب آخر'),
+    };
+
+    final chosen = await showModalBottomSheet<String>(
+      useSafeArea: true,
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 1.h),
+              child: Text(
+                L.t('Report conversation', 'الإبلاغ عن المحادثة'),
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+              ),
+            ),
+            ...reasons.entries.map(
+              (e) => ListTile(
+                title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
+                onTap: () => Navigator.pop(ctx, e.key),
+              ),
+            ),
+            SizedBox(height: 1.h),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(communityRepositoryProvider).reportContent(
+            reporterId: myUid,
+            gymId: gymId,
+            targetType: 'message',
+            targetId: widget.chatId,
+            reportedUserId: otherUid,
+            reportedUserName: widget.participantName,
+            reason: chosen,
+          );
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t(
+            'Thanks for reporting. Our team will review this within 24 hours.',
+            'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
+      ));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(L.t('Could not send report. Try again.',
+            'تعذّر إرسال البلاغ. حاول مرة أخرى.')),
+      ));
+    }
   }
 
   Future<void> _confirmDeleteChat() async {

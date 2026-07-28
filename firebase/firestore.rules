@@ -510,6 +510,10 @@ service cloud.firestore {
         'phone2FAPending',
         'temporaryPasswordSet', 'temporaryPassword',
         'trophies', 'cups',
+        // Community moderation (App Store 1.2): the user's own block list.
+        // Self-editable — only ever contains other UIDs to hide from this
+        // user's own feed; can't affect anyone else's data.
+        'blockedUsers',
         // Cooldown timestamps bumped alongside a subcollection log create —
         // see workoutLogCooldownPassed()/activityLogCooldownPassed() above
         // and workout_history_provider.dart / daily_meal_tracking_repository
@@ -1122,6 +1126,21 @@ service cloud.firestore {
         allow update, delete: if isSameGym(resource.data.gymId) &&
           (resource.data.userId == request.auth.uid || canManageGym());
       }
+    }
+
+    // User-generated-content reports (App Store Guideline 1.2). Any signed-in
+    // gym member can file a report about a post/comment/message/user; only
+    // super admins and gym staff can read/triage them. Reports are immutable
+    // once filed (no client update/delete).
+    match /contentReports/{reportId} {
+      allow read, write: if isSuperAdmin();
+      allow read: if canManageGym() &&
+        resource.data.gymId == currentUserGymId();
+      allow create: if signedIn() &&
+        request.resource.data.reporterId == request.auth.uid &&
+        canCreateInOwnGym(request.resource.data.gymId) &&
+        withinSizeLimit(5000);
+      allow update, delete: if false;
     }
 
     match /challenges/{challengeId} {
