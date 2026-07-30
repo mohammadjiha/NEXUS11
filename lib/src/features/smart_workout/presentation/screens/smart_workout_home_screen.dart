@@ -1144,8 +1144,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
     final coachPlan = ref.watch(coachPlanProvider).asData?.value;
     final missed = <Map<String, dynamic>>[];
+    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     if (planPrefs.isCoach && coachPlan != null && coachPlan.isNotEmpty) {
-      const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
       for (int i = 1; i <= 6; i++) {
         final d = now.subtract(Duration(days: i));
         final day = DateTime(d.year, d.month, d.day);
@@ -1154,7 +1154,53 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         if (routine == null) continue;
         final played = history.any((h) => h.isOnLocalDate(day));
         if (!played) {
-          missed.add({'day': day, 'routineName': routine.routineName});
+          missed.add({
+            'day': day,
+            'routineName': routine.routineName,
+            'routineId': routine.id,
+            'dayName': wd[day.weekday - 1],
+          });
+        }
+      }
+    } else {
+      // Self / AI plan: the same "you skipped this" surface, driven by the
+      // player's own chosen training weekdays. Previously missed cards only
+      // ever appeared in coach mode, so a skipped day on a self-built split
+      // vanished silently instead of being called out.
+      final setup = ref.watch(splitSetupDataProvider).value;
+      final trainingDays = setup?.trainingDays ?? const <String>[];
+      final plan = ref.watch(generatedPlanProvider);
+      if (trainingDays.isNotEmpty) {
+        for (int i = 1; i <= 6; i++) {
+          final d = now.subtract(Duration(days: i));
+          final day = DateTime(d.year, d.month, d.day);
+          if (day.isBefore(startOfWeekDate)) break;
+          final dayKey = wd[day.weekday - 1];
+          if (!trainingDays.contains(dayKey)) continue;
+          final played = history.any((h) => h.isOnLocalDate(day));
+          if (played) continue;
+
+          // Resolve the routine this weekday is actually assigned. The plan
+          // repeats weekly, so the entry for this weekday names the session
+          // that was missed ("Upper Body") instead of a generic label.
+          WorkoutDay? planned;
+          for (final pd in plan) {
+            if (pd.dayName == dayKey && !pd.isRest) {
+              planned = pd;
+              break;
+            }
+          }
+          final muscles = setup?.customDayMuscles[dayKey] ?? const <String>[];
+          missed.add({
+            'day': day,
+            'routineName': planned?.assignedRoutineName ??
+                planned?.title ??
+                (muscles.isNotEmpty
+                    ? muscles.join(' · ')
+                    : L.t('Workout', 'تمرين')),
+            'routineId': planned?.assignedRoutineId,
+            'dayName': dayKey,
+          });
         }
       }
     }
@@ -1208,14 +1254,44 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
               if (entry['type'] == 'missed') {
                 final day = entry['day'] as DateTime;
-                return Container(
+                final missedRoutineId = entry['routineId'] as String?;
+                return GestureDetector(
+                  // Read-only peek at what the skipped session contained —
+                  // same view-only mode the upcoming cards open in.
+                  onTap: () {
+                    if (missedRoutineId == null) return;
+                    final all = [
+                      ...ref.read(resolvedRoutinesProvider),
+                      ...ref.read(msRoutinesProvider).asData?.value ??
+                          const <RoutineModel>[],
+                    ];
+                    RoutineModel? routine;
+                    for (final r in all) {
+                      if (r.id == missedRoutineId) {
+                        routine = r;
+                        break;
+                      }
+                    }
+                    if (routine == null) return;
+                    context.push(
+                      '/active-session',
+                      extra: {
+                        'routine': routine,
+                        'isViewOnly': true,
+                        'scheduledDay': entry['dayName'],
+                      },
+                    );
+                  },
+                  child: Container(
                   margin: EdgeInsetsDirectional.only(end: 3.w),
                   padding: EdgeInsets.all(4.w),
                   width: 40.w,
+                  // Red card — a skipped session should read as a warning at a
+                  // glance, not blend into the completed ones.
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F7),
+                    color: const Color(0xFFFFF0F0),
                     borderRadius: BorderRadius.circular(4.w),
-                    border: Border.all(color: const Color(0xFFE5E5EA)),
+                    border: Border.all(color: const Color(0xFFFF3B30)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1225,7 +1301,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF8E8E93),
+                          color: const Color(0xFFC01A12),
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -1237,7 +1313,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF8E8E93),
+                          color: const Color(0xFFC01A12),
                           height: 1.2,
                         ),
                       ),
@@ -1260,6 +1336,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 );
               }
@@ -1342,16 +1419,23 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // coach mode we build the preview straight from the coach's assigned
     // weekdays over the next 7 days — never from the player's own split (that
     // overlay was the "mixing"). In self mode we use the player's own plan.
+    // Upcoming sessions stay inside the CURRENT week (Saturday → Friday).
+    // Previously this ran a rolling 7 days from today, so late in the week it
+    // filled up with next week's dates — the plan appeared to skip ahead
+    // instead of finishing the week the user is actually in.
+    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final now = DateTime.now();
+    final offsetFromSaturday = (now.weekday + 1) % 7;
+    final daysLeftThisWeek = 6 - offsetFromSaturday; // 0 on Friday
+
     final List<WorkoutDay> futureDays;
     if (planPrefs.isCoach) {
-      const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-      final now = DateTime.now();
       final out = <WorkoutDay>[];
-      // TOMORROW through +7 days. Today is deliberately NOT in this strip:
-      // its one home is the big playable card above — putting it here too
-      // duplicated it, opened as view-only when tapped, and kept showing
-      // after it was already played.
-      for (int i = 1; i <= 7; i++) {
+      // TOMORROW through the end of this week. Today is deliberately NOT in
+      // this strip: its one home is the big playable card above — putting it
+      // here too duplicated it, opened as view-only when tapped, and kept
+      // showing after it was already played.
+      for (int i = 1; i <= daysLeftThisWeek; i++) {
         final date = now.add(Duration(days: i));
         final r = coachPlan?.routineFor(wd[date.weekday - 1]);
         if (r != null) {
@@ -1365,9 +1449,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       }
       futureDays = out;
     } else {
+      // Same window for the self/AI plan: only weekdays that still fall
+      // between tomorrow and this week's Friday.
+      final remainingKeys = <String>{
+        for (int i = 1; i <= daysLeftThisWeek; i++)
+          wd[now.add(Duration(days: i)).weekday - 1],
+      };
       futureDays = generatedPlan
           .skip(1)
-          .where((d) => !d.isRest && d.assignedRoutineId != null)
+          .where((d) =>
+              !d.isRest &&
+              d.assignedRoutineId != null &&
+              remainingKeys.contains(d.dayName))
           .toList();
     }
 

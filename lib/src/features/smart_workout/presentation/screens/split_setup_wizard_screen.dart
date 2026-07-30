@@ -996,7 +996,11 @@ class _SplitSetupWizardScreenState
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
 
-    // Calculate Monday of the current week
+    // The CURRENT calendar week, Saturday → Friday. Deliberately fixed to this
+    // week rather than a rolling window from today: the plan is a weekly
+    // schedule, so the picker must never offer dates that belong to the next
+    // week. Days earlier in this week that have already passed stay
+    // selectable — they simply surface as missed sessions on the home screen.
     final now = DateTime.now();
     final offsetFromSaturday = (now.weekday + 1) % 7;
     final startOfWeek = now.subtract(Duration(days: offsetFromSaturday));

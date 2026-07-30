@@ -130,7 +130,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             text: ex.reps.contains('-') ? ex.reps.split('-')[1] : ex.reps,
           ),
           'kgCtrl': TextEditingController(text: '0'),
-          'rpeCtrl': TextEditingController(text: '8'),
+          // Reps-in-reserve, not RPE: how many reps the lifter could still
+          // have done. 2 is the hypertrophy sweet spot (the old RPE-8 default
+          // expressed the same intensity, just less concretely).
+          'rpeCtrl': TextEditingController(text: '2'),
           'done': false,
           'skipped': false,
           'prevLoaded': false,
@@ -1096,6 +1099,28 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             enabled: !isDone && !widget.isViewOnly,
                             keyboardType: TextInputType.number,
                             textAlign: TextAlign.center,
+                            // Reps in reserve is a 0–5 field: past 5 the set
+                            // was too light to be a working set, so a bigger
+                            // number is a typo. Clamp it and explain.
+                            onChanged: rpe
+                                ? (v) {
+                                    final n = int.tryParse(v.trim());
+                                    if (n == null || n <= 5) return;
+                                    ctrl?.text = '5';
+                                    ctrl?.selection =
+                                        TextSelection.collapsed(offset: 1);
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(SnackBar(
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: const Duration(seconds: 3),
+                                        content: Text(L.t(
+                                          'Reps left is 0–5. More than that means the set was too light.',
+                                          'العدّات المتبقية من 0 إلى 5. أكثر من هيك معناها الجولة خفيفة زيادة.',
+                                        )),
+                                      ));
+                                  }
+                                : null,
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w900,

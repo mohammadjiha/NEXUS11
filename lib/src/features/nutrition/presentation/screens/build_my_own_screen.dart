@@ -11,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../utils/meal_labels.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../data/food_repository.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
 import '../../services/alarm_service.dart';
@@ -2416,7 +2417,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   }
 }
 
-class _FoodPickerOverlay extends StatefulWidget {
+/// Sort options for the food picker — mirrors the main food-search screen.
+enum _PickerSort { none, caloriesLowToHigh, caloriesHighToLow }
+
+class _FoodPickerOverlay extends ConsumerStatefulWidget {
   final String targetMeal;
   final VoidCallback onClose;
   final Function(FoodModel) onAdd;
@@ -2428,10 +2432,10 @@ class _FoodPickerOverlay extends StatefulWidget {
   });
 
   @override
-  State<_FoodPickerOverlay> createState() => _FoodPickerOverlayState();
+  ConsumerState<_FoodPickerOverlay> createState() => _FoodPickerOverlayState();
 }
 
-class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
+class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -2440,10 +2444,22 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
 
   final Set<String> _addedFoodIds = {};
 
-  DocumentSnapshot? _lastDoc;
+  DocumentSnapshot<Map<String, dynamic>>? _lastDoc;
   bool _isLoading = false;
   bool _hasMore = true;
   String _currentQuery = '';
+  _PickerSort _sortOption = _PickerSort.none;
+
+  /// Results with the active sort applied (the underlying list stays in
+  /// relevance order so clearing the sort restores it).
+  List<FoodModel> get _visibleResults {
+    if (_sortOption == _PickerSort.none) return _searchResults;
+    final list = List<FoodModel>.from(_searchResults);
+    list.sort((a, b) => _sortOption == _PickerSort.caloriesLowToHigh
+        ? a.calories.compareTo(b.calories)
+        : b.calories.compareTo(a.calories));
+    return list;
+  }
 
   @override
   void initState() {
@@ -2470,58 +2486,324 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
     setState(() => _isLoading = true);
 
     try {
-      Query query = FirebaseFirestore.instance.collection('foods');
+      // Goes through the SAME repository as the main food-search screen
+      // instead of querying `foods` directly. That matters because the direct
+      // query only ever hit the English `namePrefixes` index, so an Arabic
+      // term like "بيض" matched nothing here while the search page (which
+      // routes Arabic to `namePrefixesAr`, matches Arabic tags, and folds in
+      // the user's own scanned products) returned a full list.
+      final repo = ref.read(foodRepositoryProvider);
+      final startAfter = loadMore ? _lastDoc : null;
+      final page = _currentQuery.isEmpty
+          ? await repo.topPicks(startAfter: startAfter)
+          : await repo.search(_currentQuery, startAfter: startAfter);
 
-      if (_currentQuery.isNotEmpty) {
-        query = query.where(
-          'namePrefixes',
-          arrayContains: _currentQuery.toLowerCase(),
-        );
-      } else {
-        query = query.orderBy('gymScore', descending: true);
-      }
-
-      query = query.limit(10);
-
-      if (loadMore && _lastDoc != null) {
-        query = query.startAfterDocument(_lastDoc!);
-      }
-
-      final snapshot = await query.get();
-
-      if (snapshot.docs.isNotEmpty) {
-        _lastDoc = snapshot.docs.last;
-        final newFoods = snapshot.docs
-            .map(
-              (doc) =>
-                  FoodModel.fromMap(doc.id, doc.data() as Map<String, dynamic>),
-            )
-            .toList();
-
-        setState(() {
-          if (loadMore) {
-            _searchResults.addAll(newFoods);
-          } else {
-            _searchResults = newFoods;
-          }
-          _hasMore = snapshot.docs.length == 10;
-        });
-      } else {
-        setState(() {
-          _hasMore = false;
-          if (!loadMore) _searchResults = [];
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        if (loadMore) {
+          _searchResults.addAll(page.foods);
+        } else {
+          _searchResults = page.foods;
+        }
+        _lastDoc = page.lastDocument;
+        _hasMore = page.hasMore;
+      });
     } catch (e) {
       // Was a raw string (r'...'), so this never actually printed the
       // exception — just the literal text "$e". Debug-only, no user impact,
       // but worth fixing so this log is actually useful.
       debugPrint('Error fetching foods: $e');
+      if (mounted) setState(() => _hasMore = false);
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// Manual food entry — the user types a name and its macros for anything
+  /// the database doesn't carry (home cooking, a local dish, a restaurant
+  /// meal). Produces a normal [FoodModel] so it flows into the meal exactly
+  /// like a searched food; the id is prefixed `custom_` so it never collides
+  /// with a database food.
+  void _showManualFoodSheet({String initialName = ''}) {
+    final nameCtrl = TextEditingController(text: initialName);
+    final gramsCtrl = TextEditingController(text: '100');
+    final kcalCtrl = TextEditingController();
+    final proteinCtrl = TextEditingController();
+    final carbsCtrl = TextEditingController();
+    final fatCtrl = TextEditingController();
+    String error = '';
+
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            // The app's persistent bottom nav bar floats OVER this sheet, so
+            // the submit button needs clearance for it on top of the keyboard
+            // and system insets — otherwise it sits hidden behind the bar.
+            bottom: MediaQuery.of(ctx).viewInsets.bottom +
+                MediaQuery.of(ctx).viewPadding.bottom +
+                9.h,
+            left: 5.w,
+            right: 5.w,
+            top: 2.5.h,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L.t('Add food manually', 'إضافة طعام يدويًا'),
+                  style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                ),
+                SizedBox(height: 0.5.h),
+                Text(
+                  L.t('Enter the food name and its values.',
+                      'اكتب اسم الطعام وقيمه الغذائية.'),
+                  style: TextStyle(
+                      fontSize: 12.5.sp, color: const Color(0xFF8E8E93)),
+                ),
+                SizedBox(height: 2.h),
+                _manualField(
+                  controller: nameCtrl,
+                  label: L.t('Food name', 'اسم الطعام'),
+                  hint: L.t('e.g. Mansaf', 'مثال: منسف'),
+                ),
+                SizedBox(height: 1.4.h),
+                _manualField(
+                  controller: gramsCtrl,
+                  label: L.t('Serving weight (g)', 'وزن الحصة (غرام)'),
+                  hint: '100',
+                  numeric: true,
+                ),
+                SizedBox(height: 1.4.h),
+                _manualField(
+                  controller: kcalCtrl,
+                  label: L.t('Calories (kcal)', 'السعرات (kcal)'),
+                  hint: '0',
+                  numeric: true,
+                ),
+                SizedBox(height: 1.4.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _manualField(
+                        controller: proteinCtrl,
+                        label: L.t('Protein (g)', 'بروتين (غ)'),
+                        hint: '0',
+                        numeric: true,
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: _manualField(
+                        controller: carbsCtrl,
+                        label: L.t('Carbs (g)', 'كارب (غ)'),
+                        hint: '0',
+                        numeric: true,
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: _manualField(
+                        controller: fatCtrl,
+                        label: L.t('Fat (g)', 'دهون (غ)'),
+                        hint: '0',
+                        numeric: true,
+                      ),
+                    ),
+                  ],
+                ),
+                if (error.isNotEmpty) ...[
+                  SizedBox(height: 1.2.h),
+                  Text(
+                    error,
+                    style: TextStyle(
+                        fontSize: 12.5.sp, color: const Color(0xFFFA4D5E)),
+                  ),
+                ],
+                SizedBox(height: 2.5.h),
+                GestureDetector(
+                  onTap: () {
+                    final name = nameCtrl.text.trim();
+                    if (name.isEmpty) {
+                      setSheet(() => error =
+                          L.t('Enter a food name.', 'اكتب اسم الطعام.'));
+                      return;
+                    }
+                    final kcal = double.tryParse(kcalCtrl.text.trim()) ?? 0;
+                    if (kcal <= 0) {
+                      setSheet(() => error = L.t(
+                          'Enter the calories.', 'اكتب عدد السعرات.'));
+                      return;
+                    }
+                    final grams =
+                        double.tryParse(gramsCtrl.text.trim()) ?? 100;
+                    final food = FoodModel(
+                      id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                      name: name,
+                      nameAr: name,
+                      emoji: '🍽️',
+                      servingSize: '${grams.toInt()}g',
+                      calories: kcal,
+                      protein: double.tryParse(proteinCtrl.text.trim()) ?? 0,
+                      carbs: double.tryParse(carbsCtrl.text.trim()) ?? 0,
+                      fat: double.tryParse(fatCtrl.text.trim()) ?? 0,
+                      fiber: 0,
+                      gymScore: 0,
+                      tags: const ['custom'],
+                    );
+                    Navigator.pop(ctx);
+                    widget.onAdd(food);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content:
+                            Text("$name${'added_exclamation'.tr(context)}"),
+                        duration: AppDurations.shortDelay,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                    widget.onClose();
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFA4D5E),
+                      borderRadius: BorderRadius.circular(3.5.w),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      L.t('Add to meal', 'أضِف للوجبة'),
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _manualField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    bool numeric = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF6E6E73),
+          ),
+        ),
+        SizedBox(height: 0.5.h),
+        TextField(
+          controller: controller,
+          keyboardType:
+              numeric ? const TextInputType.numberWithOptions(decimal: true) : null,
+          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle:
+                TextStyle(fontSize: 13.sp, color: const Color(0xFFB0B0B5)),
+            filled: true,
+            fillColor: const Color(0xFFF5F5F7),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.4.h),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(3.w),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(3.w),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(3.w),
+              borderSide:
+                  const BorderSide(color: Color(0xFFFA4D5E), width: 1.4),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Sort sheet — same three options as the main food-search screen.
+  void _showSortSheet() {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 1.h),
+              child: Text(
+                L.t('Sort by', 'ترتيب حسب'),
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+              ),
+            ),
+            _sortTile(ctx, L.t('Default', 'الافتراضي'), _PickerSort.none),
+            _sortTile(ctx, L.t('Calories: low to high', 'السعرات: من الأقل'),
+                _PickerSort.caloriesLowToHigh),
+            _sortTile(ctx, L.t('Calories: high to low', 'السعرات: من الأعلى'),
+                _PickerSort.caloriesHighToLow),
+            SizedBox(height: 1.h),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sortTile(BuildContext ctx, String title, _PickerSort option) {
+    final selected = _sortOption == option;
+    return ListTile(
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14.5.sp,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+          color: selected ? const Color(0xFFFA4D5E) : const Color(0xFF1C1C1E),
+        ),
+      ),
+      trailing: selected
+          ? Icon(Icons.check_rounded,
+              color: const Color(0xFFFA4D5E), size: 18.sp)
+          : null,
+      onTap: () {
+        setState(() => _sortOption = option);
+        Navigator.pop(ctx);
+      },
+    );
   }
 
   void _onSearchChanged(String query) {
@@ -2587,6 +2869,32 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                     ),
                   ),
                 ),
+                // Sort — same three options as the main food-search screen.
+                GestureDetector(
+                  onTap: _showSortSheet,
+                  child: Container(
+                    width: 10.w,
+                    height: 10.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _sortOption == _PickerSort.none
+                            ? const Color(0xFFE5E5EA)
+                            : const Color(0xFFFA4D5E),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.tune_rounded,
+                      size: 16.sp,
+                      color: _sortOption == _PickerSort.none
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFFFA4D5E),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
                 // Barcode scan → look up product → add to THIS meal.
                 GestureDetector(
                   onTap: () async {
@@ -2724,26 +3032,103 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
               ],
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: 1.2.h),
+          // Always-visible manual entry. It used to appear only in the empty
+          // state, so a food that DID return search results (but not the right
+          // one — home cooking, a restaurant dish) had no obvious way in.
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            child: GestureDetector(
+              onTap: () => _showManualFoodSheet(initialName: _currentQuery),
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(vertical: 1.3.h, horizontal: 3.w),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(3.w),
+                  border: Border.all(color: const Color(0xFFFA4D5E), width: 1),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.edit_note_rounded,
+                        size: 17.sp, color: const Color(0xFFFA4D5E)),
+                    SizedBox(width: 2.w),
+                    Text(
+                      L.t('Add a food manually (calories & macros)',
+                          'أضِف طعامًا يدويًا (سعرات وماكروز)'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFFA4D5E),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: 1.5.h),
           Expanded(
             child: _searchResults.isEmpty && !_isLoading
                 ? Center(
-                    child: Text(
-                      _currentQuery.isEmpty
-                          ? 'no_foods_available'.tr(context)
-                          : "${'no_results_found_for'.tr(context)}$_currentQuery'",
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: const Color(0xFF8E8E93),
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _currentQuery.isEmpty
+                              ? 'no_foods_available'.tr(context)
+                              : "${'no_results_found_for'.tr(context)}$_currentQuery'",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: const Color(0xFF8E8E93),
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        // Nothing in the database matched — let the user add
+                        // the food by name and fill in its own macros.
+                        GestureDetector(
+                          onTap: () => _showManualFoodSheet(
+                            initialName: _currentQuery,
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 5.w,
+                              vertical: 1.4.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFA4D5E),
+                              borderRadius: BorderRadius.circular(3.w),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.edit_note_rounded,
+                                    color: Colors.white, size: 17.sp),
+                                SizedBox(width: 2.w),
+                                Text(
+                                  L.t('Add it manually', 'أضِفه يدويًا'),
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(
                     controller: _scrollController,
                     padding: EdgeInsets.only(bottom: 10.h),
-                    itemCount: _searchResults.length + (_hasMore ? 1 : 0),
+                    itemCount: _visibleResults.length + (_hasMore ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index == _searchResults.length) {
+                      final results = _visibleResults;
+                      if (index == results.length) {
                         return Padding(
                           padding: EdgeInsets.symmetric(vertical: 2.h),
                           child: const Center(
@@ -2753,11 +3138,46 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                           ),
                         );
                       }
-                      final food = _searchResults[index];
+                      final food = results[index];
                       final isAdded = _addedFoodIds.contains(food.id);
                       final displayName = food.localizedName(
                         Localizations.localeOf(context).languageCode,
                       );
+
+                      // Gym-score badge, same tiers as the food-search page.
+                      // Material icons rather than emoji, per the app-wide
+                      // no-emoji rule.
+                      final Color scoreColor;
+                      final Color scoreBg;
+                      final IconData scoreIcon;
+                      if (food.gymScore >= 9.0) {
+                        scoreColor = const Color(0xFF1A7A30);
+                        scoreBg = const Color(0xFFE8FFF0);
+                        scoreIcon = Icons.emoji_events_rounded;
+                      } else if (food.gymScore >= 7.0) {
+                        scoreColor = const Color(0xFF007AFF);
+                        scoreBg = const Color(0xFFE8F5FF);
+                        scoreIcon = Icons.check_rounded;
+                      } else {
+                        scoreColor = const Color(0xFFC0392B);
+                        scoreBg = const Color(0xFFFFF0F0);
+                        scoreIcon = Icons.close_rounded;
+                      }
+
+                      // Same subtitle logic as the food-search page: lead with
+                      // the food's defining macro, then the gym score.
+                      String subtitle =
+                          "${food.servingSize}${'gym_score_separator'.tr(context)}${food.gymScore}";
+                      if (food.protein > 10) {
+                        subtitle =
+                            "${food.servingSize}${'high_protein_gym_score'.tr(context)}${food.gymScore}";
+                      } else if (food.tags.contains('cheat')) {
+                        subtitle =
+                            "${food.servingSize}${'not_recommended_gym_score'.tr(context)}${food.gymScore}";
+                      } else if (food.carbs > 20) {
+                        subtitle =
+                            "${food.servingSize}${'high_carbs_gym_score'.tr(context)}${food.gymScore}";
+                      }
 
                       return GestureDetector(
                         onTap: () {
@@ -2812,9 +3232,9 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                                     ),
                                     SizedBox(height: 0.5.h),
                                     Text(
-                                      '${food.servingSize} · P:${food.protein.toInt()}g C:${food.carbs.toInt()}g F:${food.fat.toInt()}g',
+                                      subtitle,
                                       style: TextStyle(
-                                        fontSize: 12.sp,
+                                        fontSize: 12.5.sp,
                                         color: const Color(0xFF8E8E93),
                                       ),
                                     ),
@@ -2832,17 +3252,53 @@ class _FoodPickerOverlayState extends State<_FoodPickerOverlay> {
                                       color: const Color(0xFF1C1C1E),
                                     ),
                                   ),
-                                  SizedBox(height: 1.h),
+                                  SizedBox(height: 0.6.h),
                                   isAdded
-                                      ? Icon(
-                                          Icons.check_circle_rounded,
-                                          color: const Color(0xFF34C759),
-                                          size: 18.sp,
+                                      // Already in this meal — confirmation
+                                      // wins over the score badge.
+                                      ? Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 3.w,
+                                            vertical: 0.8.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE8FFF0),
+                                            borderRadius:
+                                                BorderRadius.circular(2.w),
+                                          ),
+                                          child: Icon(
+                                            Icons.check_circle_rounded,
+                                            color: const Color(0xFF1A7A30),
+                                            size: 16.sp,
+                                          ),
                                         )
-                                      : Icon(
-                                          Icons.add_circle_outline,
-                                          color: const Color(0xFF007AFF),
-                                          size: 18.sp,
+                                      : Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 3.w,
+                                            vertical: 0.8.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: scoreBg,
+                                            borderRadius:
+                                                BorderRadius.circular(2.w),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '${food.gymScore}',
+                                                style: TextStyle(
+                                                  fontSize: 14.sp,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: scoreColor,
+                                                ),
+                                              ),
+                                              SizedBox(width: 1.w),
+                                              Icon(scoreIcon,
+                                                  size: 14.sp,
+                                                  color: scoreColor),
+                                            ],
+                                          ),
                                         ),
                                 ],
                               ),

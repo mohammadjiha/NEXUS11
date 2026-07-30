@@ -7,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/workout_plan_engine.dart';
 import '../../providers/workout_history_provider.dart';
 
 class RoutineEditBottomSheet extends StatelessWidget {
@@ -484,7 +485,30 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel currentRoutine,
   ) {
-    final muscles = ['Chest', 'Back', 'Legs', 'Arms', 'Core', 'Shoulders'];
+    // Offer only the categories this player's split actually trains. The list
+    // used to be a fixed Chest/Back/Legs/Arms/Core/Shoulders, so an
+    // upper/lower lifter was offered "Chest" — a day their plan never has.
+    // A custom split trains whatever muscles the player assigned themselves.
+    final setup = ref.read(splitSetupDataProvider).value;
+    List<String> muscles;
+    if (setup == null) {
+      muscles = const ['Chest', 'Back', 'Legs', 'Arms', 'Core', 'Shoulders'];
+    } else if (setup.splitType == 'custom') {
+      final picked = <String>[];
+      for (final list in setup.customDayMuscles.values) {
+        for (final m in list) {
+          if (!picked.contains(m)) picked.add(m);
+        }
+      }
+      muscles = picked.isNotEmpty
+          ? picked
+          : const ['Chest', 'Back', 'Legs', 'Arms', 'Core', 'Shoulders'];
+    } else {
+      muscles = WorkoutPlanEngine.categoriesForSplit(
+        setup.daysPerWeek,
+        setup.splitType,
+      );
+    }
     final history = ref.read(workoutHistoryProvider);
 
     List<Map<String, dynamic>> muscleData = [];

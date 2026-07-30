@@ -450,6 +450,24 @@ class WorkoutPlanEngine {
     return [['Full Body']];
   }
 
+  /// The distinct day-categories a given split actually trains — e.g.
+  /// ['Upper Body', 'Lower Body'] for an upper/lower split, or
+  /// ['Chest', 'Back', 'Shoulders', 'Lower Body', 'Arms'] for a bro split.
+  ///
+  /// Exposed so UI that offers a "train something else instead" swap can list
+  /// the categories that belong to the player's own split, rather than a fixed
+  /// muscle list that could suggest "Chest" to someone running upper/lower.
+  static List<String> categoriesForSplit(int days, String splitType) {
+    final mapping = _categoryMapping(days, splitType);
+    final out = <String>[];
+    for (final group in mapping) {
+      for (final c in group) {
+        if (!out.contains(c)) out.add(c);
+      }
+    }
+    return out;
+  }
+
   static String _titleForCategories(List<String> categories) {
     if (categories.contains('Push')) return 'Push Day';
     if (categories.contains('Pull')) return 'Pull Day';

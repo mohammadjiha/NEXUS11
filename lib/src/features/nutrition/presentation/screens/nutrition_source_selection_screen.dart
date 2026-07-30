@@ -65,16 +65,6 @@ class _NutritionSourceSelectionScreenState
           ),
         ),
         centerTitle: true,
-        actions: [
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: 4.w),
-            child: Icon(
-              Icons.more_horiz,
-              color: const Color(0xFF0D0D0F),
-              size: 18.sp,
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -196,9 +186,15 @@ class _NutritionSourceSelectionScreenState
                 start: 4.w,
                 end: 4.w,
                 top: 1.h,
-                // Clear the app's persistent bottom nav bar that overlays
-                // this screen, so the button is never hidden behind it.
-                bottom: 12.h,
+                // Sits directly above the app's persistent bottom nav bar,
+                // which overlays this screen. Mirrors that bar's own height
+                // math (padding + icon + label) plus the Android system-nav
+                // inset it also absorbs, so the button clears it by a small
+                // constant gap on every device instead of floating high.
+                bottom: 9.h +
+                    (Theme.of(context).platform == TargetPlatform.android
+                        ? MediaQuery.of(context).padding.bottom * 0.7
+                        : 0),
               ),
               child: SizedBox(
                 width: double.infinity,
