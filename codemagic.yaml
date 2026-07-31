@@ -66,17 +66,19 @@ workflows:
         script: |
           set -e
           keychain initialize
-          # Generate our OWN private key so Codemagic controls a distribution
-          # certificate it can actually sign with. The previous run failed with
-          # "Cannot save Signing Certificates without certificate private key"
-          # because the account's existing cert has its private key on someone
-          # else's Mac. With a fresh --certificate-key, `--create` mints a brand
-          # new distribution certificate tied to THIS key, plus the App Store
-          # provisioning profile for the bundle id.
-          openssl genrsa -out /tmp/dist_key.pem 2048
+          # Reuse ONE long-lived signing key, supplied as the encrypted
+          # CERTIFICATE_PRIVATE_KEY environment variable in Codemagic.
+          #
+          # This step used to run `openssl genrsa` and mint a fresh key on every
+          # build. A new key matches none of the account's existing
+          # certificates, so each build asked Apple for another Distribution
+          # certificate — and Apple caps those. The second build duly failed
+          # with "409: You already have a current Distribution certificate".
+          # With a stable key, the first build creates the certificate and every
+          # later build simply finds and reuses it.
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --certificate-key=@file:/tmp/dist_key.pem \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
             --create
           keychain add-certificates
           # Apply the fetched/created profile to the Xcode project and write
