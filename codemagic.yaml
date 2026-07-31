@@ -99,11 +99,17 @@ workflows:
       - name: Flutter build signed IPA
         script: |
           set -e
-          # Auto-increment the build number above whatever is already on App
-          # Store Connect (App Store rejects a duplicate build number).
-          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "0")
-          NEXT=$((LATEST + 1))
-          echo "Latest on App Store Connect: $LATEST → building build number $NEXT"
+          # Build number derived from the build time (UTC yymmddHHMM), which is
+          # unique and always increasing.
+          #
+          # This used to ask App Store Connect for the latest App Store build
+          # number and add one. That query doesn't see builds sitting in
+          # TestFlight, so it reported 1 when 2 was already uploaded, and the
+          # upload was rejected: "The bundle version must be higher than the
+          # previously uploaded version: '2'". A clock-based number can't
+          # collide with anything, whichever track a build ended up on.
+          NEXT=$(date -u +%y%m%d%H%M)
+          echo "Building iOS build number $NEXT"
           flutter build ipa --release --no-tree-shake-icons \
             --build-number=$NEXT \
             --export-options-plist=/Users/builder/export_options.plist
