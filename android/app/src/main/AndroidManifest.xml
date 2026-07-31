@@ -56,6 +56,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Crop screen used when the player adjusts their profile photo
+             (image_cropper / uCrop). Required by the plugin. -->
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

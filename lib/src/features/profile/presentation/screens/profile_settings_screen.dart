@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -693,7 +694,35 @@ class ProfileSettingsScreen extends ConsumerWidget {
     );
     if (image == null) return;
 
-    final bytes = await image.readAsBytes();
+    // The avatar is rendered in a circle, so an uncropped photo lost whatever
+    // fell outside that circle — arbitrarily. Let the user choose the framing
+    // themselves, locked to 1:1 so what they see here is what the avatar shows.
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: image.path,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 82,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: L.t('Adjust photo', 'عدّل الصورة'),
+          toolbarColor: const Color(0xFF0D0D0F),
+          toolbarWidgetColor: Colors.white,
+          activeControlsWidgetColor: const Color(0xFFFA4D5E),
+          initAspectRatio: CropAspectRatioPreset.square,
+          lockAspectRatio: true,
+          hideBottomControls: true,
+        ),
+        IOSUiSettings(
+          title: L.t('Adjust photo', 'عدّل الصورة'),
+          aspectRatioLockEnabled: true,
+          resetAspectRatioEnabled: false,
+        ),
+      ],
+    );
+    // Cancelling the crop cancels the whole change — nothing is uploaded.
+    if (cropped == null) return;
+
+    final bytes = await cropped.readAsBytes();
     final url = await FirebaseStorageService().uploadProfileImage(
       user.uid,
       bytes,
