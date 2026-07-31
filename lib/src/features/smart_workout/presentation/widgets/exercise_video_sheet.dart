@@ -51,6 +51,16 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
       _isYouTube = true;
       _ytController = YoutubePlayerController(
         initialVideoId: videoId,
+        // iOS/iPadOS WKWebView refuses to autoplay audio without a user
+        // gesture, which left the player sitting on a black frame after the
+        // thumbnail was tapped (App Review 2.1(a): "tapping the thumbnail did
+        // not return any action"). Starting muted is allowed, so playback
+        // actually begins; the user can unmute from the player controls.
+        flags: const YoutubePlayerFlags(
+          autoPlay: true,
+          mute: true,
+          forceHD: false,
+        ),
       );
     }
   }
@@ -296,7 +306,38 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                 ),
                         ),
                       ),
-                      SizedBox(height: 4.h),
+                      // Always-available escape hatch. The inline player is a
+                      // WebView and can fail to start on some devices; without
+                      // this the video area was a dead end there, which is what
+                      // App Review hit on iPad. Opening YouTube always works.
+                      SizedBox(height: 1.5.h),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            final link = _foundExercise?.videoLink ?? '';
+                            if (link.isEmpty || link == 'None') return;
+                            final url = Uri.parse(link);
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(
+                                url,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            }
+                          },
+                          icon: Icon(Icons.open_in_new_rounded, size: 15.sp),
+                          label: Text(
+                            'watch_in_browser'.tr(context),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFFA4D5E),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 3.h),
                       Text(
                         'tips'.tr(context).toUpperCase(),
                         style: TextStyle(

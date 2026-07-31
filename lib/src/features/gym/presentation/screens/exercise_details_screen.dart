@@ -41,6 +41,13 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       _isYouTube = true;
       _ytController = YoutubePlayerController(
         initialVideoId: videoId,
+        // Muted autoplay — iOS/iPadOS WKWebView blocks unmuted autoplay, which
+        // leaves the player on a black frame after the thumbnail is tapped.
+        flags: const YoutubePlayerFlags(
+          autoPlay: true,
+          mute: true,
+          forceHD: false,
+        ),
       );
     }
   }
