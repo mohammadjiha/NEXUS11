@@ -82,9 +82,14 @@ workflows:
           # with "409: You already have a current Distribution certificate".
           # With a stable key, the first build creates the certificate and every
           # later build simply finds and reuses it.
+          # The key is stored base64-encoded. A PEM is multi-line, and pasting
+          # one straight into Codemagic's value field flattened it into a
+          # single line, which the CLI rejected as "not a valid value".
+          # Base64 survives that round-trip; decode it back to a real PEM here.
+          echo "$CERTIFICATE_PRIVATE_KEY_B64" | base64 --decode > /tmp/dist_key.pem
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --certificate-key=@file:/tmp/dist_key.pem \
             --create
           keychain add-certificates
           # Apply the fetched/created profile to the Xcode project and write
