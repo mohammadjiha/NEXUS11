@@ -25,6 +25,12 @@ workflows:
     integrations:
       app_store_connect: Codemagic
     environment:
+      # CERTIFICATE_PRIVATE_KEY lives here — the encrypted signing key set in
+      # Codemagic (App settings → Environment variables) under this group name.
+      # A codemagic.yaml workflow only sees variables whose group it declares,
+      # which is why an ungrouped variable came through as "not defined".
+      groups:
+        - signing
       flutter: stable
       xcode: latest
       cocoapods: default
