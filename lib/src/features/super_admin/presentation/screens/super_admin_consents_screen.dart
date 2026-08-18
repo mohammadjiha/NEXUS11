@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Super-admin view of the legal-consent log: everyone who accepted the Terms
 /// & Privacy policy, with when and which version. Reads users where
@@ -31,10 +32,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _ink),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
           L.t('Consent Log', 'سجل الموافقات'),
           style: TextStyle(

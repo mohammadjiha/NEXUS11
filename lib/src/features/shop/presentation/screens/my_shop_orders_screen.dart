@@ -153,7 +153,9 @@ class _OrderCardState extends State<_OrderCard> {
                   height: 15.w,
                   color: const Color(0xFFF5F5F7),
                   child: order.productImage.isNotEmpty
-                      ? Image.network(order.productImage, fit: BoxFit.cover,
+                      ? Image.network(order.productImage,
+                          fit: BoxFit.cover,
+                          cacheWidth: 300,
                           errorBuilder: (_, __, ___) => const Icon(
                               Icons.shopping_bag_rounded,
                               color: Color(0xFFC7C7CC)))

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_back_button.dart';
 
 /// "Contact the Developer" page — WhatsApp, call, email and website links.
 class ContactDeveloperScreen extends StatelessWidget {
@@ -45,10 +46,7 @@ class ContactDeveloperScreen extends StatelessWidget {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _ink),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
           L.t('Contact the Developer', 'تواصل مع المطوّر'),
           style: TextStyle(

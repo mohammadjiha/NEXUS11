@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../auth/data/auth_repository.dart';
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
@@ -110,13 +111,12 @@ class _NutritionSourceSelectionScreenState
                             child: _buildOptionCard(
                               source: 'coach',
                               iconBg: const Color(0xFFE2F6F4),
-                              icon: Padding(
-                                padding: EdgeInsets.all(2.6.w),
-                                child: Image.asset(
-                                  'assets/images/coach.png',
-                                  color: const Color(0xFF159B8F),
-                                  fit: BoxFit.contain,
-                                ),
+                              // Full-colour artwork — not tinted, or it would
+                              // flatten into a single-colour blob.
+                              icon: const AppIcon(
+                                AppIcons.coachPlan,
+                                size: 30,
+                                tintable: false,
                               ),
                               title: 'coach_plan'.tr(context),
                               subtitle: coachSubtitle,
@@ -127,13 +127,10 @@ class _NutritionSourceSelectionScreenState
                             child: _buildOptionCard(
                               source: 'build',
                               iconBg: const Color(0xFFEFEAFE),
-                              icon: Padding(
-                                padding: EdgeInsets.all(2.6.w),
-                                child: Image.asset(
-                                  'assets/images/customization.png',
-                                  color: const Color(0xFF6F4FE0),
-                                  fit: BoxFit.contain,
-                                ),
+                              icon: const AppIcon(
+                                AppIcons.customPlan,
+                                size: 30,
+                                color: Color(0xFF6F4FE0),
                               ),
                               title: 'build_my_own'.tr(context),
                               subtitle: 'build_my_own_desc'.tr(context),
@@ -151,10 +148,10 @@ class _NutritionSourceSelectionScreenState
                           Expanded(
                             child: _buildToolCard(
                               iconBg: const Color(0xFFFDF3E0),
-                              icon: Icon(
-                                Icons.medication_rounded,
-                                color: const Color(0xFFE0A800),
-                                size: 22.sp,
+                              icon: const AppIcon(
+                                AppIcons.supplements,
+                                size: 28,
+                                tintable: false,
                               ),
                               title: 'supplements'.tr(context),
                               subtitle: 'creatine_whey'.tr(context),
@@ -164,11 +161,14 @@ class _NutritionSourceSelectionScreenState
                           SizedBox(width: 3.w),
                           Expanded(
                             child: _buildToolCard(
-                              iconBg: const Color(0xFF0D0D0F),
-                              icon: Icon(
-                                Icons.search_rounded,
-                                color: Colors.white,
-                                size: 22.sp,
+                              // Light chip instead of the black one: the
+                              // food-search artwork is full-colour and was
+                              // unreadable on a near-black background.
+                              iconBg: const Color(0xFFF0F0F5),
+                              icon: const AppIcon(
+                                AppIcons.foodSearch,
+                                size: 28,
+                                tintable: false,
                               ),
                               title: 'food_search'.tr(context),
                               subtitle: 'gym_score'.tr(context),
@@ -289,10 +289,11 @@ class _NutritionSourceSelectionScreenState
                     color: const Color(0xFFFDE9EB),
                     borderRadius: BorderRadius.circular(4.w),
                   ),
-                  child: Icon(
-                    Icons.smart_toy_outlined,
-                    color: const Color(0xFFFA4D5E),
-                    size: 24.sp,
+                  alignment: Alignment.center,
+                  child: const AppIcon(
+                    AppIcons.aiPlan,
+                    size: 30,
+                    color: Color(0xFFFA4D5E),
                   ),
                 ),
                 SizedBox(width: 3.w),

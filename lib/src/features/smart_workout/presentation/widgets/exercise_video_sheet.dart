@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,27 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
   ExerciseModel? _foundExercise;
   bool _searched = false;
 
+  /// True once the WebView player has actually reported itself ready.
+  bool _playerReady = false;
+
+  /// Whether to offer the "watch in browser" escape hatch.
+  ///
+  /// The link used to be permanently visible under the video. It exists
+  /// because a WebView player can fail to start and leave a dead black frame —
+  /// exactly what App Review hit on iPad — but on the overwhelming majority of
+  /// devices the video plays fine and the link is just clutter under it.
+  ///
+  /// So it is no longer permanent: it appears only if the player has not
+  /// signalled readiness within [_playerReadyGrace]. A working player hides it
+  /// forever; a broken one still gives the user a way out.
+  bool _showBrowserFallback = false;
+  Timer? _readyWatchdog;
+
+  /// How long to let the player start before assuming it never will. Long
+  /// enough not to flash on a slow connection, short enough that a stuck
+  /// player doesn't feel like a dead end.
+  static const Duration _playerReadyGrace = Duration(seconds: 6);
+
   @override
   void initState() {
     super.initState();
@@ -63,11 +86,19 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
           forceHD: false,
         ),
       );
+
+      // Start the countdown that reveals the browser link if the player never
+      // comes up. Cancelled in onReady below.
+      _readyWatchdog = Timer(_playerReadyGrace, () {
+        if (!mounted || _playerReady) return;
+        setState(() => _showBrowserFallback = true);
+      });
     }
   }
 
   @override
   void dispose() {
+    _readyWatchdog?.cancel();
     _ytController?.dispose();
     super.dispose();
   }
@@ -219,6 +250,10 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                                     .initialVideoId,
                                               ),
                                               fit: BoxFit.cover,
+                                              // YouTube maxres thumbnails are
+                                              // 1280px wide; this box is a
+                                              // fraction of that.
+                                              cacheWidth: 720,
                                             ),
                                             Center(
                                               child: Container(
@@ -240,6 +275,18 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                       )
                                     : YoutubePlayer(
                                         controller: _ytController!,
+                                        onReady: () {
+                                          // The player came up — the escape
+                                          // hatch is not needed on this device.
+                                          _readyWatchdog?.cancel();
+                                          if (!mounted) return;
+                                          _playerReady = true;
+                                          if (_showBrowserFallback) {
+                                            setState(
+                                              () => _showBrowserFallback = false,
+                                            );
+                                          }
+                                        },
                                         showVideoProgressIndicator: true,
                                         progressIndicatorColor: const Color(
                                           0xFF8CFB17,
@@ -313,10 +360,12 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                       SizedBox(height: 2.h),
                       const Center(child: AdNativeWidget()),
 
-                      // Always-available escape hatch. The inline player is a
-                      // WebView and can fail to start on some devices; without
-                      // this the video area was a dead end there, which is what
+                      // Escape hatch, shown only when the inline player failed
+                      // to start (see [_showBrowserFallback]). The player is a
+                      // WebView and can silently die on some devices; without
+                      // a way out the video area is a dead end, which is what
                       // App Review hit on iPad. Opening YouTube always works.
+                      if (_showBrowserFallback) ...[
                       SizedBox(height: 1.5.h),
                       Center(
                         child: TextButton.icon(
@@ -344,6 +393,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                           ),
                         ),
                       ),
+                      ],
                       SizedBox(height: 3.h),
                       Text(
                         'tips'.tr(context).toUpperCase(),

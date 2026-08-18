@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Lets a coach send an alert / message to their assigned players. The message
 /// is delivered as a push notification WITH SOUND (via the coachBroadcastToPlayers
@@ -79,10 +80,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _ink),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
           L.t('Alert my Players', 'تنبيه لاعبيّ'),
           style: TextStyle(

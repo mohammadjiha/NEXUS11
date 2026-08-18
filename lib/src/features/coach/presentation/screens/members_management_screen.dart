@@ -17,6 +17,7 @@ import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class MembersManagementScreen extends ConsumerStatefulWidget {
   const MembersManagementScreen({super.key});
@@ -38,13 +39,7 @@ class _MembersManagementScreenState
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF1C1C1E),
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
           'coach_members'.tr(context),
           style: TextStyle(

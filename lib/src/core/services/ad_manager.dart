@@ -80,6 +80,17 @@ class AdManager {
   bool _appOpenShown = false; // Cold-start App Open ad is shown only once.
   DateTime? _appOpenLoadTime;
 
+  /// True while an App Open ad request is in flight.
+  ///
+  /// Without this, showAppOpenAdWhenReady()'s 250 ms polling loop fired a fresh
+  /// AppOpenAd.load() on every tick — an ad takes seconds to load, so a single
+  /// cold start queued ~20 simultaneous requests. Each one that landed spun up
+  /// its own ExoPlayer, VP9 video decoder and 25 MB graphics buffer pool, which
+  /// is what produced the "Skipped 291 frames" stutter and the constant 20 MB
+  /// garbage collections during startup. The interstitial loader already had
+  /// this guard (_isInterstitialLoading); this one was simply missing it.
+  bool _isAppOpenLoading = false;
+
   /// When true, ALL fullscreen ads are suppressed. Set this to true while the
   /// user is in a flow that must not be interrupted (e.g. an active workout).
   bool adsSuppressed = false;
@@ -317,16 +328,26 @@ class AdManager {
 
   // ── App Open (cold start only) ────────────────────────────────────────────
   void loadAppOpenAd() {
+    // One request at a time. A second concurrent load buys nothing (we can only
+    // ever show one ad) and costs a full media pipeline per request.
+    if (_isAppOpenLoading || _appOpenAd != null) return;
+    _isAppOpenLoading = true;
+
     AppOpenAd.load(
       adUnitId: appOpenAdUnitId,
       request: const AdRequest(),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
+          _isAppOpenLoading = false;
           debugPrint('AdManager: app open ad LOADED');
+          // Defensive: if a stale ad somehow survives, release its decoder
+          // rather than leaking it.
+          _appOpenAd?.dispose();
           _appOpenLoadTime = DateTime.now();
           _appOpenAd = ad;
         },
         onAdFailedToLoad: (error) {
+          _isAppOpenLoading = false;
           debugPrint('AdManager: app open ad FAILED to load: $error');
         },
       ),
@@ -389,7 +410,10 @@ class AdManager {
 
     final deadline = DateTime.now().add(maxWait);
     while (!_isAdAvailable && DateTime.now().isBefore(deadline)) {
-      if (_appOpenAd == null) loadAppOpenAd();
+      // Safe to call every tick: loadAppOpenAd() ignores the call while a
+      // request is already in flight. It is here only to recover if the very
+      // first load (fired in main.dart) failed outright.
+      loadAppOpenAd();
       await Future.delayed(const Duration(milliseconds: 250));
     }
     showAppOpenAdIfAvailable();

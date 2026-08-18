@@ -26,7 +26,9 @@ dependencies:
   crypto: ^3.0.7
   sizer: ^3.1.3
   url_launcher: ^6.3.2
-  webview_flutter: ^4.13.1
+  # webview_flutter removed: never imported anywhere in lib/. The only WebView
+  # in the app is the one youtube_player_flutter creates internally, and it
+  # declares its own dependency on it.
   youtube_player_flutter: ^9.1.3
   shared_preferences: ^2.5.5
   intl: ^0.20.2
@@ -53,14 +55,19 @@ dependencies:
   flutter_stripe: ^13.0.0
 
   archive: ^3.6.1
-  excel: ^4.0.6
+  # excel removed: not imported anywhere. import_players_screen.dart parses
+  # .xlsx itself by unzipping it with `archive` and reading the XML, so the
+  # package was pure dead weight.
   uuid: any
   device_info_plus: ^11.3.0
   package_info_plus: ^9.0.1
   in_app_review: ^2.0.10
   google_mlkit_barcode_scanning: ^0.14.2
   http: ^1.2.2
-  google_fonts: ^8.2.0
+  # google_fonts removed: Tajawal is now bundled under assets/fonts (see the
+  # `fonts:` section below), so nothing fetches typefaces at runtime any more.
+  # PDF generation uses PdfGoogleFonts from the `printing` package — a
+  # different package, unaffected by this.
   image_cropper: ^12.2.1
   google_mobile_ads: ^9.1.0
   # Shows the iOS App Tracking Transparency prompt. Required by Apple
@@ -85,8 +92,24 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/icons/
     - assets/data/
     - assets/90_detailed_diet_plans.json
+
+  # Tajawal is the app's UI font. It used to be pulled at runtime by the
+  # google_fonts package, which meant the first launch on a slow or offline
+  # connection showed the system font and then visibly reflowed once the
+  # download landed — and offline users never saw the designed font at all.
+  # Bundling it costs ~165 KB and removes a network request from startup.
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
 
 dependency_overrides:
   device_info_plus: 11.3.0

@@ -8,6 +8,7 @@ import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../services/exercise_substitution_service.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class ExerciseSelectionScreen extends ConsumerWidget {
   final RoutineModel routine;
@@ -32,14 +33,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F5F7),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: const Color(0xFF1C1C1E),
-            size: 18.sp,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
           'swap_exercise'.tr(context),
           style: TextStyle(

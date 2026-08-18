@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class RoutineOverviewScreen extends ConsumerWidget {
   final RoutineModel routine;
@@ -27,14 +28,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F5F7),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: const Color(0xFF1C1C1E),
-            size: 18.sp,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
           'swap_exercises'.tr(context),
           style: TextStyle(

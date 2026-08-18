@@ -92,7 +92,9 @@ class _ProductRow extends StatelessWidget {
                 height: 15.w,
                 color: Colors.white.withValues(alpha: 0.05),
                 child: product.primaryImage.isNotEmpty
-                    ? Image.network(product.primaryImage, fit: BoxFit.cover,
+                    ? Image.network(product.primaryImage,
+                        fit: BoxFit.cover,
+                        cacheWidth: 400,
                         errorBuilder: (_, __, ___) =>
                             const Icon(Icons.image_not_supported_rounded, color: Colors.white24))
                     : const Icon(Icons.shopping_bag_rounded, color: Colors.white24),
@@ -351,6 +353,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       borderRadius: BorderRadius.circular(3.w),
                       child: Image.network(url,
                           width: 22.w, height: 22.w, fit: BoxFit.cover,
+                          cacheWidth: 300,
                           errorBuilder: (_, __, ___) => Container(
                               width: 22.w, height: 22.w, color: Colors.white10,
                               child: const Icon(Icons.broken_image, color: Colors.white24))),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
+import '../../../core/services/reminder_defaults.dart';
 
 class AlarmService {
   static final AlarmService _instance = AlarmService._internal();
@@ -10,6 +13,52 @@ class AlarmService {
   AlarmService._internal();
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
+
+  /// Whether reminders the app schedules *on the player's behalf* are allowed.
+  ///
+  /// Only gates automatic scheduling (`isAutomatic: true`). A reminder the
+  /// player set deliberately — picking a meal time, tapping a bell, entering a
+  /// workout hour — always schedules, because silently dropping an alarm
+  /// someone just asked for would be worse than any amount of notification
+  /// noise.
+  Future<bool> get autoRemindersEnabled async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(ReminderDefaults.kEnabledKey) ??
+        ReminderDefaults.kEnabledDefault;
+  }
+
+  /// SharedPreferences key holding the ids of every alarm this service
+  /// scheduled automatically, so switching the feature off can cancel exactly
+  /// those and leave the player's own reminders running.
+  static const String _kAutoIdsKey = 'auto_reminder_ids';
+
+  /// Remembers that [id] belongs to an automatic reminder.
+  Future<void> _rememberAutoId(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = prefs.getStringList(_kAutoIdsKey)?.toSet() ?? <String>{};
+    if (ids.add('$id')) {
+      await prefs.setStringList(_kAutoIdsKey, ids.toList());
+    }
+  }
+
+  /// Flips the master switch.
+  ///
+  /// Turning it off cancels the automatic reminders immediately — waiting for
+  /// the next reschedule would mean the player keeps being pinged by a feature
+  /// they just switched off. It deliberately does NOT call cancelAll(): that
+  /// would also wipe the daily reminder and the meal times the player set by
+  /// hand, which this switch has no business touching.
+  Future<void> setAutoRemindersEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(ReminderDefaults.kEnabledKey, enabled);
+    if (enabled) return;
+
+    for (final raw in prefs.getStringList(_kAutoIdsKey) ?? const <String>[]) {
+      final id = int.tryParse(raw);
+      if (id != null) await cancelAlarm(id);
+    }
+    await prefs.remove(_kAutoIdsKey);
+  }
 
   Future<void> init() async {
     tz.initializeTimeZones();
@@ -55,7 +104,12 @@ class AlarmService {
     required String title,
     required String body,
     required TimeOfDay time,
+    bool isAutomatic = false,
   }) async {
+    if (isAutomatic) {
+      if (!await autoRemindersEnabled) return;
+      await _rememberAutoId(id);
+    }
     await requestPermissions();
 
     final now = DateTime.now();
@@ -111,8 +165,15 @@ class AlarmService {
     required String title,
     required String body,
     required TimeOfDay time,
+    bool isAutomatic = false,
   }) =>
-      scheduleMealAlarm(id: id, title: title, body: body, time: time);
+      scheduleMealAlarm(
+        id: id,
+        title: title,
+        body: body,
+        time: time,
+        isAutomatic: isAutomatic,
+      );
 
   /// Schedules a notification that repeats weekly on [weekday]
   /// (1 = Monday … 7 = Sunday, matching [DateTime.weekday]) at [time].
@@ -126,7 +187,12 @@ class AlarmService {
     required String body,
     required int weekday,
     required TimeOfDay time,
+    bool isAutomatic = false,
   }) async {
+    if (isAutomatic) {
+      if (!await autoRemindersEnabled) return;
+      await _rememberAutoId(id);
+    }
     await requestPermissions();
 
     var scheduled = tz.TZDateTime(

@@ -8,6 +8,7 @@ import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'heart_rate_detail_screen.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Real heart-rate + sleep data pulled from Apple Health / Health Connect.
 /// Opening this screen (or tapping the sync button) also pushes a snapshot
@@ -59,11 +60,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         backgroundColor: const Color(0xFFF5F5F7),
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded,
-              color: const Color(0xFF1C1C1E), size: 16.sp),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
           'health_dashboard_title'.tr(context),
           style: TextStyle(

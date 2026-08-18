@@ -363,6 +363,17 @@ CustomTransitionPage<T> _buildPageWithFastFade<T>(
 ) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
+    // Naming the page is what makes it visible to AdNavigationObserver.
+    //
+    // Every route in this app is page-based (CustomTransitionPage), so the
+    // route Flutter creates is NOT a MaterialPageRoute, and `route.settings`
+    // is this Page — whose `name` defaults to null. The observer's check
+    // (`route is MaterialPageRoute || route.settings.name != null`) therefore
+    // failed on BOTH arms, and not one of the app's ~77 context.push/go
+    // navigations ever triggered an interstitial. Only the older
+    // Navigator.push(MaterialPageRoute(...)) call sites did, which is why ads
+    // appeared in some corners of the app and never in others.
+    name: state.fullPath ?? state.uri.path,
     child: child,
     // A gentle fade + slight rise with an ease-out curve. Feels premium and
     // smooth, and the short motion hides the first build frame so transitions

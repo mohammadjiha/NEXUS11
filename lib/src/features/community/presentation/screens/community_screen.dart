@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -1037,9 +1039,21 @@ class CommunityScreen extends ConsumerWidget {
                   count: post.likesCount.toString(),
                   onTap: () {
                     if (currentUserId.isEmpty) return;
-                    ref
-                        .read(communityRepositoryProvider)
-                        .toggleLike(post.id, currentUserId);
+                    // Fire-and-forget: the local cache updates on this frame,
+                    // so the heart fills immediately. Errors are swallowed
+                    // because the cache rolls the like back on its own if the
+                    // server rejects the write — showing an error dialog for a
+                    // like would be more disruptive than the failure itself.
+                    unawaited(
+                      ref
+                          .read(communityRepositoryProvider)
+                          .toggleLike(
+                            post.id,
+                            currentUserId,
+                            isCurrentlyLiked: isLiked,
+                          )
+                          .catchError((_) {}),
+                    );
                   },
                 ),
                 SizedBox(width: 4.w),

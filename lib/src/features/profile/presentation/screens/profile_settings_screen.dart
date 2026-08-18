@@ -16,6 +16,7 @@ import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/controllers/firebase_storage_service.dart';
+import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -330,6 +331,25 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         .trP(context, {'time': reminder.format(context)})
                     : 'daily_reminder_off'.tr(context),
                 onTap: () => _showDailyReminderSheet(context, ref),
+              );
+            }),
+            // Master switch for the reminders the app schedules on the
+            // player's behalf (meal times from a plan, training days without a
+            // chosen hour). Reminders the player sets by hand — the row above,
+            // a meal time they picked — are unaffected and always fire.
+            Consumer(builder: (context, ref, _) {
+              final enabled = ref.watch(autoRemindersEnabledProvider);
+              return _buildSettingsRow(
+                icon: Icons.alarm_on_rounded,
+                bg: const Color(0xFFEAF7EE),
+                iconColor: const Color(0xFF34C759),
+                label: L.t('Automatic reminders', 'التذكيرات التلقائية'),
+                val: enabled
+                    ? L.t('On', 'مفعّلة')
+                    : L.t('Off', 'متوقفة'),
+                onTap: () => ref
+                    .read(autoRemindersEnabledProvider.notifier)
+                    .toggle(),
               );
             }),
             _buildSettingsRow(

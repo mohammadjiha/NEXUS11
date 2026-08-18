@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../data/admin_repository.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class AdminSubscriptionPlansView extends ConsumerStatefulWidget {
   final String gymId;
@@ -87,11 +88,7 @@ class _AdminSubscriptionPlansViewState
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white70),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(L.t('Subscription Plans', 'خطط الاشتراك'),
             style: TextStyle(
                 color: Colors.white,

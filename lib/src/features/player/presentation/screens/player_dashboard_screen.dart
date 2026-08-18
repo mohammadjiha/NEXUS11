@@ -10,6 +10,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/auth/data/auth_repository.dart';
@@ -175,6 +177,14 @@ class PlayerDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
+  /// Number of bottom-nav destinations. Must match _buildNavBarContent.
+  static const int _tabCount = 5;
+
+  /// Tabs the user has opened at least once. Everything in here stays mounted
+  /// for the rest of the session; everything else is still an empty box, so a
+  /// player who never opens Community never pays for building it.
+  final Set<int> _visitedTabs = {0};
+
   @override
   void initState() {
     super.initState();
@@ -239,6 +249,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final coach = ref.watch(assignedCoachProvider).asData?.value;
 
     final tabIndex = ref.watch(bottomNavIndexProvider);
+    // Mark the current tab as visited so it starts being built (and stays
+    // built). Safe to mutate during build: this build is already happening for
+    // this index, and adding to the set never changes what THIS pass renders.
+    _visitedTabs.add(tabIndex);
 
     // This screen used to call context.go('/account_suspended') here itself
     // whenever currentUserModelProvider emitted isActive == false — on every
@@ -258,27 +272,25 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       backgroundColor: const Color(0xFFF5F5F7),
       body: Stack(
         children: [
-          // Smooth fade + slight rise when switching bottom-nav tabs, instead
-          // of snapping instantly. The tab is keyed by index so the switcher
-          // knows to animate on change.
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.02),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(tabIndex),
-              child: _getTab(
-                tabIndex,
+          // Tabs are kept alive once visited.
+          //
+          // This used to be an AnimatedSwitcher over KeyedSubtree(ValueKey(i)).
+          // A changing key tells Flutter the subtree is a *different* widget,
+          // so every tab switch tore the old tab down and rebuilt the new one
+          // from nothing: Firestore listeners restarted, scroll position was
+          // lost, and the garbage collector churned ~20 MB per switch (visible
+          // as repeated "GC freed 20MB" lines in the logs).
+          //
+          // IndexedStack keeps each tab mounted instead. Plain IndexedStack
+          // would build all five up front — trading a switch stutter for a
+          // slower cold start — so unvisited tabs render as an empty box and
+          // are only built the first time they're opened.
+          FadeIndexedStack(
+            index: tabIndex,
+            children: List.generate(_tabCount, (i) {
+              if (!_visitedTabs.contains(i)) return const SizedBox.shrink();
+              return _getTab(
+                i,
                 firstName: firstName,
                 initials: initials,
                 metrics: metrics,
@@ -287,8 +299,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 todaysRoutine: todaysRoutine,
                 userModel: userModel,
                 coach: coach,
-              ),
-            ),
+              );
+            }),
           ),
           _buildBottomNav(context, ref),
         ],
@@ -486,6 +498,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                           icon: Icons.smart_toy_outlined,
                           iconColor: const Color(0xFF9B7BF0),
                           iconBg: const Color(0xFFEFEAFE),
+                          // Flat glyph — tinted to the tile's purple accent.
+                          iconOverride: const AppIcon(
+                            AppIcons.aiChat,
+                            size: 28,
+                            color: Color(0xFF9B7BF0),
+                          ),
                           title: L.t('Smart Coach', 'المدرب الذكي'),
                           subtitle: L.t(
                             'AI chat that knows your context',
@@ -508,14 +526,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                           icon: Icons.person_outline_rounded,
                           iconColor: const Color(0xFF55565B),
                           iconBg: const Color(0xFFECEEF1),
-                          // Monochrome asset tinted to match the tile palette.
-                          iconOverride: Padding(
-                            padding: EdgeInsets.all(2.6.w),
-                            child: Image.asset(
-                              'assets/images/coach.png',
-                              color: const Color(0xFF55565B),
-                              fit: BoxFit.contain,
-                            ),
+                          // The person, not the plan: this tile opens a chat
+                          // with the assigned human coach. coach-plan.png (a
+                          // clipboard) belongs on the nutrition screen, where
+                          // it represents the plan he wrote.
+                          iconOverride: const AppIcon(
+                            AppIcons.humanCoach,
+                            size: 28,
+                            tintable: false,
                           ),
                           title: liveName ?? 'dash_assigned_coach'.tr(context),
                           subtitle: coach != null && isCoachOnline

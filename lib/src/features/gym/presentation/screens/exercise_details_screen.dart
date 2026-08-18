@@ -11,6 +11,7 @@ import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../models/exercise_model.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -83,14 +84,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF1C1C1E),
-            size: 24,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
         actions: [
           IconButton(
             icon: Icon(
@@ -140,6 +134,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                                         videoId: _ytController!.initialVideoId,
                                       ),
                                       fit: BoxFit.cover,
+                                      // maxres thumbnails are 1280px wide.
+                                      cacheWidth: 720,
                                       errorBuilder:
                                           (context, error, stackTrace) {
                                             return Container(

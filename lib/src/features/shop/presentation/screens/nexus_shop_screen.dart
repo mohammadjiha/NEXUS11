@@ -175,7 +175,12 @@ class _ProductCard extends StatelessWidget {
                   Container(
                     color: const Color(0xFFF5F5F7),
                     child: product.primaryImage.isNotEmpty
-                        ? Image.network(product.primaryImage, fit: BoxFit.cover,
+                        ? Image.network(product.primaryImage,
+                            fit: BoxFit.cover,
+                            // Decode at roughly display size instead of full
+                            // resolution — a 3000px product photo otherwise
+                            // costs ~36 MB of RAM per visible tile.
+                            cacheWidth: 600,
                             errorBuilder: (_, __, ___) => Icon(
                                 Icons.image_not_supported_rounded,
                                 color: const Color(0xFFC7C7CC), size: 26.sp))
@@ -336,7 +341,9 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   child: Container(
                     color: const Color(0xFFF5F5F7),
                     child: p.primaryImage.isNotEmpty
-                        ? Image.network(p.primaryImage, fit: BoxFit.cover,
+                        ? Image.network(p.primaryImage,
+                            fit: BoxFit.cover,
+                            cacheWidth: 900,
                             errorBuilder: (_, __, ___) => Icon(
                                 Icons.image_not_supported_rounded,
                                 color: const Color(0xFFC7C7CC), size: 32.sp))

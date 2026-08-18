@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../data/admin_repository.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Gym-wide attendance report. For a chosen period it shows the total number
 /// of check-ins, how many distinct players attended, and a ranking of players
@@ -77,10 +78,7 @@ class _GymAttendanceReportScreenState
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _ink),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
           L.t('Attendance Report', 'تقرير الحضور'),
           style: TextStyle(

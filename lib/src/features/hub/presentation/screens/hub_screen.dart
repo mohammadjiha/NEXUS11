@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
@@ -57,7 +58,7 @@ class HubScreen extends ConsumerWidget {
                       context,
                       title: 'food_scanner'.tr(context),
                       subtitle: 'food_scanner_desc'.tr(context),
-                      icon: Icons.document_scanner_rounded,
+                      iconAsset: AppIcons.foodScan,
                       color: const Color(0xFF007AFF),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AIFoodScannerScreen())),
                     ),
@@ -68,7 +69,8 @@ class HubScreen extends ConsumerWidget {
                       context,
                       title: 'form_coach'.tr(context),
                       subtitle: 'form_coach_desc'.tr(context),
-                      icon: Icons.camera_front_rounded,
+                      iconAsset: AppIcons.formCoach,
+                      tintable: false,
                       color: const Color(0xFF34C759),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AICoachLiveScreen())),
                     ),
@@ -80,7 +82,8 @@ class HubScreen extends ConsumerWidget {
                 context,
                 title: 'ai_tracking'.tr(context),
                 subtitle: 'ai_tracking_desc'.tr(context),
-                icon: Icons.insights_rounded,
+                iconAsset: AppIcons.aiTracking,
+                      tintable: false,
                 color: const Color(0xFFAF52DE),
                 isWide: true,
                 onTap: () => Navigator.push(context,
@@ -91,7 +94,7 @@ class HubScreen extends ConsumerWidget {
                 context,
                 title: 'ai_chat_assistant'.tr(context),
                 subtitle: 'ai_chat_assistant_desc'.tr(context),
-                icon: Icons.smart_toy_rounded,
+                iconAsset: AppIcons.aiChat,
                 color: const Color(0xFF8E2DE2),
                 isWide: true,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiCoachChatScreen())),
@@ -109,7 +112,7 @@ class HubScreen extends ConsumerWidget {
                       context,
                       title: 'my_profile'.tr(context),
                       subtitle: 'my_profile_desc'.tr(context),
-                      icon: Icons.person_rounded,
+                      iconAsset: AppIcons.profile,
                       color: const Color(0xFF1C1C1E),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
                     ),
@@ -120,7 +123,7 @@ class HubScreen extends ConsumerWidget {
                       context,
                       title: 'nexus_shop'.tr(context),
                       subtitle: 'nexus_shop_desc'.tr(context),
-                      icon: Icons.shopping_bag_rounded,
+                      iconAsset: AppIcons.shop,
                       color: const Color(0xFFFF9500),
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const NexusShopScreen())),
@@ -133,7 +136,7 @@ class HubScreen extends ConsumerWidget {
                 context,
                 title: 'exercises_label'.tr(context),
                 subtitle: 'search_exercises'.tr(context),
-                icon: Icons.fitness_center_rounded,
+                iconAsset: AppIcons.exercises,
                 color: const Color(0xFF5AC8FA),
                 isWide: true,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExercisesScreen())),
@@ -148,7 +151,8 @@ class HubScreen extends ConsumerWidget {
                 context,
                 title: 'human_coach'.tr(context),
                 subtitle: 'human_coach_desc'.tr(context),
-                icon: Icons.support_agent_rounded,
+                iconAsset: AppIcons.humanCoach,
+                      tintable: false,
                 color: const Color(0xFFFF2D55),
                 isWide: true,
                 onTap: () {
@@ -194,10 +198,14 @@ class HubScreen extends ConsumerWidget {
     BuildContext context, {
     required String title,
     required String subtitle,
-    required IconData icon,
+    required String iconAsset,
     required Color color,
     required VoidCallback onTap,
     bool isWide = false,
+    // Full-colour artwork keeps its own palette; flat glyphs get tinted to
+    // match the card's accent. See AppIcon.
+    bool tintable = true,
+    double iconScale = 1.0,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -224,7 +232,14 @@ class HubScreen extends ConsumerWidget {
                       color: color.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: color, size: 22.sp),
+                    alignment: Alignment.center,
+                    child: AppIcon(
+                      iconAsset,
+                      size: 22.sp,
+                      color: color,
+                      tintable: tintable,
+                      scale: iconScale,
+                    ),
                   ),
                   SizedBox(width: 4.w),
                   Expanded(
@@ -264,7 +279,14 @@ class HubScreen extends ConsumerWidget {
                       color: color.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: color, size: 22.sp),
+                    alignment: Alignment.center,
+                    child: AppIcon(
+                      iconAsset,
+                      size: 22.sp,
+                      color: color,
+                      tintable: tintable,
+                      scale: iconScale,
+                    ),
                   ),
                   SizedBox(height: 2.5.h),
                   Text(

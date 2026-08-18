@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/reminder_defaults.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../domain/models/diet_template_model.dart';
@@ -169,10 +170,11 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
   Future<void> _loadSavedTimes() async {
     final prefs = await SharedPreferences.getInstance();
     final savedTimes = prefs.getString('custom_meal_times_$_planId');
+
+    Map<String, TimeOfDay> loadedTimes = {};
     if (savedTimes != null) {
       try {
         final decoded = jsonDecode(savedTimes) as Map<String, dynamic>;
-        final Map<String, TimeOfDay> loadedTimes = {};
         decoded.forEach((key, val) {
           final parts = val.toString().split(':');
           loadedTimes[key] = TimeOfDay(
@@ -180,12 +182,64 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             minute: int.parse(parts[1]),
           );
         });
-        setState(() {
-          _mealTimes = loadedTimes;
-        });
       } catch (e) {
-        // Ignored
+        loadedTimes = {};
       }
+    }
+
+    // Fill in every meal the player hasn't given a time to.
+    //
+    // The bundled diet plans ship meal NAMES but no clock ('Breakfast',
+    // 'Meal 2', 'Dinner'…), and this map used to stay empty until the player
+    // opened the time picker for each meal one by one. Until they did, the
+    // screen showed no time and — the actual complaint — scheduled no
+    // reminder at all. Now each meal gets a sensible default hour so the
+    // reminder exists from the moment the plan is opened.
+    final defaulted = <String, TimeOfDay>{};
+    for (var i = 0; i < widget.template.meals.length; i++) {
+      final name = widget.template.meals[i].mealName;
+      if (loadedTimes.containsKey(name)) continue;
+      defaulted[name] = ReminderDefaults.mealTime(name, index: i);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _mealTimes = {...loadedTimes, ...defaulted};
+    });
+
+    await _scheduleDefaultMealAlarms(defaulted);
+  }
+
+  /// Schedules a daily reminder for each meal that fell back to a default
+  /// time. Flagged `isAutomatic` so the master switch in Profile Settings can
+  /// silence them — times the player picked themselves are scheduled by
+  /// [_pickTime] and are never suppressed.
+  Future<void> _scheduleDefaultMealAlarms(
+    Map<String, TimeOfDay> defaulted,
+  ) async {
+    if (defaulted.isEmpty || !mounted) return;
+
+    // Resolve the localized strings BEFORE the first await. Each
+    // scheduleMealAlarm hits platform channels, and reading `context` after
+    // an await risks touching a deactivated widget if the player leaves the
+    // screen mid-loop.
+    final titlePrefix = 'time_for'.tr(context);
+    final body = 'meal_ready_tracked'.tr(context);
+
+    for (var i = 0; i < widget.template.meals.length; i++) {
+      final name = widget.template.meals[i].mealName;
+      final time = defaulted[name];
+      if (time == null) continue;
+      await AlarmService().scheduleMealAlarm(
+        // Same id scheme as _pickTime (the meal's index), so if the player
+        // later picks a time it replaces this alarm instead of adding a
+        // second one that fires at the old default hour.
+        id: i,
+        title: '$titlePrefix $name! 🍽️',
+        body: body,
+        time: time,
+        isAutomatic: true,
+      );
     }
   }
 

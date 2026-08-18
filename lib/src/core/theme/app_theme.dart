@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   /// Tajawal — the same formal Arabic typeface used across the approved
   /// reference designs. Applied app-wide via [ThemeData.fontFamily] (inline
   /// TextStyles without an explicit family inherit it automatically).
-  static String? get _fontFamily => GoogleFonts.tajawal().fontFamily;
+  ///
+  /// Bundled in pubspec.yaml rather than fetched by the google_fonts package.
+  /// That package downloaded the .ttf on first launch, so the app opened in the
+  /// system font and then visibly reflowed when the download finished — and on
+  /// a device with no connection the designed Arabic font never appeared at
+  /// all. A bundled family is available on the very first frame, always.
+  static const String _fontFamily = 'Tajawal';
   // ── Light Theme (المستخدم في الشاشات البيضاء الحالية) ──
   static ThemeData get lightTheme {
     return ThemeData(
@@ -55,12 +60,12 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
         ),
       ),
-      textTheme: GoogleFonts.tajawalTextTheme(
-        const TextTheme(
-          bodyLarge: TextStyle(color: Color(0xFF1C1C1E)),
-          bodyMedium: TextStyle(color: Color(0xFF3A3A3C)),
-          bodySmall: TextStyle(color: Color(0xFF6E6E73)),
-        ),
+      // fontFamily above already applies Tajawal to every style in the theme,
+      // so these only need to carry colour.
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(color: Color(0xFF1C1C1E)),
+        bodyMedium: TextStyle(color: Color(0xFF3A3A3C)),
+        bodySmall: TextStyle(color: Color(0xFF6E6E73)),
       ),
       // Smooth, consistent page transitions on every platform (fade + gentle
       // rise) — used by MaterialPageRoute pushes and any default routes, so
@@ -147,12 +152,10 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFF0A84FF), width: 1.5),
         ),
       ),
-      textTheme: GoogleFonts.tajawalTextTheme(
-        const TextTheme(
-          bodyLarge: TextStyle(color: Colors.white),
-          bodyMedium: TextStyle(color: Color(0xFFEBEBF5)),
-          bodySmall: TextStyle(color: Color(0xFF8E8E93)),
-        ),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(color: Colors.white),
+        bodyMedium: TextStyle(color: Color(0xFFEBEBF5)),
+        bodySmall: TextStyle(color: Color(0xFF8E8E93)),
       ),
     );
   }

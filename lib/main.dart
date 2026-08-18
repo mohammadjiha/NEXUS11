@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -43,19 +44,20 @@ void main() async {
   HttpOverrides.global = NexusCertificatePinning();
 
   WidgetsFlutterBinding.ensureInitialized();
-  // Consent BEFORE ads. Requesting an ad before the UMP form has been answered
-  // violates Google's EU User Consent Policy, and reading the IDFA before the
-  // ATT prompt violates Apple guideline 5.1.2. Both are gathered here; the call
-  // is time-bounded and fails open, so it can never block app launch.
-  await AdConsentService.gather();
 
-  await MobileAds.instance.initialize();
-  // Must run before any ad is requested, otherwise the first ads of the
-  // session are served live even on a registered test device.
-  await AdManager.applyTestDeviceConfiguration();
-  AdManager().init();
-  AdManager().loadInterstitialAd();
-  AdManager().loadAppOpenAd();
+  // ══════════════════════════════════════════════════════════════════════════
+  // STARTUP BUDGET
+  //
+  // Everything awaited here delays the first frame — the user stares at a
+  // blank screen until it finishes. This block is therefore limited to work
+  // the very first screen genuinely cannot render without, and each network
+  // call is bounded so a slow connection can't hold the app hostage.
+  //
+  // Ads, consent, Stripe, notifications and alarms were all awaited here
+  // before. None of them are needed to draw a screen, and together they could
+  // add tens of seconds on a bad connection (the consent step alone allowed
+  // 16s). They now run in _initDeferredServices() after the first frame.
+  // ══════════════════════════════════════════════════════════════════════════
 
   // Lock the whole app to portrait — no landscape on any screen.
   await SystemChrome.setPreferredOrientations([
@@ -65,29 +67,20 @@ void main() async {
 
   RemoteConfigService? initializedRemoteConfig;
 
-  // ── Stripe ───────────────────────────────────────────────────────────────
+  // Assigning the key is local and instant; applySettings() is the slow part
+  // and is deferred.
   Stripe.publishableKey =
       'pk_live_51RKHZNBqKa2BwKTgsD74sVkAIuZGYAF2hJIBqO904ALfLlwuXBRmMLVsnyqqN5gHvvpaDhHEk5eSlnyxD731nfuy00yhrEYACK';
 
   try {
+    // Required before the router: auth state drives the very first redirect.
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
-    // ── Stripe ───────────────────────────────────────────────────────────────
-    await Stripe.instance.applySettings();
-
     // ── Crashlytics + Error boundaries ──────────────────────────────────────
-    // Forward all Flutter framework err
-    //
-    // ors to Crashlytics and swap the ugly
-    // red debug screen for the app's own AppErrorScreen.
+    // Synchronous — swaps the red debug screen for the app's AppErrorScreen.
     configureGlobalErrorHandling();
-
-    // ── Push notifications ───────────────────────────────────────────────────
-    // Sets up FCM foreground/background/terminated listeners and deep-link
-    // routing.  Must run after Firebase.initializeApp.
-    await NotificationService.init();
 
     // Catch asynchronous errors that escape the Flutter zone (e.g. Isolates).
     PlatformDispatcher.instance.onError = (error, stack) {
@@ -96,32 +89,42 @@ void main() async {
     };
 
     // ── App Check ────────────────────────────────────────────────────────────
-    // Blocks unauthorized clients from accessing Firebase APIs.
-    // Debug mode: App Check is skipped entirely — the debug token must be
-    // manually registered in Firebase Console per-device, which breaks Phone
-    // Auth on un-registered devices.  Production enforces Play Integrity /
-    // App Attest normally.
+    // Kept in the blocking path on purpose: it must be active before the first
+    // Firestore/Functions call, and the router starts those immediately.
+    // Debug mode skips it entirely (the debug token must be registered
+    // per-device, which breaks Phone Auth on unregistered devices).
     if (!kDebugMode) {
       await FirebaseAppCheck.instance.activate(
         appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
       );
     }
 
+    // ── Remote Config + mandatory update gate ───────────────────────────────
+    // Blocking, because ForceUpdateGate decides whether the user may enter the
+    // app at all — letting them in first and yanking them out afterwards is
+    // worse than a short wait.
+    //
+    // But bounded: setDefaults() has already run locally by then, and Remote
+    // Config serves the previous cached fetch, so timing out just means "use
+    // what we already know" rather than failing. Without this cap a slow
+    // network could block the first frame for the full 10s fetch timeout.
     initializedRemoteConfig = RemoteConfigService();
-    await initializedRemoteConfig.init();
-
-    // ── Mandatory update check ──────────────────────────────────────────────
-    // Compares the installed version against 'min_supported_version' (Remote
-    // Config) and — if it's too old — flips ForceUpdateGate.required so the
-    // router sends every route to /force_update instead of the app itself.
-    await ForceUpdateGate.check(initializedRemoteConfig);
+    try {
+      await initializedRemoteConfig
+          .init()
+          .then((_) => ForceUpdateGate.check(initializedRemoteConfig!))
+          .timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      debugPrint('Startup: remote config slow — continuing with cached values');
+    }
   } catch (e) {
     debugPrint('Firebase init failed: $e');
   }
 
+  // Local read, milliseconds — and the router's auth notifier reads it during
+  // construction, so it must be ready before runApp.
   final sharedPrefs = await SharedPreferences.getInstance();
   globalSharedPrefs = sharedPrefs;
-  await AlarmService().init();
 
   runApp(
     ProviderScope(
@@ -134,14 +137,59 @@ void main() async {
     ),
   );
 
-  // Cold-start App Open ad. Triggered here (after the first frame) rather than
-  // from the splash screen: a signed-in user is redirected off /splash by the
-  // router almost immediately, which cancelled the splash timer and meant the
-  // ad never appeared for anyone who was already logged in.
+  // Everything the first screen doesn't need runs here, once it's on screen.
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    AdManager().showAppOpenAdWhenReady();
+    unawaited(_initDeferredServices());
   });
 } //
+
+/// Services started after the first frame is visible.
+///
+/// Each one is independent and failure-tolerant: if any of them throws, the app
+/// keeps running without that feature rather than refusing to start. None of
+/// them affect what the first screen renders.
+Future<void> _initDeferredServices() async {
+  // ── Push notifications ────────────────────────────────────────────────────
+  // First, because it reads the message that launched the app (deep-link
+  // routing) and the user may be waiting to land on that screen.
+  try {
+    await NotificationService.init();
+  } catch (e) {
+    debugPrint('Deferred: notifications failed — $e');
+  }
+
+  // ── Local alarms (meal reminders) ─────────────────────────────────────────
+  try {
+    await AlarmService().init();
+  } catch (e) {
+    debugPrint('Deferred: alarms failed — $e');
+  }
+
+  // ── Stripe ────────────────────────────────────────────────────────────────
+  // Only needed by the payment screen, which is several taps away.
+  try {
+    await Stripe.instance.applySettings();
+  } catch (e) {
+    debugPrint('Deferred: stripe failed — $e');
+  }
+
+  // ── Ads ───────────────────────────────────────────────────────────────────
+  // Order matters and is unchanged: consent (UMP + ATT) must complete before
+  // the SDK initializes, and test devices must be registered before the first
+  // ad request. Only the starting point moved — off the critical path.
+  try {
+    await AdConsentService.gather();
+    await MobileAds.instance.initialize();
+    await AdManager.applyTestDeviceConfiguration();
+    AdManager().init();
+    AdManager().loadInterstitialAd();
+    AdManager().loadAppOpenAd();
+    // Cold-start App Open ad — waits for the load to finish before showing.
+    await AdManager().showAppOpenAdWhenReady();
+  } catch (e) {
+    debugPrint('Deferred: ads failed — $e');
+  }
+}
 class NexusApp extends ConsumerWidget {
   const NexusApp({super.key});
 

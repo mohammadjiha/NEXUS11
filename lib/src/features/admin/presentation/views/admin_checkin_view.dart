@@ -8,6 +8,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/player_attendance_history_screen.dart';
 import '../screens/gym_attendance_report_screen.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;
@@ -75,11 +76,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white70),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
             widget.coachUid != null
                 ? L.t('My Players Check-in', 'تسجيل حضور لاعبيّ')

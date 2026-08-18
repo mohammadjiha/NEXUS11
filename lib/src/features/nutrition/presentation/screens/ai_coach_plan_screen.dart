@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../coaching/domain/models/ai_coach_plan.dart';
 import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
+import '../../../../core/services/reminder_defaults.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -30,13 +32,68 @@ String _friendlyPlanError(Object error, BuildContext context) {
   return (isBusy ? 'ai_plan_busy_error' : 'ai_plan_generic_error').tr(context);
 }
 
+/// Base notification id for the AI plan's automatic meal reminders.
+///
+/// Fixed and index-derived (base + meal position) rather than timestamp-based,
+/// so regenerating the plan REPLACES yesterday's reminders instead of stacking
+/// a fresh set on top of them. Sits above the bundled-plan ids (0-9) and below
+/// the coach-plan block (200+).
+const int _kAiPlanAlarmIdBase = 300;
+
+/// Signature of the plan whose reminders are already scheduled, so a rebuild
+/// (scrolling, locale change, keyboard) doesn't reschedule on every frame.
+String? _scheduledAiPlanSignature;
+
 class AiCoachPlanScreen extends ConsumerWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   const AiCoachPlanScreen({super.key, required this.navigatorKey});
 
+  /// Schedules a daily reminder for every meal in the generated plan.
+  ///
+  /// The plan already carries a time per meal ('08:00 AM'), and the screen has
+  /// always displayed it — but a reminder was only ever created if the player
+  /// tapped the little bell next to each meal individually. Most never did, so
+  /// the plan looked scheduled and silently wasn't.
+  static Future<void> _scheduleAiPlanReminders(
+    BuildContext context,
+    AICoachPlan plan,
+  ) async {
+    final signature =
+        plan.meals.map((m) => '${m.name}@${m.time}').join('|');
+    if (signature == _scheduledAiPlanSignature) return;
+    _scheduledAiPlanSignature = signature;
+
+    // Localized before the loop — scheduling awaits platform channels, and
+    // `context` must not be read across those awaits.
+    final titlePrefix = 'time_for'.tr(context);
+
+    for (var i = 0; i < plan.meals.length; i++) {
+      final meal = plan.meals[i];
+      // The plan's own time wins; the default only covers a meal the model
+      // returned without a parseable clock.
+      final time = ReminderDefaults.parseTime(meal.time) ??
+          ReminderDefaults.mealTime(meal.name, index: i);
+
+      await AlarmService().scheduleMealAlarm(
+        id: _kAiPlanAlarmIdBase + i,
+        title: '$titlePrefix ${meal.name}!',
+        body: meal.macros,
+        time: time,
+        isAutomatic: true,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final aiPlanAsync = ref.watch(aiCoachPlanProvider);
+
+    // Fires once when a plan arrives (and again only if the plan changes).
+    ref.listen<AsyncValue<AICoachPlan?>>(aiCoachPlanProvider, (_, next) {
+      final plan = next.asData?.value;
+      if (plan == null || !context.mounted) return;
+      unawaited(_scheduleAiPlanReminders(context, plan));
+    });
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),

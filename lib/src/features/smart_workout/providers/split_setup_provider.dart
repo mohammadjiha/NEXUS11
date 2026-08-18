@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import '../../../core/services/reminder_defaults.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
@@ -366,9 +367,19 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
 
     final hour = data.reminderHour;
     final minute = data.reminderMinute;
-    if (hour == null || minute == null) return;
 
-    final time = TimeOfDay(hour: hour, minute: minute);
+    // A player who picked training days but never opened the time picker used
+    // to get NOTHING here — this returned early on the null hour, so the whole
+    // schedule was silently dropped and no workout reminder ever fired. Days
+    // are the deliberate choice; the hour is a detail most people never touch.
+    // We now fall back to a sensible evening slot so the reminder exists, and
+    // flag it as automatic so the master switch in Profile Settings can turn
+    // it off. An hour the player DID choose is never treated as automatic.
+    final isDefaulted = hour == null || minute == null;
+    final time = isDefaulted
+        ? ReminderDefaults.workoutTime
+        : TimeOfDay(hour: hour, minute: minute);
+
     for (final day in data.trainingDays) {
       final weekday = _kWeekdayNumbers[day];
       final id = _kWeekdayAlarmIds[day];
@@ -379,6 +390,7 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
         body: body,
         weekday: weekday,
         time: time,
+        isAutomatic: isDefaulted,
       );
     }
   }

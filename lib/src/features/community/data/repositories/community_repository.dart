@@ -117,27 +117,40 @@ class CommunityRepository {
     });
   }
 
-  Future<void> toggleLike(String postId, String userId) async {
+  /// Likes / unlikes a post — and reflects it in the UI on the next frame.
+  ///
+  /// This used to run inside runTransaction(). That was the reason a like took
+  /// ~3 seconds to appear: **Firestore transactions bypass the local cache
+  /// entirely.** They must round-trip to the server (read → write → confirm)
+  /// before anything changes locally, so the snapshot listener feeding the feed
+  /// had nothing new to emit until the network answered.
+  ///
+  /// A plain update() is applied to the local cache *synchronously*, which
+  /// makes the listener re-emit immediately ("latency compensation") — the
+  /// heart fills instantly and the write finishes in the background. If the
+  /// device is offline the write is queued and replayed on reconnect.
+  ///
+  /// It is also no less safe: arrayUnion/arrayRemove/increment are resolved
+  /// atomically on the server, so two people liking at the same moment can't
+  /// overwrite each other — which is the only thing the transaction was
+  /// protecting against.
+  ///
+  /// [isCurrentlyLiked] is the state the caller is showing. Passing it avoids
+  /// the extra read, and because the local cache flips the instant this method
+  /// is called, a rapid double-tap reads the already-updated value and cleanly
+  /// undoes itself instead of double-counting.
+  Future<void> toggleLike(
+    String postId,
+    String userId, {
+    required bool isCurrentlyLiked,
+  }) {
     final docRef = _firestore.collection('communityPosts').doc(postId);
 
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(docRef);
-      if (!snapshot.exists) return;
-
-      final post = Post.fromFirestore(snapshot);
-      final isLiked = post.likedBy.contains(userId);
-
-      final updatedLikedBy = List<String>.from(post.likedBy);
-      if (isLiked) {
-        updatedLikedBy.remove(userId);
-      } else {
-        updatedLikedBy.add(userId);
-      }
-
-      transaction.update(docRef, {
-        'likedBy': updatedLikedBy,
-        'likesCount': updatedLikedBy.length,
-      });
+    return docRef.update({
+      'likedBy': isCurrentlyLiked
+          ? FieldValue.arrayRemove([userId])
+          : FieldValue.arrayUnion([userId]),
+      'likesCount': FieldValue.increment(isCurrentlyLiked ? -1 : 1),
     });
   }
 

@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
 import '../../data/super_admin_service.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Super Admin → Gym Detail
 /// Shows coaches + players for a specific gym.
@@ -32,10 +33,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

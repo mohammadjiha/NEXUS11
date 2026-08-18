@@ -15,6 +15,13 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
 });
 
 class ChatRepository {
+  /// How many recent messages a chat listener keeps live.
+  ///
+  /// Deep enough that scrolling back feels natural in a coaching conversation,
+  /// small enough that the listener's cost stops growing with chat age. Older
+  /// messages still exist in Firestore — they're simply not streamed.
+  static const int _messageWindow = 100;
+
   final FirebaseFirestore _firestore;
   final SharedPreferences _prefs;
 
@@ -193,15 +200,29 @@ class ChatRepository {
     }
 
     // 2. Listen to Firestore and update stream + cache
+    //
+    // Capped at the most recent [_messageWindow] messages. This listener was
+    // unbounded: every single message in the conversation was downloaded,
+    // re-parsed, and re-serialised into SharedPreferences on EVERY new
+    // message. A months-old coach/player chat therefore got slower with each
+    // reply, and every one of those reads is billed by Firestore.
+    //
+    // Note the descending order: Firestore's limit() keeps the FIRST n results,
+    // so fetching ascending + limit would pin the chat to its oldest messages.
+    // The list is reversed afterwards so the UI still receives them
+    // oldest-first, exactly as before.
     yield* _firestore
         .collection('chats')
         .doc(chatId)
         .collection('messages')
-        .orderBy('timestamp', descending: false)
+        .orderBy('timestamp', descending: true)
+        .limit(_messageWindow)
         .snapshots()
         .map((snapshot) {
           final messages = snapshot.docs
               .map((doc) => MessageModel.fromMap(doc.data()))
+              .toList()
+              .reversed
               .toList();
 
           // Update cache in the background
