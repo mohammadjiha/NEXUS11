@@ -18,6 +18,7 @@ import 'package:sizer/sizer.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/providers/locale_provider.dart';
 import 'firebase_options.dart';
+import 'src/core/constants/app_constants.dart';
 import 'src/core/providers/shared_preferences_provider.dart';
 import 'src/core/router/app_router.dart';
 import 'src/core/security/certificate_pinning.dart';
@@ -149,6 +150,17 @@ void main() async {
 /// keeps running without that feature rather than refusing to start. None of
 /// them affect what the first screen renders.
 Future<void> _initDeferredServices() async {
+  // ── Real app version ──────────────────────────────────────────────────────
+  // First, and deliberately: user_repository stamps `appVersion` onto the
+  // player's Firestore document on login, and the Settings screen prints it.
+  // Reading the bundle takes a millisecond or two, so getting it out of the
+  // way here means neither ever falls back to the placeholder literal.
+  try {
+    await initAppVersion();
+  } catch (e) {
+    debugPrint('Deferred: app version lookup failed — $e');
+  }
+
   // ── Push notifications ────────────────────────────────────────────────────
   // First, because it reads the message that launched the app (deep-link
   // routing) and the user may be waiting to land on that screen.

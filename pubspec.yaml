@@ -2,7 +2,16 @@ name: nexus
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.0+7
+# 1.1.0 — the part BEFORE the "+" is what App Store Connect calls the version,
+# and it must be higher than the last released one or the submission is
+# rejected. Bumped to .1.0 rather than .0.1 because this release adds
+# behaviour rather than only fixing it (ads, automatic reminders, iOS push
+# entitlement, new icons).
+#
+# The part AFTER the "+" is the build number. codemagic.yaml overrides it with
+# a UTC timestamp (--build-number=$(date -u +%y%m%d%H%M)) on every iOS build,
+# so the 8 here is only a placeholder for local/Android builds.
+version: 1.1.0+8
 
 environment:
   sdk: ^3.10.4

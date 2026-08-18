@@ -3,9 +3,32 @@
 // Single source of truth for magic numbers used across the Nexus app.
 // Import this file instead of scattering literal durations / limits everywhere.
 
-/// The app's display version — single source of truth. Bump this on each release
-/// (keep it in sync with the `version:` in pubspec.yaml).
-const String kAppVersion = '1.0.0';
+import 'package:package_info_plus/package_info_plus.dart';
+
+/// The running app's version, e.g. "1.1.0".
+///
+/// This used to be a hand-written `const` that had to be kept in sync with
+/// pubspec.yaml. It drifted — pubspec moved on while this stayed at 1.0.0, so
+/// the Settings screen showed the wrong version AND every player document in
+/// Firestore recorded `appVersion: "1.0.0"` no matter which build they were
+/// actually running, quietly corrupting the version data coaches see.
+///
+/// It is now filled in from the real bundle at startup by [initAppVersion], so
+/// it cannot drift again. The literal below is only the value used before that
+/// call completes (and in unit tests, where there is no platform to ask).
+String kAppVersion = '1.1.0';
+
+/// Reads the true version out of the app bundle and publishes it to
+/// [kAppVersion]. Safe to call more than once; failures leave the fallback in
+/// place rather than throwing.
+Future<void> initAppVersion() async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    if (info.version.trim().isNotEmpty) kAppVersion = info.version;
+  } catch (_) {
+    // Keep the fallback — a missing version string must never block startup.
+  }
+}
 
 /// Animation and transition durations.
 abstract final class AppDurations {
