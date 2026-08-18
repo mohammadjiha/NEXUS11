@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/gemini_proxy_service.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/ai_food_provider.dart';
 
@@ -241,7 +242,13 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                         Icon(Icons.error_outline_rounded, size: 10.w, color: const Color(0xFFFF3B30)),
                         SizedBox(height: 1.5.h),
                         Text(
-                          '${'error_colon'.tr(context)} $e',
+                          // Only ever show a curated message. Printing the raw
+                          // error object here is what put a Dart stack trace
+                          // (extractReplyValueOrThrow, pigeon internals…) on
+                          // screen in front of end users.
+                          e is AiServiceException
+                              ? e.message
+                              : 'تعذّر إتمام العملية. حاول مرة أخرى.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: const Color(0xFFFF3B30), fontSize: 13.sp),
                         ),

@@ -7,14 +7,17 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../domain/models/diet_template_model.dart';
 import 'daily_meal_plan_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../auth/data/auth_repository.dart';
 
-class TemplateOverviewScreen extends StatelessWidget {
+class TemplateOverviewScreen extends ConsumerWidget {
   final DietTemplateModel template;
 
   const TemplateOverviewScreen({super.key, required this.template});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       appBar: AppBar(
@@ -80,6 +83,10 @@ class TemplateOverviewScreen extends StatelessWidget {
                   await prefs.setString('nutrition_last_flow_path', '/daily_meal_plan');
                   await prefs.setString('nutrition_plan_start_date', DateTime.now().toIso8601String());
                   if (!context.mounted) return;
+                  
+                  final currentUser = ref.read(currentUserModelProvider).asData?.value;
+                  AdManager().showInterstitialIfAppropriate(currentUser);
+                  
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(

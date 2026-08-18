@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../main.dart' as app_main;
+import '../services/ad_manager.dart';
 import '../../core/utils/role_utils.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
@@ -388,9 +389,46 @@ CustomTransitionPage<T> _buildPageWithFastFade<T>(
   );
 }
 
+/// The last route the user was genuinely on.
+///
+/// Firebase Phone Auth verifies the app via Play Integrity; when that isn't
+/// available it falls back to a **web reCAPTCHA challenge**, which opens a
+/// browser and hands control back through a deep link the app doesn't
+/// recognise. GoRouter can't match it, so errorBuilder runs — and it used to
+/// dump the user at /splash.
+///
+/// That is what breaks "add a player": the OTP is sent successfully, but the
+/// return trip from the browser throws the admin/coach out of the add-player
+/// screen before they can type the code, so the flow can never complete.
+///
+/// Sending them back here instead keeps them on (or next to) the screen they
+/// were using. It doesn't restore an open dialog's contents — only fixing the
+/// SHA-256 / Play Integrity setup removes the browser hop entirely — but it
+/// turns "kicked to the start of the app" into "still where I was".
+String _lastGoodLocation = '/splash';
+
+/// Locations that are the *result* of an auth round-trip rather than somewhere
+/// the user chose to be. Never remembered as a return target.
+bool _isAuthRoundTripUrl(String s) =>
+    s.contains('firebaseauth') ||
+    s.contains('authType=verifyApp') ||
+    s.contains('recaptcha') ||
+    s.startsWith('com.googleusercontent.apps.');
+
+void _rememberLocation(String loc) {
+  if (!loc.startsWith('/')) return; // custom-scheme callback, not a route
+  if (_isAuthRoundTripUrl(loc)) return;
+  // Transient screens are poor return targets — bouncing back to a splash or
+  // an error screen would just restart the loop.
+  const transient = {'/splash', '/force_update'};
+  if (transient.contains(loc)) return;
+  _lastGoodLocation = loc;
+}
+
 final appRouter = GoRouter(
   initialLocation: '/splash',
   refreshListenable: _authNotifier,
+  observers: [AdNavigationObserver()],
   // Catches any location GoRouter can't match — most commonly a native
   // auth-verification redirect leaking into app navigation (e.g. Firebase
   // Phone Auth's reCAPTCHA/App-Check fallback handing control back to the
@@ -410,14 +448,16 @@ final appRouter = GoRouter(
     // verification is configured (Push Notifications capability + an APNs
     // key uploaded in Firebase Console — the iOS equivalent of the Android
     // SHA-fingerprint/Play Integrity setup).
-    final isAuthRedirectLeak = incoming.contains('firebaseauth') ||
-        incoming.contains('authType=verifyApp') ||
-        incoming.startsWith('com.googleusercontent.apps.');
+    final isAuthRedirectLeak = _isAuthRoundTripUrl(incoming);
 
     if (isAuthRedirectLeak) {
+      // Return to the screen the user was on — NOT /splash. This is the
+      // reCAPTCHA hop coming back from the browser mid-flow (e.g. an admin
+      // adding a player); restarting the app from scratch here is what made
+      // the OTP step impossible to finish.
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await Future.delayed(const Duration(seconds: 2));
-        if (context.mounted) context.go('/splash');
+        await Future.delayed(const Duration(milliseconds: 600));
+        if (context.mounted) context.go(_lastGoodLocation);
       });
       return const Scaffold(
         backgroundColor: Colors.white,
@@ -449,20 +489,22 @@ final appRouter = GoRouter(
       );
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.mounted) context.go('/splash');
-    });
-    return const Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-      ),
-    );
+    // Escape hatch. This screen used to be a bare spinner that silently bounced
+    // to /splash — if the redirect logic ever disagreed with itself, the user
+    // was stranded here with no way out but reinstalling. Now the bounce is
+    // delayed a few seconds and a sign-out button is always offered, so the
+    // user can always get back to the login screen and try another account.
+    return const _RouterRecoveryScreen();
   },
   redirect: (context, state) {
     final isAuthenticated = _authNotifier.isAuthenticated;
     final loc = state.matchedLocation;
     final mustChangePassword = _authNotifier.mustChangePassword;
+
+    // Remember where the user actually was, so a hijacked navigation can put
+    // them back instead of dumping them at the splash screen. See
+    // _lastGoodLocation's declaration for why this matters.
+    _rememberLocation(loc);
 
     // ── -1. Mandatory app update — overrides everything, even auth state ──────
     // Checked once at startup (main.dart) against 'min_supported_version' in
@@ -496,6 +538,21 @@ final appRouter = GoRouter(
     // which independently blocks read/write on every player-feature
     // subcollection server-side whenever isActive/isFrozen/subscriptionEnd
     // says the account isn't usable, regardless of what this router does.
+
+    // ── 0-PRE. Phone 2FA comes BEFORE every account-state check ───────────────
+    // Identity is proven first; only then is the account's state judged.
+    //
+    // This must be a single early return (including `null` once the user is
+    // already on /phone_2fa), otherwise the rules below keep firing and fight
+    // this one. That was a real deadlock: an account with BOTH a phone number
+    // (2FA pending) and an expired subscription ping-ponged forever between
+    // /phone_2fa and /subscription_expired — each rule bouncing the user back
+    // to the other. GoRouter gave up with a redirect-loop exception, the
+    // errorBuilder caught it and sent the user to /splash, which re-entered
+    // the same loop — stranding them on a spinner with no way out.
+    if (isAuthenticated && !mustChangePassword && _authNotifier.needsPhone2FA) {
+      return loc == '/phone_2fa' ? null : '/phone_2fa';
+    }
 
     // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
     if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
@@ -545,12 +602,10 @@ final appRouter = GoRouter(
       return '/change_password';
     }
 
-    // ── 1.5. Login 2FA — phone OTP required post-login for accounts with a
-    // phone number on file (see VerifyPhone2FAScreen; it self-skips otherwise).
-    if (isAuthenticated && !mustChangePassword &&
-        _authNotifier.needsPhone2FA && loc != '/phone_2fa') {
-      return '/phone_2fa';
-    }
+    // ── 1.5. Login 2FA — moved to 0-PRE at the top of this function, so it
+    // resolves before any account-state check can redirect elsewhere. Leaving
+    // a second copy here would re-create the /phone_2fa ↔ /subscription_expired
+    // deadlock it was moved to fix.
 
     // ── 1.7. Legal consent — every authenticated user must accept the terms
     // & privacy policy once before using the app. `role != null` ensures the
@@ -867,3 +922,105 @@ final appRouter = GoRouter(
     ),
   ],
 );
+
+/// Shown by [GoRouter.errorBuilder] when a location can't be matched.
+///
+/// Deliberately not a bare spinner: this screen is the last line of defence
+/// when routing goes wrong (an unmatched deep link, or — as happened with an
+/// account that had both 2FA pending and an expired subscription — a redirect
+/// loop). It auto-recovers by bouncing back into the app, but always offers a
+/// sign-out button so a user can never be permanently stranded here.
+class _RouterRecoveryScreen extends StatefulWidget {
+  const _RouterRecoveryScreen();
+
+  @override
+  State<_RouterRecoveryScreen> createState() => _RouterRecoveryScreenState();
+}
+
+class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
+  Timer? _bounceTimer;
+  bool _signingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Delayed (not immediate) so the sign-out button below is actually
+    // tappable before the app tries to route itself back out of here.
+    _bounceTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) context.go(_lastGoodLocation);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bounceTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    _bounceTimer?.cancel();
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {
+      // Ignore — the goal is to get the user out, not to report failures.
+    }
+    if (mounted) context.go('/login');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+              const SizedBox(height: 28),
+              const Text(
+                'جارٍ إعادة توجيهك…',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1C1C1E),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'إذا بقيت الشاشة كما هي، سجّل الخروج وجرّب مرة أخرى.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF8E8E93),
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextButton(
+                onPressed: _signingOut ? null : _signOut,
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFFA4D5E),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                ),
+                child: Text(
+                  _signingOut ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

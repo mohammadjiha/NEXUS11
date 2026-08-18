@@ -60,8 +60,16 @@ If it is not food, return an error JSON: {"error": "No food detected"}$langDirec
             text.replaceAll('```json', '').replaceAll('```', '').trim();
         return jsonDecode(cleaned) as Map<String, dynamic>;
       }
+    } on AiServiceException {
+      // Already a clean, user-presentable message — don't bury it inside
+      // "Exception: Failed to analyze image: ...", which is what put a raw
+      // Dart stack trace in front of end users.
+      rethrow;
     } catch (e) {
-      throw Exception('Failed to analyze image: $e');
+      throw const AiServiceException(
+        'تعذّر تحليل الصورة. حاول مرة أخرى.',
+        retryable: true,
+      );
     }
     return null;
   }
@@ -104,8 +112,13 @@ If you cannot read a nutrition label in the image, return: {"error": "No label d
       final cleaned =
           text.replaceAll('```json', '').replaceAll('```', '').trim();
       return jsonDecode(cleaned) as Map<String, dynamic>;
+    } on AiServiceException {
+      rethrow; // Already user-presentable.
     } catch (e) {
-      throw Exception('Failed to read label: $e');
+      throw const AiServiceException(
+        'تعذّر قراءة الملصق الغذائي. حاول مرة أخرى.',
+        retryable: true,
+      );
     }
   }
 }

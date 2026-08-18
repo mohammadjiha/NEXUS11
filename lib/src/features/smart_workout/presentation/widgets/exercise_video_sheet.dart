@@ -8,6 +8,7 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
+import '../../../../core/widgets/ad_native_widget.dart';
 
 class ExerciseVideoSheet extends ConsumerStatefulWidget {
   final String exerciseName;
@@ -306,6 +307,12 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                 ),
                         ),
                       ),
+
+                      // AD CARD — directly under the exercise video, styled to
+                      // match the app (white rounded card, blue CTA).
+                      SizedBox(height: 2.h),
+                      const Center(child: AdNativeWidget()),
+
                       // Always-available escape hatch. The inline player is a
                       // WebView and can fail to start on some devices; without
                       // this the video area was a dead end there, which is what

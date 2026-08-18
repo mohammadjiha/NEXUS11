@@ -33,10 +33,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
+    // NOTE: the cold-start App Open ad is triggered from main.dart (after the
+    // first frame), not here — a signed-in user gets redirected off /splash
+    // before this timer fires, which used to cancel the ad entirely.
     Future.delayed(const Duration(milliseconds: 2800), () {
-      if (mounted) {
-        context.go('/onboarding');
-      }
+      if (mounted) context.go('/onboarding');
     });
   }
 

@@ -561,6 +561,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 );
               },
             ),
+            // The banner now lives permanently above the bottom nav bar
+            // (see _buildBottomNav), so it isn't repeated inline here.
             SizedBox(height: 3.3.h),
           ],
         ),
@@ -1867,7 +1869,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       bottom: 0,
       start: 0,
       end: 0,
-      child: ClipRRect(
+      child: _buildNavBarContent(context, ref, currentIndex),
+    );
+  }
+
+  Widget _buildNavBarContent(
+    BuildContext context,
+    WidgetRef ref,
+    int currentIndex,
+  ) {
+    return ClipRRect(
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Container(
@@ -1935,8 +1946,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildNavItem(

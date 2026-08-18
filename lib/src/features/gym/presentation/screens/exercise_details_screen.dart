@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../models/exercise_model.dart';
@@ -243,6 +244,14 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // AD CARD — directly under the exercise video, styled to
+                  // match the app (white rounded card, blue CTA).
+                  if (exercise.videoLink.isNotEmpty &&
+                      exercise.videoLink != 'None') ...[
+                    const Center(child: AdNativeWidget()),
+                    SizedBox(height: 2.5.h),
+                  ],
+
                   // NAME + SUBTITLE
                   Text(
                     name,

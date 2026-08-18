@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ==================================================================
+	     Push Notifications entitlement.
+
+	     This file did not exist, and the Xcode project had no
+	     CODE_SIGN_ENTITLEMENTS setting at all — meaning the shipped app was
+	     never entitled to receive remote notifications.
+
+	     Two consequences, one of them silent:
+
+	       1. Firebase Phone Auth verifies the app on iOS by sending a SILENT
+	          push. With no aps-environment entitlement that push can never
+	          arrive, so verification always falls back to a reCAPTCHA page in
+	          the browser — which is the "تعذر التحقق من هذا الجهاز" dead end
+	          when an admin/coach tries to add a player.
+
+	       2. firebase_messaging is a dependency, so ordinary push
+	          notifications almost certainly never worked on iOS either.
+
+	     "development" is correct here even for App Store builds: Xcode
+	     rewrites it to "production" automatically when archiving for
+	     distribution.
+
+	     IMPORTANT: adding this file is not enough on its own. It must be
+	     attached to the Runner target via Xcode
+	     (Runner > Signing & Capabilities > + Capability > Push Notifications),
+	     which also enables the capability on the App ID in the Apple Developer
+	     portal. See the notes handed over with this change.
+	     ================================================================== -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

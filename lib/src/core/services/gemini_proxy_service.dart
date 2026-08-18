@@ -3,6 +3,24 @@ import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
 
+/// A user-presentable AI failure.
+///
+/// [message] is already localized and safe to show directly in the UI —
+/// screens must never print the raw exception, which surfaced a Dart stack
+/// trace to end users.
+class AiServiceException implements Exception {
+  final String message;
+
+  /// Whether trying again might actually succeed. Quota/credit and
+  /// authorization failures are not retryable; upstream outages are.
+  final bool retryable;
+
+  const AiServiceException(this.message, {this.retryable = false});
+
+  @override
+  String toString() => message;
+}
+
 /// Calls the secure server-side Gemini proxy (Cloud Functions `geminiGenerate`
 /// and `geminiChat`).
 ///
@@ -25,15 +43,19 @@ class GeminiProxy {
       'geminiGenerate',
       options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
     );
-    final res = await callable.call(<String, dynamic>{
-      'prompt': prompt,
-      if (fileBytes != null && mimeType != null)
-        'fileBase64': base64Encode(fileBytes),
-      'mimeType': ?mimeType,
-      if (model != null && model.isNotEmpty) 'model': model,
-      'jsonOnly': jsonOnly,
-    });
-    return _readText(res.data);
+    try {
+      final res = await callable.call(<String, dynamic>{
+        'prompt': prompt,
+        if (fileBytes != null && mimeType != null)
+          'fileBase64': base64Encode(fileBytes),
+        'mimeType': ?mimeType,
+        if (model != null && model.isNotEmpty) 'model': model,
+        'jsonOnly': jsonOnly,
+      });
+      return _readText(res.data);
+    } catch (e) {
+      throw _mapError(e);
+    }
   }
 
   /// Multi-turn chat. Each [history] entry is
@@ -48,18 +70,79 @@ class GeminiProxy {
       'geminiChat',
       options: HttpsCallableOptions(),
     );
-    final res = await callable.call(<String, dynamic>{
-      'message': message,
-      if (systemInstruction != null && systemInstruction.isNotEmpty)
-        'systemInstruction': systemInstruction,
-      'history': history,
-      if (model != null && model.isNotEmpty) 'model': model,
-    });
-    return _readText(res.data);
+    try {
+      final res = await callable.call(<String, dynamic>{
+        'message': message,
+        if (systemInstruction != null && systemInstruction.isNotEmpty)
+          'systemInstruction': systemInstruction,
+        'history': history,
+        if (model != null && model.isNotEmpty) 'model': model,
+      });
+      return _readText(res.data);
+    } catch (e) {
+      throw _mapError(e);
+    }
   }
 
   static String _readText(dynamic data) {
     if (data is Map && data['text'] != null) return data['text'].toString();
     return '';
+  }
+
+  /// Translates a Cloud Functions failure into a message worth showing a user.
+  ///
+  /// The server sends stable sentinel strings (AI_QUOTA_EXCEEDED, …) rather
+  /// than prose, so the wording lives here on the client and can be localized
+  /// without redeploying functions.
+  static AiServiceException _mapError(Object e) {
+    if (e is FirebaseFunctionsException) {
+      switch (e.code) {
+        case 'resource-exhausted':
+          // Two different failures share this code: the per-user rate limiter
+          // (the user clicked too fast — recoverable in seconds) and upstream
+          // quota/credit exhaustion (nothing the user can do). They're told
+          // apart by the server's sentinel message.
+          final msg = e.message ?? '';
+          if (msg.startsWith('AI_RATE_LIMITED')) {
+            final secs = msg.split(':').length > 1 ? msg.split(':')[1] : '';
+            return AiServiceException(
+              secs.isEmpty
+                  ? 'طلبات كثيرة خلال وقت قصير. انتظر قليلاً وحاول مجدداً.'
+                  : 'طلبات كثيرة خلال وقت قصير. انتظر $secs ثانية وحاول مجدداً.',
+              retryable: true,
+            );
+          }
+          return const AiServiceException(
+            'خدمة الذكاء الاصطناعي غير متاحة حالياً بسبب انتهاء الرصيد. '
+            'يرجى المحاولة لاحقاً.',
+          );
+        case 'permission-denied':
+          return const AiServiceException(
+            'خدمة الذكاء الاصطناعي غير مُفعّلة حالياً. تواصل مع الدعم.',
+          );
+        case 'failed-precondition':
+          return const AiServiceException(
+            'خدمة الذكاء الاصطناعي غير مهيأة بشكل صحيح. تواصل مع الدعم.',
+          );
+        case 'unavailable':
+          return const AiServiceException(
+            'تعذّر الوصول لخدمة الذكاء الاصطناعي. تحقق من اتصالك وحاول مجدداً.',
+            retryable: true,
+          );
+        case 'deadline-exceeded':
+          return const AiServiceException(
+            'استغرقت العملية وقتاً طويلاً. حاول مرة أخرى.',
+            retryable: true,
+          );
+        case 'unauthenticated':
+          return const AiServiceException(
+            'انتهت جلستك. سجّل الدخول مرة أخرى.',
+          );
+      }
+    }
+    return const AiServiceException(
+      'تعذّر إتمام العملية. حاول مرة أخرى.',
+      retryable: true,
+    );
   }
 }

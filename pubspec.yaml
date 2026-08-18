@@ -62,6 +62,11 @@ dependencies:
   http: ^1.2.2
   google_fonts: ^8.2.0
   image_cropper: ^12.2.1
+  google_mobile_ads: ^9.1.0
+  # Shows the iOS App Tracking Transparency prompt. Required by Apple
+  # guideline 5.1.2 before the ads SDK may read the IDFA. (GDPR/UMP consent
+  # itself ships inside google_mobile_ads — no extra package needed for that.)
+  app_tracking_transparency: ^2.0.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

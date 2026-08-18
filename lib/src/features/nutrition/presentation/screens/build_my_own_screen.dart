@@ -19,6 +19,8 @@ import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../auth/data/auth_repository.dart';
 
 class BuildMyOwnScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -805,6 +807,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     }
 
     if (mounted) {
+      final currentUser = ref.read(currentUserModelProvider).asData?.value;
+      AdManager().showInterstitialIfAppropriate(currentUser);
+      
       widget.navigatorKey.currentState!.pushReplacement(
         MaterialPageRoute(
           builder: (_) => DailyMealPlanScreen(template: template),

@@ -9,6 +9,11 @@ import '../../../coaching/domain/models/ai_coach_plan.dart';
 import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
+import '../../../../core/providers/shared_preferences_provider.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../domain/models/diet_template_model.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../auth/data/auth_repository.dart';
 
 /// Turns a raw plan-generation error (often a full Cloud Functions exception
 /// with a nested JSON body and Dart stack trace) into a short, friendly
@@ -163,6 +168,8 @@ class AiCoachPlanScreen extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('progress_saved_synced'.tr(context))),
                       );
+                      final currentUser = ref.read(currentUserModelProvider).asData?.value;
+                      AdManager().showInterstitialIfAppropriate(currentUser);
                     }
                   },
                   style: ElevatedButton.styleFrom(

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,9 +23,12 @@ import 'src/core/security/certificate_pinning.dart';
 import 'src/core/services/force_update_service.dart';
 import 'src/core/services/notification_service.dart';
 import 'src/core/services/remote_config_service.dart';
+import 'src/core/services/ad_consent_service.dart';
+import 'src/core/services/ad_manager.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/core/theme/theme_provider.dart';
 import 'src/core/widgets/app_error_boundary.dart';
+import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';
 import 'src/features/nutrition/services/alarm_service.dart';
 
@@ -39,6 +43,19 @@ void main() async {
   HttpOverrides.global = NexusCertificatePinning();
 
   WidgetsFlutterBinding.ensureInitialized();
+  // Consent BEFORE ads. Requesting an ad before the UMP form has been answered
+  // violates Google's EU User Consent Policy, and reading the IDFA before the
+  // ATT prompt violates Apple guideline 5.1.2. Both are gathered here; the call
+  // is time-bounded and fails open, so it can never block app launch.
+  await AdConsentService.gather();
+
+  await MobileAds.instance.initialize();
+  // Must run before any ad is requested, otherwise the first ads of the
+  // session are served live even on a registered test device.
+  await AdManager.applyTestDeviceConfiguration();
+  AdManager().init();
+  AdManager().loadInterstitialAd();
+  AdManager().loadAppOpenAd();
 
   // Lock the whole app to portrait — no landscape on any screen.
   await SystemChrome.setPreferredOrientations([
@@ -116,6 +133,14 @@ void main() async {
       child: const NexusApp(),
     ),
   );
+
+  // Cold-start App Open ad. Triggered here (after the first frame) rather than
+  // from the splash screen: a signed-in user is redirected off /splash by the
+  // router almost immediately, which cancelled the splash timer and meant the
+  // ad never appeared for anyone who was already logged in.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    AdManager().showAppOpenAdWhenReady();
+  });
 } //
 class NexusApp extends ConsumerWidget {
   const NexusApp({super.key});
@@ -126,6 +151,12 @@ class NexusApp extends ConsumerWidget {
     // Keep the context-free translation helper in sync with the app locale
     // (whole tree rebuilds on locale change, so L.t() values stay fresh).
     L.code = appLocale.languageCode;
+
+    // Keep AdManager's cached user fresh so globally-triggered ads (App Open on
+    // resume, interstitial on any tap) correctly skip premium subscribers.
+    ref.listen(currentUserModelProvider, (previous, next) {
+      AdManager().updateCachedUser(next.asData?.value);
+    });
 
     return Sizer(
       builder: (context, orientation, deviceType) {
@@ -150,6 +181,22 @@ class NexusApp extends ConsumerWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) {
+            // NOTE: there used to be an app-wide pointer Listener here that
+            // fired an interstitial on the first tap after every 5-minute
+            // window, anywhere in the app.
+            //
+            // It was removed deliberately. An ad triggered by an arbitrary tap
+            // lands on top of whatever the user was actually pressing — a
+            // button, a text field, a video — which is precisely what Google
+            // Play's Disruptive Ads policy prohibits ("interstitials must
+            // appear at natural transition points, not interrupt user action").
+            // The penalty is not just a rejected update: it can suspend the
+            // AdMob account and cut off ad revenue entirely.
+            //
+            // Interstitials now fire only at natural breakpoints — screen
+            // transitions (AdNavigationObserver), finishing a nutrition plan,
+            // and moving between exercises — all still governed by the same
+            // 5-minute cap, so the frequency is comparable.
             return GestureDetector(
               onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
               behavior: HitTestBehavior.translucent,

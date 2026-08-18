@@ -26,6 +26,12 @@
         android:label="nexus"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        
+        <!-- AdMob App ID (Android) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-5042589312000747~8140518899"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

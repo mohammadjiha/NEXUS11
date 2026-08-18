@@ -1493,10 +1493,50 @@ async function _callGemini(model, body) {
 
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
-    // 400/403 here usually means the API key value itself is invalid.
+
+    // ALWAYS log the real upstream reason. Previously the only copy of it
+    // lived in the HttpsError message below — and because that error used the
+    // "internal" code, the Callable protocol replaced the message with a bare
+    // "INTERNAL" before it reached the app. The actual cause (e.g. "prepayment
+    // credits are depleted") was therefore visible nowhere: not in the logs,
+    // not on the client. Diagnosing it required querying Gemini by hand.
+    console.error(
+      "[gemini] upstream " + resp.status + ": " + errText.slice(0, 800)
+    );
+
+    // Map the upstream status onto a Callable code that (a) survives the trip
+    // to the client with its message intact, and (b) tells the app whether
+    // retrying is worthwhile.
+    if (resp.status === 429) {
+      // Quota exhausted OR prepaid credits depleted — retrying won't help
+      // until quota resets / the account is topped up.
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        "AI_QUOTA_EXCEEDED"
+      );
+    }
+    if (resp.status === 403 || resp.status === 401) {
+      // Key rejected, API disabled, or billing not enabled on the project.
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "AI_NOT_AUTHORIZED"
+      );
+    }
+    if (resp.status === 400) {
+      // Malformed request or an invalid API key value.
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "AI_BAD_REQUEST"
+      );
+    }
+    if (resp.status >= 500) {
+      // Gemini itself is down — this one IS worth retrying.
+      throw new functions.https.HttpsError("unavailable", "AI_UPSTREAM_DOWN");
+    }
+
     throw new functions.https.HttpsError(
-      "internal",
-      "AI error " + resp.status + ": " + errText.slice(0, 400)
+      "unknown",
+      "AI_ERROR_" + resp.status
     );
   }
 
@@ -1546,11 +1586,13 @@ async function _enforceGeminiRateLimit(uid) {
     const count = windowExpired ? 0 : (d.count || 0);
     if (count >= GEMINI_RATE_MAX_CALLS) {
       const retryAfterMs = GEMINI_RATE_WINDOW_MS - (now - windowStartMs);
+      // Sentinel + seconds. This shares the "resource-exhausted" code with the
+      // upstream credit/quota failure in _callGemini, so the two MUST stay
+      // distinguishable by message — otherwise a user who simply clicked too
+      // fast is told the account is out of credit.
       throw new functions.https.HttpsError(
         "resource-exhausted",
-        "Too many AI requests — please wait " +
-          Math.max(1, Math.ceil(retryAfterMs / 1000)) +
-          "s and try again."
+        "AI_RATE_LIMITED:" + Math.max(1, Math.ceil(retryAfterMs / 1000))
       );
     }
 

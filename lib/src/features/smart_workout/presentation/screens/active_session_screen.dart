@@ -9,6 +9,8 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../models/routine_model.dart';
@@ -48,6 +50,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   bool _isResting = false;
   int _restSeconds = 90;
   Timer? _restTimer;
+
+  // Captured in initState and used in dispose().
+  //
+  // dispose() must stop the session timer, but reading a provider through `ref`
+  // at that point throws: `ref` resolves via BuildContext, and by dispose() the
+  // element is already unmounted ("Using 'ref' when a widget is about to or has
+  // been unmounted is unsafe"). Holding the notifier itself sidesteps the
+  // lookup entirely — this is the pattern Riverpod's own error message
+  // recommends.
+  ActiveSessionTimerNotifier? _sessionTimer;
   // Exercise indices for which the coach has already been pinged about a skip
   // this session — so skipping several sets of the same exercise sends the
   // coach only ONE notification (no flooding).
@@ -66,10 +78,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Never interrupt an active workout with a fullscreen ad.
     if (!widget.isViewOnly) {
-      Future.microtask(
-        () => ref.read(activeSessionTimerProvider.notifier).start(),
-      );
+      AdManager().adsSuppressed = true;
+    }
+    // Grab the notifier now, while the element is still mounted, so dispose()
+    // can stop the timer without touching `ref`.
+    _sessionTimer = ref.read(activeSessionTimerProvider.notifier);
+    if (!widget.isViewOnly) {
+      Future.microtask(() => _sessionTimer?.start());
     }
 
     // Carry LAST week's numbers forward: pre-fill weight + reps from the last
@@ -146,7 +163,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    ref.read(activeSessionTimerProvider.notifier).stop();
+    // Re-enable ads once the workout screen is closed.
+    AdManager().adsSuppressed = false;
+    // Uses the captured notifier, NOT ref — see the field's declaration.
+    _sessionTimer?.stop();
     _restTimer?.cancel();
     _exerciseSets.forEach((_, sets) {
       for (var s in sets) {
@@ -161,13 +181,26 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void _nextExercise() {
     if (_currentExerciseIndex < widget.routine.exercises.length - 1) {
       setState(() => _currentExerciseIndex++);
+      _triggerTransitionAd();
     }
   }
 
   void _prevExercise() {
     if (_currentExerciseIndex > 0) {
+      // No ad when stepping BACK — that isn't a completed exercise, and
+      // bouncing back and forth would otherwise spam ads.
       setState(() => _currentExerciseIndex--);
     }
+  }
+
+  /// Fired when the athlete finishes an exercise (all sets/rounds done) and
+  /// moves forward to the next one. Uses the dedicated transition path so the
+  /// ad still shows even though ads are otherwise suppressed mid-workout.
+  void _triggerTransitionAd() {
+    // Fire-and-forget on purpose: the ad may need a moment to finish loading,
+    // and the athlete should move to the next exercise immediately rather than
+    // waiting on it.
+    unawaited(AdManager().showInterstitialAtWorkoutTransition());
   }
 
   @override
@@ -586,6 +619,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     onTap: () {
                       Navigator.pop(ctx);
                       context.go('/dashboard');
+                      // The workout is over, so lift the mid-workout ad
+                      // suppression before asking for the ad — otherwise this
+                      // call is silently dropped.
+                      AdManager().adsSuppressed = false;
+                      final currentUser = ref.read(currentUserModelProvider).asData?.value;
+                      AdManager().showInterstitialIfAppropriate(currentUser);
                     },
                     child: Container(
                       width: 8.w,
@@ -647,6 +686,37 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ),
               ),
               SizedBox(height: 4.h),
+              SizedBox(
+                width: double.infinity,
+                height: 6.5.h,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFA4D5E),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(3.w),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.go('/dashboard');
+                    // The workout is over, so lift the mid-workout ad
+                    // suppression before asking for the ad — otherwise this
+                    // call is silently dropped.
+                    AdManager().adsSuppressed = false;
+                    final currentUser = ref.read(currentUserModelProvider).asData?.value;
+                    AdManager().showInterstitialIfAppropriate(currentUser);
+                  },
+                  child: Text(
+                    'back_to_dashboard'.tr(context),
+                    style: TextStyle(
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 2.h),
             ],
           ),
         ),

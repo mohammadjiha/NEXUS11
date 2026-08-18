@@ -66,7 +66,11 @@ class _NutritionSourceSelectionScreenState
         ),
         centerTitle: true,
       ),
+      // bottom: false — the sticky button below applies the system-nav inset
+      // itself. Letting SafeArea apply it too counted that inset twice and
+      // pushed the button noticeably higher than the nav bar.
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -188,9 +192,9 @@ class _NutritionSourceSelectionScreenState
                 top: 1.h,
                 // Sits directly above the app's persistent bottom nav bar,
                 // which overlays this screen. Mirrors that bar's own height
-                // math (padding + icon + label) plus the Android system-nav
-                // inset it also absorbs, so the button clears it by a small
-                // constant gap on every device instead of floating high.
+                // math (1.1.h top + icon/label + 2.2.h bottom) plus the same
+                // Android system-nav inset the bar absorbs, so the button
+                // clears it by a small gap on every device.
                 bottom: 9.h +
                     (Theme.of(context).platform == TargetPlatform.android
                         ? MediaQuery.of(context).padding.bottom * 0.7

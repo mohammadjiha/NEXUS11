@@ -10,6 +10,7 @@ import '../../data/repositories/community_repository.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 
 // Leaderboard mode: false = Overall, true = Strength
 class _LeaderboardModeNotifier extends Notifier<bool> {
@@ -280,12 +281,30 @@ class CommunityScreen extends ConsumerWidget {
               SliverList(
                 delegate: SliverChildBuilderDelegate((context, index) {
                   final post = posts[index];
-                  return _buildPostCard(
+                  final isAdIndex = index > 0 && index % 4 == 0;
+                  final postWidget = _buildPostCard(
                     context,
                     ref,
                     post,
                     userModel?.uid ?? '',
                   );
+
+                  // Show ad if it's an ad index and the user is NOT premium (active subscription)
+                  final isPremium = userModel?.subscriptionEnd != null && 
+                                    userModel!.subscriptionEnd!.isAfter(DateTime.now());
+                  
+                  if (isAdIndex && !isPremium) {
+                     return Column(
+                       children: [
+                         postWidget,
+                         SizedBox(height: 1.h),
+                         const AdBannerWidget(),
+                         SizedBox(height: 1.h),
+                       ],
+                     );
+                  }
+                  
+                  return postWidget;
                 }, childCount: posts.length),
               ),
             SliverPadding(padding: EdgeInsets.only(bottom: 12.h)),
