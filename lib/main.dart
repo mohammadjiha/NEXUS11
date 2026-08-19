@@ -186,18 +186,27 @@ Future<void> _initDeferredServices() async {
   }
 
   // ── Ads ───────────────────────────────────────────────────────────────────
-  // Order matters and is unchanged: consent (UMP + ATT) must complete before
-  // the SDK initializes, and test devices must be registered before the first
-  // ad request. Only the starting point moved — off the critical path.
+  // Order matters: consent (UMP + ATT) must complete before the SDK
+  // initializes, and test devices must be registered before the first ad
+  // request.
+  //
+  // NOTE: there is deliberately NO App Open ad here any more.
+  //
+  // This block used to end with loadAppOpenAd() + showAppOpenAdWhenReady(),
+  // which put a fullscreen ad on screen seconds after launch — before the user
+  // had reached any content. App Review rejected 1.1.0 for exactly that under
+  // Guideline 4 (Design): "the app requires customers to view advertisements
+  // prior to using it… please remove the forced advertising."
+  //
+  // Interstitials stay: they fire only at natural transitions once the user is
+  // already using the app, which is the "passive advertising" Apple asked for.
+  // Do not reintroduce an ad on the launch path. See AdManager.appOpenAdEnabled.
   try {
     await AdConsentService.gather();
     await MobileAds.instance.initialize();
     await AdManager.applyTestDeviceConfiguration();
     AdManager().init();
     AdManager().loadInterstitialAd();
-    AdManager().loadAppOpenAd();
-    // Cold-start App Open ad — waits for the load to finish before showing.
-    await AdManager().showAppOpenAdWhenReady();
   } catch (e) {
     debugPrint('Deferred: ads failed — $e');
   }

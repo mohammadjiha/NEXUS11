@@ -36,6 +36,27 @@ class AdManager {
   /// false = active gym members are ad-free (the previous behaviour).
   static const bool showAdsToSubscribedMembers = true;
 
+  /// Whether the cold-start App Open ad may be shown. **Keep this false.**
+  ///
+  /// App Review rejected version 1.1.0 under Guideline 4 (Design) on
+  /// 19 Aug 2026, submission 271dd828-0bea-461b-a4e3-8fe5b5dd520a:
+  ///
+  ///   "We noticed that the app requires customers to view advertisements
+  ///    prior to using it. To resolve this issue, please remove the forced
+  ///    advertising… consider offering passive advertising."
+  ///
+  /// The App Open ad ran from main.dart immediately after the first frame, so
+  /// the reviewer met a fullscreen ad before reaching any content. Apple draws
+  /// the line at *prior to* use: an ad that gates entry to the app is forced
+  /// advertising, whereas one that appears at a break during use is passive.
+  ///
+  /// The interstitials are unaffected — they only fire at natural transitions
+  /// once the user is already inside the app, which is the passive pattern
+  /// Apple pointed us toward. Nothing else in the ad stack changed.
+  ///
+  /// Turning this back on will get the next update rejected the same way.
+  static const bool appOpenAdEnabled = false;
+
   /// TEST ONLY. When true (and running in debug), the 5-minute interstitial gap
   /// is shortened to [_debugInterstitialInterval] so ads can be verified in
   /// seconds instead of waiting 5 real minutes. Has no effect in release
@@ -328,6 +349,11 @@ class AdManager {
 
   // ── App Open (cold start only) ────────────────────────────────────────────
   void loadAppOpenAd() {
+    // Disabled since the Guideline 4 rejection — see [appOpenAdEnabled]. There
+    // is no point paying for the load either: each request spins up a video
+    // decoder and a 25 MB buffer pool for an ad that will never be shown.
+    if (!appOpenAdEnabled) return;
+
     // One request at a time. A second concurrent load buys nothing (we can only
     // ever show one ad) and costs a full media pipeline per request.
     if (_isAppOpenLoading || _appOpenAd != null) return;
@@ -361,6 +387,7 @@ class AdManager {
   }
 
   void showAppOpenAdIfAvailable() {
+    if (!appOpenAdEnabled) return; // Guideline 4 — see [appOpenAdEnabled].
     // Cold start only: never show more than once per app launch.
     if (_appOpenShown) return;
     if (adsSuppressed) return;
@@ -406,6 +433,7 @@ class AdManager {
   Future<void> showAppOpenAdWhenReady({
     Duration maxWait = const Duration(seconds: 6),
   }) async {
+    if (!appOpenAdEnabled) return; // Guideline 4 — see [appOpenAdEnabled].
     if (_appOpenShown || adsSuppressed) return;
 
     final deadline = DateTime.now().add(maxWait);
