@@ -204,6 +204,10 @@ Future<void> _initDeferredServices() async {
   try {
     await AdConsentService.gather();
     await MobileAds.instance.initialize();
+    // Must come before the first load: requests issued while the SDK is still
+    // uninitialised are dropped silently, and AdManager can't tell that apart
+    // from a request that is merely slow. See AdManager.markSdkReady.
+    AdManager.markSdkReady();
     await AdManager.applyTestDeviceConfiguration();
     AdManager().init();
     AdManager().loadInterstitialAd();

@@ -62,8 +62,14 @@ class AdManager {
   /// seconds instead of waiting 5 real minutes. Has no effect in release
   /// builds.
   ///
-  /// Keep this FALSE for normal use — turning it on makes ads appear every 20
-  /// seconds while testing, which feels like an ad on every tap.
+  /// Turn ON to watch interstitials on an emulator: at the production five
+  /// minutes a test session usually ends before the first ad is even due,
+  /// which reads as "ads are broken" when nothing is wrong.
+  ///
+  /// It cannot leak to users either way — [_interstitialInterval] gates it
+  /// behind kDebugMode, so release and TestFlight builds always use the
+  /// five-minute gap. Kept false so the committed code states the real
+  /// behaviour.
   static const bool debugFastAds = false;
 
   static const Duration _debugInterstitialInterval = Duration(seconds: 20);
@@ -214,8 +220,30 @@ class AdManager {
     showInterstitialIfAppropriate(_cachedUser);
   }
 
+  /// True once MobileAds.instance.initialize() has completed.
+  ///
+  /// Requests made before that are dropped by the SDK **without invoking
+  /// either callback** — and that silence used to be permanent. The very first
+  /// route push happens inside runApp(), before _initDeferredServices() has
+  /// initialised the SDK, so AdNavigationObserver called loadInterstitialAd(),
+  /// which set _isInterstitialLoading = true and then never heard back. With
+  /// the flag stuck true, every later load returned early at the guard, and no
+  /// interstitial could ever load for the rest of the session:
+  ///
+  ///   AdManager: interstitial not ready yet — loading   ← before init
+  ///   AdManager: init — interval=20s                    ← too late
+  ///   AdManager: no ad ready at transition …            ← forever after
+  static bool _sdkReady = false;
+
+  /// Call immediately after MobileAds.instance.initialize() resolves.
+  static void markSdkReady() => _sdkReady = true;
+
   // ── Interstitial ──────────────────────────────────────────────────────────
   void loadInterstitialAd() {
+    if (!_sdkReady) {
+      debugPrint('AdManager: SDK not ready — skipping load');
+      return;
+    }
     if (_isInterstitialLoading || _interstitialAd != null) return;
 
     _isInterstitialLoading = true;
