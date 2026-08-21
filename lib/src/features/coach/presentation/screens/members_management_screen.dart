@@ -1,9 +1,6 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -467,7 +464,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String _errorText = '';
-  bool _phoneChecking = false;
   bool _syncingPhoneText = false;
   String? _phoneError;
 
@@ -965,10 +961,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     // (accountRecovery is keyed by phone) for both of them.
     final normalizedPhone = _normalizePhone(_phoneCtrl.text);
     if (_phoneCtrl.text.trim().isNotEmpty) {
-      setState(() => _phoneChecking = true);
       final free = await _ensurePhoneCanBeUsed(normalizedPhone);
       if (!mounted) return;
-      setState(() => _phoneChecking = false);
       if (!free) {
         setState(() {
           _phoneError = 'phone_already_registered'.tr(context);

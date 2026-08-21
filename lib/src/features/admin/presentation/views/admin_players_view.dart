@@ -1,12 +1,9 @@
-import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui show TextDirection;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -4288,8 +4285,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
   UserModel? _selectedCoach;
 
   // ── Phone OTP state ───────────────────────────────────────────────────────────
-  bool _phoneChecking = false;
-  String? _phoneError;
 
   // ── Subscription plan picker ──────────────────────────────────────────────────
   Map<String, dynamic>? _selectedPlan; // null = custom
@@ -4697,7 +4692,17 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     final first = _firstCtrl.text.trim();
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
-    final phone = _phoneCtrl.text.trim();
+    // Normalise here, because nothing else does any more.
+    //
+    // _sendPhoneOtp() used to rewrite the field to +962… on its way to sending
+    // the code, so by the time _save() ran the number was already canonical.
+    // With the OTP step gone that rewrite went with it, and a number typed as
+    // 0791234567 would have been stored verbatim — breaking account recovery
+    // (accountRecovery is keyed by the normalised digits) and the player's own
+    // 2FA sign-in later.
+    final phone = _phoneCtrl.text.trim().isEmpty
+        ? ''
+        : _normalizePhone(_phoneCtrl.text);
     final weight = double.tryParse(_weightCtrl.text.trim());
     final height = double.tryParse(_heightCtrl.text.trim());
     final bodyFat = double.tryParse(_bodyFatCtrl.text.trim());
