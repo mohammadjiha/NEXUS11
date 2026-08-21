@@ -197,10 +197,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// moves forward to the next one. Uses the dedicated transition path so the
   /// ad still shows even though ads are otherwise suppressed mid-workout.
   void _triggerTransitionAd() {
-    // Fire-and-forget on purpose: the ad may need a moment to finish loading,
-    // and the athlete should move to the next exercise immediately rather than
-    // waiting on it.
-    unawaited(AdManager().showInterstitialAtWorkoutTransition());
+    // Synchronous and instant: it either shows the already-loaded ad right now
+    // or does nothing. It no longer waits for a load, so the ad can never
+    // arrive late — on top of the set the athlete has already started.
+    AdManager().showInterstitialAtWorkoutTransition();
   }
 
   @override

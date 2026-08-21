@@ -4288,16 +4288,8 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
   UserModel? _selectedCoach;
 
   // ── Phone OTP state ───────────────────────────────────────────────────────────
-  final _otpCtrl = TextEditingController();
-  String? _verificationId;
-  int? _resendToken;
   bool _phoneChecking = false;
-  bool _otpSent = false;
-  bool _otpVerifying = false;
-  bool _phoneVerified = false;
   String? _phoneError;
-  Timer? _resendTimer;
-  int _resendSeconds = 0;
 
   // ── Subscription plan picker ──────────────────────────────────────────────────
   Map<String, dynamic>? _selectedPlan; // null = custom
@@ -4337,7 +4329,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _phoneCtrl.dispose();
-    _otpCtrl.dispose();
     _weightCtrl.dispose();
     _heightCtrl.dispose();
     _bodyFatCtrl.dispose();
@@ -4347,7 +4338,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     _totalCtrl.dispose();
     _discountCtrl.dispose();
     _paidCtrl.dispose();
-    _resendTimer?.cancel();
     super.dispose();
   }
 
@@ -4362,373 +4352,18 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     return '+962$v';
   }
 
-  void _startOtpCountdown() {
-    _resendTimer?.cancel();
-    setState(() => _resendSeconds = 60);
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      setState(() {
-        _resendSeconds--;
-        if (_resendSeconds <= 0) t.cancel();
-      });
-    });
-  }
-
-  Future<void> _sendPhoneOtp({bool isResend = false}) async {
-    final raw = _phoneCtrl.text.trim();
-    if (raw.isEmpty) {
-      setState(() => _phoneError = 'أدخل رقم الهاتف أولاً');
-      return;
-    }
-    setState(() {
-      _phoneChecking = true;
-      _phoneVerified = false;
-      _phoneError = null;
-    });
-
-    try {
-      final normalized = _normalizePhone(raw);
-      _phoneCtrl.text = normalized;
-
-      if (kDebugMode) {
-        await FirebaseAuth.instance.setSettings(
-          appVerificationDisabledForTesting: true,
-        );
-      }
-
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: normalized,
-        forceResendingToken: isResend ? _resendToken : null,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (credential) async {
-          await _verifyPhoneCredential(credential);
-        },
-        verificationFailed: (e) {
-          if (!mounted) return;
-          setState(() {
-            _phoneChecking = false;
-            _phoneError = e.message ?? 'فشل إرسال الرمز';
-          });
-        },
-        codeSent: (verificationId, resendToken) {
-          if (!mounted) return;
-          setState(() {
-            _verificationId = verificationId;
-            _resendToken = resendToken;
-            _otpSent = true;
-            _phoneChecking = false;
-            _phoneError = null;
-          });
-          _startOtpCountdown();
-        },
-        codeAutoRetrievalTimeout: (verificationId) {
-          _verificationId = verificationId;
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _phoneChecking = false;
-        _phoneError = '$e';
-      });
-    }
-  }
-
-  Future<void> _verifyOtpCode() async {
-    final vid = _verificationId;
-    final code = _otpCtrl.text.trim();
-    if (vid == null || code.length < 4) {
-      setState(() => _phoneError = 'أدخل رمز التحقق');
-      return;
-    }
-    await _verifyPhoneCredential(
-      PhoneAuthProvider.credential(verificationId: vid, smsCode: code),
-    );
-  }
-
-  Future<void> _verifyPhoneCredential(PhoneAuthCredential credential) async {
-    setState(() {
-      _otpVerifying = true;
-      _phoneError = null;
-    });
-    FirebaseApp? secondaryApp;
-    try {
-      secondaryApp = await Firebase.initializeApp(
-        name: 'PhoneVerifyAdmin_${DateTime.now().microsecondsSinceEpoch}',
-        options: Firebase.app().options,
-      );
-      final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
-      await secondaryAuth.signInWithCredential(credential);
-      await secondaryAuth.signOut();
-      if (!mounted) return;
-      setState(() {
-        _otpVerifying = false;
-        _phoneVerified = true;
-        _phoneError = null;
-      });
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      if (e.code == 'provider-already-linked' ||
-          e.code == 'credential-already-in-use') {
-        setState(() {
-          _otpVerifying = false;
-          _phoneVerified = true;
-          _phoneError = null;
-        });
-        return;
-      }
-      setState(() {
-        _otpVerifying = false;
-        _phoneError = e.message ?? 'رمز غير صحيح';
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _otpVerifying = false;
-        _phoneError = '$e';
-      });
-    } finally {
-      secondaryApp?.delete().catchError((_) {});
-    }
-  }
-
+  /// Plain phone field — no SMS verification.
+  ///
+  /// The gym owner used to have to receive and type an OTP sent to the
+  /// PLAYER's phone before the player could be saved. The player is rarely
+  /// standing there, so this blocked routine data entry on someone else's
+  /// inbox. The number is simply recorded now; the player proves it is theirs
+  /// when they first sign in and pass the 2FA screen, which is unchanged.
   Widget _buildPhoneOtpWidget() {
-    // Web doesn't support Firebase Phone Auth without reCAPTCHA setup —
-    // just show the plain phone field and mark as verified automatically.
-    if (kIsWeb) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _field(
-            _phoneCtrl,
-            L.t('Phone *', 'الهاتف *'),
-            type: TextInputType.phone,
-          ),
-          SizedBox(height: 0.4.h),
-          Text(
-            'التحقق عبر OTP غير متاح على الويب',
-            style: TextStyle(color: Colors.white38, fontSize: 9.sp),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Phone input row
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _phoneCtrl,
-                keyboardType: TextInputType.phone,
-                style: TextStyle(color: Colors.white, fontSize: 12.sp),
-                onChanged: (_) {
-                  if (_phoneVerified)
-                    setState(() {
-                      _phoneVerified = false;
-                      _otpSent = false;
-                    });
-                },
-                decoration: InputDecoration(
-                  labelText: L.t('Phone *', 'الهاتف *'),
-                  labelStyle: TextStyle(color: Colors.white54, fontSize: 10.sp),
-                  filled: true,
-                  fillColor: _phoneVerified
-                      ? const Color(0xFF34C759).withValues(alpha: 0.12)
-                      : Colors.white.withValues(alpha: 0.07),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 3.w,
-                    vertical: 1.5.h,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(2.5.w),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(2.5.w),
-                    borderSide: _phoneVerified
-                        ? const BorderSide(color: Color(0xFF34C759), width: 1.5)
-                        : BorderSide.none,
-                  ),
-                  suffixIcon: _phoneVerified
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: Color(0xFF34C759),
-                        )
-                      : null,
-                ),
-              ),
-            ),
-            SizedBox(width: 2.w),
-            GestureDetector(
-              onTap: _phoneChecking
-                  ? null
-                  : () => _sendPhoneOtp(isResend: _otpSent),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF007AFF).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(2.5.w),
-                  border: Border.all(
-                    color: const Color(0xFF007AFF).withValues(alpha: 0.4),
-                  ),
-                ),
-                child: _phoneChecking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF007AFF),
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.send_rounded,
-                            color: const Color(0xFF007AFF),
-                            size: 13.sp,
-                          ),
-                          SizedBox(width: 1.w),
-                          Text(
-                            _otpSent ? 'إعادة إرسال' : 'إرسال كود',
-                            style: TextStyle(
-                              color: const Color(0xFF007AFF),
-                              fontSize: 9.sp,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ],
-        ),
-
-        // OTP input — shown after code is sent
-        if (_otpSent && !_phoneVerified) ...[
-          SizedBox(height: 1.h),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _otpCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: 6,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 8,
-                  ),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    hintText: '- - - - - -',
-                    hintStyle: TextStyle(
-                      color: Colors.white24,
-                      fontSize: 16.sp,
-                      letterSpacing: 8,
-                    ),
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.07),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 3.w,
-                      vertical: 1.5.h,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(2.5.w),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 2.w),
-              GestureDetector(
-                onTap: _otpVerifying ? null : _verifyOtpCode,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 3.w,
-                    vertical: 1.5.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(2.5.w),
-                    border: Border.all(
-                      color: const Color(0xFF34C759).withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: _otpVerifying
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            color: Color(0xFF34C759),
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text(
-                          'تحقق',
-                          style: TextStyle(
-                            color: const Color(0xFF34C759),
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          if (_resendSeconds > 0)
-            Padding(
-              padding: EdgeInsets.only(top: 0.5.h),
-              child: Text(
-                'إعادة الإرسال بعد $_resendSeconds ثانية',
-                style: TextStyle(color: Colors.white38, fontSize: 9.sp),
-              ),
-            ),
-        ],
-
-        // Error
-        if (_phoneError != null)
-          Padding(
-            padding: EdgeInsets.only(top: 0.5.h),
-            child: Text(
-              _phoneError!,
-              style: TextStyle(color: const Color(0xFFFF3B30), fontSize: 9.sp),
-            ),
-          ),
-
-        // Verified badge
-        if (_phoneVerified)
-          Padding(
-            padding: EdgeInsets.only(top: 0.5.h),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF34C759),
-                  size: 14,
-                ),
-                SizedBox(width: 1.w),
-                Text(
-                  'تم التحقق من الرقم',
-                  style: TextStyle(
-                    color: const Color(0xFF34C759),
-                    fontSize: 9.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
+    return _field(
+      _phoneCtrl,
+      L.t('Phone *', 'الهاتف *'),
+      type: TextInputType.phone,
     );
   }
 
@@ -5121,15 +4756,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       return;
     }
 
-    if (!kIsWeb && !_phoneVerified) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('يجب التحقق من رقم الهاتف أولاً'),
-          backgroundColor: const Color(0xFFFF3B30),
-        ),
-      );
-      return;
-    }
 
     setState(() => _saving = true);
     try {
@@ -5524,9 +5150,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                       ),
-                      onPressed: (_saving || (!kIsWeb && !_phoneVerified))
-                          ? null
-                          : _save,
+                      onPressed: _saving ? null : _save,
                       child: _saving
                           ? const SizedBox(
                               width: 22,
@@ -5536,34 +5160,18 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (!kIsWeb && !_phoneVerified)
-                                  Padding(
-                                    padding: EdgeInsets.only(left: 2.w),
-                                    child: Icon(
-                                      Icons.lock_rounded,
-                                      color: Colors.white54,
-                                      size: 14.sp,
-                                    ),
-                                  ),
-                                Text(
-                                  (!kIsWeb && !_phoneVerified)
-                                      ? L.t(
-                                          'Verify phone first',
-                                          'تحقق من الهاتف أولاً',
-                                        )
-                                      : L.t('Register Player', 'تسجيل اللاعب'),
-                                  style: TextStyle(
-                                    color: (!kIsWeb && !_phoneVerified)
-                                        ? Colors.white54
-                                        : Colors.white,
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                          // The button used to sit locked behind a
+                          // "Verify phone first" state until the OTP sent to
+                          // the player's phone was entered. There is no
+                          // verification step any more, so it is simply the
+                          // register action.
+                          : Text(
+                              L.t('Register Player', 'تسجيل اللاعب'),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                     ),
                   ),

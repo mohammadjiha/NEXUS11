@@ -91,10 +91,6 @@ class AdManager {
   DateTime? _lastTransitionAdTime;
   static const Duration _transitionAdMinGap = Duration(seconds: 10);
 
-  // How long a transition will wait for the next interstitial to finish
-  // preloading before giving up.
-  static const Duration _transitionAdMaxWait = Duration(seconds: 5);
-
   // ── App Open state ────────────────────────────────────────────────────────
   AppOpenAd? _appOpenAd;
   bool _isShowingAppOpenAd = false;
@@ -307,12 +303,20 @@ class AdManager {
   /// can't fire two ads back to back — but it is deliberately short, so every
   /// genuine exercise transition gets its ad.
   ///
-  /// If the next interstitial hasn't finished preloading yet (the previous one
-  /// was only just dismissed), this WAITS for it briefly instead of giving up.
-  /// Without that wait only the very first transition ever showed an ad: the
-  /// app-start preload covered transition #1, and every later transition
-  /// arrived while the replacement ad was still loading.
-  Future<void> showInterstitialAtWorkoutTransition() async {
+  /// **Never waits.** It shows the preloaded ad or does nothing.
+  ///
+  /// This used to poll for up to 5 seconds when the next interstitial hadn't
+  /// finished loading. The call is fire-and-forget, so the athlete moved on
+  /// immediately — and then the ad landed several seconds later, on top of the
+  /// set they had already started. An ad that interrupts an exercise is worse
+  /// than no ad at all, and it is the same "interrupts user action" pattern
+  /// that Play's Disruptive Ads policy targets.
+  ///
+  /// Skipping is cheap because the ad is almost always ready: the next one
+  /// starts preloading the moment the previous is dismissed, and a full
+  /// exercise (sets plus rest) takes far longer than a load. If it genuinely
+  /// isn't ready we kick off a load so the *next* transition has one.
+  void showInterstitialAtWorkoutTransition() {
     if (_isAnyFullScreenAdShowing) return;
     if (isUserPremium(_cachedUser)) return;
 
@@ -323,27 +327,15 @@ class AdManager {
       return;
     }
 
-    // Claim the slot up front so a second transition arriving while we're
-    // waiting below can't queue a duplicate ad.
-    _lastTransitionAdTime = DateTime.now();
-
     if (_interstitialAd == null) {
-      debugPrint('AdManager: transition ad still loading — waiting for it');
+      debugPrint('AdManager: no ad ready at transition — preloading for next');
       loadInterstitialAd();
-
-      final deadline = DateTime.now().add(_transitionAdMaxWait);
-      while (_interstitialAd == null && DateTime.now().isBefore(deadline)) {
-        await Future.delayed(const Duration(milliseconds: 250));
-      }
-
-      if (_interstitialAd == null) {
-        debugPrint('AdManager: transition ad never loaded — skipping');
-        return;
-      }
-      // Something else may have taken the screen while we waited.
-      if (_isAnyFullScreenAdShowing) return;
+      return;
     }
 
+    // Claim the slot only now that an ad is actually going up, so a skipped
+    // transition doesn't burn the cooldown for the one after it.
+    _lastTransitionAdTime = DateTime.now();
     _interstitialAd!.show();
   }
 

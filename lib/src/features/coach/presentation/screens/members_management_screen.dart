@@ -438,7 +438,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     return List.generate(10, (_) => chars[rnd.nextInt(chars.length)]).join();
   }
   final _phoneCtrl = TextEditingController();
-  final _otpCtrl = TextEditingController();
   final _coachNameCtrl = TextEditingController();
   // Filled from the current coach's own gym in initState (new player) or from
   // the player record (editing) — no hardcoded gym default.
@@ -469,21 +468,30 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   bool _obscurePassword = true;
   String _errorText = '';
   bool _phoneChecking = false;
-  bool _phoneVerified = false;
   bool _syncingPhoneText = false;
-  bool _otpSent = false;
-  bool _otpVerifying = false;
-  String? _verificationId;
-  int? _resendToken;
-  Timer? _resendTimer;
-  int _resendSeconds = 0;
   String? _phoneError;
+
+  /// The coach's number entry no longer goes through an SMS code.
+  ///
+  /// It used to: the coach typed the player's phone, an OTP was sent to that
+  /// phone, and the coach had to enter the code before the player could be
+  /// saved. That is backwards — the phone belongs to the *player*, who is not
+  /// in the room, so the coach was left waiting on someone else's SMS to
+  /// finish their own data entry.
+  ///
+  /// The number is now accepted on format alone here, and checked for being
+  /// already taken at save time ([_ensurePhoneCanBeUsed]). The player still
+  /// proves ownership of the number themselves, through the 2FA screen, the
+  /// first time they sign in — that flow is untouched.
+  bool get _phoneAccepted =>
+      _phoneCtrl.text.trim().isEmpty || _isValidPhoneFormat(_phoneCtrl.text);
+
   bool get _isEditing => widget.player != null;
   bool get _canRegister =>
       _firstNameCtrl.text.trim().isNotEmpty &&
       _emailCtrl.text.trim().isNotEmpty &&
       (_isEditing || _passwordCtrl.text.length >= 6) &&
-      _phoneVerified &&
+      _phoneAccepted &&
       _birthDate != null;
 
   @override
@@ -513,7 +521,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     _emailCtrl.text = player.email;
     _passwordCtrl.clear();
     _phoneCtrl.text = player.phone ?? '';
-    _phoneVerified = _phoneCtrl.text.trim().isNotEmpty;
     _coachNameCtrl.text = player.assignedCoachName ?? '';
     _gymCodeCtrl.text = player.gymCode ?? player.gymId ?? '1001';
     _weightCtrl.text = _numberText(player.weight);
@@ -561,8 +568,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _phoneCtrl.dispose();
-    _otpCtrl.dispose();
-    _resendTimer?.cancel();
     _coachNameCtrl.dispose();
     _gymCodeCtrl.dispose();
     _weightCtrl.dispose();
@@ -577,23 +582,15 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     super.dispose();
   }
 
+  /// Clears any stale "number already taken" message as soon as the coach
+  /// edits the field, and refreshes the save button's enabled state.
   void _resetPhoneVerification() {
     if (_syncingPhoneText) return;
-    final playerPhone = widget.player?.phone ?? '';
-    final isSamePhone =
-        _phoneKey(_normalizePhone(_phoneCtrl.text)) ==
-        _phoneKey(_normalizePhone(playerPhone));
-    final shouldBeVerified =
-        _isEditing && isSamePhone && playerPhone.isNotEmpty;
-    if (_phoneVerified == shouldBeVerified && _phoneError == null) return;
-    setState(() {
-      _phoneVerified = shouldBeVerified;
-      _phoneError = null;
-      _otpSent = false;
-      _verificationId = null;
-      _resendToken = null;
-      _otpCtrl.clear();
-    });
+    if (_phoneError == null) {
+      setState(() {}); // _canRegister reads the controller directly.
+      return;
+    }
+    setState(() => _phoneError = null);
   }
 
   String _normalizePhone(String raw) {
@@ -613,21 +610,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     return RegExp(r'^\+9627[789]\d{7}$').hasMatch(normalized);
   }
 
-  void _startOtpCountdown() {
-    _resendTimer?.cancel();
-    setState(() => _resendSeconds = 60);
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        _resendSeconds--;
-        if (_resendSeconds <= 0) timer.cancel();
-      });
-    });
-  }
-
   Future<bool> _ensurePhoneCanBeUsed(String normalized) async {
     final key = _phoneKey(normalized);
     final ownPhone = _phoneKey(_normalizePhone(widget.player?.phone ?? ''));
@@ -645,145 +627,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       // it's taken — treat as unusable rather than surfacing a raw error.
       if (e.code == 'permission-denied') return false;
       rethrow;
-    }
-  }
-
-  Future<void> _sendPhoneOtp({bool isResend = false}) async {
-    final raw = _phoneCtrl.text.trim();
-    if (!_isValidPhoneFormat(raw)) {
-      setState(() => _phoneError = 'phone_invalid_format'.tr(context));
-      return;
-    }
-
-    setState(() {
-      _phoneChecking = true;
-      _phoneVerified = false;
-      _phoneError = null;
-    });
-
-    try {
-      final normalized = _normalizePhone(raw);
-      final canUsePhone = await _ensurePhoneCanBeUsed(normalized);
-
-      if (!mounted) return;
-      if (!canUsePhone) {
-        setState(() {
-          _phoneChecking = false;
-          _phoneError = 'phone_already_registered'.tr(context);
-        });
-        return;
-      }
-
-      _syncingPhoneText = true;
-      _phoneCtrl.text = normalized;
-      _syncingPhoneText = false;
-
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: normalized,
-        forceResendingToken: isResend ? _resendToken : null,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (credential) async {
-          await _verifyPhoneCredential(credential);
-        },
-        verificationFailed: (e) {
-          if (!mounted) return;
-          setState(() {
-            _phoneChecking = false;
-            _phoneError = _phoneAuthError(e);
-          });
-        },
-        codeSent: (verificationId, resendToken) {
-          if (!mounted) return;
-          setState(() {
-            _verificationId = verificationId;
-            _resendToken = resendToken;
-            _otpSent = true;
-            _phoneChecking = false;
-            _phoneError = null;
-          });
-          _startOtpCountdown();
-        },
-        codeAutoRetrievalTimeout: (verificationId) {
-          _verificationId = verificationId;
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _phoneChecking = false;
-        _phoneError = '${'error_prefix'.tr(context)}$e';
-      });
-    }
-  }
-
-  Future<void> _verifyOtpCode() async {
-    final verificationId = _verificationId;
-    final code = _otpCtrl.text.trim();
-    if (verificationId == null || code.length < 4) {
-      setState(() => _phoneError = 'otp_code_required'.tr(context));
-      return;
-    }
-    final credential = PhoneAuthProvider.credential(
-      verificationId: verificationId,
-      smsCode: code,
-    );
-    await _verifyPhoneCredential(credential);
-  }
-
-  Future<void> _verifyPhoneCredential(PhoneAuthCredential credential) async {
-    setState(() {
-      _otpVerifying = true;
-      _phoneError = null;
-    });
-
-    FirebaseApp? secondaryApp;
-    try {
-      secondaryApp = await Firebase.initializeApp(
-        name: 'PhoneVerifyApp_${DateTime.now().microsecondsSinceEpoch}',
-        options: Firebase.app().options,
-      );
-      final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
-      await secondaryAuth.signInWithCredential(credential);
-      await secondaryAuth.signOut();
-
-      if (!mounted) return;
-      setState(() {
-        _otpVerifying = false;
-        _phoneChecking = false;
-        _phoneVerified = true;
-        _phoneError = null;
-      });
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _otpVerifying = false;
-        _phoneVerified = false;
-        _phoneError = _phoneAuthError(e);
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _otpVerifying = false;
-        _phoneVerified = false;
-        _phoneError = '${'error_prefix'.tr(context)}$e';
-      });
-    } finally {
-      await secondaryApp?.delete();
-    }
-  }
-
-  String _phoneAuthError(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'invalid-verification-code':
-        return 'otp_invalid_code'.tr(context);
-      case 'session-expired':
-        return 'otp_session_expired'.tr(context);
-      case 'too-many-requests':
-        return 'otp_too_many_requests'.tr(context);
-      case 'invalid-phone-number':
-        return 'phone_invalid_format'.tr(context);
-      default:
-        return e.message ?? '${'error_prefix'.tr(context)}${e.code}';
     }
   }
 
@@ -1100,7 +943,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     if (_firstNameCtrl.text.trim().isEmpty ||
         _emailCtrl.text.trim().isEmpty ||
         (!_isEditing && _passwordCtrl.text.length < 6) ||
-        !_phoneVerified ||
+        !_phoneAccepted ||
         _birthDate == null ||
         weight == null ||
         weight <= 0 ||
@@ -1116,6 +959,25 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       return;
     }
 
+    // The number is no longer proved by SMS, but it still has to be free.
+    // This check used to run as part of sending the OTP; without it two
+    // players could end up sharing a number, which breaks account recovery
+    // (accountRecovery is keyed by phone) for both of them.
+    final normalizedPhone = _normalizePhone(_phoneCtrl.text);
+    if (_phoneCtrl.text.trim().isNotEmpty) {
+      setState(() => _phoneChecking = true);
+      final free = await _ensurePhoneCanBeUsed(normalizedPhone);
+      if (!mounted) return;
+      setState(() => _phoneChecking = false);
+      if (!free) {
+        setState(() {
+          _phoneError = 'phone_already_registered'.tr(context);
+          _errorText = 'phone_already_registered'.tr(context);
+        });
+        return;
+      }
+    }
+
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() { _isLoading = true; _errorText = ''; });
@@ -1128,7 +990,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         lastName: _lastNameCtrl.text.trim(),
         email: _emailCtrl.text.trim(),
         password: _isEditing ? 'unchanged-password' : _passwordCtrl.text,
-        phone: _normalizePhone(_phoneCtrl.text),
+        phone: normalizedPhone,
         dateOfBirth: _birthDate!,
         assignedCoachName: _coachNameCtrl.text.trim(),
         weight: weight,
@@ -1352,17 +1214,18 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 controller: _phoneCtrl,
                 style: _fieldStyle(),
                 decoration: _inputDec('coach_phone_req'.tr(context)).copyWith(
-                  suffixIcon: _phoneVerified
+                  suffixIcon: _phoneCtrl.text.trim().isNotEmpty &&
+                          _isValidPhoneFormat(_phoneCtrl.text)
                       ? const Icon(
                           Icons.check_circle_rounded,
                           color: Color(0xFF34C759),
                         )
                       : null,
+                  errorText: _phoneError,
                 ),
                 keyboardType: TextInputType.phone,
               ),
               SizedBox(height: 1.h),
-              _buildPhoneOtpSection(),
               SizedBox(height: 1.2.h),
               _dateTile(
                 label: 'coach_birth_date_req'.tr(context),
@@ -1649,123 +1512,6 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           letterSpacing: 0.8,
         ),
       ),
-    );
-  }
-
-  Widget _buildPhoneOtpSection() {
-    if (_phoneVerified) {
-      return Row(
-        children: [
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF34C759)),
-          SizedBox(width: 2.w),
-          Expanded(
-            child: Text(
-              _normalizePhone(_phoneCtrl.text),
-              style: TextStyle(
-                color: const Color(0xFF1C1C1E),
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => setState(() {
-              _phoneVerified = false;
-              _otpSent = false;
-              _verificationId = null;
-              _otpCtrl.clear();
-            }),
-            child: Text('change'.tr(context)),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: _phoneChecking || _resendSeconds > 0
-                ? null
-                : () => _sendPhoneOtp(isResend: _otpSent),
-            icon: _phoneChecking
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.send_rounded),
-            label: Text(
-              _otpSent
-                  ? (_resendSeconds > 0
-                        ? '${'resend_otp_after'.tr(context)} $_resendSeconds'
-                        : 'resend_otp'.tr(context))
-                  : 'send_otp_verify_phone'.tr(context),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF007AFF),
-              side: const BorderSide(color: Color(0xFF007AFF), width: 1.3),
-              padding: EdgeInsets.symmetric(vertical: 1.6.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(3.w),
-              ),
-            ),
-          ),
-        ),
-        if (_otpSent) ...[
-          SizedBox(height: 1.h),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _otpCtrl,
-                  keyboardType: TextInputType.number,
-                  style: _fieldStyle(),
-                  decoration: _inputDec('otp_code'.tr(context)),
-                ),
-              ),
-              SizedBox(width: 2.w),
-              ElevatedButton(
-                onPressed: _otpVerifying ? null : _verifyOtpCode,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1C1C1E),
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 4.w,
-                    vertical: 1.55.h,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                ),
-                child: _otpVerifying
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text('verify'.tr(context)),
-              ),
-            ],
-          ),
-        ],
-        if (_phoneError != null) ...[
-          SizedBox(height: 0.8.h),
-          Text(
-            _phoneError!,
-            style: TextStyle(
-              color: const Color(0xFFFF3B30),
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ],
     );
   }
 
