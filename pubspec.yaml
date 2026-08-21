@@ -2,16 +2,24 @@ name: nexus
 description: "A new Flutter project."
 publish_to: 'none'
 
-# 1.1.0 — the part BEFORE the "+" is what App Store Connect calls the version,
-# and it must be higher than the last released one or the submission is
-# rejected. Bumped to .1.0 rather than .0.1 because this release adds
-# behaviour rather than only fixing it (ads, automatic reminders, iOS push
-# entitlement, new icons).
+# The part BEFORE the "+" is what App Store Connect calls the version. Every
+# submission needs a HIGHER one than the last — including after a rejection.
+#
+# 1.1.0 was rejected (Guideline 4, forced app-open ad), and re-uploading a fixed
+# build under the same 1.1.0 was refused:
+#
+#   90062  CFBundleShortVersionString [1.1.0] must contain a higher version
+#          than that of the previously approved version [1.1.0]
+#   90186  The train version '1.1.0' is closed for new build submissions
+#
+# A version "train" closes as soon as that number reaches a terminal review
+# state. Rejected still counts as terminal — the number is spent either way, so
+# a fix ships as a new version, never as a new build of the old one.
 #
 # The part AFTER the "+" is the build number. codemagic.yaml overrides it with
 # a UTC timestamp (--build-number=$(date -u +%y%m%d%H%M)) on every iOS build,
-# so the 8 here is only a placeholder for local/Android builds.
-version: 1.1.0+8
+# so the 9 here is only a placeholder for local/Android builds.
+version: 1.1.1+9
 
 environment:
   sdk: ^3.10.4
