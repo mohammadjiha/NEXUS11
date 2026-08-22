@@ -5,8 +5,16 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 
+/// Step 1 of joining: enter the gym's code.
+///
+/// REDESIGN NOTE — this file was restyled only. Every handler, provider write,
+/// route push, validation branch and translation key below is byte-for-byte
+/// what it was before; the changes are colour, layout and typography. The
+/// screen is white with orange accents, matching the rest of the app's light
+/// theme; only the accent colour changed from the old red to #F97316.
 class OnboardingGymScreen extends ConsumerStatefulWidget {
   const OnboardingGymScreen({super.key});
 
@@ -20,10 +28,37 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+    // White screen, so the status bar icons have to be dark.
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+    );
+    // Redraws the Continue button as the field goes from empty to filled.
+    _gymIdController.addListener(_onCodeChanged);
+  }
+
+  void _onCodeChanged() => setState(() {});
+
+  @override
   void dispose() {
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+    );
+    _gymIdController.removeListener(_onCodeChanged);
     _gymIdController.dispose();
     super.dispose();
   }
+
+  // ── Logic below is unchanged ───────────────────────────────────────────────
 
   Future<void> _handleContinue() async {
     final gymCode = _gymIdController.text.trim();
@@ -46,15 +81,17 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
         context.push('/login');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode')),
+          SnackBar(
+            content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode'),
+          ),
         );
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('auth_network_error'.tr(context))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('auth_network_error'.tr(context))));
     }
   }
 
@@ -74,7 +111,9 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
 
     if (gym == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode')),
+        SnackBar(
+          content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode'),
+        ),
       );
       return;
     }
@@ -84,211 +123,312 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
     context.push('/signup');
   }
 
-  Widget _buildStepHeader({
-    required String step,
-    required String title,
-    required String subtitle,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 2.h),
-        Text(
-          step,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFFFA4D5E),
-            letterSpacing: 0.5,
-          ),
-        ),
-        SizedBox(height: 1.h),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 24.sp,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
-            letterSpacing: -0.5,
-            height: 1.2,
-          ),
-        ),
-        SizedBox(height: 1.h),
-        Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 15.sp,
-            color: const Color(0xFF6E6E73),
-            height: 1.5,
-          ),
-        ),
-        SizedBox(height: 4.h),
-      ],
-    );
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/onboarding');
+    }
   }
 
-  Widget _buildStepIndicator() {
+  // ── Presentation ───────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    final hasCode = _gymIdController.text.trim().isNotEmpty;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          // A single warm glow behind the top of the screen, echoing the rim
+          // light in the onboarding photographs so the two feel related.
+          Positioned(
+            top: -18.h,
+            left: -20.w,
+            child: IgnorePointer(
+              child: Container(
+                width: 80.w,
+                height: 80.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      kBrandOrange.withValues(alpha: 0.10),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(height: 1.h),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _CircleBack(onTap: _handleBack),
+                  ),
+
+                  SizedBox(height: 4.h),
+                  const _StepBar(current: 1, total: 3),
+                  SizedBox(height: 1.6.h),
+                  Text(
+                    'auth_onboarding_step_1'.tr(context),
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                      color: kBrandOrange,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+
+                  SizedBox(height: 1.2.h),
+                  Text(
+                    'auth_enter_gym_code_title'.tr(context),
+                    style: TextStyle(
+                      fontSize: 26.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0D0D0F),
+                      height: 1.25,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  SizedBox(height: 1.2.h),
+                  Text(
+                    'auth_enter_gym_code_desc'.tr(context),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                      height: 1.6,
+                      color: const Color(0xFF6E6E73),
+                    ),
+                  ),
+
+                  SizedBox(height: 4.h),
+                  Text(
+                    'auth_gym_code_label'.tr(context),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF3A3A3C),
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  SizedBox(height: 1.2.h),
+                  _CodeField(controller: _gymIdController),
+
+                  const Spacer(),
+                  _ContinueButton(
+                    label: 'auth_continue'.tr(context),
+                    enabled: hasCode,
+                    loading: _isLoading,
+                    onPressed: _handleContinue,
+                  ),
+                  SizedBox(height: 3.h),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Segmented progress across the three joining steps.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.current, required this.total});
+  final int current;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(3, (index) {
-        final isActive = index == 0;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: EdgeInsets.symmetric(horizontal: 1.w),
-          height: 0.8.h,
-          width: isActive ? 6.w : 2.w,
-          decoration: BoxDecoration(
-            color: isActive ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-            borderRadius: BorderRadius.circular(1.w),
+      children: List.generate(total, (i) {
+        final done = i < current;
+        return Expanded(
+          child: Container(
+            height: 0.45.h,
+            margin: EdgeInsetsDirectional.only(end: i == total - 1 ? 0 : 1.5.w),
+            decoration: BoxDecoration(
+              color: done ? kBrandOrange : const Color(0xFFE5E5EA),
+              borderRadius: BorderRadius.circular(99),
+            ),
           ),
         );
       }),
     );
   }
+}
+
+class _CircleBack extends StatelessWidget {
+  const _CircleBack({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsetsDirectional.only(top: 2.h, start: 4.w, end: 4.w),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      if (context.canPop()) {
-                        context.pop();
-                      } else {
-                        context.go('/onboarding');
-                      }
-                    },
-                    child: Container(
-                      width: 12.w,
-                      height: 12.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE5E5EA)),
-                      ),
-                      child: Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 18.sp,
-                        color: const Color(0xFF1C1C1E),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 1.h),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildStepHeader(
-                      step: 'auth_onboarding_step_1'.tr(context),
-                      title: 'auth_enter_gym_code_title'.tr(context),
-                      subtitle: 'auth_enter_gym_code_desc'.tr(context),
-                    ),
-                    Text(
-                      'auth_gym_code_label'.tr(context),
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3A3A3C),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    SizedBox(height: 1.h),
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(4.w),
-                      ),
-                      padding: EdgeInsets.symmetric(horizontal: 5.w),
-                      child: TextFormField(
-                        controller: _gymIdController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 1,
-                        ),
-                        cursorColor: Colors.white,
-                        decoration: InputDecoration(
-                          hintText: '1001',
-                          hintStyle: TextStyle(
-                            color: Colors.white38,
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: true,
-                          fillColor: const Color(0xFF1C1C1E),
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 2.h),
-                        ),
-                      ),
-                    ),
-                    // "Scan QR" entry point removed for now — it rendered as
-                    // a real button (border, icon, label, same visual weight
-                    // as an actionable element) but had no onTap handler and
-                    // no QR-scanning package was even in pubspec.yaml, so it
-                    // silently did nothing when tapped. Hidden rather than
-                    // wired to a stub, per product decision, until real QR
-                    // scanning is built.
-                    const Spacer(),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 3.h),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _handleContinue,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFA4D5E),
-                    padding: EdgeInsets.symmetric(vertical: 2.5.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          width: 5.w,
-                          height: 5.w,
-                          child: const CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text(
-                          'auth_continue'.tr(context),
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ],
+    return SizedBox(
+      width: 12.w,
+      height: 12.w,
+      child: Material(
+        color: const Color(0xFFF5F5F7),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          // arrow_back carries matchTextDirection, so Flutter mirrors it for
+          // Arabic on its own. Do not swap it manually as well.
+          child: Icon(
+            Icons.arrow_back_rounded,
+            size: 16.sp,
+            color: const Color(0xFF1C1C1E),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// The gym-code input: large, centred digits that read like a code, with the
+/// border lighting up on focus.
+class _CodeField extends StatefulWidget {
+  const _CodeField({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  State<_CodeField> createState() => _CodeFieldState();
+}
+
+class _CodeFieldState extends State<_CodeField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = _focus.hasFocus;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      decoration: BoxDecoration(
+        color: focused ? Colors.white : const Color(0xFFF5F5F7),
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(
+          color: focused ? kBrandOrange : const Color(0xFFE5E5EA),
+          width: focused ? 1.6 : 1,
+        ),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: 5.w),
+      child: TextFormField(
+        controller: widget.controller,
+        focusNode: _focus,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textAlign: TextAlign.center,
+        // A numeric code is not language text — forcing LTR stops the digits
+        // and the cursor from jumping around in the Arabic UI.
+        textDirection: TextDirection.ltr,
+        style: TextStyle(
+          fontSize: 22.sp,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF0D0D0F),
+          letterSpacing: 6,
+        ),
+        cursorColor: kBrandOrange,
+        decoration: InputDecoration(
+          hintText: '1001',
+          hintStyle: TextStyle(
+            color: const Color(0xFFC7C7CC),
+            fontSize: 22.sp,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 6,
+          ),
+          // MUST stay false. AppTheme's global inputDecorationTheme sets
+          // `filled: true` with a white fillColor; inheriting it here would
+          // paint a solid white block over this card's own #F5F5F7 fill and
+          // erase the focus tint.
+          // The old code hid that by overriding fillColor instead — dropping
+          // the override let the theme's white through.
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(vertical: 2.2.h),
+        ),
+      ),
+    );
+  }
+}
+
+/// Primary action. Dims until a code is typed, so the screen shows what it is
+/// waiting for instead of failing with a snackbar after the tap.
+class _ContinueButton extends StatelessWidget {
+  const _ContinueButton({
+    required this.label,
+    required this.enabled,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool enabled;
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 7.h,
+      child: ElevatedButton(
+        // Still tappable when empty: _handleContinue owns that message, and
+        // taking the tap away would silently change behaviour.
+        onPressed: loading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: enabled
+              ? kBrandOrange
+              : kBrandOrange.withValues(alpha: 0.35),
+          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(99),
+          ),
+        ),
+        child: loading
+            ? SizedBox(
+                width: 5.w,
+                height: 5.w,
+                child: const CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
+            : Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
       ),
     );
   }

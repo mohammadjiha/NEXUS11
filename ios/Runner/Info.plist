@@ -98,7 +98,6 @@
 		<false/>
 		<key>GADApplicationIdentifier</key>
 		<string>ca-app-pub-5042589312000747~7490847860</string>
-
 		<!-- App Tracking Transparency. The Google Mobile Ads SDK reads the
 		     IDFA; Apple guideline 5.1.2 requires this prompt and an
 		     explanatory string before that can happen. Missing string =
@@ -106,7 +105,6 @@
 		     collect. -->
 		<key>NSUserTrackingUsageDescription</key>
 		<string>نستخدم هذا الإذن لعرض إعلانات أكثر ملاءمة لاهتماماتك. يمكنك الرفض وسيستمر التطبيق بالعمل كاملاً مع إعلانات عامة.</string>
-
 		<!-- SKAdNetwork — lets ad networks attribute installs without tracking
 		     the user. Not a rejection blocker, but omitting it measurably
 		     lowers iOS ad revenue because buyers can't measure campaigns.

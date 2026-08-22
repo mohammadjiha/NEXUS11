@@ -16,6 +16,13 @@ final stepsProvider = FutureProvider<int>((ref) async {
   return healthService.getTodaySteps();
 });
 
+/// Calories actively burned today, per the connected watch. 0 when no device
+/// is connected — which the UI must present as "not tracked", not as "you
+/// burned nothing".
+final activeEnergyProvider = FutureProvider<int>((ref) async {
+  return healthService.getTodayActiveEnergy();
+});
+
 final heartRateSamplesProvider = FutureProvider<List<HeartRateSample>>((ref) async {
   return healthService.getHeartRateSamples();
 });

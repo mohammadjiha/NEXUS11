@@ -427,6 +427,46 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
       rethrow;
     }
 
+    // 2b. Append today's snapshot to the weight history.
+    //
+    // body_composition is a single document that every save overwrites, so the
+    // app has never had a weight SERIES — only weight, previousWeight and
+    // initialWeight. That is why the dashboard sparkline was a fixed decorative
+    // wave rather than a plot. One dated document per day fixes that going
+    // forward; it cannot recover the past, so the BMI calendar starts empty and
+    // fills in from here.
+    //
+    // Stored inside the existing `metrics` subcollection (doc id = the date)
+    // rather than a new one, because firestore.rules already grants the player
+    // read/write over metrics/{metricId} — no rule change, no new attack
+    // surface. Every existing reader addresses body_composition by name, so a
+    // dated sibling is invisible to them.
+    //
+    // Fire-and-forget and merge-based: re-saving on the same day overwrites
+    // that day rather than appending, and a failure here must never block the
+    // real save above.
+    if (metrics.weight > 0) {
+      final now = DateTime.now();
+      final dateId =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('metrics')
+          .doc(dateId)
+          .set({
+            'date': dateId,
+            'weight': metrics.weight,
+            'bmi': metrics.bmi,
+            'bodyFat': metrics.bodyFat,
+            'muscleMass': metrics.muscleMass,
+            'userId': user.uid,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true))
+          .ignore();
+    }
+
     // 3. Mirror body fields to users/{uid} main doc so admin/coach/superAdmin
     //    see the latest metrics without querying the subcollection.
     try {

@@ -110,6 +110,38 @@ class HealthService {
     }
   }
 
+  /// Calories the player has actively burned today, from the watch.
+  ///
+  /// ACTIVE_ENERGY_BURNED was already in requestPermissions()'s type list but
+  /// nothing ever read it, so the grant was being asked for and then wasted.
+  /// "Active" excludes basal metabolism — this is movement, not simply being
+  /// alive, which is what a "calories burned" figure is expected to mean.
+  Future<int> getTodayActiveEnergy() async {
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+
+    try {
+      final data = await _health.getHealthDataFromTypes(
+        types: [HealthDataType.ACTIVE_ENERGY_BURNED],
+        startTime: midnight,
+        endTime: now,
+      );
+
+      var total = 0.0;
+      for (final p in data) {
+        final v = p.value;
+        if (v is NumericHealthValue) {
+          total += v.numericValue.toDouble();
+        } else {
+          total += double.tryParse(v.toString()) ?? 0;
+        }
+      }
+      return total.round();
+    } catch (e) {
+      return 0;
+    }
+  }
+
   /// Heart-rate samples over [window] (default: last 24h), oldest first —
   /// the real trend data behind the day's chart. Downsampled to at most
   /// [maxPoints] evenly-spaced samples so the chart stays readable even

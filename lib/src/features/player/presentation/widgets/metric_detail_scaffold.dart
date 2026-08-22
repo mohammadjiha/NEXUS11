@@ -1,0 +1,276 @@
+import 'package:flutter/material.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../providers/dashboard_providers.dart';
+
+const Color kMdInk = Color(0xFF0D0D0F);
+const Color kMdMuted = Color(0xFF8A8A90);
+const Color kMdFill = Color(0xFFF5F5F7);
+const Color kMdLine = Color(0xFFE5E5EA);
+
+/// Shared chrome for the four metric-detail screens (BMI, hydration, calories,
+/// macros).
+///
+/// They differ only in what sits under the headline, so the back bar, the big
+/// value and the caption live here once. The reference design puts a settings
+/// gear opposite the back button on every one of these screens; there is
+/// nothing for it to open, so it is left out rather than shipped as a button
+/// that does nothing.
+class MetricDetailScaffold extends StatelessWidget {
+  const MetricDetailScaffold({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.unit,
+    required this.caption,
+    required this.children,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color iconColor;
+
+  /// The headline number, already formatted.
+  final String value;
+  final String unit;
+
+  /// The sentence under the headline.
+  final String caption;
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 11.w,
+                      height: 11.w,
+                      decoration: const BoxDecoration(
+                        color: kMdFill,
+                        shape: BoxShape.circle,
+                      ),
+                      // Mirrors itself under an RTL Directionality.
+                      child: Icon(
+                        Icons.arrow_back_rounded,
+                        size: 15.sp,
+                        color: kMdInk,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w900,
+                        color: kMdInk,
+                      ),
+                    ),
+                  ),
+                  // Balances the back button so the title stays centred.
+                  SizedBox(width: 11.w),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(5.w, 3.h, 5.w, 4.h),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(icon, size: 20.sp, color: iconColor),
+                        SizedBox(width: 2.w),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text.rich(
+                              TextSpan(
+                                text: value,
+                                style: TextStyle(
+                                  fontSize: 34.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: kMdInk,
+                                  letterSpacing: -1.5,
+                                  height: 1,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: ' $unit',
+                                    style: TextStyle(
+                                      fontSize: 17.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: kMdMuted,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 1.2.h),
+                    Text(
+                      caption,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: kMdMuted,
+                      ),
+                    ),
+                    SizedBox(height: 3.h),
+                    ...children,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The 1d / 1w / 1m / All strip, shared by the calorie and BMI screens.
+///
+/// Pinned to LTR: the labels are a left-to-right time axis in Latin script, and
+/// under the app's RTL Directionality the row came out reversed — "All" first,
+/// "1d" last — which reads as a different control.
+class MetricRangeTabs extends StatelessWidget {
+  const MetricRangeTabs({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+    this.ranges = const [
+      KcalRange.day,
+      KcalRange.week,
+      KcalRange.month,
+      KcalRange.all,
+    ],
+  });
+
+  final KcalRange selected;
+  final ValueChanged<KcalRange> onChanged;
+  final List<KcalRange> ranges;
+
+  static const _labels = <KcalRange, String>{
+    KcalRange.day: '1d',
+    KcalRange.week: '1w',
+    KcalRange.month: '1m',
+    KcalRange.year: '1y',
+    KcalRange.all: 'All',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(1.2.w),
+      decoration: BoxDecoration(
+        color: kMdFill,
+        borderRadius: BorderRadius.circular(4.w),
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            for (final range in ranges)
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(range),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 1.1.h),
+                    decoration: BoxDecoration(
+                      color: selected == range ? kMdInk : Colors.transparent,
+                      borderRadius: BorderRadius.circular(3.w),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _labels[range] ?? '',
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: selected == range ? Colors.white : kMdMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty state used whenever a screen has nothing to plot yet.
+class MetricEmptyState extends StatelessWidget {
+  const MetricEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(5.w),
+      decoration: BoxDecoration(
+        color: kMdFill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 26.sp, color: kBrandOrange),
+          SizedBox(height: 1.4.h),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w800,
+              color: kMdInk,
+            ),
+          ),
+          SizedBox(height: 0.8.h),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: kMdMuted,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

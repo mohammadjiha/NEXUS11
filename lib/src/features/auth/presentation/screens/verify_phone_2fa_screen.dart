@@ -13,9 +13,15 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/auth_repository.dart'
     show authRepositoryProvider, currentUserModelProvider;
 
+/// REDESIGN NOTE — restyled only. The device gate, the phone lookup, the OTP
+/// send/verify/resend paths, the role routing in _finishVerification and the
+/// sign-out in _abortAndGoLogin are byte-for-byte unchanged. Only colours,
+/// radii and the back button's shape moved: the screen's old red (#FA4D5E)
+/// is now the brand orange (#F97316).
 class VerifyPhone2FAScreen extends ConsumerStatefulWidget {
   const VerifyPhone2FAScreen({super.key});
 
@@ -373,17 +379,18 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       GestureDetector(
                         onTap: _abortAndGoLogin,
                         child: Container(
-                          width: 10.w,
-                          height: 10.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF5F5F7),
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFE5E5EA)),
                           ),
-                          child: const Icon(
-                            Icons.arrow_back_ios_new,
-                            size: 16,
-                            color: Color(0xFF1C1C1E),
+                          // arrow_back carries matchTextDirection — Flutter
+                          // mirrors it for Arabic. Do not swap it manually.
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 15.sp,
+                            color: const Color(0xFF1C1C1E),
                           ),
                         ),
                       ),
@@ -394,14 +401,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         width: 16.w,
                         height: 16.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFDE9EB),
+                          color: kBrandOrange.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4.w),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.shield_outlined,
                           size: 28.sp,
-                          color: const Color(0xFFFA4D5E),
+                          color: kBrandOrange,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -410,9 +417,11 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       Text(
                         'two_factor_verification_title'.tr(context),
                         style: TextStyle(
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.w900,
-                          color: const Color(0xFF1C1C1E),
+                          fontSize: 24.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0D0D0F),
+                          height: 1.25,
+                          letterSpacing: -0.3,
                         ),
                       ),
                       SizedBox(height: 1.h),
@@ -432,7 +441,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       if (_isLoading && !_otpSent)
                         const Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFFFA4D5E),
+                            color: kBrandOrange,
                           ),
                         )
                       else ...[
@@ -491,7 +500,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                                   BorderRadius.circular(3.w),
                                               border: Border.all(
                                                 color: isActive
-                                                    ? const Color(0xFFFA4D5E)
+                                                    ? kBrandOrange
                                                     : const Color(0xFFE5E5EA),
                                                 width: isActive ? 1.6 : 1,
                                               ),
@@ -502,7 +511,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                               style: TextStyle(
                                                 fontSize: 24.sp,
                                                 fontWeight: FontWeight.w900,
-                                                color: const Color(0xFF1C1C1E),
+                                                color: const Color(0xFF0D0D0F),
                                               ),
                                             ),
                                           ),
@@ -548,7 +557,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF1C1C1E),
+                                      color: kBrandOrange,
                                     ),
                                   ),
                                 ),
@@ -561,13 +570,13 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _verifyOtp,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFA4D5E),
-                              disabledBackgroundColor: const Color(
-                                0xFF1C1C1E,
-                              ).withAlpha(100),
-                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                              backgroundColor: kBrandOrange,
+                              disabledBackgroundColor: kBrandOrange.withValues(
+                                alpha: 0.35,
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 2.1.h),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(99),
                               ),
                               elevation: 0,
                             ),

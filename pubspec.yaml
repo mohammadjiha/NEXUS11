@@ -109,6 +109,12 @@ flutter:
 
   assets:
     - assets/images/
+    # Subfolders are NOT covered by the parent entry — each needs its own line.
+    - assets/images/onboarding/
+    # Workout hero photos, keyed by category (see _workoutImageFor). The
+    # dashboard card degrades to a plain dark panel for any file that is
+    # missing, so this entry is safe to keep while the folder fills up.
+    - assets/images/workouts/
     - assets/icons/
     - assets/data/
     - assets/90_detailed_diet_plans.json
@@ -148,16 +154,28 @@ flutter_launcher_icons:
     generate: false
 
 # ── Native Splash Screen ──────────────────────────────────────────────────────
+# Brand orange (#F97316) with the white logo, matching SplashScreen.
+#
+# These two splashes run back to back: the OS draws this one from the moment
+# the app is tapped, then Flutter's SplashScreen takes over. When they differ
+# the user sees a colour flash between them — which is exactly what a white
+# native splash handing over to an orange Flutter one produced.
+#
+# The white logo is a generated recolour of nexus_logo.png; the native splash
+# cannot tint an image the way Image.asset(color:) does, so it needs its own
+# white file.
+#
+# Regenerate after any change here:  dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#FFFFFF"
-  image: assets/images/nexus_logo.png
-  image_dark: assets/images/nexus_logo.png
-  color_dark: "#FFFFFF"
+  color: "#F97316"
+  image: assets/images/nexus_logo_white.png
+  image_dark: assets/images/nexus_logo_white.png
+  color_dark: "#F97316"
   android_12:
-    image: assets/images/nexus_logo.png
-    icon_background_color: "#FFFFFF"
-    image_dark: assets/images/nexus_logo.png
-    icon_background_color_dark: "#FFFFFF"
+    image: assets/images/nexus_logo_white.png
+    icon_background_color: "#F97316"
+    image_dark: assets/images/nexus_logo_white.png
+    icon_background_color_dark: "#F97316"
   fullscreen: false
   android: true
   ios: true

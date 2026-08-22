@@ -10,8 +10,16 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 enum _Step { phone, otp, newPassword }
+
+/// REDESIGN NOTE — restyled only. Every branch of _sendOtp / _verifyOtp /
+/// _resetPassword, the rate limiter, the device-id rebind, the error mappers
+/// and the AppBar's three-way back logic are byte-for-byte unchanged. What
+/// moved: the black button and black focus ring became #F97316, the fields
+/// picked up the pill/rounded look of the login screen, and the three steps
+/// now show a progress bar — which only reads the existing `_step`.
 
 class ForgotPhoneScreen extends StatefulWidget {
   const ForgotPhoneScreen({super.key});
@@ -263,8 +271,23 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
+          leadingWidth: 16.w,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            // arrow_back carries matchTextDirection — Flutter mirrors it for
+            // Arabic. Do not swap it manually as well.
+            icon: Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF5F5F7),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 15.sp,
+                color: const Color(0xFF1C1C1E),
+              ),
+            ),
             onPressed: () {
               if (_step == _Step.otp) {
                 setState(() { _step = _Step.phone; _error = null; });
@@ -283,16 +306,27 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         body: SafeArea(
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: KeyedSubtree(
-                key: ValueKey(_step),
-                child: switch (_step) {
-                  _Step.phone       => _buildPhoneStep(),
-                  _Step.otp         => _buildOtpStep(),
-                  _Step.newPassword => _buildPasswordStep(),
-                },
-              ),
+            child: Column(
+              // stretch, not start: the AnimatedSwitcher below shrink-wraps
+              // under loose constraints, which would stop the primary button
+              // from filling the width the way it did as the scroll view's
+              // direct child.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _StepBar(current: _step.index + 1, total: _Step.values.length),
+                SizedBox(height: 3.h),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: KeyedSubtree(
+                    key: ValueKey(_step),
+                    child: switch (_step) {
+                      _Step.phone       => _buildPhoneStep(),
+                      _Step.otp         => _buildOtpStep(),
+                      _Step.newPassword => _buildPasswordStep(),
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -364,7 +398,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
+                      color: kBrandOrange,
                     ),
                   ),
                 ),
@@ -421,9 +455,11 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         Text(
           title,
           style: TextStyle(
-            fontSize: 22.sp,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFF1C1C1E),
+            fontSize: 24.sp,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF0D0D0F),
+            height: 1.25,
+            letterSpacing: -0.3,
           ),
         ),
         SizedBox(height: 1.h),
@@ -448,7 +484,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       keyboardType: keyboard,
       inputFormatters: formatters,
       textDirection: TextDirection.ltr,
-      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF1C1C1E)),
+      cursorColor: kBrandOrange,
+      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF0D0D0F)),
       decoration: _decoration(label: label, hint: hint, prefix: Icon(icon)),
     );
   }
@@ -463,7 +500,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       controller: controller,
       obscureText: !show,
       textDirection: TextDirection.ltr,
-      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF1C1C1E)),
+      cursorColor: kBrandOrange,
+      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF0D0D0F)),
       decoration: _decoration(
         label: label,
         hint: '••••••',
@@ -482,20 +520,30 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     required Widget prefix,
     Widget? suffix,
   }) {
-    const radius = BorderRadius.all(Radius.circular(14));
+    final radius = BorderRadius.all(Radius.circular(3.5.w));
     const side   = BorderSide(color: Color(0xFFE5E5EA));
     return InputDecoration(
       labelText: label,
       hintText: hint,
       prefixIcon: prefix,
       suffixIcon: suffix,
+      // The label sits ON the border once it floats, so it has to be the same
+      // colour as the ring it interrupts.
+      floatingLabelStyle: const TextStyle(
+        color: kBrandOrange,
+        fontWeight: FontWeight.w700,
+      ),
+      labelStyle: const TextStyle(color: Color(0xFF6E6E73)),
+      hintStyle: const TextStyle(color: Color(0xFFB0B0B5)),
+      prefixIconColor: const Color(0xFF8E8E93),
+      suffixIconColor: const Color(0xFF8E8E93),
       filled: true,
       fillColor: const Color(0xFFF5F5F7),
-      border:        const OutlineInputBorder(borderRadius: radius, borderSide: side),
-      enabledBorder: const OutlineInputBorder(borderRadius: radius, borderSide: side),
-      focusedBorder: const OutlineInputBorder(
+      border:        OutlineInputBorder(borderRadius: radius, borderSide: side),
+      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: side),
+      focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide(color: Color(0xFF1C1C1E), width: 1.5),
+        borderSide: const BorderSide(color: kBrandOrange, width: 1.5),
       ),
     );
   }
@@ -521,11 +569,12 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       child: ElevatedButton(
         onPressed: _isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1C1C1E),
+          backgroundColor: kBrandOrange,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF1C1C1E).withAlpha(100),
-          padding: EdgeInsets.symmetric(vertical: 2.h),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
+          elevation: 0,
+          padding: EdgeInsets.symmetric(vertical: 2.1.h),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
         ),
         child: _isLoading
             ? const SizedBox(
@@ -535,6 +584,33 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
               )
             : Text(label, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
       ),
+    );
+  }
+}
+
+/// Three orange segments, one per _Step. Purely a readout of `_step`.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.current, required this.total});
+
+  final int current;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(total, (i) {
+        final done = i < current;
+        return Expanded(
+          child: Container(
+            height: 0.5.h,
+            margin: EdgeInsetsDirectional.only(end: i == total - 1 ? 0 : 1.5.w),
+            decoration: BoxDecoration(
+              color: done ? kBrandOrange : const Color(0xFFE5E5EA),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        );
+      }),
     );
   }
 }

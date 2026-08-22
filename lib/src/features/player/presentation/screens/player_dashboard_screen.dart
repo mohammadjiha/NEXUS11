@@ -2,9 +2,13 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+// hide TextDirection: intl exports a class of that name (with LTR/RTL
+// constants) which shadows dart:ui's enum, so `TextDirection.ltr` in the
+// Activities tab strip resolved to the wrong type and failed to compile.
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -30,9 +34,23 @@ import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_co
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
-import '../../../../features/smart_workout/providers/workout_history_provider.dart';
+import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/user/models/user_model.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../providers/dashboard_providers.dart';
+import 'fitness_score_screen.dart';
+
+// ── Dashboard palette ────────────────────────────────────────────────────────
+// The screen used to be built on #FA4D5E (red) over an #F5F5F7 page. The
+// redesign moves it onto the brand orange over white, with #F5F5F7 demoted from
+// page background to card fill — the same three roles every other redesigned
+// screen now uses, so a card lifted from here looks native anywhere else.
+const Color _kInk = Color(0xFF0D0D0F); // primary text
+const Color _kMuted = Color(0xFF8A8A90); // secondary text
+const Color _kLine = Color(0xFFE9EBEE); // hairline borders
+const Color _kFill = Color(0xFFF5F5F7); // card / chip fill
+const Color _kDark = Color(0xFF141416); // dark hero cards
 
 class BottomNavIndexNotifier extends Notifier<int> {
   @override
@@ -180,6 +198,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   /// Number of bottom-nav destinations. Must match _buildNavBarContent.
   static const int _tabCount = 5;
 
+  /// Which span the Activities chart is showing. View state only — nothing
+  /// outside that one card reads it, so it stays off the provider graph.
+  KcalRange _range = KcalRange.week;
+
   /// Tabs the user has opened at least once. Everything in here stays mounted
   /// for the rest of the session; everything else is still an empty box, so a
   /// player who never opens Community never pays for building it.
@@ -211,7 +233,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     required String initials,
     required BodyMetrics metrics,
     required Map<String, int> nutrition,
-    required List<CompletedSession> workoutHistory,
     required RoutineModel? todaysRoutine,
     required UserModel? userModel,
     required UserModel? coach,
@@ -224,7 +245,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         ref: ref,
         metrics: metrics,
         nutrition: nutrition,
-        workoutHistory: workoutHistory,
         todaysRoutine: todaysRoutine,
         userModel: userModel,
         coach: coach,
@@ -243,7 +263,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final initials = ref.watch(currentUserInitialsProvider);
     final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
     final nutrition = ref.watch(nutritionTodayProvider);
-    final workoutHistory = ref.watch(workoutHistoryProvider);
     final todaysRoutine = ref.watch(todaysRoutineProvider);
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
     final coach = ref.watch(assignedCoachProvider).asData?.value;
@@ -269,7 +288,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     // (the router) beats two inconsistent ones.
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Tabs are kept alive once visited.
@@ -295,7 +314,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 initials: initials,
                 metrics: metrics,
                 nutrition: nutrition,
-                workoutHistory: workoutHistory,
                 todaysRoutine: todaysRoutine,
                 userModel: userModel,
                 coach: coach,
@@ -315,7 +333,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     required WidgetRef ref,
     required BodyMetrics metrics,
     required Map<String, int> nutrition,
-    required List<CompletedSession> workoutHistory,
     RoutineModel? todaysRoutine,
     UserModel? userModel,
     UserModel? coach,
@@ -332,26 +349,31 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       // showing (BUG-5 fix): anything before now counts as expired.
       daysLeft = subEnd.isBefore(now) ? -1 : subEnd.difference(now).inDays;
     }
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsetsDirectional.only(
-          start: 4.4.w,
-          end: 4.4.w,
-          bottom: 13.3.h,
-          top: 2.2.h,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildTopBar(
-              context: context,
-              ref: ref,
-              metrics: metrics,
-              firstName: firstName,
-              initials: initials,
+    // No SafeArea here any more: the header is a dark panel that deliberately
+    // runs behind the status bar, so it has to receive the top inset itself
+    // rather than have a SafeArea eat it first. Everything below the header is
+    // re-padded in the inner Column.
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTopBar(
+            context: context,
+            ref: ref,
+            metrics: metrics,
+            firstName: firstName,
+            initials: initials,
+          ),
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: 4.4.w,
+              end: 4.4.w,
+              bottom: 13.3.h,
+              top: 2.6.h,
             ),
-            SizedBox(height: 2.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             if (daysLeft != null && daysLeft <= 7)
               Container(
                 margin: EdgeInsets.only(bottom: 2.h),
@@ -429,24 +451,24 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
               ),
             SizedBox(height: 1.3.h),
-            // Subscription details were moved to the Profile screen (a dedicated
-            // "Subscription Details" section with larger, clearer text).
-            _buildStreakCard(context, ref, workoutHistory),
-            SizedBox(height: 2.2.h),
+
+            // ── Fitness metrics ─────────────────────────────────────────────
             _buildSectionHeader(
-              title: 'todays_stats'.tr(context),
+              title: L.t('Fitness Metrics', 'مؤشراتك'),
               linkText: 'details'.tr(context),
-              // Was a no-op (onTap: () {}) — dead link. No dedicated stats
-              // screen exists yet; Profile is the closest existing place
-              // that surfaces the player's own metrics/history.
+              // This link was a no-op (onTap: () {}) originally, then pointed
+              // at Profile for want of anywhere better. It now opens the
+              // six-axis radar, which is what it always meant.
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                MaterialPageRoute(builder: (_) => const FitnessScoreScreen()),
               ),
             ),
             SizedBox(height: 1.7.h),
             _buildTodayStatsCard(context, ref, metrics, nutrition),
             SizedBox(height: 3.3.h),
+
+            // ── Today's workout ─────────────────────────────────────────────
             _buildSectionHeader(
               title: 'todays_workout'.tr(context),
               linkText: 'full_plan'.tr(context),
@@ -456,14 +478,43 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             SizedBox(height: 1.7.h),
             _buildTodayWorkoutCard(context, todaysRoutine, ref),
             SizedBox(height: 3.3.h),
-            _buildFormCheckerCard(context),
+
+            // ── Diet & nutrition ────────────────────────────────────────────
+            // Heading and strip appear together or not at all.
+            ...() {
+              final strip = _buildMealsStrip(context, ref);
+              if (strip == null) return <Widget>[];
+              return <Widget>[
+                _buildSectionHeader(
+                  title: L.t('Diet & Nutrition', 'التغذية'),
+                  linkText: 'details'.tr(context),
+                  onTap: () =>
+                      ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+                ),
+                SizedBox(height: 1.7.h),
+                strip,
+                SizedBox(height: 3.3.h),
+              ];
+            }(),
+
+            // ── Activities ──────────────────────────────────────────────────
+            _buildSectionHeader(
+              title: L.t('Activities', 'نشاطك'),
+              linkText: 'details'.tr(context),
+              onTap: () =>
+                  ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+            ),
+            SizedBox(height: 1.7.h),
+            _buildActivitySection(context, ref),
             SizedBox(height: 3.3.h),
+
+            // ── Coaches ─────────────────────────────────────────────────────
             Text(
               L.t('Your Coaches', 'مدرباك'),
               style: TextStyle(
                 fontSize: 19.1.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0D0D0F),
+                color: _kInk,
               ),
             ),
             SizedBox(height: 1.7.h),
@@ -486,108 +537,81 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     DateTime.now().difference(coach!.lastLogin!) <=
                         const Duration(hours: 2);
 
-                // IntrinsicHeight bounds the stretch — a bare stretch Row
-                // inside this unbounded scroll column blows up layout with
-                // infinite height (blank screen).
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _buildCoachTile(
-                          icon: Icons.smart_toy_outlined,
-                          iconColor: const Color(0xFF9B7BF0),
-                          iconBg: const Color(0xFFEFEAFE),
-                          // Flat glyph — tinted to the tile's purple accent.
-                          iconOverride: const AppIcon(
-                            AppIcons.aiChat,
-                            size: 28,
-                            color: Color(0xFF9B7BF0),
-                          ),
-                          title: L.t('Smart Coach', 'المدرب الذكي'),
-                          subtitle: L.t(
-                            'AI chat that knows your context',
-                            'شات AI يعرف سياقك',
-                          ),
-                          subtitleColor: const Color(0xFF8A8A90),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AiCoachChatScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: _buildCoachTile(
-                          icon: Icons.person_outline_rounded,
-                          iconColor: const Color(0xFF55565B),
-                          iconBg: const Color(0xFFECEEF1),
-                          // The person, not the plan: this tile opens a chat
-                          // with the assigned human coach. coach-plan.png (a
-                          // clipboard) belongs on the nutrition screen, where
-                          // it represents the plan he wrote.
-                          iconOverride: const AppIcon(
-                            AppIcons.humanCoach,
-                            size: 28,
-                            tintable: false,
-                          ),
-                          title: liveName ?? 'dash_assigned_coach'.tr(context),
-                          subtitle: coach != null && isCoachOnline
-                              ? L.t('Online now', 'متصل الآن')
-                              : 'dash_human_coach_preview'.tr(context),
-                          subtitleColor: coach != null && isCoachOnline
-                              ? const Color(0xFF34C759)
-                              : const Color(0xFF8A8A90),
-                          showOnlineDot: coach != null && isCoachOnline,
-                          onTap: () {
-                            final coachUid = userModel?.assignedCoachUid
-                                ?.trim();
-                            final playerUid = userModel?.uid.trim();
-                            if (coachUid != null &&
-                                playerUid != null &&
-                                coachUid.isNotEmpty &&
-                                playerUid.isNotEmpty) {
-                              final chatId = '${playerUid}_$coachUid';
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => HumanCoachChatScreen(
-                                    chatId: chatId,
-                                    participantName:
-                                        liveName ?? 'coach_label'.tr(context),
-                                  ),
-                                ),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'no_coach_assigned_yet'.tr(context),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    ],
+                return _buildCoachCard(
+                  aiTitle: L.t('Smart Coach', 'المدرب الذكي'),
+                  aiSubtitle: L.t(
+                    'AI chat that knows your context',
+                    'شات AI يعرف سياقك',
                   ),
+                  onAiTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AiCoachChatScreen(),
+                      ),
+                    );
+                  },
+                  humanTitle: liveName ?? 'dash_assigned_coach'.tr(context),
+                  humanSubtitle: coach != null && isCoachOnline
+                      ? L.t('Online now', 'متصل الآن')
+                      : 'dash_human_coach_preview'.tr(context),
+                  isCoachOnline: coach != null && isCoachOnline,
+                  onHumanTap: () {
+                    final coachUid = userModel?.assignedCoachUid?.trim();
+                    final playerUid = userModel?.uid.trim();
+                    if (coachUid != null &&
+                        playerUid != null &&
+                        coachUid.isNotEmpty &&
+                        playerUid.isNotEmpty) {
+                      final chatId = '${playerUid}_$coachUid';
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => HumanCoachChatScreen(
+                            chatId: chatId,
+                            participantName:
+                                liveName ?? 'coach_label'.tr(context),
+                          ),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('no_coach_assigned_yet'.tr(context)),
+                        ),
+                      );
+                    }
+                  },
                 );
               },
             ),
-            // The banner now lives permanently above the bottom nav bar
-            // (see _buildBottomNav), so it isn't repeated inline here.
             SizedBox(height: 3.3.h),
-          ],
-        ),
+
+            // ── Kept from the previous dashboard ────────────────────────────
+            // The Form Checker has no counterpart in the reference design, but
+            // it is a feature players already use, so it moves down rather
+            // than out. (The active-days streak strip that used to sit here
+            // was removed outright.)
+            _buildFormCheckerCard(context),
+
+            // The subscription banner lives permanently above the bottom nav
+            // bar (see _buildBottomNav), so it isn't repeated inline here.
+            SizedBox(height: 3.3.h),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  /// Header: one dark panel running edge to edge and behind the status bar,
+  /// holding the date, the bell, the avatar, the greeting and the chips.
+  ///
+  /// Every tap target below is the same one it was before the redesign —
+  /// Profile, /admin, and the notifications sheet — and the admin button is
+  /// still gated on isAdminLevel, not isPrivileged, so a coach never sees a
+  /// shortcut that bounces them straight back.
   Widget _buildTopBar({
     required BuildContext context,
     required WidgetRef ref,
@@ -601,166 +625,306 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         ? '${L.t('Hello, ', 'مرحباً، ')}$firstName'
         : L.t('Hello', 'مرحباً');
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final todayStr = DateFormat(
-      isAr ? 'EEEE، d MMMM' : 'EEEE, MMMM d',
-      Localizations.localeOf(context).languageCode,
-    ).format(DateTime.now());
     final hasMissingProfileData = !metrics.hasRequiredProfileData;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    greeting,
-                    style: TextStyle(
-                      fontSize: 20.5.sp,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF0D0D0F),
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  todayStr,
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF8A8A90),
-                  ),
-                ),
-              ],
-            ),
+
+    void openProfile() => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The panel sits under the status bar, so the clock and battery have to
+      // flip to light. AnnotatedRegion (rather than a setState in initState)
+      // scopes this to whatever is actually at the top of the screen: scroll
+      // the panel away and the icons go back to dark on their own, and the
+      // other four tabs are never affected.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _kDark,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(7.w),
+            bottomEnd: Radius.circular(7.w),
           ),
         ),
-        Row(
+        child: Stack(
           children: [
-            // Admin dashboard shortcut — only visible to coaches / admins
-            Builder(
-              builder: (context) {
-                final role =
-                    ref.watch(currentUserModelProvider).asData?.value?.role ??
-                    '';
-                // isPrivileged (not used here) also includes 'coach' — but
-                // this button pushes /admin, and AdminDashboardScreen only
-                // allows admin/owner/gym_admin, kicking anyone else straight
-                // back to /dashboard. Use the stricter isAdminLevel so a
-                // coach never sees a shortcut that immediately bounces them.
-                final canOpenAdmin = AppRole.isAdminLevel(role);
-                if (!canOpenAdmin) return const SizedBox.shrink();
-                return Padding(
-                  // Directional so it mirrors correctly in Arabic (RTL):
-                  // end == right in LTR, left in RTL.
-                  padding: EdgeInsetsDirectional.only(end: 2.2.w),
-                  child: GestureDetector(
-                    onTap: () => context.push('/admin'),
-                    child: Container(
-                      width: 12.2.w,
-                      height: 12.2.w,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(3.8.w),
-                        border: Border.all(color: const Color(0xFFE9EBEE)),
-                      ),
-                      child: Icon(
-                        Icons.admin_panel_settings_rounded,
-                        color: const Color(0xFF1C1C1E),
-                        size: 20.sp,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-            GestureDetector(
-              onTap: () {
-                _showNotificationsModal(context, ref);
-              },
-              child: Container(
-                width: 12.2.w,
-                height: 12.2.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(3.8.w),
-                  border: Border.all(color: const Color(0xFFE9EBEE)),
+            // Diagonal sheen from the reference. Clipped to the panel so the
+            // streaks can overrun its edges without painting over the page.
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadiusDirectional.only(
+                  bottomStart: Radius.circular(7.w),
+                  bottomEnd: Radius.circular(7.w),
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      color: const Color(0xFF1C1C1E),
-                      size: 24.5.sp,
-                    ),
-                    Consumer(
-                      builder: (context, ref, child) {
-                        final unreadCount = ref.watch(
-                          unreadNotificationsCountProvider,
-                        );
-                        if (unreadCount == 0 && !hasMissingProfileData) {
-                          return const SizedBox.shrink();
-                        }
-                        return PositionedDirectional(
-                          top: 2.7.w,
-                          end: 3.1.w,
-                          child: Container(
-                            width: 2.5.w,
-                            height: 2.5.w,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF3B30),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _HeaderSheenPainter()),
                 ),
               ),
             ),
-            SizedBox(width: 2.2.w),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                );
-              },
-              child: Container(
-                width: 12.2.w,
-                height: 12.2.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(3.8.w),
-                  border: Border.all(color: const Color(0xFFE9EBEE)),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  color: const Color(0xFFFA4D5E),
-                  size: 21.sp,
-                ),
+
+            Padding(
+              // Status-bar height, taken here because SafeArea was removed
+              // above. + a little breathing room under the clock.
+              padding: EdgeInsets.fromLTRB(
+                4.4.w,
+                MediaQuery.paddingOf(context).top + 1.4.h,
+                4.4.w,
+                2.4.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      // ── Date ───────────────────────────────────────────────
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 13.sp,
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                      SizedBox(width: 2.w),
+                      Text(
+                        dashboardDateLabel(DateTime.now(), isAr),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white.withValues(alpha: 0.55),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      const Spacer(),
+
+                      // ── Admin shortcut ─────────────────────────────────────
+                      Builder(
+                        builder: (context) {
+                          final role =
+                              ref
+                                  .watch(currentUserModelProvider)
+                                  .asData
+                                  ?.value
+                                  ?.role ??
+                              '';
+                          // isPrivileged (not used here) also includes 'coach'
+                          // — but this button pushes /admin, and
+                          // AdminDashboardScreen only allows
+                          // admin/owner/gym_admin, kicking anyone else straight
+                          // back to /dashboard. Use the stricter isAdminLevel so
+                          // a coach never sees a shortcut that immediately
+                          // bounces them.
+                          if (!AppRole.isAdminLevel(role)) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            // Directional so it mirrors correctly in Arabic.
+                            padding: EdgeInsetsDirectional.only(end: 2.2.w),
+                            child: _circleAction(
+                              icon: Icons.admin_panel_settings_rounded,
+                              onTap: () => context.push('/admin'),
+                            ),
+                          );
+                        },
+                      ),
+
+                      // ── Notifications ──────────────────────────────────────
+                      _circleAction(
+                        icon: Icons.notifications_none_rounded,
+                        onTap: () => _showNotificationsModal(context, ref),
+                        badge: Consumer(
+                          builder: (context, ref, child) {
+                            final unreadCount = ref.watch(
+                              unreadNotificationsCountProvider,
+                            );
+                            if (unreadCount == 0 && !hasMissingProfileData) {
+                              return const SizedBox.shrink();
+                            }
+                            return PositionedDirectional(
+                              top: -0.6.h,
+                              end: -1.2.w,
+                              child: Container(
+                                constraints: BoxConstraints(minWidth: 4.4.w),
+                                height: 4.4.w,
+                                padding: EdgeInsets.symmetric(horizontal: 1.w),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFF3B30),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: _kDark, width: 1.5),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  // A profile that still needs filling in has
+                                  // no count behind it — it is a nudge, not a
+                                  // message — so it shows as a bare dot.
+                                  unreadCount == 0
+                                      ? ''
+                                      : unreadCount > 9
+                                      ? '9+'
+                                      : '$unreadCount',
+                                  style: TextStyle(
+                                    fontSize: 9.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    height: 1,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 2.4.h),
+
+                  // ── Greeting ─────────────────────────────────────────────
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: openProfile,
+                    child: Row(
+                      children: [
+                        // Initials avatar — the app has no photo upload for
+                        // players, so the reference's portrait becomes a disc.
+                        Container(
+                          width: 15.w,
+                          height: 15.w,
+                          decoration: BoxDecoration(
+                            color: kBrandOrange,
+                            borderRadius: BorderRadius.circular(4.5.w),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            initials,
+                            style: TextStyle(
+                              fontSize: 17.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 3.4.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  greeting,
+                                  style: TextStyle(
+                                    fontSize: 21.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 0.7.h),
+                              Row(
+                                children: [
+                                  // Real numbers only. The reference's "88%
+                                  // Healthy" has no equivalent here — the app
+                                  // computes no health score — so the chips
+                                  // show weight and the profile-completion
+                                  // nudge instead of a made-up percentage.
+                                  if (metrics.weight > 0)
+                                    _headerChip(
+                                      Icons.monitor_weight_rounded,
+                                      '${metrics.weight.toStringAsFixed(1)} ${'kg_upper'.tr(context).toLowerCase()}',
+                                      kBrandOrange,
+                                    ),
+                                  if (metrics.weight > 0 &&
+                                      hasMissingProfileData) ...[
+                                    SizedBox(width: 2.w),
+                                    Container(
+                                      width: 1.h,
+                                      height: 1.h,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.30,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    SizedBox(width: 2.w),
+                                  ],
+                                  if (hasMissingProfileData)
+                                    _headerChip(
+                                      Icons.error_outline_rounded,
+                                      L.t('Complete profile', 'أكمل ملفك'),
+                                      const Color(0xFF3B82F6),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          // arrow_forward_ios carries matchTextDirection —
+                          // Flutter mirrors it for Arabic on its own.
+                          Icons.arrow_forward_ios_rounded,
+                          size: 15.sp,
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Rounded-square button used for the header's admin / bell actions.
+  Widget _circleAction({
+    required IconData icon,
+    required VoidCallback onTap,
+    Widget? badge,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 11.5.w,
+        height: 11.5.w,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(3.6.w),
+        ),
+        child: Stack(
+          // The badge hangs outside the button's box, so it must not be cut.
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 21.sp),
+            if (badge != null) badge,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _headerChip(IconData icon, String label, Color iconColor) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13.sp, color: iconColor),
+        SizedBox(width: 1.4.w),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w700,
+            color: Colors.white.withValues(alpha: 0.85),
+          ),
         ),
       ],
     );
@@ -778,225 +942,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
-  // Counts consecutive active days ending today: a day counts if a workout
-  // was completed that day; a scheduled rest day is skipped over (doesn't
-  // break the streak, doesn't add to it); anything else (a missed training
-  // day) ends the streak. Today itself never breaks the streak on its own —
-  // the day isn't over yet.
-  int _computeWorkoutStreak(
-    List<CompletedSession> history,
-    List<WorkoutDay> generatedPlan,
-    DateTime? planStartDate,
-  ) {
-    bool completedOn(DateTime day) {
-      for (final session in history) {
-        if (session.timestampIso == null) continue;
-        final sDate = DateTime.tryParse(session.timestampIso!);
-        if (sDate != null &&
-            sDate.year == day.year &&
-            sDate.month == day.month &&
-            sDate.day == day.day) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    bool isRestDay(DateTime day) {
-      if (planStartDate == null || generatedPlan.isEmpty) return false;
-      final planStartDay = DateTime(
-        planStartDate.year,
-        planStartDate.month,
-        planStartDate.day,
-      );
-      if (day.isBefore(planStartDay)) return false;
-      final diffDays = day.difference(planStartDay).inDays;
-      final index = diffDays % 7;
-      final planDay = index < generatedPlan.length
-          ? generatedPlan[index]
-          : null;
-      return planDay?.isRest ?? false;
-    }
-
-    final today = DateTime.now();
-    var cursor = DateTime(today.year, today.month, today.day);
-    var streak = 0;
-
-    // Cap the lookback — an account with no workouts/no plan should stop
-    // quickly rather than loop for a year.
-    for (var i = 0; i < 365; i++) {
-      if (completedOn(cursor)) {
-        streak++;
-      } else if (isRestDay(cursor)) {
-        // Rest day — doesn't break the streak, doesn't count towards it.
-      } else if (i == 0) {
-        // Today, not completed yet — the day isn't over, don't break yet.
-      } else {
-        break;
-      }
-      cursor = cursor.subtract(const Duration(days: 1));
-    }
-    return streak;
-  }
-
-  // Active-days strip (approved reference): header row = title + "<streak>
-  // يوم" in accent, then one row of 7 day cells — short day name over a
-  // number circle. Circle colors: today → accent fill (same as reference),
-  // played → green, missed training day → red, rest day → thin grey outline,
-  // future/no-state → plain number. Monday-start week to match the
-  // reference dates. Same streak / history / plan logic as before.
-  Widget _buildStreakCard(
-    BuildContext context,
-    WidgetRef ref,
-    List<CompletedSession> history,
-  ) {
-    final generatedPlan = ref.watch(generatedPlanProvider);
-    final setupData = ref.watch(splitSetupDataProvider).value;
-    final planStartDate = setupData?.planStartDate;
-
-    // A day counts if a workout was completed; a scheduled rest day doesn't
-    // break the streak; a missed training day does.
-    final streak = _computeWorkoutStreak(history, generatedPlan, planStartDate);
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(5.5.w),
-        border: Border.all(color: const Color(0xFFE9EBEE)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'active_days'.tr(context),
-                style: TextStyle(
-                  fontSize: 17.5.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0D0D0F),
-                ),
-              ),
-              Text(
-                '$streak ${'day_unit'.tr(context)}',
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFFFA4D5E),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 2.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(7, (i) {
-              final now = DateTime.now();
-              // Saturday-start week (Sat → Fri).
-              final startOfWeek = now.subtract(
-                Duration(days: (now.weekday + 1) % 7),
-              );
-              final d = startOfWeek.add(Duration(days: i));
-
-              final isToday =
-                  d.year == now.year &&
-                  d.month == now.month &&
-                  d.day == now.day;
-
-              bool isDone = false;
-              for (final session in history) {
-                if (session.timestampIso != null) {
-                  // tryParse — one corrupt timestamp must not crash the build.
-                  final sDate = DateTime.tryParse(session.timestampIso!);
-                  if (sDate != null &&
-                      sDate.year == d.year &&
-                      sDate.month == d.month &&
-                      sDate.day == d.day) {
-                    isDone = true;
-                    break;
-                  }
-                }
-              }
-
-              final todayDay = DateTime(now.year, now.month, now.day);
-              final dDay = DateTime(d.year, d.month, d.day);
-              final isFuture = dDay.isAfter(todayDay);
-
-              return _buildStreakDay(
-                context,
-                d,
-                isDone: isDone,
-                isToday: isToday,
-                isFuture: isFuture,
-              );
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static const _arDayShort = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
-
-  Widget _buildStreakDay(
-    BuildContext context,
-    DateTime d, {
-    required bool isDone,
-    required bool isToday,
-    required bool isFuture,
-  }) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final label = isAr ? _arDayShort[d.weekday - 1] : DateFormat('E').format(d);
-
-    // Simple rule: today → accent, played → green, any other past day →
-    // dark red (clearly darker than today's accent), future → dim number.
-    Color fill = Colors.transparent;
-    Color numColor;
-    if (isToday) {
-      fill = const Color(0xFFFA4D5E);
-      numColor = Colors.white;
-    } else if (isDone) {
-      fill = const Color(0xFF34C759);
-      numColor = Colors.white;
-    } else if (!isFuture) {
-      fill = const Color(0xFFB71C1C);
-      numColor = Colors.white;
-    } else {
-      numColor = const Color(0xFFB3B6BC);
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w700,
-            color: isFuture ? const Color(0xFFB3B6BC) : const Color(0xFF8A8A90),
-          ),
-        ),
-        SizedBox(height: 0.9.h),
-        Container(
-          width: 9.8.w,
-          height: 9.8.w,
-          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(
-            d.day.toString(),
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
-              color: numColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildSectionHeader({
     required String title,
     required String linkText,
@@ -1009,8 +954,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           title,
           style: TextStyle(
             fontSize: 19.1.sp,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF1C1C1E),
+            fontWeight: FontWeight.w800,
+            color: _kInk,
+            letterSpacing: -0.3,
           ),
         ),
         GestureDetector(
@@ -1026,7 +972,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFFFA4D5E),
+                  color: kBrandOrange,
                 ),
               ),
               SizedBox(width: 1.w),
@@ -1035,7 +981,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 14.sp,
-                color: const Color(0xFFFA4D5E),
+                color: kBrandOrange,
               ),
             ],
           ),
@@ -1044,12 +990,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
-  // Today's stats — unified panel (reference: nexus-stats-alt.html): one row
-  // per metric with a rounded-square icon chip, the detail line (bar / spark /
-  // hint) under the title, and a stacked end column (status pill over the big
-  // value, or the value over a "connect" button). Two summary tiles (week
-  // kcal total / overall weight change) sit below the panel. Same data
-  // sources and taps as before.
+  // Fitness metrics — a horizontal strip of coloured cards (reference:
+  // "Fitness Metrics"). Same four data sources as the old stacked panel:
+  // today's calories, body weight, the 7-day kcal total and the overall weight
+  // change; plus the two wearable rows, which still lead to ConnectDeviceScreen.
+  //
+  // Nothing here invents a number. The reference's "Hydration 781ml" card has
+  // no counterpart because the app tracks no water intake — BodyMetrics.water
+  // is body-water percentage from an InBody scan, which is a different quantity
+  // entirely, and printing it under a droplet icon would be a lie.
   Widget _buildTodayStatsCard(
     BuildContext context,
     WidgetRef ref,
@@ -1066,11 +1015,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final kgUnit = 'kg_upper'.tr(context).toLowerCase();
     final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
 
-    // Latest-entry delta (sparkline caption in the weight row).
+    // Latest-entry delta (drives the sparkline's direction).
     final hasDelta = metrics.weight > 0 && metrics.previousWeight > 0;
     final delta = hasDelta ? metrics.weight - metrics.previousWeight : 0.0;
 
-    // Overall change since the first recorded weight (summary tile).
+    // Overall change since the first recorded weight.
     final hasChange = metrics.weight > 0 && metrics.initialWeight > 0;
     final change = hasChange ? metrics.weight - metrics.initialWeight : 0.0;
     final changeStr = hasChange
@@ -1078,295 +1027,114 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         : '--';
 
     final weekKcal = ref.watch(weeklyKcalTotalProvider);
+    final week = ref.watch(kcalSeriesProvider(KcalRange.week));
 
-    final divider = Container(height: 0.5, color: const Color(0xFFF0F2F5));
-
-    return Column(
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.4.h),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(6.w),
-            border: Border.all(color: const Color(0xFFE9EBEE)),
-          ),
-          child: Column(
-            children: [
-              _statRow(
-                icon: Icons.local_fire_department_rounded,
-                iconColor: const Color(0xFFFA4D5E),
-                iconBg: const Color(0xFFFDE9EB),
-                title: 'dash_calories_today'.tr(context),
-                middle: Container(
-                  height: 0.8.h,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECEEF1),
-                    borderRadius: BorderRadius.circular(0.4.h),
-                  ),
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FractionallySizedBox(
-                    widthFactor: kcalFraction,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFA4D5E),
-                        borderRadius: BorderRadius.circular(0.4.h),
-                      ),
-                    ),
-                  ),
-                ),
-                endTop: tKcal <= 0
-                    ? _statusChip(
-                        'dash_no_plan'.tr(context),
-                        const Color(0xFFC47D18),
-                        const Color(0xFFFFF4E6),
-                      )
-                    : _statusChip(
-                        cKcal > tKcal
-                            ? 'dash_over'.tr(context)
-                            : 'dash_on_track'.tr(context),
-                        cKcal > tKcal
-                            ? const Color(0xFFE53935)
-                            : const Color(0xFF1F9D4D),
-                        cKcal > tKcal
-                            ? const Color(0xFFFDE9EB)
-                            : const Color(0xFFE7F8EE),
-                      ),
-                endBottom: _bigValue(
-                  '$cKcal',
-                  tKcal > 0 ? '/ $tKcal' : kcalUnit,
-                ),
-                onTap: () =>
-                    ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-              ),
-              divider,
-              _statRow(
-                icon: Icons.monitor_weight_rounded,
-                iconColor: const Color(0xFF159B8F),
-                iconBg: const Color(0xFFE2F6F4),
-                title: 'dash_body_weight'.tr(context),
-                middle: Row(
-                  children: [
-                    SizedBox(
-                      width: 19.w,
-                      height: 2.4.h,
-                      child: CustomPaint(
-                        painter: _SparklinePainter(upward: delta >= 0),
-                      ),
-                    ),
-                    if (hasDelta && delta.abs() >= 0.05) ...[
-                      SizedBox(width: 2.w),
-                      Icon(
-                        delta >= 0
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        color: const Color(0xFF34C759),
-                        size: 16.sp,
-                      ),
-                      Text(
-                        delta.abs().toStringAsFixed(1),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF34C759),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                endTop: metrics.weight > 0
-                    ? _statusChip(
-                        'dash_updated'.tr(context),
-                        const Color(0xFF1F9D4D),
-                        const Color(0xFFE7F8EE),
-                      )
-                    : const SizedBox.shrink(),
-                endBottom: _bigValue(weightStr, kgUnit),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
-              ),
-              divider,
-              _statRow(
-                icon: Icons.bedtime_rounded,
-                iconColor: const Color(0xFF6F4FE0),
-                iconBg: const Color(0xFFEFEAFE),
-                title: 'dash_sleep_last_night'.tr(context),
-                middle: Text(
-                  'dash_no_watch_yet'.tr(context),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: const Color(0xFF8A8A90),
-                  ),
-                ),
-                endTop: _bigValue(
-                  '— —',
-                  'dash_hour_unit'.tr(context),
-                  dim: true,
-                ),
-                endBottom: _connectButton(context),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ConnectDeviceScreen(),
-                  ),
-                ),
-              ),
-              divider,
-              _statRow(
-                icon: Icons.favorite_rounded,
-                iconColor: const Color(0xFF1F9D4D),
-                iconBg: const Color(0xFFE7F8EE),
-                title: 'dash_avg_hr'.tr(context),
-                middle: Text(
-                  'dash_no_watch_yet'.tr(context),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: const Color(0xFF8A8A90),
-                  ),
-                ),
-                endTop: _bigValue('— —', 'bpm', dim: true),
-                endBottom: _connectButton(context),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ConnectDeviceScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 1.6.h),
-        Row(
-          children: [
-            Expanded(
-              child: _summaryTile(
-                label: 'dash_week_total'.tr(context),
-                value: NumberFormat('#,##0').format(weekKcal),
-                unit: kcalUnit,
-                onTap: () =>
-                    ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-              ),
-            ),
-            SizedBox(width: 3.w),
-            Expanded(
-              child: _summaryTile(
-                label: 'dash_weight_change'.tr(context),
-                value: changeStr,
-                unit: hasChange ? kgUnit : '',
-                valueColor: hasChange ? const Color(0xFF159B8F) : null,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _statRow({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    Widget? middle,
-    required Widget endTop,
-    Widget? endBottom,
-    VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 1.9.h),
-        child: Row(
-          children: [
-            Container(
-              width: 11.7.w,
-              height: 11.7.w,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(3.8.w),
-              ),
-              child: Icon(icon, color: iconColor, size: 20.sp),
-            ),
-            SizedBox(width: 3.5.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0D0D0F),
-                    ),
-                  ),
-                  if (middle != null) ...[SizedBox(height: 0.9.h), middle],
-                ],
-              ),
-            ),
-            SizedBox(width: 3.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                endTop,
-                if (endBottom != null) ...[SizedBox(height: 0.9.h), endBottom],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statusChip(String label, Color color, Color bg) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.45.h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(2.2.w),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-    );
-  }
-
-  Widget _bigValue(String value, String unit, {bool dim = false}) {
-    return Text.rich(
-      TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: 19.5.sp,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.5,
-          color: dim ? const Color(0xFFB3B6BC) : const Color(0xFF0D0D0F),
-        ),
+    return SizedBox(
+      height: 21.h,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        // The strip is edge-to-edge, so it needs the page padding the parent
+        // Column already applies undone at the start and re-applied inside.
+        padding: EdgeInsets.zero,
         children: [
-          TextSpan(
-            text: ' $unit',
-            style: TextStyle(
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              color: const Color(0xFF8A8A90),
+          // ── Calories ─────────────────────────────────────────────────────
+          _metricCard(
+            bg: kBrandOrange,
+            fg: Colors.white,
+            label: 'dash_calories_today'.tr(context),
+            icon: Icons.local_fire_department_rounded,
+            chart: _MetricBars(
+              values: week.points,
+              color: Colors.white,
+              dimColor: Colors.white.withValues(alpha: 0.35),
+            ),
+            value: '$cKcal',
+            unit: tKcal > 0 ? '/ $tKcal' : kcalUnit,
+            footer: tKcal <= 0
+                ? 'dash_no_plan'.tr(context)
+                : cKcal > tKcal
+                ? 'dash_over'.tr(context)
+                : 'dash_on_track'.tr(context),
+            progress: kcalFraction.toDouble(),
+            onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+          ),
+          SizedBox(width: 3.w),
+
+          // ── Body weight ──────────────────────────────────────────────────
+          _metricCard(
+            bg: const Color(0xFF2563EB),
+            fg: Colors.white,
+            label: 'dash_body_weight'.tr(context),
+            icon: Icons.monitor_weight_rounded,
+            chart: CustomPaint(
+              painter: _SparklinePainter(
+                upward: delta >= 0,
+                color: Colors.white,
+              ),
+              size: Size.infinite,
+            ),
+            value: weightStr,
+            unit: kgUnit,
+            footer: hasChange
+                ? '${'dash_weight_change'.tr(context)}  $changeStr $kgUnit'
+                : 'dash_updated'.tr(context),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            ),
+          ),
+          SizedBox(width: 3.w),
+
+          // ── Week total ───────────────────────────────────────────────────
+          _metricCard(
+            bg: _kDark,
+            fg: Colors.white,
+            label: 'dash_week_total'.tr(context),
+            icon: Icons.calendar_month_rounded,
+            chart: _MetricBars(
+              values: week.points,
+              color: kBrandOrange,
+              dimColor: Colors.white.withValues(alpha: 0.18),
+            ),
+            value: NumberFormat('#,##0').format(weekKcal),
+            unit: kcalUnit,
+            onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+          ),
+          SizedBox(width: 3.w),
+
+          // ── Wearables ────────────────────────────────────────────────────
+          // Still two separate entries into ConnectDeviceScreen, still showing
+          // em-dashes rather than zeros: a zero would read as "you slept 0
+          // hours", which is a different claim from "no watch connected".
+          _metricCard(
+            bg: _kFill,
+            fg: _kInk,
+            label: 'dash_sleep_last_night'.tr(context),
+            icon: Icons.bedtime_rounded,
+            iconColor: const Color(0xFF6F4FE0),
+            value: '— —',
+            unit: 'dash_hour_unit'.tr(context),
+            dim: true,
+            footer: 'dash_no_watch_yet'.tr(context),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
+            ),
+          ),
+          SizedBox(width: 3.w),
+          _metricCard(
+            bg: _kFill,
+            fg: _kInk,
+            label: 'dash_avg_hr'.tr(context),
+            icon: Icons.favorite_rounded,
+            iconColor: const Color(0xFF1F9D4D),
+            value: '— —',
+            unit: 'bpm',
+            dim: true,
+            footer: 'dash_no_watch_yet'.tr(context),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
             ),
           ),
         ],
@@ -1374,87 +1142,143 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
-  Widget _connectButton(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.8.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFFECEEF1),
-        borderRadius: BorderRadius.circular(3.w),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.link_rounded, size: 15.sp, color: const Color(0xFF8A8A90)),
-          SizedBox(width: 1.5.w),
-          Text(
-            'dash_connect'.tr(context),
-            style: TextStyle(
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF0D0D0F),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryTile({
+  /// One card in the Fitness Metrics strip.
+  Widget _metricCard({
+    required Color bg,
+    required Color fg,
     required String label,
+    required IconData icon,
     required String value,
     required String unit,
-    Color? valueColor,
+    Color? iconColor,
+    Widget? chart,
+    String? footer,
+    double? progress,
+    bool dim = false,
     VoidCallback? onTap,
   }) {
+    final subtle = fg.withValues(alpha: 0.65);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
+        width: 42.w,
+        padding: EdgeInsets.all(3.6.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.5.w),
-          border: Border.all(color: const Color(0xFFE9EBEE)),
+          color: bg,
+          borderRadius: BorderRadius.circular(5.w),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5.sp,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF8A8A90),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
+                      color: subtle,
+                    ),
+                  ),
+                ),
+                Icon(icon, size: 16.sp, color: iconColor ?? subtle),
+              ],
             ),
-            SizedBox(height: 0.7.h),
+
+            // The chart takes whatever vertical space the text leaves, so a
+            // long translated label shrinks the graph instead of overflowing.
+            Expanded(child: chart ?? const SizedBox.shrink()),
+
+            if (progress != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 0.7.h,
+                  backgroundColor: fg.withValues(alpha: 0.22),
+                  valueColor: AlwaysStoppedAnimation<Color>(fg),
+                ),
+              ),
+              SizedBox(height: 1.h),
+            ],
+
             Text.rich(
               TextSpan(
                 text: value,
                 style: TextStyle(
-                  fontSize: 18.5.sp,
+                  fontSize: 21.sp,
                   fontWeight: FontWeight.w900,
-                  color: valueColor ?? const Color(0xFF0D0D0F),
+                  letterSpacing: -0.6,
+                  color: dim ? fg.withValues(alpha: 0.45) : fg,
                 ),
                 children: [
-                  if (unit.isNotEmpty)
-                    TextSpan(
-                      text: ' $unit',
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF8A8A90),
-                      ),
+                  TextSpan(
+                    text: ' $unit',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0,
+                      color: subtle,
                     ),
+                  ),
                 ],
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
+            if (footer != null)
+              Text(
+                footer,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w700,
+                  color: subtle,
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// Maps a routine category to its hero image.
+  ///
+  /// Matching is keyword-based on the ENGLISH category, which is what
+  /// RoutineModel stores — localizeWorkoutLabel is display-only, so an Arabic
+  /// UI still arrives here with "Chest Day". Order matters: the two-word
+  /// compounds are tested before the single words they contain, otherwise
+  /// "Upper Body" would match "body" and land on full_body.
+  static String _workoutImageFor(String category) {
+    final c = category.toLowerCase();
+    const table = <String, String>{
+      'upper body': 'upper_body',
+      'lower body': 'lower_body',
+      'full body': 'full_body',
+      'push': 'push',
+      'pull': 'pull',
+      'chest': 'chest',
+      'back': 'back',
+      'leg': 'legs',
+      'shoulder': 'shoulders',
+      'bicep': 'arms',
+      'tricep': 'arms',
+      'arm': 'arms',
+      'core': 'core',
+      'ab': 'core',
+      'cardio': 'cardio',
+      'rest': 'rest',
+      'recovery': 'rest',
+    };
+    for (final entry in table.entries) {
+      if (c.contains(entry.key)) return entry.value;
+    }
+    return 'default';
   }
 
   Widget _buildTodayWorkoutCard(
@@ -1462,36 +1286,37 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     RoutineModel? todaysRoutine,
     WidgetRef ref,
   ) {
+    // ── Nothing scheduled ─────────────────────────────────────────────────
     if (todaysRoutine == null) {
       return Container(
         width: double.infinity,
-        padding: EdgeInsets.all(4.4.w),
+        padding: EdgeInsets.all(5.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+          color: _kFill,
+          borderRadius: BorderRadius.circular(5.w),
         ),
         child: Column(
           children: [
             Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFFA4D5E).withValues(alpha: 0.1),
+                color: kBrandOrange.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.auto_awesome_rounded,
-                color: const Color(0xFFFA4D5E),
+                color: kBrandOrange,
                 size: 26.sp,
               ),
             ),
             SizedBox(height: 1.5.h),
             Text(
               'no_workout_scheduled'.tr(context),
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: _kInk,
                 letterSpacing: -0.5,
               ),
             ),
@@ -1501,7 +1326,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5.sp,
-                color: const Color(0xFF8E8E93),
+                color: _kMuted,
                 height: 1.4,
               ),
             ),
@@ -1513,10 +1338,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 onPressed: () =>
                     ref.read(bottomNavIndexProvider.notifier).setIndex(1),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFA4D5E),
+                  backgroundColor: kBrandOrange,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.w),
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
                 child: Text(
@@ -1534,214 +1359,521 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       );
     }
 
+    // ── Today's session ───────────────────────────────────────────────────
+    final locale = Localizations.localeOf(context).languageCode;
+    final exercises = todaysRoutine.exercises;
+    // Both chips are counted, never estimated. The reference shows "25min" and
+    // "412kcal"; a RoutineModel carries neither a duration nor an energy cost,
+    // and guessing them from set counts would put a fabricated number next to
+    // real ones — where the user has no way to tell which is which.
+    final totalSets = exercises.fold<int>(0, (sum, e) => sum + e.sets);
+    final image = _workoutImageFor(todaysRoutine.category);
+
     return GestureDetector(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.all(3.8.w),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${todaysRoutine.category} - ${todaysRoutine.routineName}',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  SizedBox(width: 2.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.2.w,
-                      vertical: 0.4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFDE9EB),
-                      borderRadius: BorderRadius.circular(2.2.w),
-                    ),
-                    child: Text(
-                      '${todaysRoutine.exercises.length} ${'exercises'.tr(context)}',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFFA4D5E),
-                      ),
-                    ),
-                  ),
-                ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5.w),
+        child: Container(
+          height: 24.h,
+          color: _kDark,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // The asset may not exist yet — errorBuilder degrades to a plain
+              // dark panel rather than Flutter's grey "broken image" box, so
+              // the card is shippable before the photography lands.
+              Image.asset(
+                'assets/images/workouts/$image.jpg',
+                fit: BoxFit.cover,
+                // Decode at roughly the on-screen width instead of full size.
+                cacheWidth: 1000,
+                errorBuilder: (c, e, st) => const SizedBox.shrink(),
               ),
-            ),
-            // Only the first exercise is listed; the rest collapse into a
-            // "+N more exercises" line (tap still opens the full plan).
-            ...todaysRoutine.exercises.take(1).map(
-              (e) => _buildWorkoutRow(
-                '1',
-                e.name,
-                '${e.sets} ${'sets'.tr(context).toLowerCase()} × ${e.reps} ${'reps'.tr(context).toLowerCase()} · ${e.weight} kg',
-                false, // isDone
-                false, // isActive
-                isLast: true,
-              ),
-            ),
-            if (todaysRoutine.exercises.length > 1)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                child: Text(
-                  '+ ${todaysRoutine.exercises.length - 1} ${'more_exercises'.tr(context)}',
-                  style: TextStyle(
-                    color: const Color(0xFF8E8E93),
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w500,
+              // Scrim: strongest where the text sits, so white copy keeps its
+              // contrast whatever the photo underneath happens to be.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.35),
+                      Colors.black.withValues(alpha: 0.80),
+                    ],
                   ),
                 ),
               ),
-          ],
+              Padding(
+                padding: EdgeInsets.all(4.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _glassChip(
+                          Icons.fitness_center_rounded,
+                          '${exercises.length} ${'exercises'.tr(context)}',
+                        ),
+                        SizedBox(width: 2.w),
+                        _glassChip(
+                          Icons.repeat_rounded,
+                          '$totalSets ${'sets'.tr(context).toLowerCase()}',
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                localizeWorkoutLabel(
+                                  todaysRoutine.routineName,
+                                  locale,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                              SizedBox(height: 0.4.h),
+                              Text(
+                                exercises.isEmpty
+                                    ? localizeWorkoutLabel(
+                                        todaysRoutine.category,
+                                        locale,
+                                      )
+                                    : '${exercises.first.name}'
+                                          '${exercises.length > 1 ? '  ·  + ${exercises.length - 1} ${'more_exercises'.tr(context)}' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.75),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 3.w),
+                        Container(
+                          width: 13.w,
+                          height: 13.w,
+                          decoration: const BoxDecoration(
+                            color: kBrandOrange,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: Colors.white,
+                            size: 24.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildWorkoutRow(
-    String num,
-    String name,
-    String meta,
-    bool isDone,
-    bool isActive, {
-    bool isLast = false,
-  }) {
+  /// Translucent pill used over the workout photo.
+  Widget _glassChip(IconData icon, String label) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.8.w, vertical: 1.7.h),
+      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.5.h),
       decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFF8F8FF) : Colors.transparent,
-        border: const Border(
-          top: BorderSide(color: Color(0xFFF0F0F5), width: 0.5),
-        ),
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 7.2.w,
-            height: 7.2.w,
-            decoration: BoxDecoration(
-              color: isDone
-                  ? const Color(0xFFE8FFF0)
-                  : (isActive
-                        ? const Color(0xFFFDE9EB)
-                        : const Color(0xFFF5F5F7)),
-              borderRadius: BorderRadius.circular(1.7.w),
+          Icon(icon, size: 13.sp, color: Colors.white),
+          SizedBox(width: 1.4.w),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
             ),
-            alignment: Alignment.center,
-            child: Text(
-              num,
-              style: TextStyle(
-                fontSize: 14.9.sp,
-                fontWeight: FontWeight.w700,
-                color: isDone
-                    ? const Color(0xFF1A7A30)
-                    : (isActive
-                          ? const Color(0xFFFA4D5E)
-                          : const Color(0xFF3A3A3C)),
-              ),
-            ),
-          ),
-          SizedBox(width: 3.3.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
-                    color: isActive
-                        ? const Color(0xFFFA4D5E)
-                        : const Color(0xFF1C1C1E),
-                  ),
-                ),
-                SizedBox(height: 0.3.h),
-                Text(
-                  meta,
-                  style: TextStyle(
-                    fontSize: 13.8.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 6.1.w,
-            height: 6.1.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isDone
-                    ? const Color(0xFF34C759)
-                    : (isActive
-                          ? const Color(0xFFFA4D5E)
-                          : const Color(0xFFD1D1D6)),
-                width: 1.5,
-              ),
-              color: isDone ? const Color(0xFF34C759) : Colors.transparent,
-            ),
-            alignment: Alignment.center,
-            child: isDone
-                ? Icon(Icons.check, color: Colors.white, size: 18.sp)
-                : (isActive
-                      ? Container(
-                          width: 2.7.w,
-                          height: 2.7.w,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFA4D5E),
-                            shape: BoxShape.circle,
-                          ),
-                        )
-                      : null),
           ),
         ],
       ),
     );
   }
 
-  // Compact square coach tile (approved reference): icon chip on top, bold
-  // title, one-line status/subtitle. Same taps and online logic as the old
-  // full-width coach cards.
-  Widget _buildCoachTile({
-    required IconData icon,
-    required Color iconColor,
+  /// The two coaches, merged into one dark card (reference: "Virtual AI
+  /// Coach"). Previously two side-by-side white tiles.
+  ///
+  /// Both destinations survive the merge — the AI row still opens
+  /// AiCoachChatScreen and the human row still builds the same
+  /// "<playerUid>_<coachUid>" chat id, with the same "no coach assigned"
+  /// snackbar when either uid is missing. The reference's "1,879 AI
+  /// Conversations" counter is absent on purpose: AiCoachChatScreen keeps its
+  /// messages in a plain in-memory list that is discarded when the screen
+  /// closes, so there is no conversation history to count.
+  // ── Diet & nutrition ───────────────────────────────────────────────────────
+
+  /// Horizontal strip of today's meals (reference: "Diet & Nutrition").
+  ///
+  /// Fed by todaysMealsProvider, which prefers the coach's plan and falls back
+  /// to the player's saved template. Returns null when there is neither, and
+  /// the caller then drops the heading too — an empty "Diet & Nutrition" title
+  /// over blank space looks like a bug, not like an invitation.
+  Widget? _buildMealsStrip(BuildContext context, WidgetRef ref) {
+    final meals = ref.watch(todaysMealsProvider);
+    if (meals.isEmpty) return null;
+
+    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
+
+    return SizedBox(
+      height: 21.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: meals.length,
+        separatorBuilder: (_, __) => SizedBox(width: 3.w),
+        itemBuilder: (context, i) {
+          final meal = meals[i];
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () =>
+                ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+            child: Container(
+              width: 52.w,
+              padding: EdgeInsets.all(3.6.w),
+              decoration: BoxDecoration(
+                color: _kFill,
+                borderRadius: BorderRadius.circular(5.w),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _macroChip('${meal.protein}g', L.t('Protein', 'بروتين')),
+                      SizedBox(width: 2.w),
+                      _macroChip('${meal.fat}g', L.t('Fat', 'دهون')),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    meal.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w800,
+                      color: _kInk,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  SizedBox(height: 0.6.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          // The time is only ever present on coach-written
+                          // plans; self-selected templates have no per-meal
+                          // schedule, so the separator has to go too.
+                          meal.time.isEmpty
+                              ? '${meal.kcal} $kcalUnit'
+                              : '${meal.kcal} $kcalUnit  ·  ${meal.time}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                            color: _kMuted,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 9.w,
+                        height: 9.w,
+                        decoration: const BoxDecoration(
+                          color: kBrandOrange,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          // Mirrors itself in Arabic — no manual swap.
+                          Icons.arrow_forward_rounded,
+                          size: 15.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _macroChip(String value, String label) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.5.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text.rich(
+        TextSpan(
+          text: value,
+          style: TextStyle(
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w900,
+            color: _kInk,
+          ),
+          children: [
+            TextSpan(
+              text: ' $label',
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w700,
+                color: _kMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Activities ─────────────────────────────────────────────────────────────
+
+  /// Calorie history with a range selector (reference: "Activities").
+  ///
+  /// [_range] is pure view state — which span the user is looking at. It is
+  /// held on the State rather than in a provider precisely because nothing
+  /// outside this card cares about it.
+  Widget _buildActivitySection(BuildContext context, WidgetRef ref) {
+    final series = ref.watch(kcalSeriesProvider(_range));
+    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
+
+    const labels = <KcalRange, String>{
+      KcalRange.day: '1d',
+      KcalRange.week: '1w',
+      KcalRange.month: '1m',
+      KcalRange.year: '1y',
+      KcalRange.all: 'All',
+    };
+
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: _kFill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Range tabs.
+          //
+          // Forced LTR: the labels are a left-to-right time axis (1d → All) in
+          // Latin script, and under the app's RTL Directionality the row came
+          // out reversed — "All" first, "1d" last — which reads as a different
+          // control. The strip is pinned; the Arabic text around it is not.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
+              children: [
+                for (final entry in labels.entries)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _range = entry.key),
+                      child: Container(
+                        margin: EdgeInsets.symmetric(horizontal: 0.6.w),
+                        padding: EdgeInsets.symmetric(vertical: 1.1.h),
+                        decoration: BoxDecoration(
+                          color: _range == entry.key
+                              ? _kInk
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(3.2.w),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          entry.value,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: _range == entry.key ? Colors.white : _kMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(height: 2.h),
+
+          SizedBox(
+            height: 13.h,
+            width: double.infinity,
+            child: series.isEmpty
+                ? Center(
+                    child: Text(
+                      L.t('No meals logged yet', 'لم تُسجَّل وجبات بعد'),
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _kMuted,
+                      ),
+                    ),
+                  )
+                : CustomPaint(
+                    painter: _AreaChartPainter(
+                      values: series.points,
+                      color: kBrandOrange,
+                    ),
+                  ),
+          ),
+          SizedBox(height: 1.6.h),
+
+          Text.rich(
+            TextSpan(
+              text: NumberFormat('#,##0').format(series.total),
+              style: TextStyle(
+                fontSize: 22.sp,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.6,
+                color: _kInk,
+              ),
+              children: [
+                TextSpan(
+                  text: ' $kcalUnit',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    color: _kMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoachCard({
+    required String aiTitle,
+    required String aiSubtitle,
+    required VoidCallback onAiTap,
+    required String humanTitle,
+    required String humanSubtitle,
+    required bool isCoachOnline,
+    required VoidCallback onHumanTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _kDark,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Stack(
+        children: [
+          // Warm glow bleeding in from the top corner, echoing the workout
+          // card's rim light so the two dark blocks read as one family.
+          PositionedDirectional(
+            top: -6.h,
+            end: -6.w,
+            child: IgnorePointer(
+              child: Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      kBrandOrange.withValues(alpha: 0.30),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Column(
+            children: [
+              _coachRow(
+                iconOverride: const AppIcon(
+                  AppIcons.aiChat,
+                  size: 26,
+                  color: Colors.white,
+                ),
+                iconBg: kBrandOrange,
+                title: aiTitle,
+                subtitle: aiSubtitle,
+                subtitleColor: Colors.white.withValues(alpha: 0.60),
+                onTap: onAiTap,
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                child: Container(
+                  height: 0.5,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+              _coachRow(
+                // The person, not the plan: this row opens a chat with the
+                // assigned human coach. coach-plan.png (a clipboard) belongs on
+                // the nutrition screen, where it represents the plan he wrote.
+                iconOverride: const AppIcon(
+                  AppIcons.humanCoach,
+                  size: 26,
+                  tintable: false,
+                ),
+                iconBg: Colors.white.withValues(alpha: 0.10),
+                title: humanTitle,
+                subtitle: humanSubtitle,
+                subtitleColor: isCoachOnline
+                    ? const Color(0xFF34C759)
+                    : Colors.white.withValues(alpha: 0.60),
+                showOnlineDot: isCoachOnline,
+                onTap: onHumanTap,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachRow({
+    required Widget iconOverride,
     required Color iconBg,
     required String title,
     required String subtitle,
     required Color subtitleColor,
     bool showOnlineDot = false,
-    Widget? iconOverride,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
+      child: Padding(
         padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(5.w),
-          border: Border.all(color: const Color(0xFFE9EBEE)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
             Container(
               width: 12.5.w,
@@ -1750,47 +1882,69 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 color: iconBg,
                 borderRadius: BorderRadius.circular(4.w),
               ),
-              child: iconOverride ??
-                  Icon(icon, color: iconColor, size: 21.sp),
+              alignment: Alignment.center,
+              child: iconOverride,
             ),
-            SizedBox(height: 1.4.h),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15.5.sp,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF0D0D0F),
-              ),
-            ),
-            SizedBox(height: 0.5.h),
-            Row(
-              children: [
-                if (showOnlineDot) ...[
-                  Container(
-                    width: 2.w,
-                    height: 2.w,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF34C759),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  SizedBox(width: 1.5.w),
-                ],
-                Expanded(
-                  child: Text(
-                    subtitle,
+            SizedBox(width: 3.5.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: subtitleColor,
+                      fontSize: 15.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
-                ),
-              ],
+                  SizedBox(height: 0.4.h),
+                  Row(
+                    children: [
+                      if (showOnlineDot) ...[
+                        Container(
+                          width: 2.w,
+                          height: 2.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF34C759),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 1.5.w),
+                      ],
+                      Expanded(
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: subtitleColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 2.w),
+            Container(
+              width: 9.w,
+              height: 9.w,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 15.sp,
+                color: Colors.white,
+              ),
             ),
           ],
         ),
@@ -1817,12 +1971,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               width: 13.w,
               height: 13.w,
               decoration: BoxDecoration(
-                color: const Color(0xFFFDE9EB),
+                color: kBrandOrange.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(4.w),
               ),
               child: Icon(
                 Icons.photo_camera_outlined,
-                color: const Color(0xFFFA4D5E),
+                color: kBrandOrange,
                 size: 22.sp,
               ),
             ),
@@ -1862,7 +2016,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 0.6.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFFA4D5E),
+                color: kBrandOrange,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Text(
@@ -1896,26 +2050,40 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     WidgetRef ref,
     int currentIndex,
   ) {
-    return ClipRRect(
+    // Structure is untouched: still a blurred bar pinned to the bottom of the
+    // Stack, still five destinations wired to the same indices. What changed is
+    // that it now floats as a rounded pill instead of spanning edge to edge,
+    // and index 2 (Hub) is drawn as the reference's raised centre button.
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 4.w,
+        right: 4.w,
+        // Use the FULL Android system-nav-bar inset (was * 0.5), so the nav
+        // icons sit fully ABOVE the back/home/recents buttons instead of being
+        // clipped behind them.
+        bottom:
+            1.4.h +
+            (Theme.of(context).platform == TargetPlatform.android
+                ? MediaQuery.of(context).padding.bottom * 0.7
+                : 1.2.h),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(99),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            padding: EdgeInsets.only(
-              // Use the FULL Android system-nav-bar inset (was * 0.5), so the
-              // nav icons sit fully ABOVE the back/home/recents buttons instead
-              // of being clipped behind them.
-              bottom:
-                  2.2.h +
-                  (Theme.of(context).platform == TargetPlatform.android
-                      ? MediaQuery.of(context).padding.bottom * 0.7
-                      : 0),
-              top: 1.1.h,
-            ),
+            padding: EdgeInsets.symmetric(vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F7).withValues(alpha: 0.95),
-              border: const Border(
-                top: BorderSide(color: Color(0xFFE5E5EA), width: 0.5),
-              ),
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: _kLine),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1936,6 +2104,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   currentIndex,
                   ref,
                 ),
+                // Same icon, same index, same provider write — only the shape
+                // is different.
                 _buildNavItem(
                   Icons.grid_view_outlined,
                   Icons.grid_view_rounded,
@@ -1943,6 +2113,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   2,
                   currentIndex,
                   ref,
+                  isCentre: true,
                 ),
                 _buildNavItem(
                   Icons.eco_outlined,
@@ -1964,7 +2135,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildNavItem(
@@ -1973,13 +2145,39 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     String label,
     int index,
     int currentIndex,
-    WidgetRef ref,
-  ) {
+    WidgetRef ref, {
+    bool isCentre = false,
+  }) {
     final isSelected = index == currentIndex;
-    // Selected tab = accent (matches the reference bar); others grey.
-    final color = isSelected
-        ? const Color(0xFFFA4D5E)
-        : const Color(0xFF8E8E93);
+
+    if (isCentre) {
+      return GestureDetector(
+        onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 13.w,
+          height: 13.w,
+          decoration: BoxDecoration(
+            color: kBrandOrange,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: kBrandOrange.withValues(alpha: 0.45),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Icon(
+            isSelected ? activeIcon : inactiveIcon,
+            size: 22.sp,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
+
+    final color = isSelected ? kBrandOrange : _kMuted;
     return GestureDetector(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       behavior: HitTestBehavior.opaque,
@@ -1999,7 +2197,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 11.sp,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 color: color,
               ),
@@ -2011,13 +2209,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   }
 }
 
-// Tiny sparkline for the weight row (reference: nexus-stats-alt.html) — a
-// fixed teal wave with an end dot; flipped vertically when the latest weight
-// delta points down (there is no full weight-history series to plot yet).
+// Tiny sparkline for the weight card — a fixed wave with an end dot, flipped
+// vertically when the latest weight delta points down. Still a decorative
+// shape, not a plot: BodyMetrics keeps only the current and previous weights,
+// so there is no series to draw. It says "down since last time", nothing more.
 class _SparklinePainter extends CustomPainter {
   final bool upward;
+  final Color color;
 
-  _SparklinePainter({required this.upward});
+  _SparklinePainter({required this.upward, this.color = const Color(0xFF159B8F)});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2030,7 +2230,6 @@ class _SparklinePainter extends CustomPainter {
       path.lineTo(xs[i] * size.width, ys[i] * size.height);
     }
 
-    const color = Color(0xFF159B8F);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -2047,5 +2246,185 @@ class _SparklinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SparklinePainter old) => old.upward != upward;
+  bool shouldRepaint(covariant _SparklinePainter old) =>
+      old.upward != upward || old.color != color;
+}
+
+/// Seven-bar mini chart for the metric cards.
+///
+/// Bars are scaled against the largest value in the window, so a light week and
+/// a heavy week both fill the card — the shape shows the *pattern* of days, and
+/// the exact totals are printed underneath it. Days with no entry render as a
+/// dim stub rather than nothing, so the week always reads as seven slots.
+class _MetricBars extends StatelessWidget {
+  const _MetricBars({
+    required this.values,
+    required this.color,
+    required this.dimColor,
+  });
+
+  final List<int> values;
+  final Color color;
+  final Color dimColor;
+
+  @override
+  Widget build(BuildContext context) {
+    if (values.isEmpty) return const SizedBox.shrink();
+
+    final maxValue = values.reduce((a, b) => a > b ? a : b);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 1.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < values.length; i++) ...[
+            if (i > 0) SizedBox(width: 1.2.w),
+            Expanded(
+              child: FractionallySizedBox(
+                alignment: Alignment.bottomCenter,
+                // Never fully zero: a 0-height bar is invisible and the week
+                // silently loses a column.
+                heightFactor: maxValue <= 0
+                    ? 0.12
+                    : (values[i] / maxValue).clamp(0.12, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: values[i] > 0 ? color : dimColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Filled line chart for the Activities card.
+///
+/// Plots the real per-day series from kcalSeriesProvider. The baseline is zero
+/// rather than the minimum value, so a flat week looks flat instead of being
+/// stretched into dramatic peaks by auto-scaling.
+class _AreaChartPainter extends CustomPainter {
+  _AreaChartPainter({required this.values, required this.color});
+
+  final List<int> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+
+    final maxValue = values.reduce((a, b) => a > b ? a : b).toDouble();
+    // All-zero history would divide by zero below.
+    if (maxValue <= 0) return;
+
+    // A single data point has no line to draw — mark it instead.
+    if (values.length == 1) {
+      canvas.drawCircle(
+        Offset(size.width / 2, size.height * 0.5),
+        4,
+        Paint()..color = color,
+      );
+      return;
+    }
+
+    final dx = size.width / (values.length - 1);
+    // Inset the top so the peak's stroke isn't clipped by the canvas edge.
+    double yFor(int v) => size.height * (1 - (v / maxValue)) * 0.88 + 4;
+
+    final line = Path()..moveTo(0, yFor(values.first));
+    for (var i = 1; i < values.length; i++) {
+      line.lineTo(dx * i, yFor(values[i]));
+    }
+
+    // Fill under the curve, closed along the bottom edge.
+    final fill = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.28),
+            color.withValues(alpha: 0.0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // End dot on the most recent day.
+    canvas.drawCircle(
+      Offset(size.width, yFor(values.last)),
+      3.6,
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AreaChartPainter old) {
+    if (old.color != color) return true;
+    // Compared element by element rather than with listEquals: that helper
+    // lives in foundation.dart, and material.dart only re-exports a `show`
+    // subset of it that leaves listEquals out.
+    if (old.values.length != values.length) return true;
+    for (var i = 0; i < values.length; i++) {
+      if (old.values[i] != values[i]) return true;
+    }
+    return false;
+  }
+}
+
+/// The diagonal light streaks across the dashboard header.
+///
+/// Painted rather than shipped as an image: it is three translucent white
+/// parallelograms, which costs nothing next to decoding a PNG on every build,
+/// and it stays crisp at any panel height.
+class _HeaderSheenPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Fractions of the width, so the streaks keep their spacing on any device.
+    const bands = <({double start, double width, double alpha})>[
+      (start: 0.42, width: 0.16, alpha: 0.055),
+      (start: 0.62, width: 0.07, alpha: 0.085),
+      (start: 0.74, width: 0.20, alpha: 0.035),
+    ];
+
+    // Horizontal offset between a band's top and bottom edge — the shear that
+    // turns a vertical strip into a diagonal one.
+    final skew = size.height * 0.9;
+
+    for (final band in bands) {
+      final x = size.width * band.start;
+      final w = size.width * band.width;
+      final path = Path()
+        ..moveTo(x, 0)
+        ..lineTo(x + w, 0)
+        ..lineTo(x + w - skew, size.height)
+        ..lineTo(x - skew, size.height)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()..color = Colors.white.withValues(alpha: band.alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeaderSheenPainter oldDelegate) => false;
 }
