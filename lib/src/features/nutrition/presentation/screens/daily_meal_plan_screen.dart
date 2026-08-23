@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
@@ -13,6 +12,9 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../utils/meal_labels.dart';
+import '../../providers/food_image_provider.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'nutrition_history_screen.dart';
@@ -29,6 +31,33 @@ class DailyMealPlanScreen extends ConsumerStatefulWidget {
 
 class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     with WidgetsBindingObserver {
+  // ── Type scale ─────────────────────────────────────────────────────────────
+  // Written out here rather than scattered through the widgets, because the
+  // sizes only mean anything relative to each other.
+  //
+  //   _tPage   20              page title
+  //   _tRing   25 / _sRing 12  the calorie ring
+  //   _tStat   24 / _sStat 12  a macro figure, and its label
+  //            _tStatOf 14     the "/ 99g" target beside it
+  //   _tMeal 17.5 / _sMeal 13  a meal's name, and its macro line
+  //   _tItem   15 / _sItem 12.5  a food's name, and its amount
+  //   _tChip 12.5             the time chip and the meal's kcal
+  //
+  // Every tier keeps its subtitle near 0.8x its title. Before, the labels sat
+  // at 10.5 under figures of 22 — a ratio of 0.48, so PROTEIN / CARBS / FAT
+  // read as fine print under numbers that shouted.
+  static const _tPage = 20.0;
+  static const _tRing = 25.0;
+  static const _sRing = 12.0;
+  static const _tStat = 24.0;
+  static const _sStat = 12.0;
+  static const _tStatOf = 14.0;
+  static const _tMeal = 17.5;
+  static const _sMeal = 13.0;
+  static const _tItem = 15.0;
+  static const _sItem = 12.5;
+  static const _tChip = 12.5;
+
   // Store checked food items using a unique key: "mealIndex_itemIndex"
   Set<String> _checkedItems = {};
   Map<String, TimeOfDay> _mealTimes = {};
@@ -97,7 +126,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             'havent_reached_70'.tr(context),
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
           ),
-          backgroundColor: const Color(0xFFFF3B30),
+          backgroundColor: NexusPalette.fat,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(3.w),
@@ -424,22 +453,30 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Colors.white,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           backgroundColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text(
-            'daily_meal_plan'.tr(context),
-            style: TextStyle(
-              color: const Color(0xFF1C1C1E),
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+          // titleSpacing 0: five action icons plus a centred title left the
+          // title clipped to "Daily Meal Pl..." on a narrow phone.
+          titleSpacing: 0,
+          title: Padding(
+            padding: EdgeInsetsDirectional.only(start: 5.w),
+            child: Text(
+              'daily_meal_plan'.tr(context),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: NexusPalette.ink,
+                fontSize: _tPage.sp,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.6,
+              ),
             ),
           ),
-          centerTitle: true,
+          centerTitle: false,
           actions: [
             if (widget.template.id == 'custom_plan')
               GestureDetector(
@@ -451,102 +488,23 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   );
                 },
                 child: Padding(
-                  padding: EdgeInsetsDirectional.only(end: 3.w),
-                  child: Icon(
-                    Icons.restaurant_menu_rounded,
-                    color: const Color(0xFF1C1C1E),
-                    size: 20.sp,
-                  ),
+                  padding: EdgeInsetsDirectional.only(end: 1.5.w),
+                  child: _roundAction(Icons.restaurant_menu_rounded),
                 ),
               ),
-            GestureDetector(
-              onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final startDateStr = prefs.getString(
-                  'nutrition_plan_start_date',
-                );
-                if (startDateStr != null) {
-                  final startDate = DateTime.parse(startDateStr);
-                  final diff = DateTime.now().difference(startDate).inDays;
-                  if (diff < 7) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          '${'must_wait_week'.tr(context)}${7 - diff} ${'days_left'.tr(context)}',
-                        ),
-                        backgroundColor: const Color(0xFFFF3B30),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                    return;
-                  }
-                }
-                // If >= 7 days or no start date (legacy), allow reset
-                showDialog(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(
-                      'change_diet_plan_title'.tr(context),
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    content: Text(
-                      'change_diet_plan_desc'.tr(context),
-                      style: TextStyle(fontSize: 14.sp),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: Text('cancel'.tr(context)),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF3B30),
-                        ),
-                        onPressed: () async {
-                          final p = await SharedPreferences.getInstance();
-                          await p.remove('nutrition_active_template_json');
-                          await p.remove('nutrition_last_flow_path');
-                          await p.remove('nutrition_plan_start_date');
-                          if (mounted) {
-                            Navigator.pop(ctx);
-                            Navigator.pushReplacementNamed(
-                              context,
-                              '/',
-                            ); // Reset flow
-                          }
-                        },
-                        child: Text(
-                          'confirm'.tr(context),
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-              child: Padding(
-                padding: EdgeInsetsDirectional.only(end: 3.w),
-                child: Icon(
-                  Icons.edit_calendar_rounded,
-                  color: const Color(0xFF1C1C1E),
-                  size: 20.sp,
-                ),
-              ),
-            ),
+            // The "change diet plan" action lived here, as a fifth icon in a
+            // row of five. It wiped the saved plan and restarted the flow, and
+            // it was one tap from the plan you are currently eating.
+            //
+            // Removed from the bar at your request. The code that did it is
+            // gone with it, so nothing else reaches that reset any more.
             GestureDetector(
               onTap: () async {
                 NutritionSettingsSheet.show(context, Navigator.of(context));
               },
               child: Padding(
-                padding: EdgeInsetsDirectional.only(end: 3.w),
-                child: Icon(
-                  Icons.settings_rounded,
-                  color: const Color(0xFF1C1C1E),
-                  size: 20.sp,
-                ),
+                padding: EdgeInsetsDirectional.only(end: 1.5.w),
+                child: _roundAction(Icons.tune_rounded),
               ),
             ),
             GestureDetector(
@@ -559,29 +517,13 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 );
               },
               child: Padding(
-                padding: EdgeInsetsDirectional.only(end: 3.w),
-                child: Icon(
-                  Icons.calendar_month_rounded,
-                  color: const Color(0xFF1C1C1E),
-                  size: 20.sp,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: () {
-                final String shareText =
-                    "${'share_progress_msg1'.tr(context)}$consumedKcal${'share_progress_msg2'.tr(context)}$targetKcal${'share_progress_msg3'.tr(context)}";
-                Share.share(shareText);
-              },
-              child: Padding(
                 padding: EdgeInsetsDirectional.only(end: 4.w),
-                child: Icon(
-                  Icons.share_rounded,
-                  color: const Color(0xFF1C1C1E),
-                  size: 20.sp,
-                ),
+                child: _roundAction(Icons.calendar_month_rounded),
               ),
             ),
+            // The share action was here — it built a "I've eaten X of Y kcal"
+            // sentence and handed it to the OS share sheet. Removed at your
+            // request; nothing else on this screen calls Share.
           ],
         ),
         body: SafeArea(
@@ -622,9 +564,13 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 ],
               ),
               PositionedDirectional(
-                bottom: 8.h,
-                start: 4.w,
-                end: 4.w,
+                // Clears the app's persistent nav bar. Lower than the 10.5.h
+                // the other nutrition screens use: those sit on a plain page,
+                // while this one has a long scrolling list behind it, and the
+                // extra gap read as a hole rather than as breathing room.
+                bottom: 8.5.h,
+                start: 5.w,
+                end: 5.w,
                 child: GestureDetector(
                   onTap: () => _finishDay(
                     consumedKcal,
@@ -637,22 +583,15 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C1C1E),
-                      borderRadius: BorderRadius.circular(4.w),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 15,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                      color: kBrandOrange,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       'finish_day'.tr(context),
                       style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
                     ),
@@ -663,6 +602,35 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
           ),
         ),
       ),
+    );
+  }
+
+  /// A Material icon per meal slot. Mirrors the one in build_my_own_screen,
+  /// so the same meal carries the same mark while you build the plan and
+  /// while you eat it.
+  IconData _mealIcon(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('break')) return Icons.wb_twilight_rounded;
+    if (lower.contains('lunch')) return Icons.wb_sunny_rounded;
+    if (lower.contains('din')) return Icons.nightlight_round;
+    if (lower.contains('snack')) return Icons.cookie_rounded;
+    if (lower.contains('pre')) return Icons.bolt_rounded;
+    if (lower.contains('sleep')) return Icons.bedtime_rounded;
+    return Icons.restaurant_rounded;
+  }
+
+  /// Circular action button on the page fill — the same one the coach-plan,
+  /// supplements and food-search screens use.
+  Widget _roundAction(IconData icon) {
+    return Container(
+      width: 10.w,
+      height: 10.w,
+      decoration: const BoxDecoration(
+        color: NexusPalette.fill,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: 15.sp, color: NexusPalette.ink),
     );
   }
 
@@ -681,11 +649,11 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     double progress,
   ) {
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
-      padding: EdgeInsets.all(4.w),
+      margin: EdgeInsets.fromLTRB(5.w, 0.5.h, 5.w, 1.5.h),
+      padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Row(
         children: [
@@ -696,16 +664,20 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             child: Stack(
               fit: StackFit.expand,
               children: [
+                // White track on the card fill. It was #F0F0F5 — invisible
+                // against the old white card.
                 CircularProgressIndicator(
                   value: 1.0,
                   strokeWidth: 2.w,
-                  color: const Color(0xFFF0F0F5),
+                  color: Colors.white,
                 ),
+                // Orange, not red. Red is the app's warning colour, and the
+                // ring was painting an on-target day in it.
                 CircularProgressIndicator(
                   value: progress,
                   strokeWidth: 2.w,
                   backgroundColor: Colors.transparent,
-                  color: const Color(0xFFFF3B30),
+                  color: kBrandOrange,
                   strokeCap: StrokeCap.round,
                 ),
                 Center(
@@ -715,18 +687,27 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       Text(
                         '$cKcal',
                         style: TextStyle(
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          fontSize: _tRing.sp,
+                          fontWeight: FontWeight.w900,
+                          color: NexusPalette.ink,
+                          letterSpacing: -0.8,
+                        ),
+                        strutStyle: StrutStyle(
+                          fontSize: _tRing.sp,
+                          forceStrutHeight: true,
                           height: 1.0,
+                          leading: 0,
+                          leadingDistribution: TextLeadingDistribution.even,
                         ),
                       ),
+                      SizedBox(height: 0.3.h),
                       Text(
                         'kcal_upper'.tr(context),
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: _sRing.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF8E8E93),
+                          color: NexusPalette.muted,
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ],
@@ -750,7 +731,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         cP,
                         tP,
                         'protein_upper'.tr(context),
-                        const Color(0xFF007AFF),
+                        NexusPalette.protein,
                       ),
                     ),
                     Flexible(
@@ -758,7 +739,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         cC,
                         tC,
                         'carbs_upper'.tr(context),
-                        const Color(0xFFFF9500),
+                        NexusPalette.carbs,
                       ),
                     ),
                     Flexible(
@@ -766,7 +747,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         cF,
                         tF,
                         'fat_upper'.tr(context),
-                        const Color(0xFFFF3B30),
+                        NexusPalette.fat,
                       ),
                     ),
                   ],
@@ -780,7 +761,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         cFi,
                         tFi,
                         'fiber_upper'.tr(context),
-                        const Color(0xFF8B572A),
+                        NexusPalette.fiber,
                       ),
                     ),
                     Flexible(
@@ -808,30 +789,33 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               Text(
                 '$consumed',
                 style: TextStyle(
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: _tStat.sp,
+                  fontWeight: FontWeight.w900,
                   color: color,
+                  letterSpacing: -0.8,
                 ),
               ),
               Text(
                 '/${target}g',
                 style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF8E8E93),
+                  fontSize: _tStatOf.sp,
+                  fontWeight: FontWeight.w700,
+                  color: NexusPalette.muted,
                 ),
               ),
             ],
           ),
         ),
-        SizedBox(height: 0.3.h),
+        SizedBox(height: 0.5.h),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: _sStat.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF8E8E93),
-            letterSpacing: 0.5,
+            color: NexusPalette.muted,
+            letterSpacing: 0.3,
           ),
         ),
       ],
@@ -846,20 +830,23 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
           child: Text(
             '${target.toStringAsFixed(1)} L',
             style: TextStyle(
-              fontSize: 22.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF5AC8FA),
+              fontSize: _tStat.sp,
+              fontWeight: FontWeight.w900,
+              color: NexusPalette.water,
+              letterSpacing: -0.8,
             ),
           ),
         ),
-        SizedBox(height: 0.3.h),
+        SizedBox(height: 0.5.h),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: _sStat.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF8E8E93),
-            letterSpacing: 0.5,
+            color: NexusPalette.muted,
+            letterSpacing: 0.3,
           ),
         ),
       ],
@@ -868,10 +855,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
 
   Widget _buildMealCard(DietTemplateMeal meal, int mealIndex, BuildContext context) {
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.5.h),
+      margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.4.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,36 +868,65 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             padding: EdgeInsets.all(4.w),
             child: Row(
               children: [
+                // Was a 🍽️ emoji, the SAME one on every meal — so it told
+                // you nothing and was drawn by the system font besides.
                 Container(
-                  width: 12.w,
-                  height: 12.w,
+                  width: 11.w,
+                  height: 11.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F7),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
-                  child: Text('🍽️', style: TextStyle(fontSize: 22.sp)),
+                  child: Icon(
+                    _mealIcon(meal.mealName),
+                    size: 18.sp,
+                    color: kBrandOrange,
+                  ),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        localizeMealName(meal.mealName,
-                            Localizations.localeOf(context).languageCode),
-                        style: TextStyle(
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              localizeMealName(meal.mealName,
+                                  Localizations.localeOf(context).languageCode),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: _tMeal.sp,
+                                fontWeight: FontWeight.w900,
+                                color: NexusPalette.ink,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          // The meal's calories, beside its name instead of
+                          // pushed to the far end of the row where a long
+                          // name and the time chip squeezed it out.
+                          Text(
+                            '${meal.calories} kcal',
+                            style: TextStyle(
+                              fontSize: _tChip.sp,
+                              fontWeight: FontWeight.w800,
+                              color: kBrandOrange,
+                            ),
+                          ),
+                        ],
                       ),
                       SizedBox(height: 0.3.h),
                       Text(
-                        "${'p_label'.tr(context)}: ${meal.macros.protein}g • ${'c_label'.tr(context)}: ${meal.macros.carbs}g • ${'f_label'.tr(context)}: ${meal.macros.fat}g",
+                        "${'p_label'.tr(context)}: ${meal.macros.protein}g · ${'c_label'.tr(context)}: ${meal.macros.carbs}g · ${'f_label'.tr(context)}: ${meal.macros.fat}g",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15.sp,
-                          color: const Color(0xFF8E8E93),
+                          fontSize: _sMeal.sp,
+                          color: NexusPalette.muted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -925,24 +941,29 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       vertical: 0.7.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0EEFF),
-                      borderRadius: BorderRadius.circular(2.5.w),
+                      // Was violet on lavender, a colour used nowhere else in
+                      // the app. It's a reminder, not a category.
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.alarm_rounded,
-                          size: 17.sp,
-                          color: const Color(0xFF5B3FBF),
+                          size: 13.sp,
+                          color: _mealTimes.containsKey(meal.mealName)
+                              ? kBrandOrange
+                              : NexusPalette.muted,
                         ),
                         if (_mealTimes.containsKey(meal.mealName)) ...[
-                          SizedBox(width: 1.5.w),
+                          SizedBox(width: 1.2.w),
                           Text(
                             _mealTimes[meal.mealName]!.format(context),
                             style: TextStyle(
-                              fontSize: 13.sp,
-                              color: const Color(0xFF5B3FBF),
-                              fontWeight: FontWeight.w700,
+                              fontSize: _tChip.sp,
+                              color: NexusPalette.ink,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
@@ -950,20 +971,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     ),
                   ),
                 ),
-                SizedBox(width: 3.w),
-                Text(
-                  '${meal.calories} kcal',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
               ],
             ),
           ),
 
-          const Divider(color: Color(0xFFF5F5F7), height: 1, thickness: 1),
 
           // Food Items
           ...List.generate(meal.items.length, (itemIndex) {
@@ -975,77 +986,105 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             return GestureDetector(
               onTap: () => _toggleFood(mealIndex, itemIndex),
               behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: EdgeInsets.fromLTRB(
+                  3.w,
+                  0,
+                  3.w,
+                  itemIndex == meal.items.length - 1 ? 2.h : 1.2.h,
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.4.h),
                 decoration: BoxDecoration(
-                  border: itemIndex < meal.items.length - 1
-                      ? const Border(
-                          bottom: BorderSide(
-                            color: Color(0xFFF8F8F8),
-                          ),
-                        )
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(3.5.w),
+                  // A ticked item gains a green edge, so a finished meal is
+                  // readable down the column without checking every circle.
+                  border: isChecked
+                      ? Border.all(color: NexusPalette.good, width: 1.4)
                       : null,
                 ),
                 child: Row(
                   children: [
-                    Text('🥘', style: TextStyle(fontSize: 22.sp)),
-                    SizedBox(width: 3.w),
+                    // Was a 🥘 emoji, identical on every single item — a
+                    // stew pot beside "Casein Protein". FoodImage keys off the
+                    // food's own emoji and falls back to drawing it.
+                    FoodImage(name: item.name, size: 9.w, inset: 0.02),
+                    SizedBox(width: 2.5.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C1C1E),
+                              fontSize: _tItem.sp,
+                              fontWeight: FontWeight.w800,
+                              color: isChecked
+                                  ? NexusPalette.good
+                                  : NexusPalette.ink,
+                              height: 1.25,
                             ),
                           ),
-                          SizedBox(height: 0.3.h),
+                          SizedBox(height: 0.2.h),
                           Text(
                             item.amount,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 14.sp,
-                              color: const Color(0xFF8E8E93),
+                              fontSize: _sItem.sp,
+                              color: NexusPalette.muted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    SizedBox(width: 2.w),
                     Text(
                       '${item.calories} kcal',
                       style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        fontSize: _tItem.sp,
+                        fontWeight: FontWeight.w900,
+                        color: NexusPalette.ink,
+                      ),
+                      strutStyle: StrutStyle(
+                        fontSize: _tItem.sp,
+                        forceStrutHeight: true,
+                        height: 1.0,
+                        leading: 0,
+                        leadingDistribution: TextLeadingDistribution.even,
                       ),
                     ),
                     SizedBox(width: 3.w),
 
-                    // Checkbox Circle
+                    // Round, matching the meal ticks on the coach-plan screen
+                    // and the supplement ticks. It was a rounded square here
+                    // and a circle there, for the same action.
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      width: 7.5.w,
-                      height: 7.5.w,
+                      width: 7.w,
+                      height: 7.w,
                       decoration: BoxDecoration(
                         color: isChecked
-                            ? const Color(0xFFE8FFF0)
-                            : const Color(0xFFF5F5F7),
+                            ? NexusPalette.good
+                            : Colors.transparent,
                         border: Border.all(
                           color: isChecked
-                              ? Colors.transparent
-                              : const Color(0xFFE5E5EA),
+                              ? NexusPalette.good
+                              : NexusPalette.line,
+                          width: 2,
                         ),
-                        borderRadius: BorderRadius.circular(2.w),
+                        shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child: isChecked
                           ? Icon(
                               Icons.check_rounded,
-                              color: const Color(0xFF1A7A30),
-                              size: 5.w,
+                              color: Colors.white,
+                              size: 4.w,
                             )
                           : null,
                     ),

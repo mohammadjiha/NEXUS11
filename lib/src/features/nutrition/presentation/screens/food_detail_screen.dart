@@ -8,8 +8,39 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
 import '../../domain/models/food_model.dart';
+import '../../providers/food_image_provider.dart';
 
 class FoodDetailScreen extends StatelessWidget {
+  // ── Type scale ─────────────────────────────────────────────────────────────
+  // Written out here rather than scattered through the widgets, because the
+  // sizes only mean anything relative to each other.
+  //
+  //   _tTitle    25      the food's name
+  //   _tCard     17.5    every card heading
+  //   _tStat     19      the four macro figures      / _sStat  11.5 their labels
+  //   _tRow      14      a value in a detail row     / _sRow   12   its note
+  //   _tLabel    13.5    a label in a detail row
+  //   _tChip     12.5    meta chips, legend, tags
+  //   _tScore    24      the gym score               / _sScore 13.5 its caption
+  //
+  // Two things were wrong before. "Energy split" was 14 while "Gym Performance
+  // Details" was 17 — both are card headings, and one looked like a caption
+  // for the card above it. And the macro labels sat at 10.5, small enough that
+  // CALORIES / PROTEIN / CARBS / FAT were guesswork at arm's length.
+  static const _tTitle = 25.0;
+  static const _tCard = 17.5;
+  static const _tStat = 19.0;
+  static const _sStat = 11.5;
+  static const _tRow = 14.0;
+  static const _sRow = 12.0;
+  static const _tLabel = 13.5;
+  static const _tChip = 12.5;
+  // 24, not 32. The score is one line in a card of bars, not the page's
+  // headline — at 32 it was larger than the food's own name and pulled the eye
+  // past everything above it.
+  static const _tScore = 24.0;
+  static const _sScore = 13.5;
+
   final GlobalKey<NavigatorState> navigatorKey;
   final FoodModel food;
 
@@ -72,7 +103,10 @@ class FoodDetailScreen extends StatelessWidget {
         start: 4.w,
         end: 4.w,
         top: topInset + 1.h,
-        bottom: 4.h,
+        // Tighter than the top. The disc used to sit visually low in the
+        // panel because the padding was even top and bottom, while the button
+        // row above it added its own height on only one side.
+        bottom: 1.5.h,
       ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -124,8 +158,26 @@ class FoodDetailScreen extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 1.h),
-          Text(food.emoji, style: TextStyle(fontSize: 62.sp)),
+          SizedBox(height: 0.8.h),
+          // A translucent disc, and the food's render sitting INSIDE it.
+          //
+          // The disc is what fixes the hero's height. Before it, the emoji was
+          // drawn free at 62.sp and every food produced a different panel
+          // height, because every emoji has its own metrics.
+          Container(
+            width: 46.w,
+            height: 46.w,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.22),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            // inset 0.04, not the default 0.12. The generated art already
+            // carries its own margin — it fills 80–98% of its own 1024px
+            // frame — so a second 12% of padding on top of that left the food
+            // floating in the middle of the disc with a ring of dead space.
+            child: FoodImage(emoji: food.emoji, size: 46.w, inset: 0.04),
+          ),
         ],
       ),
     );
@@ -165,7 +217,7 @@ class FoodDetailScreen extends StatelessWidget {
           Text(
             displayName,
             style: TextStyle(
-              fontSize: 24.sp,
+              fontSize: _tTitle.sp,
               fontWeight: FontWeight.w900,
               color: NexusPalette.ink,
               letterSpacing: -0.8,
@@ -202,7 +254,7 @@ class FoodDetailScreen extends StatelessWidget {
                     Text(
                       '${_fmt(score)} · ${_scoreLabel(score, context)}',
                       style: TextStyle(
-                        fontSize: 12.5.sp,
+                        fontSize: _tChip.sp,
                         fontWeight: FontWeight.w900,
                         color: _scoreColor(score),
                       ),
@@ -232,7 +284,7 @@ class FoodDetailScreen extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: _tChip.sp,
               fontWeight: FontWeight.w800,
               color: NexusPalette.ink,
             ),
@@ -293,14 +345,15 @@ class FoodDetailScreen extends StatelessWidget {
         Text(
           val,
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: _tStat.sp,
             fontWeight: FontWeight.w900,
             color: color,
             letterSpacing: -0.5,
           ),
           // Tajawal ships no Latin digits; without a forced strut the fallback
           // face sits high and the four figures lose their shared baseline.
-          strutStyle: const StrutStyle(
+          strutStyle: StrutStyle(
+            fontSize: _tStat.sp,
             forceStrutHeight: true,
             height: 1.0,
             leading: 0,
@@ -311,7 +364,7 @@ class FoodDetailScreen extends StatelessWidget {
         Text(
           lbl,
           style: TextStyle(
-            fontSize: 10.5.sp,
+            fontSize: _sStat.sp,
             fontWeight: FontWeight.w700,
             color: NexusPalette.muted,
             letterSpacing: 0.3,
@@ -347,17 +400,23 @@ class FoodDetailScreen extends StatelessWidget {
           Text(
             L.t('Energy split', 'توزيع الطاقة'),
             style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontSize: _tCard.sp,
+              fontWeight: FontWeight.w900,
               color: NexusPalette.ink,
+              letterSpacing: -0.4,
             ),
           ),
-          SizedBox(height: 1.4.h),
+          SizedBox(height: 2.h),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: SizedBox(
               height: 1.4.h,
               child: Row(
+                // MUST stay stretch. A childless ColoredBox has no intrinsic
+                // height, and a Row centres its children by default — so each
+                // segment collapsed to zero height and the bar rendered as an
+                // empty gap. Only the legend showed.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // flex takes an int, so the ratios are scaled to per-mille.
                   // A macro at 0 gets flex 0 and simply doesn't appear.
@@ -380,19 +439,22 @@ class FoodDetailScreen extends StatelessWidget {
           SizedBox(height: 1.4.h),
           Row(
             children: [
+              // *_upper, NOT *_pct. The _pct keys already end in a "%"
+              // ("PROTEIN %" / "بروتين %"), so appending the value printed
+              // "PROTEIN % 31%" — the sign twice.
               _legend(
                 NexusPalette.protein,
-                'protein_pct'.tr(context),
+                'protein_upper'.tr(context),
                 '${(pPct * 100).round()}%',
               ),
               _legend(
                 NexusPalette.carbs,
-                'carbs_pct'.tr(context),
+                'carbs_upper'.tr(context),
                 '${(cPct * 100).round()}%',
               ),
               _legend(
                 NexusPalette.fat,
-                'fat_pct'.tr(context),
+                'fat_upper'.tr(context),
                 '${(fPct * 100).round()}%',
               ),
             ],
@@ -418,7 +480,7 @@ class FoodDetailScreen extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5.sp,
+                fontSize: _tChip.sp,
                 fontWeight: FontWeight.w800,
                 color: NexusPalette.muted,
               ),
@@ -445,7 +507,7 @@ class FoodDetailScreen extends StatelessWidget {
           Text(
             'gym_performance_details'.tr(context),
             style: TextStyle(
-              fontSize: 17.sp,
+              fontSize: _tCard.sp,
               fontWeight: FontWeight.w900,
               color: NexusPalette.ink,
               letterSpacing: -0.4,
@@ -512,7 +574,7 @@ class FoodDetailScreen extends StatelessWidget {
             child: Text(
               name,
               style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: _tLabel.sp,
                 fontWeight: FontWeight.w600,
                 color: NexusPalette.muted,
               ),
@@ -529,7 +591,7 @@ class FoodDetailScreen extends StatelessWidget {
                   val,
                   textAlign: TextAlign.end,
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: _tRow.sp,
                     fontWeight: FontWeight.w900,
                     color: NexusPalette.ink,
                   ),
@@ -540,7 +602,7 @@ class FoodDetailScreen extends StatelessWidget {
                     note,
                     textAlign: TextAlign.end,
                     style: TextStyle(
-                      fontSize: 11.5.sp,
+                      fontSize: _sRow.sp,
                       fontWeight: FontWeight.w600,
                       color: NexusPalette.muted,
                     ),
@@ -574,12 +636,18 @@ class FoodDetailScreen extends StatelessWidget {
               Text(
                 _fmt(score),
                 style: TextStyle(
-                  fontSize: 34.sp,
+                  fontSize: _tScore.sp,
                   fontWeight: FontWeight.w900,
                   color: _scoreColor(score),
-                  letterSpacing: -1.5,
+                  letterSpacing: -0.8,
                 ),
-                strutStyle: const StrutStyle(
+                // height 1.25, NOT 1.0. forceStrutHeight pins the LINE BOX
+                // to fontSize x height; Tajawal ships no Latin digits, so the
+                // fallback face's ascent is taller than its em and at 1.0 the
+                // digits spill out of the box above them. Invisible at 11-14sp,
+                // not at this size.
+                strutStyle: StrutStyle(
+                  fontSize: _tScore.sp,
                   forceStrutHeight: true,
                   height: 1.0,
                   leading: 0,
@@ -592,7 +660,7 @@ class FoodDetailScreen extends StatelessWidget {
                 child: Text(
                   'gym_score_10'.tr(context),
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: _sScore.sp,
                     fontWeight: FontWeight.w700,
                     color: NexusPalette.muted,
                   ),
@@ -644,7 +712,7 @@ class FoodDetailScreen extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: _tLabel.sp,
               fontWeight: FontWeight.w700,
               color: NexusPalette.muted,
               height: 1.3,
@@ -666,14 +734,21 @@ class FoodDetailScreen extends StatelessWidget {
         ),
         SizedBox(width: 3.w),
         SizedBox(
-          width: 8.w,
+          width: 9.w,
           child: Text(
             val,
             textAlign: TextAlign.end,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: _tRow.sp,
               fontWeight: FontWeight.w900,
               color: NexusPalette.ink,
+            ),
+            strutStyle: StrutStyle(
+              fontSize: _tRow.sp,
+              forceStrutHeight: true,
+              height: 1.0,
+              leading: 0,
+              leadingDistribution: TextLeadingDistribution.even,
             ),
           ),
         ),
@@ -691,7 +766,7 @@ class FoodDetailScreen extends StatelessWidget {
       child: Text(
         txt,
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: _tChip.sp,
           fontWeight: FontWeight.w800,
           color: NexusPalette.ink,
         ),

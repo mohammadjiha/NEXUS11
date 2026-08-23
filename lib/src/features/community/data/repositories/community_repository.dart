@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,17 +18,136 @@ class CommunityRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
-  Stream<List<Post>> getPostsStream(String gymId, {int limit = 30}) {
-    return _firestore
+  /// The gym's feed, newest first, plus the caller's own private posts.
+  ///
+  /// TWO streams, merged — not one query. A single query cannot express
+  /// "public, OR mine" without an `or` filter, and combining that with an
+  /// orderBy and two equality filters needs its own composite index.
+  ///
+  /// The private half is a separate query on (gymId, userId, isPrivate), which
+  /// returns only this user's own documents. So a private post is never sent
+  /// to anyone else's phone — which is the whole point. Hiding it in the
+  /// widget layer would leave the document on every device in the gym.
+  ///
+  /// [myUid] null (signed out mid-stream) simply yields the public half.
+  Stream<List<Post>> getPostsStream(
+    String gymId, {
+    int limit = 30,
+    String? myUid,
+  }) {
+    // isNotEqualTo would exclude documents where the field is ABSENT, which is
+    // every post written before isPrivate existed. isEqualTo(false) has the
+    // same problem, so the public query stays unfiltered and drops private
+    // posts below, after they arrive.
+    //
+    // That is safe here and only here: these are the posts the rules already
+    // allow this user to read. The rules are what stop someone else's private
+    // post from ever reaching this stream.
+    final public = _firestore
         .collection('communityPosts')
         .where('gymId', isEqualTo: gymId)
         .orderBy('createdAt', descending: true)
         .limit(limit)
         .snapshots()
         .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => Post.fromFirestore(doc)).toList(),
+          (s) => s.docs
+              .map(Post.fromFirestore)
+              .where((p) => !p.isPrivate)
+              .toList(),
         );
+
+    if (myUid == null) return public;
+
+    final mine = _firestore
+        .collection('communityPosts')
+        .where('gymId', isEqualTo: gymId)
+        .where('userId', isEqualTo: myUid)
+        .where('isPrivate', isEqualTo: true)
+        .limit(limit)
+        .snapshots()
+        .map((s) => s.docs.map(Post.fromFirestore).toList());
+
+    return _merge(public, mine, limit);
+  }
+
+  /// Interleaves two post streams into one, newest first.
+  ///
+  /// Emits on every tick of either side, using the latest value of the other —
+  /// so a new private post appears immediately instead of waiting for the
+  /// public feed to change.
+  Stream<List<Post>> _merge(
+    Stream<List<Post>> a,
+    Stream<List<Post>> b,
+    int limit,
+  ) {
+    final controller = StreamController<List<Post>>();
+    List<Post> latestA = const [];
+    List<Post> latestB = const [];
+    var seenA = false;
+    var seenB = false;
+
+    void emit() {
+      // Waits for both sides once, so the feed doesn't visibly re-sort a
+      // moment after opening.
+      if (!seenA || !seenB) return;
+      // Pinned first, then newest first inside each group.
+      //
+      // Sorted here rather than in the query: Firestore would need
+      // orderBy(isPinned).orderBy(createdAt) plus the gymId equality, which is
+      // a composite index — and one that silently fails until it's deployed.
+      // The page is capped at `limit` rows, so sorting in Dart costs nothing.
+      final all = [...latestA, ...latestB]
+        ..sort((x, y) {
+          if (x.isPinned != y.isPinned) return x.isPinned ? -1 : 1;
+          return y.createdAt.compareTo(x.createdAt);
+        });
+      controller.add(all.take(limit).toList());
+    }
+
+    final subA = a.listen(
+      (v) {
+        latestA = v;
+        seenA = true;
+        emit();
+      },
+      onError: controller.addError,
+    );
+    final subB = b.listen(
+      (v) {
+        latestB = v;
+        seenB = true;
+        emit();
+      },
+      // A private-feed failure must NOT kill the public feed. The most likely
+      // cause is a missing composite index, and losing the whole community
+      // tab over it would be a poor trade.
+      onError: (Object e, StackTrace st) {
+        debugPrint('community: private feed failed — $e');
+        seenB = true;
+        emit();
+      },
+    );
+
+    controller.onCancel = () async {
+      await subA.cancel();
+      await subB.cancel();
+    };
+    return controller.stream;
+  }
+
+  /// Casts or changes this user's vote on a poll.
+  ///
+  /// One field update with dot-notation, so two people voting at the same
+  /// moment write different keys and neither overwrites the other. Writing the
+  /// whole `pollVotes` map back would lose one of them.
+  Future<void> votePoll({
+    required String postId,
+    required String uid,
+    required int optionIndex,
+  }) async {
+    await _firestore.collection('communityPosts').doc(postId).update({
+      'pollVotes.$uid': optionIndex,
+    });
   }
 
   Future<void> createPost(Post post, {File? imageFile}) async {
@@ -322,7 +444,12 @@ class CommunityRepository {
 final postsStreamProvider = StreamProvider.family
     .autoDispose<List<Post>, String>((ref, gymId) {
       final repo = ref.watch(communityRepositoryProvider);
-      return repo.getPostsStream(gymId);
+      // The uid is passed so the feed can include this user's own private
+      // posts. Read from FirebaseAuth directly rather than watched: the
+      // provider is already keyed by gym, and watching auth here would tear
+      // the whole feed down and rebuild it on every token refresh.
+      final myUid = FirebaseAuth.instance.currentUser?.uid;
+      return repo.getPostsStream(gymId, myUid: myUid);
     });
 
 // NOT autoDispose — BottomSheet lifecycle can cause the stream to be cancelled

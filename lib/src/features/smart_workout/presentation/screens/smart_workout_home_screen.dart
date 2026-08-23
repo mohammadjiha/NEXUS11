@@ -2052,7 +2052,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               ),
               // Tajawal ships no Latin digits, so "63" falls back to another
               // face and floats high without a forced strut.
-              strutStyle: const StrutStyle(
+              strutStyle: StrutStyle(
+                fontSize: 14.sp,
                 forceStrutHeight: true,
                 height: 1.0,
                 leading: 0,

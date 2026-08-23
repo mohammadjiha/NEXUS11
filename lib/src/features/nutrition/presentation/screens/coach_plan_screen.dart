@@ -456,7 +456,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           ),
           // Tajawal ships no Latin digits; without a forced strut the fallback
           // face sits high and the four figures don't share a baseline.
-          strutStyle: const StrutStyle(
+          strutStyle: StrutStyle(
+            fontSize: 17.sp,
             forceStrutHeight: true,
             height: 1.0,
             leading: 0,
@@ -822,7 +823,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
               fontWeight: FontWeight.w900,
               color: kBrandOrange,
             ),
-            strutStyle: const StrutStyle(
+            strutStyle: StrutStyle(
+              fontSize: 13.sp,
               forceStrutHeight: true,
               height: 1.0,
               leading: 0,

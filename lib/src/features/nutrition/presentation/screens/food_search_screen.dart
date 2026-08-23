@@ -9,6 +9,7 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
+import '../../providers/food_image_provider.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 
@@ -564,9 +565,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         ),
         child: Row(
           children: [
-            // food.emoji comes from the food database, one per item — it
-            // varies and it identifies the food, so it stays. Set on a white
-            // tile so the sizes line up whatever glyph the platform draws.
+            // The food's render on a white tile. FoodImage falls back to
+            // drawing food.emoji when the category PNG is missing, so this is
+            // the same picture the detail screen shows — one food, one image,
+            // in the list and on its own page.
             Container(
               width: 13.w,
               height: 13.w,
@@ -575,7 +577,9 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
               alignment: Alignment.center,
-              child: Text(food.emoji, style: TextStyle(fontSize: 24.sp)),
+              // Less inset than the hero: at 13.w the tile is small, and the
+              // hero's 12% padding left the render too little room to read.
+              child: FoodImage(emoji: food.emoji, size: 13.w, inset: 0.06),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -622,7 +626,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   ),
                   // Tajawal ships no Latin digits; without a forced strut the
                   // fallback face sits high above the badge below it.
-                  strutStyle: const StrutStyle(
+                  strutStyle: StrutStyle(
+                    fontSize: 14.5.sp,
                     forceStrutHeight: true,
                     height: 1.0,
                     leading: 0,

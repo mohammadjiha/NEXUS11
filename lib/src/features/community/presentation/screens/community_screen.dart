@@ -12,9 +12,32 @@ import '../../data/repositories/community_repository.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
+import 'create_post_screen.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
+import '../../../resources/presentation/screens/resources_tab.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 // Leaderboard mode: false = Overall, true = Strength
+/// Which half of this screen is showing: the gym's feed, or the global
+/// Resources library.
+///
+/// A separate notifier from [communityTabProvider], which indexes the four
+/// FEED tabs (All / Following / Challenges / Rankings). Folding Resources into
+/// that index would have made every `currentTab == 2` check in this file mean
+/// something different.
+class CommunitySectionNotifier extends Notifier<bool> {
+  @override
+  bool build() => false; // false = community, true = resources
+
+  void show(bool resources) => state = resources;
+}
+
+final communitySectionProvider =
+    NotifierProvider<CommunitySectionNotifier, bool>(
+  CommunitySectionNotifier.new,
+);
+
 class _LeaderboardModeNotifier extends Notifier<bool> {
   @override
   bool build() => false;
@@ -43,22 +66,35 @@ class CommunityScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTab = ref.watch(communityTabProvider);
+    final showResources = ref.watch(communitySectionProvider);
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
     final canCreateChallenge = _canCreateChallenge(userModel?.role);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             _buildTopBar(context),
-            _buildTabs(ref, context),
-            Expanded(child: _buildFeed(context, ref)),
+            _buildSectionSwitch(ref, context, showResources),
+            // The feed's four tabs belong to the feed. Showing them above the
+            // Resources library would offer "Challenges" and "Rankings"
+            // filters over content that has neither.
+            if (!showResources) _buildTabs(ref, context),
+            Expanded(
+              child: showResources
+                  ? const ResourcesTab()
+                  : _buildFeed(context, ref),
+            ),
           ],
         ),
       ),
-      floatingActionButton: Padding(
+      // Hidden on Resources: only the super admin can publish there, and they
+      // publish from the console, not from a player's phone.
+      floatingActionButton: showResources
+          ? null
+          : Padding(
         padding: EdgeInsets.only(bottom: 9.h),
         child: FloatingActionButton(
           onPressed: () {
@@ -76,18 +112,73 @@ class CommunityScreen extends ConsumerWidget {
             }
             _showCreatePostBottomSheet(context, ref);
           },
-          backgroundColor: const Color(0xFF1C1C1E),
+          backgroundColor: kBrandOrange,
+          elevation: 0,
           child: Icon(Icons.add_rounded, color: Colors.white, size: 22.sp),
         ),
       ),
     );
   }
 
+  /// Community | Resources.
+  ///
+  /// A sliding pill rather than two tabs, so it reads as one control with two
+  /// states — the four feed tabs underneath already use the underline style,
+  /// and repeating it here would have made seven things that all look like
+  /// tabs of the same rank.
+  Widget _buildSectionSwitch(
+    WidgetRef ref,
+    BuildContext context,
+    bool showResources,
+  ) {
+    Widget half(String label, bool isResources) {
+      final on = showResources == isResources;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () =>
+              ref.read(communitySectionProvider.notifier).show(isResources),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.symmetric(vertical: 1.2.h),
+            decoration: BoxDecoration(
+              color: on ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: on ? NexusPalette.ink : NexusPalette.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.5.h),
+      padding: EdgeInsets.all(1.w),
+      decoration: BoxDecoration(
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        children: [
+          half('nav_community'.tr(context), false),
+          half(L.t('Resources', 'المكتبة'), true),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopBar(BuildContext context) {
     return Container(
-      // Same as the body — no white block, so the header doesn't look like a
-      // cropped strip against the grey feed.
-      color: const Color(0xFFF5F5F7),
+      // Same as the body, so the header isn't a cropped strip above the feed.
+      color: Colors.white,
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -97,7 +188,7 @@ class CommunityScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: NexusPalette.ink,
               letterSpacing: -0.5,
             ),
           ),
@@ -114,9 +205,9 @@ class CommunityScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: NexusPalette.line),
       ),
-      child: Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
+      child: Icon(icon, size: 16.sp, color: NexusPalette.ink),
     );
   }
 
@@ -131,7 +222,7 @@ class CommunityScreen extends ConsumerWidget {
           'tab_rankings'.tr(context),
         ];
         return Container(
-          color: const Color(0xFFF5F5F7),
+          color: Colors.white,
           padding: EdgeInsets.only(bottom: 1.h),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -142,32 +233,27 @@ class CommunityScreen extends ConsumerWidget {
                 return GestureDetector(
                   onTap: () =>
                       ref.read(communityTabProvider.notifier).setTab(index),
-                  child: Container(
-                    margin: EdgeInsetsDirectional.only(end: 4.w),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    margin: EdgeInsetsDirectional.only(end: 2.w),
                     padding: EdgeInsets.symmetric(
                       vertical: 1.h,
-                      horizontal: 3.w,
+                      horizontal: 4.w,
                     ),
                     decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: isSelected
-                              ? const Color(0xFF1C1C1E)
-                              : Colors.transparent,
-                          width: 2.5,
-                        ),
-                      ),
+                      // Pills, not underlines. The Community|Resources switch
+                      // above is already a pill pair; two underlined tab rows
+                      // and a pill row stacked together read as three
+                      // different navigation systems on one screen.
+                      color: isSelected ? kBrandOrange : NexusPalette.fill,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
                       tabs[index],
                       style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFF8E8E93),
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: isSelected ? Colors.white : NexusPalette.muted,
                       ),
                     ),
                   ),
@@ -189,7 +275,7 @@ class CommunityScreen extends ConsumerWidget {
       return Center(
         child: Text(
           'join_gym_community'.tr(context),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
         ),
       );
     }
@@ -206,7 +292,7 @@ class CommunityScreen extends ConsumerWidget {
       return Center(
         child: Text(
           'feature_coming_soon'.tr(context),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
         ),
       );
     }
@@ -216,7 +302,7 @@ class CommunityScreen extends ConsumerWidget {
 
     return postsAsync.when(
       loading: () => const Center(
-        child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+        child: CircularProgressIndicator(color: NexusPalette.ink),
       ),
       error: (e, st) =>
           Center(child: Text("${'error_loading_posts'.tr(context)}$e")),
@@ -256,7 +342,7 @@ class CommunityScreen extends ConsumerWidget {
                       Icon(
                         Icons.forum_rounded,
                         size: 40.sp,
-                        color: const Color(0xFFD1D1D6),
+                        color: NexusPalette.line,
                       ),
                       SizedBox(height: 2.h),
                       Text(
@@ -264,7 +350,7 @@ class CommunityScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1C1C1E),
+                          color: NexusPalette.ink,
                         ),
                       ),
                       SizedBox(height: 1.h),
@@ -272,7 +358,7 @@ class CommunityScreen extends ConsumerWidget {
                         'be_first_share'.tr(context),
                         style: TextStyle(
                           fontSize: 13.sp,
-                          color: const Color(0xFF8E8E93),
+                          color: NexusPalette.muted,
                         ),
                       ),
                     ],
@@ -329,7 +415,7 @@ class CommunityScreen extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: NexusPalette.ink,
         borderRadius: BorderRadius.circular(4.5.w),
         boxShadow: [
           BoxShadow(
@@ -348,7 +434,7 @@ class CommunityScreen extends ConsumerWidget {
                 width: 2.w,
                 height: 2.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFFF3B30),
+                  color: NexusPalette.bad,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -397,7 +483,7 @@ class CommunityScreen extends ConsumerWidget {
               widthFactor: 0.45,
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF34C759),
+                  color: NexusPalette.good,
                   borderRadius: BorderRadius.circular(2.w),
                 ),
               ),
@@ -418,7 +504,7 @@ class CommunityScreen extends ConsumerWidget {
 
     return challengesAsync.when(
       loading: () => const Center(
-        child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+        child: CircularProgressIndicator(color: NexusPalette.ink),
       ),
       error: (e, st) =>
           Center(child: Text("${'error_loading_challenges'.tr(context)}$e")),
@@ -433,7 +519,7 @@ class CommunityScreen extends ConsumerWidget {
                   Icon(
                     Icons.emoji_events_outlined,
                     size: 42.sp,
-                    color: const Color(0xFFD1D1D6),
+                    color: NexusPalette.line,
                   ),
                   SizedBox(height: 2.h),
                   Text(
@@ -441,7 +527,7 @@ class CommunityScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: NexusPalette.ink,
                     ),
                   ),
                   SizedBox(height: 1.h),
@@ -452,7 +538,7 @@ class CommunityScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                     ),
                   ),
                 ],
@@ -473,7 +559,7 @@ class CommunityScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(3.w),
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: NexusPalette.line),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,7 +569,7 @@ class CommunityScreen extends ConsumerWidget {
                       Icon(
                         Icons.emoji_events_rounded,
                         size: 18.sp,
-                        color: const Color(0xFFFF9500),
+                        color: kBrandOrange,
                       ),
                       SizedBox(width: 2.w),
                       Expanded(
@@ -492,7 +578,7 @@ class CommunityScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w900,
-                            color: const Color(0xFF1C1C1E),
+                            color: NexusPalette.ink,
                           ),
                         ),
                       ),
@@ -504,7 +590,7 @@ class CommunityScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13.sp,
                       height: 1.4,
-                      color: const Color(0xFF3A3A3C),
+                      color: NexusPalette.ink,
                     ),
                   ),
                   SizedBox(height: 1.5.h),
@@ -512,7 +598,7 @@ class CommunityScreen extends ConsumerWidget {
                     "${'by_prefix'.tr(context)}${challenge.createdByName} · ${timeago.format(challenge.createdAt)}",
                     style: TextStyle(
                       fontSize: 11.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -562,8 +648,8 @@ class CommunityScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: 1.h),
                     decoration: BoxDecoration(
                       color: !isStrength
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFF5F5F7),
+                          ? NexusPalette.ink
+                          : NexusPalette.fill,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
@@ -572,7 +658,7 @@ class CommunityScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: !isStrength ? Colors.white : const Color(0xFF8E8E93),
+                        color: !isStrength ? Colors.white : NexusPalette.muted,
                       ),
                     ),
                   ),
@@ -586,8 +672,8 @@ class CommunityScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: 1.h),
                     decoration: BoxDecoration(
                       color: isStrength
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFF5F5F7),
+                          ? NexusPalette.ink
+                          : NexusPalette.fill,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
@@ -596,7 +682,7 @@ class CommunityScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: isStrength ? Colors.white : const Color(0xFF8E8E93),
+                        color: isStrength ? Colors.white : NexusPalette.muted,
                       ),
                     ),
                   ),
@@ -610,12 +696,12 @@ class CommunityScreen extends ConsumerWidget {
         Expanded(
           child: leaderboardAsync.when(
             loading: () => const Center(
-              child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+              child: CircularProgressIndicator(color: NexusPalette.ink),
             ),
             error: (e, st) => Center(
               child: Text(
                 'error_loading_rankings'.tr(context),
-                style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
               ),
             ),
             data: (users) {
@@ -623,7 +709,7 @@ class CommunityScreen extends ConsumerWidget {
                 return Center(
                   child: Text(
                     'no_players_yet'.tr(context),
-                    style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                    style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
                   ),
                 );
               }
@@ -637,31 +723,35 @@ class CommunityScreen extends ConsumerWidget {
                   final badge  = _trophyLevelBadge(user.trophyLevel);
                   final isCurrentUser = user.uid == userModel?.uid;
 
+                  // Gold, silver and bronze stay as literals on purpose: they
+                  // are medal colours, not theme colours. Replacing them with
+                  // brand orange would make the top three indistinguishable
+                  // from each other.
                   Color rankColor;
                   String rankPrefix = '#${index + 1}';
                   if (index == 0) {
-                    rankColor = const Color(0xFFFFD700);
+                    rankColor = const Color(0xFFD4A017); // gold
                     rankPrefix = '1';
                   } else if (index == 1) {
-                    rankColor = const Color(0xFFC0C0C0);
+                    rankColor = const Color(0xFF9A9AA0); // silver
                     rankPrefix = '2';
                   } else if (index == 2) {
-                    rankColor = const Color(0xFFCD7F32);
+                    rankColor = const Color(0xFFB07040); // bronze
                     rankPrefix = '3';
                   } else {
-                    rankColor = const Color(0xFF1C1C1E);
+                    rankColor = NexusPalette.ink;
                   }
 
                   return Container(
                     margin: EdgeInsets.only(bottom: 1.5.h),
                     padding: EdgeInsets.all(4.w),
                     decoration: BoxDecoration(
-                      color: isCurrentUser ? const Color(0xFFFFF7E8) : Colors.white,
+                      color: isCurrentUser ? kBrandOrange.withValues(alpha: 0.10) : Colors.white,
                       borderRadius: BorderRadius.circular(3.w),
                       border: Border.all(
                         color: isCurrentUser
-                            ? const Color(0xFFFF9500)
-                            : const Color(0xFFE5E5EA),
+                            ? kBrandOrange
+                            : NexusPalette.line,
                         width: isCurrentUser ? 2 : 1,
                       ),
                     ),
@@ -682,7 +772,7 @@ class CommunityScreen extends ConsumerWidget {
                         SizedBox(width: 3.w),
                         CircleAvatar(
                           radius: 5.w,
-                          backgroundColor: const Color(0xFFE5E5EA),
+                          backgroundColor: NexusPalette.line,
                           backgroundImage:
                               user.photoUrl != null && user.photoUrl!.isNotEmpty
                               ? NetworkImage(user.photoUrl!)
@@ -706,7 +796,7 @@ class CommunityScreen extends ConsumerWidget {
                                   fontWeight: isCurrentUser
                                       ? FontWeight.w900
                                       : FontWeight.w700,
-                                  color: const Color(0xFF1C1C1E),
+                                  color: NexusPalette.ink,
                                 ),
                               ),
                               if (badge.isNotEmpty)
@@ -724,8 +814,8 @@ class CommunityScreen extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: isStrength
-                                ? const Color(0xFF5BA8FF).withValues(alpha: 0.1)
-                                : const Color(0xFFFF9500).withValues(alpha: 0.1),
+                                ? kBrandOrange.withValues(alpha: 0.1)
+                                : kBrandOrange.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4.w),
                           ),
                           child: Row(
@@ -736,8 +826,8 @@ class CommunityScreen extends ConsumerWidget {
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w900,
                                   color: isStrength
-                                      ? const Color(0xFF5BA8FF)
-                                      : const Color(0xFFFF9500),
+                                      ? kBrandOrange
+                                      : kBrandOrange,
                                 ),
                               ),
                               SizedBox(width: 1.w),
@@ -747,8 +837,8 @@ class CommunityScreen extends ConsumerWidget {
                                     : Icons.emoji_events_rounded,
                                 size: 13.sp,
                                 color: isStrength
-                                    ? const Color(0xFF5BA8FF)
-                                    : const Color(0xFFFF9500),
+                                    ? kBrandOrange
+                                    : kBrandOrange,
                               ),
                             ],
                           ),
@@ -781,7 +871,7 @@ class CommunityScreen extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: NexusPalette.ink,
         borderRadius: BorderRadius.circular(4.5.w),
         boxShadow: [
           BoxShadow(
@@ -800,7 +890,7 @@ class CommunityScreen extends ConsumerWidget {
                 width: 2.w,
                 height: 2.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFFF3B30),
+                  color: NexusPalette.bad,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -848,7 +938,7 @@ class CommunityScreen extends ConsumerWidget {
               widthFactor: 0.73,
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF34C759),
+                  color: NexusPalette.good,
                   borderRadius: BorderRadius.circular(2.w),
                 ),
               ),
@@ -868,28 +958,48 @@ class CommunityScreen extends ConsumerWidget {
     final isLiked = post.likedBy.contains(currentUserId);
 
     return Container(
-      margin: EdgeInsets.only(bottom: 2.h),
-      color: Colors.white,
+      margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.6.h),
+      decoration: BoxDecoration(
+        // A card, not a full-width white slab. On a grey page the slab read as
+        // a card; on a white one it had no edges at all and the feed became
+        // one unbroken column of text.
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 6.w,
-                  backgroundColor: const Color(0xFFE5E5EA),
+                  backgroundColor: Colors.white,
                   backgroundImage: post.userAvatar.isNotEmpty
                       ? NetworkImage(post.userAvatar)
                       : null,
                   child: post.userAvatar.isEmpty
+                      // `post.userName[0]` threw a RangeError on an empty
+                      // name and took the whole feed down with it — and a
+                      // name of only spaces is empty too, which is why the
+                      // trim comes BEFORE the check, not after.
+                      //
+                      // runes, not [0]: a name starting with an emoji or a
+                      // character outside the BMP is two code units, and a
+                      // substring would cut it in half.
                       ? Text(
-                          post.userName[0],
+                          post.userName.trim().isEmpty
+                              ? '?'
+                              : String.fromCharCode(
+                                  post.userName.trim().runes.first,
+                                ),
                           style: TextStyle(
                             fontSize: 16.sp,
-                            color: Colors.black,
+                            fontWeight: FontWeight.w900,
+                            color: kBrandOrange,
                           ),
                         )
                       : null,
@@ -904,14 +1014,14 @@ class CommunityScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: NexusPalette.ink,
                         ),
                       ),
                       Text(
                         "${post.gymName != null ? '${post.gymName} · ' : ''}${timeago.format(post.createdAt)}",
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: const Color(0xFF8E8E93),
+                          color: NexusPalette.muted,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -922,7 +1032,7 @@ class CommunityScreen extends ConsumerWidget {
                   PopupMenuButton<String>(
                     icon: Icon(
                       Icons.more_horiz_rounded,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                       size: 18.sp,
                     ),
                     onSelected: (value) {
@@ -941,7 +1051,7 @@ class CommunityScreen extends ConsumerWidget {
                         value: 'delete',
                         child: Text(
                           L.t('Delete post', 'حذف المنشور'),
-                          style: const TextStyle(color: Color(0xFFFF3B30)),
+                          style: const TextStyle(color: NexusPalette.bad),
                         ),
                       ),
                     ],
@@ -950,7 +1060,7 @@ class CommunityScreen extends ConsumerWidget {
                   PopupMenuButton<String>(
                     icon: Icon(
                       Icons.more_horiz_rounded,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                       size: 18.sp,
                     ),
                     onSelected: (value) {
@@ -982,11 +1092,31 @@ class CommunityScreen extends ConsumerWidget {
                         value: 'block',
                         child: Text(
                           L.t('Block user', 'حظر المستخدم'),
-                          style: const TextStyle(color: Color(0xFFFF3B30)),
+                          style: const TextStyle(color: NexusPalette.bad),
                         ),
                       ),
                     ],
                   ),
+              ],
+            ),
+          ),
+
+          // Badges: pinned, private, category.
+          //
+          // "Only you" is for the author — nobody else can read the card at
+          // all, since the rules deny it — and it explains why no one is
+          // replying to it.
+          Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 0.8.h),
+            child: Wrap(
+              spacing: 1.5.w,
+              runSpacing: 0.6.h,
+              children: [
+                if (post.isPinned)
+                  _postBadge(Icons.push_pin_rounded, L.t('Pinned', 'مثبّت')),
+                if (post.isPrivate)
+                  _postBadge(Icons.lock_rounded, L.t('Only you', 'أنت فقط')),
+                _postBadge(null, _postCategoryLabel(post.category)),
               ],
             ),
           ),
@@ -999,11 +1129,14 @@ class CommunityScreen extends ConsumerWidget {
                 post.content,
                 style: TextStyle(
                   fontSize: 14.5.sp,
-                  color: const Color(0xFF1C1C1E),
-                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: NexusPalette.ink,
+                  height: 1.5,
                 ),
               ),
             ),
+
+          if (post.isPoll) _buildPoll(context, ref, post, currentUserId),
 
           SizedBox(height: 1.h),
 
@@ -1013,7 +1146,7 @@ class CommunityScreen extends ConsumerWidget {
               width: double.infinity,
               height: 35.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
+                color: NexusPalette.line,
                 image: DecorationImage(
                   image: NetworkImage(post.imageUrl!),
                   fit: BoxFit.cover,
@@ -1034,8 +1167,8 @@ class CommunityScreen extends ConsumerWidget {
                       ? Icons.favorite_rounded
                       : Icons.favorite_outline_rounded,
                   color: isLiked
-                      ? const Color(0xFFFF3B30)
-                      : const Color(0xFF3A3A3C),
+                      ? NexusPalette.bad
+                      : NexusPalette.ink,
                   count: post.likesCount.toString(),
                   onTap: () {
                     if (currentUserId.isEmpty) return;
@@ -1068,7 +1201,178 @@ class CommunityScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF0F0F5), thickness: 1.5),
+          const Divider(height: 1, color: NexusPalette.line, thickness: 1.5),
+        ],
+      ),
+    );
+  }
+
+  /// A small white pill on the card fill.
+  ///
+  /// [icon] null for the category, which needs no glyph — the word is the
+  /// whole content, and an icon per category would be ten more decisions.
+  Widget _postBadge(IconData? icon, String label) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.4.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 11.sp, color: kBrandOrange),
+            SizedBox(width: 1.2.w),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w900,
+              color: icon != null ? kBrandOrange : NexusPalette.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _postCategoryLabel(PostCategory c) => switch (c) {
+    PostCategory.general => L.t('General', 'عام'),
+    PostCategory.fitness => L.t('Fitness', 'لياقة'),
+    PostCategory.healthcare => L.t('Healthcare', 'صحة'),
+    PostCategory.weightLoss => L.t('Weight loss', 'خسارة وزن'),
+    PostCategory.recipe => L.t('Recipe', 'وصفة'),
+    PostCategory.nutrition => L.t('Nutrition', 'تغذية'),
+    PostCategory.diet => L.t('Diet', 'حِمية'),
+    PostCategory.meditation => L.t('Meditation', 'تأمّل'),
+    PostCategory.supplement => L.t('Supplement', 'مكمّلات'),
+    PostCategory.aiMl => L.t('AI', 'ذكاء اصطناعي'),
+  };
+
+  /// A poll's options, as bars that fill with the share of the vote.
+  ///
+  /// Results are visible before voting rather than after. Hiding them is the
+  /// usual choice — it stops the leader pulling more votes — but it also means
+  /// a member who has already voted from another device sees an empty poll and
+  /// votes again. Showing them keeps the card honest at the cost of some
+  /// bandwagoning, which is the better trade for a gym of a few dozen people.
+  Widget _buildPoll(
+    BuildContext context,
+    WidgetRef ref,
+    Post post,
+    String currentUserId,
+  ) {
+    final myChoice = post.pollChoiceOf(currentUserId);
+    final total = post.pollTotalVotes;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+      child: Column(
+        children: [
+          ...List.generate(post.pollOptions.length, (i) {
+            final votes = post.pollVotesFor(i);
+            // Guard the divide: a poll with no votes yet would be 0/0.
+            final share = total == 0 ? 0.0 : votes / total;
+            final mine = myChoice == i;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: 1.h),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: currentUserId.isEmpty
+                    ? null
+                    : () => ref.read(communityRepositoryProvider).votePoll(
+                          postId: post.id,
+                          uid: currentUserId,
+                          optionIndex: i,
+                        ),
+                child: Stack(
+                  children: [
+                    // The filled portion, drawn UNDER the label so the text
+                    // stays legible whatever the share.
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3.w),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FractionallySizedBox(
+                            widthFactor: share.clamp(0.0, 1.0),
+                            child: ColoredBox(
+                              color: kBrandOrange.withValues(
+                                alpha: mine ? 0.30 : 0.14,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 3.5.w,
+                        vertical: 1.3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.0),
+                        borderRadius: BorderRadius.circular(3.w),
+                        border: Border.all(
+                          color: mine ? kBrandOrange : Colors.white,
+                          width: 1.6,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (mine) ...[
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 14.sp,
+                              color: kBrandOrange,
+                            ),
+                            SizedBox(width: 1.5.w),
+                          ],
+                          Expanded(
+                            child: Text(
+                              post.pollOptions[i],
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w800,
+                                color: NexusPalette.ink,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          Text(
+                            '${(share * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w900,
+                              color: mine ? kBrandOrange : NexusPalette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              total == 1
+                  ? L.t('1 vote', 'صوت واحد')
+                  : L.t('$total votes', '$total أصوات'),
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w700,
+                color: NexusPalette.muted,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1078,16 +1382,16 @@ class CommunityScreen extends ConsumerWidget {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: NexusPalette.fill,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: NexusPalette.line),
       ),
       child: Column(
         children: [
           Container(
             padding: EdgeInsets.all(3.w),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
+              color: NexusPalette.ink,
               borderRadius: BorderRadius.vertical(top: Radius.circular(3.w)),
             ),
             child: Row(
@@ -1123,7 +1427,7 @@ class CommunityScreen extends ConsumerWidget {
                         '${post.formScore}',
                         style: TextStyle(
                           fontSize: 20.sp,
-                          color: const Color(0xFF34C759),
+                          color: NexusPalette.good,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -1177,7 +1481,7 @@ class CommunityScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 15.sp,
             fontWeight: FontWeight.w900,
-            color: const Color(0xFF1C1C1E),
+            color: NexusPalette.ink,
           ),
         ),
         SizedBox(height: 0.3.h),
@@ -1186,7 +1490,7 @@ class CommunityScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 10.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF8E8E93),
+            color: NexusPalette.muted,
           ),
         ),
       ],
@@ -1197,7 +1501,7 @@ class CommunityScreen extends ConsumerWidget {
     required IconData icon,
     required String count,
     required VoidCallback onTap,
-    Color color = const Color(0xFF3A3A3C),
+    Color color = NexusPalette.ink,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -1272,7 +1576,7 @@ class CommunityScreen extends ConsumerWidget {
                   L.t('Why are you reporting this?',
                       'ليش تبلّغ عن هذا المحتوى؟'),
                   style: TextStyle(
-                      fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                      fontSize: 13.sp, color: NexusPalette.muted),
                 ),
               ),
               ...reasons.entries.map(
@@ -1340,19 +1644,19 @@ class CommunityScreen extends ConsumerWidget {
         content: Text(
           L.t("You won't see their posts or comments anymore.",
               'لن ترى منشوراته أو تعليقاته بعد الآن.'),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+                style: const TextStyle(color: NexusPalette.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(L.t('Block', 'حظر'),
                 style: const TextStyle(
-                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+                    color: NexusPalette.bad, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1390,19 +1694,19 @@ class CommunityScreen extends ConsumerWidget {
         content: Text(
           L.t('This will permanently remove your post and its comments.',
               'سيُحذف منشورك وتعليقاته نهائيًا.'),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+                style: const TextStyle(color: NexusPalette.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
                 style: const TextStyle(
-                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+                    color: NexusPalette.bad, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1433,13 +1737,13 @@ class CommunityScreen extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+                style: const TextStyle(color: NexusPalette.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
                 style: const TextStyle(
-                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+                    color: NexusPalette.bad, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1478,7 +1782,7 @@ class CommunityScreen extends ConsumerWidget {
           style: TextStyle(fontSize: 14.sp),
           decoration: InputDecoration(
             filled: true,
-            fillColor: const Color(0xFFF5F5F7),
+            fillColor: NexusPalette.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide: BorderSide.none,
@@ -1489,7 +1793,7 @@ class CommunityScreen extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+                style: const TextStyle(color: NexusPalette.muted)),
           ),
           TextButton(
             onPressed: () async {
@@ -1504,7 +1808,7 @@ class CommunityScreen extends ConsumerWidget {
             },
             child: Text('save'.tr(context),
                 style: const TextStyle(
-                    color: Color(0xFF1C1C1E), fontWeight: FontWeight.w800)),
+                    color: NexusPalette.ink, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -1564,7 +1868,7 @@ class CommunityScreen extends ConsumerWidget {
                     decoration: InputDecoration(
                       hintText: 'whats_on_your_mind'.tr(context),
                       hintStyle: TextStyle(
-                        color: const Color(0xFFC7C7CC),
+                        color: NexusPalette.faint,
                         fontSize: 15.sp,
                       ),
                       border: InputBorder.none,
@@ -1575,7 +1879,7 @@ class CommunityScreen extends ConsumerWidget {
                     Text(
                       error,
                       style: TextStyle(
-                        color: const Color(0xFFFF3B30),
+                        color: NexusPalette.bad,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1613,7 +1917,7 @@ class CommunityScreen extends ConsumerWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
+                        backgroundColor: NexusPalette.ink,
                         padding: EdgeInsets.symmetric(
                           horizontal: 6.w,
                           vertical: 1.5.h,
@@ -1698,7 +2002,7 @@ class CommunityScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 18.sp,
                               fontWeight: FontWeight.w900,
-                              color: const Color(0xFF1C1C1E),
+                              color: NexusPalette.ink,
                             ),
                           ),
                           const Spacer(),
@@ -1709,12 +2013,12 @@ class CommunityScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE5E5EA)),
+                    const Divider(height: 1, color: NexusPalette.line),
                     Expanded(
                       child: commentsAsync.when(
                         loading: () => const Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFF1C1C1E),
+                            color: NexusPalette.ink,
                           ),
                         ),
                         error: (e, st) => Center(
@@ -1723,7 +2027,7 @@ class CommunityScreen extends ConsumerWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13.sp,
-                              color: const Color(0xFF8E8E93),
+                              color: NexusPalette.muted,
                             ),
                           ),
                         ),
@@ -1752,7 +2056,7 @@ class CommunityScreen extends ConsumerWidget {
                                 'no_comments_yet_capital'.tr(context),
                                 style: TextStyle(
                                   fontSize: 14.sp,
-                                  color: const Color(0xFF8E8E93),
+                                  color: NexusPalette.muted,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1780,7 +2084,7 @@ class CommunityScreen extends ConsumerWidget {
                                       height: 22,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Color(0xFF8E8E93),
+                                        color: NexusPalette.muted,
                                       ),
                                     ),
                                   ),
@@ -1792,7 +2096,7 @@ class CommunityScreen extends ConsumerWidget {
                                 children: [
                                   CircleAvatar(
                                     radius: 4.5.w,
-                                    backgroundColor: const Color(0xFFE5E5EA),
+                                    backgroundColor: NexusPalette.line,
                                     backgroundImage:
                                         comment.userAvatar.isNotEmpty
                                         ? NetworkImage(comment.userAvatar)
@@ -1822,7 +2126,7 @@ class CommunityScreen extends ConsumerWidget {
                                               style: TextStyle(
                                                 fontSize: 13.sp,
                                                 fontWeight: FontWeight.w900,
-                                                color: const Color(0xFF1C1C1E),
+                                                color: NexusPalette.ink,
                                               ),
                                             ),
                                             SizedBox(width: 2.w),
@@ -1830,7 +2134,7 @@ class CommunityScreen extends ConsumerWidget {
                                               timeago.format(comment.createdAt),
                                               style: TextStyle(
                                                 fontSize: 11.sp,
-                                                color: const Color(0xFF8E8E93),
+                                                color: NexusPalette.muted,
                                               ),
                                             ),
                                           ],
@@ -1841,7 +2145,7 @@ class CommunityScreen extends ConsumerWidget {
                                           style: TextStyle(
                                             fontSize: 13.5.sp,
                                             height: 1.35,
-                                            color: const Color(0xFF3A3A3C),
+                                            color: NexusPalette.ink,
                                           ),
                                         ),
                                       ],
@@ -1853,7 +2157,7 @@ class CommunityScreen extends ConsumerWidget {
                                       padding: EdgeInsets.zero,
                                       icon: Icon(Icons.more_horiz_rounded,
                                           size: 16.sp,
-                                          color: const Color(0xFF8E8E93)),
+                                          color: NexusPalette.muted),
                                       onSelected: (v) {
                                         if (v == 'edit') {
                                           _showEditCommentSheet(
@@ -1873,7 +2177,7 @@ class CommunityScreen extends ConsumerWidget {
                                           child: Text(
                                             L.t('Delete', 'حذف'),
                                             style: const TextStyle(
-                                                color: Color(0xFFFF3B30)),
+                                                color: NexusPalette.bad),
                                           ),
                                         ),
                                       ],
@@ -1885,7 +2189,7 @@ class CommunityScreen extends ConsumerWidget {
                                       padding: EdgeInsets.zero,
                                       icon: Icon(Icons.more_horiz_rounded,
                                           size: 16.sp,
-                                          color: const Color(0xFF8E8E93)),
+                                          color: NexusPalette.muted),
                                       onSelected: (v) {
                                         if (v == 'report') {
                                           _confirmReport(
@@ -1918,7 +2222,7 @@ class CommunityScreen extends ConsumerWidget {
                                           child: Text(
                                             L.t('Block user', 'حظر المستخدم'),
                                             style: const TextStyle(
-                                                color: Color(0xFFFF3B30)),
+                                                color: NexusPalette.bad),
                                           ),
                                         ),
                                       ],
@@ -1930,7 +2234,7 @@ class CommunityScreen extends ConsumerWidget {
                         },
                       ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE5E5EA)),
+                    const Divider(height: 1, color: NexusPalette.line),
                     Padding(
                       padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
                       child: Row(
@@ -1944,11 +2248,11 @@ class CommunityScreen extends ConsumerWidget {
                               decoration: InputDecoration(
                                 hintText: 'write_a_comment'.tr(context),
                                 hintStyle: TextStyle(
-                                  color: const Color(0xFFC7C7CC),
+                                  color: NexusPalette.faint,
                                   fontSize: 14.sp,
                                 ),
                                 filled: true,
-                                fillColor: const Color(0xFFF5F5F7),
+                                fillColor: NexusPalette.fill,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(5.w),
                                   borderSide: BorderSide.none,
@@ -2011,7 +2315,7 @@ class CommunityScreen extends ConsumerWidget {
                             icon: Icon(
                               Icons.send_rounded,
                               size: 20.sp,
-                              color: const Color(0xFF1C1C1E),
+                              color: NexusPalette.ink,
                             ),
                           ),
                         ],
@@ -2047,140 +2351,18 @@ class CommunityScreen extends ConsumerWidget {
       return;
     }
 
-    final contentController = TextEditingController();
-
-    showModalBottomSheet(useSafeArea: true, 
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+    // A full screen, not a sheet: two steps, a photo picker, a poll editor and
+    // two toggles do not fit above a keyboard.
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreatePostScreen(
+          gymId: gymId,
+          user: userModel,
+          authorUid: authUser.uid,
+          authorName: _displayName(userModel),
+        ),
       ),
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
-            left: 5.w,
-            right: 5.w,
-            top: 3.h,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'create_post'.tr(context),
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, size: 20.sp),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              SizedBox(height: 2.h),
-              TextField(
-                controller: contentController,
-                maxLines: 5,
-                style: TextStyle(fontSize: 15.sp),
-                decoration: InputDecoration(
-                  hintText: 'whats_on_your_mind'.tr(context),
-                  hintStyle: TextStyle(
-                    color: const Color(0xFFC7C7CC),
-                    fontSize: 15.sp,
-                  ),
-                  border: InputBorder.none,
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(3.w),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F7),
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Icon(
-                      Icons.image_rounded,
-                      color: const Color(0xFF007AFF),
-                      size: 20.sp,
-                    ),
-                  ),
-                  const Spacer(),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (contentController.text.trim().isEmpty) return;
-
-                      final post = Post(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        gymId: gymId,
-                        userId: authUser.uid,
-                        userName: _displayName(userModel),
-                        userAvatar: userModel.photoUrl ?? '',
-                        userRole: userModel.role,
-                        content: contentController.text.trim(),
-                        createdAt: DateTime.now(),
-                      );
-
-                      Navigator.pop(ctx);
-
-                      // Show loading snackbar
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('posting_status'.tr(context)),
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
-
-                      try {
-                        await ref
-                            .read(communityRepositoryProvider)
-                            .createPost(post);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "${'failed_to_post'.tr(context)}$e",
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1C1C1E),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 6.w,
-                        vertical: 1.5.h,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(3.w),
-                      ),
-                    ),
-                    child: Text(
-                      'post_capital'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 4.h),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -2253,7 +2435,7 @@ class CommunityScreen extends ConsumerWidget {
                     decoration: InputDecoration(
                       hintText: 'challenge_title'.tr(context),
                       hintStyle: TextStyle(
-                        color: const Color(0xFFC7C7CC),
+                        color: NexusPalette.faint,
                         fontSize: 15.sp,
                       ),
                       border: const OutlineInputBorder(),
@@ -2267,7 +2449,7 @@ class CommunityScreen extends ConsumerWidget {
                     decoration: InputDecoration(
                       hintText: 'challenge_details'.tr(context),
                       hintStyle: TextStyle(
-                        color: const Color(0xFFC7C7CC),
+                        color: NexusPalette.faint,
                         fontSize: 15.sp,
                       ),
                       border: const OutlineInputBorder(),
@@ -2278,7 +2460,7 @@ class CommunityScreen extends ConsumerWidget {
                     Text(
                       error,
                       style: TextStyle(
-                        color: const Color(0xFFFF3B30),
+                        color: NexusPalette.bad,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2331,7 +2513,7 @@ class CommunityScreen extends ConsumerWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
+                        backgroundColor: NexusPalette.ink,
                         padding: EdgeInsets.symmetric(
                           horizontal: 6.w,
                           vertical: 1.5.h,
@@ -2378,3 +2560,11 @@ class CommunityScreen extends ConsumerWidget {
     return 'Player';
   }
 }
+
+
+/// The create-post sheet.
+///
+/// Stateful, unlike the one it replaces: that one was a plain builder holding
+/// a TextEditingController that nothing ever disposed, and it could not show
+/// a picked image because a builder has no state to put it in.
+///

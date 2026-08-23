@@ -123,6 +123,14 @@ flutter:
     # header falls back to the exercise's YouTube thumbnail, then to a plain
     # dark panel — so this entry is safe while the folder fills up.
     - assets/images/muscles/
+    # Food renders, keyed by the food's EMOJI category (see FOOD_IMAGE_PROMPTS
+    # .md). Twelve files cover the whole Firestore `foods` collection, which
+    # has no fixed size and grows whenever someone scans a barcode. Falls back
+    # to drawing the emoji itself, so this entry is safe while empty.
+    - assets/images/food/
+    # Backdrop behind the food-detail hero. The header paints a code-drawn
+    # orange gradient underneath it, so a missing file changes nothing.
+    - assets/images/nutrition/
     - assets/icons/
     - assets/data/
     - assets/90_detailed_diet_plans.json

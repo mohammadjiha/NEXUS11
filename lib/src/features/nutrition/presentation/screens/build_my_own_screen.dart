@@ -12,6 +12,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../utils/meal_labels.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../data/food_repository.dart';
+import '../../providers/food_image_provider.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
 import '../../services/alarm_service.dart';
@@ -827,23 +828,24 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     }
   }
 
-  String _getMealIcon(String name) {
+  /// A Material icon per meal slot, replacing the emoji set (🌅 ☀️ 🌙 🍎 ⚡ 😴
+  /// 🍽️) this used to return.
+  ///
+  /// These were the APP's own decorative emoji, not the user's — drawn by the
+  /// system font at whatever weight and colour the platform chose, and never
+  /// matching the icons beside them. The coach's and the user's own emoji
+  /// elsewhere in the app stay; these were ours to fix.
+  ///
+  /// Same matching, same order, same fallback.
+  IconData _getMealIcon(String name) {
     final lower = name.toLowerCase();
-    if (lower.contains('break')) return '🌅';
-    if (lower.contains('lunch')) return '☀️';
-    if (lower.contains('din')) return '🌙';
-    if (lower.contains('snack')) return '🍎';
-    if (lower.contains('pre')) return '⚡';
-    if (lower.contains('sleep')) return '😴';
-    return '🍽️';
-  }
-
-  Color _getMealBg(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('break')) return const Color(0xFFFFF8E8);
-    if (lower.contains('lunch')) return NexusPalette.scoreMidBg;
-    if (lower.contains('din')) return const Color(0xFFEBF5FF);
-    return const Color(0xFFF0EEFF);
+    if (lower.contains('break')) return Icons.wb_twilight_rounded;
+    if (lower.contains('lunch')) return Icons.wb_sunny_rounded;
+    if (lower.contains('din')) return Icons.nightlight_round;
+    if (lower.contains('snack')) return Icons.cookie_rounded;
+    if (lower.contains('pre')) return Icons.bolt_rounded;
+    if (lower.contains('sleep')) return Icons.bedtime_rounded;
+    return Icons.restaurant_rounded;
   }
 
   // ============== WIDGETS ==============
@@ -989,11 +991,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
-        4.w,
+        5.w,
         2.w,
-        4.w,
-        8.h,
-      ), // Lowered slightly based on user feedback
+        5.w,
+        // Clears the app's persistent bottom nav bar, which overlays this
+        // screen. At 8.h the button's rounded bottom edge landed on the bar's
+        // rounded top edge and the two curves read as one stacked shape.
+        10.5.h,
+      ),
       color: Colors.transparent, // Completely transparent background
       child: ElevatedButton(
         onPressed: isDisabled ? null : onTap,
@@ -1125,7 +1130,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   ),
                   // Tajawal ships no Latin digits; without a forced strut the
                   // fallback face sits high and misaligns with the label.
-                  strutStyle: const StrutStyle(
+                  strutStyle: StrutStyle(
+                    fontSize: 16.sp,
                     forceStrutHeight: true,
                     height: 1.0,
                     leading: 0,
@@ -1526,7 +1532,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               color: _kMuted,
                             ),
                           ),
-                          SizedBox(height: 0.2.h),
+                          SizedBox(height: 0.6.h),
                           Text(
                             '$_targetKcal',
                             style: TextStyle(
@@ -1535,7 +1541,20 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               color: kBrandOrange,
                               letterSpacing: -1,
                             ),
-                            strutStyle: const StrutStyle(
+                            // The fontSize below is REQUIRED, not decorative.
+                            //
+                            // A StrutStyle that omits it inherits the ambient
+                            // DefaultTextStyle's size — 14 — and with
+                            // forceStrutHeight on, the line box is pinned to
+                            // 14, not to 26. The digits then painted far
+                            // outside their own box and straight over the
+                            // label above them.
+                            //
+                            // At 11-14sp the mismatch is small enough to be
+                            // invisible, which is why this went unnoticed
+                            // everywhere else it was written the same way.
+                            strutStyle: StrutStyle(
+                              fontSize: 26.sp,
                               forceStrutHeight: true,
                               height: 1.0,
                               leading: 0,
@@ -1984,33 +2003,38 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     int mC = foods.fold(0, (sum, f) => sum + f.totalCarbs.round());
     int mF = foods.fold(0, (sum, f) => sum + f.totalFat.round());
 
+    final hasFood = foods.isNotEmpty;
+
     return Container(
-      margin: EdgeInsetsDirectional.only(bottom: 1.h, start: 4.w, end: 4.w),
+      margin: EdgeInsetsDirectional.only(bottom: 1.4.h, start: 5.w, end: 5.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.all(3.w),
+            padding: EdgeInsets.fromLTRB(4.w, 2.h, 3.w, 1.6.h),
             child: Row(
               children: [
                 Container(
-                  width: 10.w,
-                  height: 10.w,
+                  width: 11.w,
+                  height: 11.w,
                   decoration: BoxDecoration(
-                    color: _getMealBg(mealName),
-                    borderRadius: BorderRadius.circular(2.w),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
+                  child: Icon(
                     _getMealIcon(mealName),
-                    style: TextStyle(fontSize: 16.sp),
+                    size: 18.sp,
+                    // Orange once the meal has food in it, grey while empty —
+                    // so a filled-in plan is readable at a glance down the
+                    // column of icons.
+                    color: hasFood ? kBrandOrange : NexusPalette.line,
                   ),
                 ),
-                SizedBox(width: 3.w),
+                SizedBox(width: 3.5.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2020,178 +2044,75 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           mealName,
                           Localizations.localeOf(context).languageCode,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 16.sp,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w900,
                           color: _kInk,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      if (foods.isEmpty)
-                        Text(
-                          'empty_tap_add'.tr(context),
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: NexusPalette.muted,
-                          ),
-                        )
-                      else
-                        Text(
-                          '$mKcal kcal · P:${mP}g · C:${mC}g · F:${mF}g',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: NexusPalette.muted,
-                          ),
+                      SizedBox(height: 0.3.h),
+                      Text(
+                        hasFood
+                            ? '$mKcal kcal · P:${mP}g · C:${mC}g · F:${mF}g'
+                            : 'empty_tap_add'.tr(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: NexusPalette.muted,
                         ),
+                      ),
                     ],
                   ),
                 ),
-                Text(
-                  timeStr,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: NexusPalette.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (foods.isNotEmpty)
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFFF5F5F7))),
-              ),
-              child: Column(
-                children: foods.asMap().entries.map((entry) {
-                  int idx = entry.key;
-                  FoodModel f = entry.value;
-                  return Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 3.w,
-                      vertical: 1.h,
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Text(f.emoji, style: TextStyle(fontSize: 18.sp)),
-                            SizedBox(width: 3.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    f.name,
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: _kInk,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${f.grams.round()}${L.t('g', 'غ')} · P:${f.totalProtein.round()}g · C:${f.totalCarbs.round()}g · F:${f.totalFat.round()}g',
-                                    style: TextStyle(
-                                      fontSize: 11.sp,
-                                      color: NexusPalette.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              '${f.totalCalories.round()}',
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w700,
-                                color: _kInk,
-                              ),
-                            ),
-                            SizedBox(width: 3.w),
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _meals[mealName]!.removeAt(idx);
-                                });
-                                _savePlanToPrefs();
-                              },
-                              child: Container(
-                                width: 8.w,
-                                height: 8.w,
-                                decoration: BoxDecoration(
-                                  color: NexusPalette.scoreLowBg,
-                                  borderRadius: BorderRadius.circular(2.w),
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.close,
-                                  color: NexusPalette.fat,
-                                  size: 16.sp,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 1.h),
-                        // Weight (grams) input — every macro above (kcal / P /
-                        // C / F) is computed from the entered weight.
-                        _buildWeightRow(mealName, idx, f),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          GestureDetector(
-            onTap: () => setState(() => _pickerTarget = mealName),
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 1.5.h),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFFF8F8F8))),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add, color: kBrandOrange, size: 16.sp),
-                  SizedBox(width: 2.w),
-                  Text(
-                    'add_food'.tr(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: kBrandOrange,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
+                SizedBox(width: 2.w),
+                // ── Time ──
+                // Was plain grey text, with a full-width "Edit Time" button at
+                // the bottom of the card doing the actual work. The time is
+                // now the button: same _pickTime call, no second control.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => _pickTime(mealName),
                   child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 2.h),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: Color(0xFFF5F5F7)),
-                        right: BorderSide(color: Color(0xFFF5F5F7)),
-                      ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 2.6.w,
+                      vertical: 0.6.h,
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'edit_time'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: NexusPalette.muted,
-                      ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 12.sp,
+                          color: NexusPalette.muted,
+                        ),
+                        SizedBox(width: 1.2.w),
+                        Text(
+                          timeStr,
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: _kInk,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: GestureDetector(
+                // ── Remove meal ──
+                // Was a full-width red "Remove Meal" button, half the card's
+                // bottom edge. Deleting a whole meal is a rare action and it
+                // was drawn with the same weight as adding food to it.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     setState(() {
                       _meals.remove(mealName);
@@ -2199,24 +2120,145 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     });
                     _savePlanToPrefs();
                   },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 2.h),
-                    decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: Color(0xFFF5F5F7))),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'remove_meal'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: NexusPalette.fat,
-                      ),
+                  child: Padding(
+                    padding: EdgeInsets.all(2.w),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 15.sp,
+                      color: NexusPalette.muted,
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          if (hasFood)
+            Column(
+              children: foods.asMap().entries.map((entry) {
+                int idx = entry.key;
+                FoodModel f = entry.value;
+                return Container(
+                  margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
+                  padding: EdgeInsets.fromLTRB(3.w, 1.4.h, 2.w, 1.4.h),
+                  decoration: BoxDecoration(
+                    // White on the card fill, so each food reads as its own
+                    // item. They used to be separated only by a hairline.
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3.5.w),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          // The same render the search list and detail page
+                          // show, falling back to f.emoji.
+                          FoodImage(emoji: f.emoji, size: 9.w, inset: 0.02),
+                          SizedBox(width: 2.5.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  f.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: _kInk,
+                                  ),
+                                ),
+                                SizedBox(height: 0.2.h),
+                                Text(
+                                  '${f.grams.round()}${L.t('g', 'غ')} · P:${f.totalProtein.round()}g · C:${f.totalCarbs.round()}g · F:${f.totalFat.round()}g',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: NexusPalette.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          Text(
+                            '${f.totalCalories.round()}',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w900,
+                              color: kBrandOrange,
+                            ),
+                            strutStyle: StrutStyle(
+                              fontSize: 14.sp,
+                              forceStrutHeight: true,
+                              height: 1.0,
+                              leading: 0,
+                              leadingDistribution:
+                                  TextLeadingDistribution.even,
+                            ),
+                          ),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              setState(() {
+                                _meals[mealName]!.removeAt(idx);
+                              });
+                              _savePlanToPrefs();
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.all(2.w),
+                              child: Icon(
+                                Icons.close_rounded,
+                                color: NexusPalette.line,
+                                size: 14.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 1.h),
+                      // Weight (grams) input — every macro above (kcal / P /
+                      // C / F) is computed from the entered weight.
+                      _buildWeightRow(mealName, idx, f),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          // ── Add food ──
+          // A dashed outline rather than a filled bar: it's an empty slot
+          // waiting to be filled, which is what a dashed edge means.
+          Padding(
+            padding: EdgeInsets.fromLTRB(3.w, hasFood ? 0 : 0.4.h, 3.w, 1.6.h),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _pickerTarget = mealName),
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(vertical: 1.4.h),
+                decoration: BoxDecoration(
+                  color: kBrandOrange.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(3.5.w),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_rounded, color: kBrandOrange, size: 16.sp),
+                    SizedBox(width: 1.8.w),
+                    Text(
+                      'add_food'.tr(context),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w900,
+                        color: kBrandOrange,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -2310,98 +2352,90 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // One flat disc with a plain tick.
+          //
+          // It used to be a tinted circle, plus a 2px ring, plus a 20px green
+          // glow, around a `verified` icon that is ITSELF a starburst with a
+          // tick in it — four concentric decorations for one piece of news, on
+          // a page where nothing else has a border or a shadow.
           Container(
-            padding: EdgeInsets.all(5.w),
+            width: 26.w,
+            height: 26.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: NexusPalette.good.withValues(alpha: 0.15),
-              border: Border.all(
-                color: NexusPalette.good.withValues(alpha: 0.3),
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: NexusPalette.good.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  spreadRadius: 5,
-                ),
-              ],
+              color: NexusPalette.good.withValues(alpha: 0.12),
             ),
+            alignment: Alignment.center,
             child: Icon(
-              Icons.verified_rounded,
+              Icons.check_rounded,
               color: NexusPalette.good,
-              size: 45.sp,
+              size: 34.sp,
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: 3.h),
           Text(
             'plan_saved'.tr(context),
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 26.sp,
-              fontWeight: FontWeight.w800,
+              fontSize: 27.sp,
+              fontWeight: FontWeight.w900,
               color: _kInk,
+              letterSpacing: -1,
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(4.w),
+            padding: EdgeInsets.fromLTRB(9.w, 1.2.h, 9.w, 3.h),
             child: Text(
               'custom_nutrition_ready'.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15.sp,
-                color: const Color(0xFF6E6E73),
-                height: 1.4,
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: NexusPalette.muted,
+                height: 1.6,
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildStatBox(
-                    'daily_kcal_upper'.tr(context),
-                    '$_targetKcal',
-                    kBrandOrange,
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: _buildStatBox(
-                    'protein_upper'.tr(context),
-                    '${_targetProtein}g',
-                    NexusPalette.protein,
-                  ),
-                ),
-              ],
+          // One card holding all four, not a 2x2 grid of separate boxes.
+          // These are four readings of the same plan; four bordered tiles read
+          // as four unrelated facts, and the 2x2 arrangement invented a
+          // relationship between kcal/protein and carbs/fat that isn't there.
+          Container(
+            margin: EdgeInsets.symmetric(horizontal: 5.w),
+            padding: EdgeInsets.symmetric(vertical: 2.2.h, horizontal: 2.w),
+            decoration: BoxDecoration(
+              color: NexusPalette.fill,
+              borderRadius: BorderRadius.circular(5.w),
             ),
-          ),
-          SizedBox(height: 1.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                Expanded(
-                  child: _buildStatBox(
-                    'carbs_upper'.tr(context),
-                    '${_targetCarbs}g',
-                    NexusPalette.carbs,
-                  ),
+                _buildStatBox(
+                  'daily_kcal_upper'.tr(context),
+                  '$_targetKcal',
+                  kBrandOrange,
                 ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: _buildStatBox(
-                    'fat_upper'.tr(context),
-                    '${_targetFat}g',
-                    NexusPalette.fat,
-                  ),
+                _buildStatBox(
+                  'protein_upper'.tr(context),
+                  '${_targetProtein}g',
+                  NexusPalette.protein,
+                ),
+                _buildStatBox(
+                  'carbs_upper'.tr(context),
+                  '${_targetCarbs}g',
+                  NexusPalette.carbs,
+                ),
+                _buildStatBox(
+                  'fat_upper'.tr(context),
+                  '${_targetFat}g',
+                  NexusPalette.fat,
                 ),
               ],
             ),
           ),
           SizedBox(height: 4.h),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            padding: EdgeInsets.symmetric(horizontal: 5.w),
             child: ElevatedButton(
               onPressed: () => _finishAndSave(context),
               style: ElevatedButton.styleFrom(
@@ -2423,15 +2457,21 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               ),
             ),
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 1.2.h),
           TextButton(
             onPressed: _prevStep,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.2.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
             child: Text(
               'edit_plan'.tr(context),
               style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w600,
-                color: kBrandOrange,
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w800,
+                color: NexusPalette.muted,
               ),
             ),
           ),
@@ -2441,34 +2481,40 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   }
 
   Widget _buildStatBox(String lbl, String val, Color color) {
-    return Container(
-      padding: EdgeInsets.all(3.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
-      ),
-      child: Column(
-        children: [
-          Text(
-            val,
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
+    return Column(
+      children: [
+        Text(
+          val,
+          style: TextStyle(
+            fontSize: 19.sp,
+            fontWeight: FontWeight.w900,
+            color: color,
+            letterSpacing: -0.5,
           ),
-          SizedBox(height: 0.5.h),
-          Text(
-            lbl,
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w600,
-              color: NexusPalette.muted,
-            ),
+          // Tajawal ships no Latin digits, and the strut MUST carry its own
+          // fontSize — without it the line box is pinned to the ambient
+          // default (14) and the glyphs paint outside it.
+          strutStyle: StrutStyle(
+            fontSize: 19.sp,
+            forceStrutHeight: true,
+            height: 1.0,
+            leading: 0,
+            leadingDistribution: TextLeadingDistribution.even,
           ),
-        ],
-      ),
+        ),
+        SizedBox(height: 0.6.h),
+        Text(
+          lbl,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 10.5.sp,
+            fontWeight: FontWeight.w700,
+            color: NexusPalette.muted,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
     );
   }
 
@@ -2921,17 +2967,16 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 GestureDetector(
                   onTap: widget.onClose,
                   child: Container(
-                    width: 10.w,
-                    height: 10.w,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
+                    width: 11.w,
+                    height: 11.w,
+                    decoration: const BoxDecoration(
+                      color: NexusPalette.fill,
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFE5E5EA)),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      Icons.close,
-                      size: 18.sp,
+                      Icons.close_rounded,
+                      size: 17.sp,
                       color: _kInk,
                     ),
                   ),
@@ -2940,10 +2985,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 Expanded(
                   child: Text(
                     "${'add_to'.tr(context)}${widget.targetMeal}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w900,
                       color: _kInk,
+                      letterSpacing: -0.4,
                     ),
                   ),
                 ),
@@ -2951,16 +2999,16 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 GestureDetector(
                   onTap: _showSortSheet,
                   child: Container(
-                    width: 10.w,
-                    height: 10.w,
+                    width: 11.w,
+                    height: 11.w,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      // Filled orange while a sort is active, so the state is
+                      // visible without an outline. Outlines were the only
+                      // thing marking it before, on a page that has none.
+                      color: _sortOption == _PickerSort.none
+                          ? NexusPalette.fill
+                          : kBrandOrange,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _sortOption == _PickerSort.none
-                            ? const Color(0xFFE5E5EA)
-                            : kBrandOrange,
-                      ),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
@@ -2968,7 +3016,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       size: 16.sp,
                       color: _sortOption == _PickerSort.none
                           ? _kInk
-                          : kBrandOrange,
+                          : Colors.white,
                     ),
                   ),
                 ),
@@ -3001,17 +3049,17 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     }
                   },
                   child: Container(
-                    width: 10.w,
-                    height: 10.w,
+                    width: 11.w,
+                    height: 11.w,
                     decoration: const BoxDecoration(
-                      color: kBrandOrange,
+                      color: NexusPalette.fill,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.qr_code_scanner_rounded,
                       size: 16.sp,
-                      color: Colors.white,
+                      color: _kInk,
                     ),
                   ),
                 ),
@@ -3040,17 +3088,17 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     }
                   },
                   child: Container(
-                    width: 10.w,
-                    height: 10.w,
+                    width: 11.w,
+                    height: 11.w,
                     decoration: const BoxDecoration(
-                      color: _kInk,
+                      color: NexusPalette.fill,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.document_scanner_rounded,
                       size: 16.sp,
-                      color: Colors.white,
+                      color: _kInk,
                     ),
                   ),
                 ),
@@ -3058,27 +3106,21 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
             ),
           ),
           Container(
-            // Same clean white box as the main food-search page — full width,
-            // subtle shadow, icon + expanded field, no inner border.
-            margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.h),
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+            // The same fill pill the main food-search page uses. It was a
+            // white box with a shadow — the only raised surface on a page of
+            // flat cards.
+            margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4.w),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: NexusPalette.fill,
+              borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.search_rounded,
                   color: NexusPalette.muted,
-                  size: 22.sp,
+                  size: 20.sp,
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
@@ -3086,15 +3128,21 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     controller: _searchController,
                     onChanged: _onSearchChanged,
                     style: TextStyle(
-                      fontSize: 16.sp,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w600,
                       color: _kInk,
                     ),
                     decoration: InputDecoration(
                       hintText: 'search_food'.tr(context),
                       hintStyle: TextStyle(
-                        color: NexusPalette.faint,
-                        fontSize: 16.sp,
+                        color: const Color(0xFFAEAEB2),
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w600,
                       ),
+                      // MUST stay false. AppTheme's global
+                      // inputDecorationTheme sets `filled: true` with a WHITE
+                      // fillColor, which would paint a block over this pill.
+                      filled: false,
                       // All border states none — otherwise the theme's blue
                       // focusedBorder shows an underline while typing.
                       border: InputBorder.none,
@@ -3120,11 +3168,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
               onTap: () => _showManualFoodSheet(initialName: _currentQuery),
               child: Container(
                 width: double.infinity,
-                padding: EdgeInsets.symmetric(vertical: 1.3.h, horizontal: 3.w),
+                padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 3.w),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: kBrandOrange, width: 1),
+                  // Tinted fill, no outline — the same treatment the "Add
+                  // food" slot on the meal card uses, since it is the same
+                  // kind of action.
+                  color: kBrandOrange.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(3.5.w),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -3136,8 +3186,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       L.t('Add a food manually (calories & macros)',
                           'أضِف طعامًا يدويًا (سعرات وماكروز)'),
                       style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w900,
                         color: kBrandOrange,
                       ),
                     ),
@@ -3153,17 +3203,34 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Container(
+                          width: 20.w,
+                          height: 20.w,
+                          decoration: BoxDecoration(
+                            color: NexusPalette.fill,
+                            borderRadius: BorderRadius.circular(6.w),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.search_off_rounded,
+                            size: 28.sp,
+                            color: NexusPalette.faint,
+                          ),
+                        ),
+                        SizedBox(height: 2.5.h),
                         Text(
                           _currentQuery.isEmpty
                               ? 'no_foods_available'.tr(context)
                               : "${'no_results_found_for'.tr(context)}$_currentQuery'",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
                             color: NexusPalette.muted,
+                            height: 1.5,
                           ),
                         ),
-                        SizedBox(height: 2.h),
+                        SizedBox(height: 2.5.h),
                         // Nothing in the database matched — let the user add
                         // the food by name and fill in its own macros.
                         GestureDetector(
@@ -3177,7 +3244,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             ),
                             decoration: BoxDecoration(
                               color: kBrandOrange,
-                              borderRadius: BorderRadius.circular(3.w),
+                              borderRadius: BorderRadius.circular(99),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -3211,7 +3278,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           padding: EdgeInsets.symmetric(vertical: 2.h),
                           child: const Center(
                             child: CircularProgressIndicator(
-                              color: _kInk,
+                              color: kBrandOrange,
                             ),
                           ),
                         );
@@ -3275,25 +3342,39 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             );
                           }
                         },
-                        child: Container(
-                          margin: EdgeInsets.symmetric(
-                            horizontal: 4.w,
-                            vertical: 0.8.h,
-                          ),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 4.w,
-                            vertical: 2.h,
-                          ),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.2.h),
+                          padding: EdgeInsets.all(3.5.w),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(3.5.w),
-                            border: Border.all(color: const Color(0xFFF8F8F8)),
+                            // Same card as the main search list. An added food
+                            // keeps the fill but gains a green edge, so the
+                            // row's state is visible without re-reading the
+                            // badge on the far side of it.
+                            color: NexusPalette.fill,
+                            borderRadius: BorderRadius.circular(5.w),
+                            border: isAdded
+                                ? Border.all(
+                                    color: NexusPalette.good, width: 1.6)
+                                : null,
                           ),
                           child: Row(
                             children: [
-                              Text(
-                                food.emoji,
-                                style: TextStyle(fontSize: 24.sp),
+                              // The same render the search list, the detail
+                              // page and the meal card all show.
+                              Container(
+                                width: 13.w,
+                                height: 13.w,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(3.5.w),
+                                ),
+                                alignment: Alignment.center,
+                                child: FoodImage(
+                                  emoji: food.emoji,
+                                  size: 13.w,
+                                  inset: 0.06,
+                                ),
                               ),
                               SizedBox(width: 3.w),
                               Expanded(
@@ -3302,63 +3383,95 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                   children: [
                                     Text(
                                       displayName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15.5.sp,
+                                        fontWeight: FontWeight.w900,
                                         color: _kInk,
+                                        letterSpacing: -0.3,
+                                        height: 1.25,
                                       ),
                                     ),
-                                    SizedBox(height: 0.5.h),
+                                    SizedBox(height: 0.3.h),
                                     Text(
                                       subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w600,
                                         color: NexusPalette.muted,
+                                        height: 1.4,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
+                              SizedBox(width: 2.w),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
                                     '${food.calories.toInt()} kcal',
                                     style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14.5.sp,
+                                      fontWeight: FontWeight.w900,
                                       color: _kInk,
                                     ),
+                                    strutStyle: StrutStyle(
+                                      fontSize: 14.5.sp,
+                                      forceStrutHeight: true,
+                                      height: 1.0,
+                                      leading: 0,
+                                      leadingDistribution:
+                                          TextLeadingDistribution.even,
+                                    ),
                                   ),
-                                  SizedBox(height: 0.6.h),
+                                  SizedBox(height: 0.7.h),
                                   isAdded
                                       // Already in this meal — confirmation
                                       // wins over the score badge.
                                       ? Container(
                                           padding: EdgeInsets.symmetric(
-                                            horizontal: 3.w,
-                                            vertical: 0.8.h,
+                                            horizontal: 2.6.w,
+                                            vertical: 0.5.h,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: NexusPalette.scoreHighBg,
+                                            color: NexusPalette.good
+                                                .withValues(alpha: 0.12),
                                             borderRadius:
-                                                BorderRadius.circular(2.w),
+                                                BorderRadius.circular(99),
                                           ),
-                                          child: Icon(
-                                            Icons.check_circle_rounded,
-                                            color: NexusPalette.scoreHigh,
-                                            size: 16.sp,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                L.t('Added', 'أُضيف'),
+                                                style: TextStyle(
+                                                  fontSize: 12.sp,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: NexusPalette.good,
+                                                ),
+                                              ),
+                                              SizedBox(width: 1.2.w),
+                                              Icon(
+                                                Icons.check_rounded,
+                                                color: NexusPalette.good,
+                                                size: 13.sp,
+                                              ),
+                                            ],
                                           ),
                                         )
                                       : Container(
                                           padding: EdgeInsets.symmetric(
-                                            horizontal: 3.w,
-                                            vertical: 0.8.h,
+                                            horizontal: 2.6.w,
+                                            vertical: 0.5.h,
                                           ),
                                           decoration: BoxDecoration(
                                             color: scoreBg,
                                             borderRadius:
-                                                BorderRadius.circular(2.w),
+                                                BorderRadius.circular(99),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
@@ -3366,14 +3479,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                               Text(
                                                 '${food.gymScore}',
                                                 style: TextStyle(
-                                                  fontSize: 14.sp,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13.sp,
+                                                  fontWeight: FontWeight.w900,
                                                   color: scoreColor,
                                                 ),
                                               ),
-                                              SizedBox(width: 1.w),
+                                              SizedBox(width: 1.2.w),
                                               Icon(scoreIcon,
-                                                  size: 14.sp,
+                                                  size: 13.sp,
                                                   color: scoreColor),
                                             ],
                                           ),
