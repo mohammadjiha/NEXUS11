@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../wearables/providers/wearables_provider.dart';
+import '../../nutrition/data/water_repository.dart';
 import '../../wearables/services/health_service.dart';
 import '../presentation/screens/player_dashboard_screen.dart'
     show nutritionTodayProvider;
@@ -57,12 +58,14 @@ final fitnessScoreProvider = Provider<FitnessScore>((ref) {
   final bpm = ref.watch(heartRateProvider).asData?.value;
   final steps = ref.watch(stepsProvider).asData?.value;
   final sleep = ref.watch(sleepSummaryProvider).asData?.value;
+  final waterMl = ref.watch(waterTodayProvider).asData?.value;
+  final waterGoalMl = ref.watch(waterGoalProvider);
 
   final axes = <AxisScore>[
     _calorieAxis(nutrition),
     _bmiAxis(metrics),
     _bpmAxis(bpm),
-    _hydrationAxis(metrics),
+    _waterAxis(waterMl, waterGoalMl),
     _sleepAxis(sleep),
     _stepsAxis(steps),
   ];
@@ -80,6 +83,43 @@ final fitnessScoreProvider = Provider<FitnessScore>((ref) {
 });
 
 // ── Axis calculations ────────────────────────────────────────────────────────
+
+/// Scores [value] against a healthy band, graded rather than pass/fail.
+///
+/// The first version of this returned a flat 1.0 anywhere inside [low]..[high].
+/// That made the radar useless: a BMI of 18.6 and one of 24.8 both drew a spike
+/// pinned to the outer ring, so two very different players produced identical
+/// shapes and nearly identical scores. A plateau at the maximum erases exactly
+/// the variation the chart exists to show.
+///
+/// Now the curve peaks at the band's midpoint and tapers outwards:
+///
+///   midpoint          → 1.00
+///   band edge         → [edgeScore]
+///   [falloff] beyond  → 0.00
+///
+/// So "inside the healthy range" still scores well — the edge never drops below
+/// [edgeScore] — but where inside it you sit is visible.
+double gradedBand(
+  double value, {
+  required double low,
+  required double high,
+  required double falloff,
+  double edgeScore = 0.75,
+}) {
+  final mid = (low + high) / 2;
+  final halfWidth = (high - low) / 2;
+
+  if (value >= low && value <= high) {
+    if (halfWidth <= 0) return 1;
+    final offset = (value - mid).abs() / halfWidth; // 0 at mid, 1 at an edge
+    return (1 - (1 - edgeScore) * offset).clamp(0.0, 1.0).toDouble();
+  }
+
+  final distance = value < low ? low - value : value - high;
+  return (edgeScore * (1 - distance / falloff)).clamp(0.0, 1.0).toDouble();
+}
+
 
 /// Peaks when the day's intake matches the plan's target, falling away in BOTH
 /// directions: eating double the target is as far from the plan as eating none.
@@ -110,17 +150,9 @@ AxisScore _bmiAxis(BodyMetrics m) {
   if (bmi <= 0) {
     return const AxisScore(axis: ScoreAxis.bmi, ratio: null, display: '--');
   }
-  const low = 18.5, high = 24.9, falloff = 6.0;
-  final double score;
-  if (bmi >= low && bmi <= high) {
-    score = 1;
-  } else {
-    final distance = bmi < low ? low - bmi : bmi - high;
-    score = (1 - distance / falloff).clamp(0.0, 1.0).toDouble();
-  }
   return AxisScore(
     axis: ScoreAxis.bmi,
-    ratio: score,
+    ratio: gradedBand(bmi, low: 18.5, high: 24.9, falloff: 6),
     display: bmi.toStringAsFixed(1),
   );
 }
@@ -133,50 +165,39 @@ AxisScore _bpmAxis(int? bpm) {
   if (bpm == null || bpm <= 0) {
     return const AxisScore(axis: ScoreAxis.bpm, ratio: null, display: '--');
   }
-  const low = 50, high = 85, falloff = 40.0;
-  final double score;
-  if (bpm >= low && bpm <= high) {
-    score = 1;
-  } else {
-    final distance = bpm < low ? low - bpm : bpm - high;
-    score = (1 - distance / falloff).clamp(0.0, 1.0).toDouble();
-  }
-  return AxisScore(axis: ScoreAxis.bpm, ratio: score, display: '$bpm');
+  return AxisScore(
+    axis: ScoreAxis.bpm,
+    ratio: gradedBand(bpm.toDouble(), low: 50, high: 85, falloff: 40),
+    display: '$bpm',
+  );
 }
 
-/// Total-body-water percentage from the InBody scan — NOT how much the player
-/// drank today, which the app does not track at all. Healthy reference ranges
-/// differ by sex: roughly 50–65% for men, 45–60% for women.
-AxisScore _hydrationAxis(BodyMetrics m) {
-  // Percentage, derived from the absolute litres the scan reports.
-  final percent = (m.weight > 0 && m.water > 0)
-      ? (m.water / m.weight) * 100
-      : 0.0;
-  if (percent <= 0) {
+/// Water DRUNK today against the plan's target.
+///
+/// This axis used to show total-body-water percentage from the InBody scan.
+/// That was a poor fit for a daily radar in two ways: the number only moves
+/// when someone enters a new scan, so the axis looked frozen; and the row
+/// already opened WaterDetailScreen, which logs drinking water — the chart said
+/// one thing and its own tap target said another.
+///
+/// Body-water percentage is still a real measurement, and it still shows on the
+/// profile alongside the rest of the InBody fields. It just isn't a *daily*
+/// habit, which is what every other axis here measures.
+///
+/// No penalty for exceeding the target: unlike calories, drinking somewhat more
+/// than the plan asks for is not a miss.
+AxisScore _waterAxis(int? drankMl, int goalMl) {
+  if (drankMl == null || goalMl <= 0) {
     return const AxisScore(
       axis: ScoreAxis.hydration,
       ratio: null,
       display: '--',
     );
   }
-  // Mirrors the exact check BodyMetrics.withCalculatedDefaults uses, so the
-  // two never disagree about who is female.
-  final isFemale = m.gender.trim().toLowerCase() == 'female';
-  final low = isFemale ? 45.0 : 50.0;
-  final high = isFemale ? 60.0 : 65.0;
-  const falloff = 10.0;
-
-  final double score;
-  if (percent >= low && percent <= high) {
-    score = 1;
-  } else {
-    final distance = percent < low ? low - percent : percent - high;
-    score = (1 - distance / falloff).clamp(0.0, 1.0).toDouble();
-  }
   return AxisScore(
     axis: ScoreAxis.hydration,
-    ratio: score,
-    display: '${percent.toStringAsFixed(0)}%',
+    ratio: (drankMl / goalMl).clamp(0.0, 1.0).toDouble(),
+    display: '$drankMl / $goalMl',
   );
 }
 
@@ -187,17 +208,9 @@ AxisScore _sleepAxis(SleepSummary? sleep) {
     return const AxisScore(axis: ScoreAxis.sleep, ratio: null, display: '--');
   }
   final hours = minutes / 60.0;
-  const low = 7.0, high = 9.0, falloff = 3.0;
-  final double score;
-  if (hours >= low && hours <= high) {
-    score = 1;
-  } else {
-    final distance = hours < low ? low - hours : hours - high;
-    score = (1 - distance / falloff).clamp(0.0, 1.0).toDouble();
-  }
   return AxisScore(
     axis: ScoreAxis.sleep,
-    ratio: score,
+    ratio: gradedBand(hours, low: 7, high: 9, falloff: 3),
     display: '${hours.toStringAsFixed(1)}h',
   );
 }

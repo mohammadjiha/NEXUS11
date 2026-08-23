@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/subscription_action.dart';
@@ -17,6 +19,7 @@ import '../../providers/workout_history_provider.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
+import '../../../../core/services/reminder_defaults.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
   const SmartWorkoutHomeScreen({super.key});
@@ -71,9 +74,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       recoveryScoreProvider(routine?.category ?? 'General'),
     );
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final firstName =
-        userModel?.firstName ?? ref.watch(currentUserFirstNameProvider);
-    final initials = ref.watch(currentUserInitialsProvider);
 
     // Coach-assigned session (different device than the coach's, so the
     // reminder has to be (re)scheduled locally here whenever it changes).
@@ -106,26 +106,25 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ? 'تاريخ التسجيل: $joinedDateStr'
         : 'MEMBER SINCE $joinedDateStr';
 
-    // Dynamic greeting
-    final hour = DateTime.now().hour;
-    String greetingText = isArabic
-        ? (hour < 12 ? 'صباح الخير' : 'مساء الخير')
-        : (hour < 12
-              ? 'Good morning'
-              : (hour < 17 ? 'Good afternoon' : 'Good evening'));
-
-    if (firstName != null && firstName.isNotEmpty) {
-      greetingText = '$greetingText, $firstName 👋';
-    } else {
-      greetingText = '$greetingText 👋';
-    }
-
     final planPrefs =
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header now runs under the status bar, so the clock and battery
+      // have to flip to white. Scoped to this screen via AnnotatedRegion rather
+      // than set globally, so the other tabs keep their dark icons.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+      backgroundColor: Colors.white,
+      // No top SafeArea: the orange panel is meant to bleed behind the status
+      // bar so header and status bar read as one surface. It takes the inset
+      // itself via MediaQuery below.
       body: SafeArea(
+        top: false,
         bottom: false,
         child: SingleChildScrollView(
           padding: EdgeInsets.only(bottom: 12.h),
@@ -136,14 +135,29 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   coachSession.sessionAt.isAfter(DateTime.now()))
                 _buildCoachSessionBanner(context, coachSession),
               // Greeting
-              Padding(
+              // ── Header ───────────────────────────────────────────────────
+              // One orange panel holding the greeting, the actions and the
+              // week strip. Every handler inside is untouched — only the
+              // surface under them changed.
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: kBrandOrange,
+                  borderRadius: BorderRadiusDirectional.only(
+                    bottomStart: Radius.circular(7.w),
+                    bottomEnd: Radius.circular(7.w),
+                  ),
+                ),
                 padding: EdgeInsetsDirectional.only(
                   start: 4.4.w,
                   end: 4.4.w,
-                  top: 2.h,
+                  top: MediaQuery.paddingOf(context).top + 1.4.h,
                   bottom: 2.5.h,
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
@@ -155,7 +169,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF8E8E93),
+                              color: Colors.white.withValues(alpha: 0.75),
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -164,11 +178,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
-                              greetingText,
+                              // A screen title, not a greeting. The dashboard
+                              // tab already says hello by name; repeating it on
+                              // every tab is noise, and it pushed the header
+                              // wider than the week strip below it.
+                              L.t('My Workouts', 'تماريني'),
                               style: TextStyle(
                                 fontSize: 20.sp,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1C1C1E),
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
                                 letterSpacing: -0.5,
                               ),
                             ),
@@ -190,13 +208,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             width: 11.w,
                             height: 11.w,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Colors.white.withValues(alpha: 0.20),
                               shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFFE5E5EA)),
                             ),
                             child: Icon(
                               Icons.history_rounded,
-                              color: const Color(0xFF1C1C1E),
+                              color: Colors.white,
                               size: 20.sp,
                             ),
                           ),
@@ -284,15 +301,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               width: 11.w,
                               height: 11.w,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: Colors.white.withValues(alpha: 0.20),
                                 shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFE5E5EA),
-                                ),
                               ),
                               child: Icon(
                                 Icons.tune_rounded,
-                                color: const Color(0xFF1C1C1E),
+                                color: Colors.white,
                                 size: 20.sp,
                               ),
                             ),
@@ -300,6 +314,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         ],
                       ],
                     ),
+                  ],
+                ),
+                    SizedBox(height: 2.6.h),
+                    _buildWeekStrip(context, generatedPlan, todayIndex),
                   ],
                 ),
               ),
@@ -406,6 +424,108 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           ),
         ),
       ),
+      ),
+    );
+  }
+
+  /// Seven day chips across the top of the header.
+  ///
+  /// Read-only. It shows the next seven days starting today, and marks which of
+  /// them the plan schedules a workout on — [generatedPlan] is already indexed
+  /// by "days since planStartDate, mod 7", so day N from now is plan index
+  /// (todayIndex + N) % 7. Nothing here is tappable: selecting a day would mean
+  /// introducing a "viewed day" separate from "today", and every card below is
+  /// built around today.
+  Widget _buildWeekStrip(
+    BuildContext context,
+    List<WorkoutDay> generatedPlan,
+    int todayIndex,
+  ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    const daysEn = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    const daysAr = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
+    final now = DateTime.now();
+
+    return SizedBox(
+      height: 9.h,
+      child: Row(
+        children: List.generate(7, (offset) {
+          final date = now.add(Duration(days: offset));
+          final isToday = offset == 0;
+
+          // Empty plan → no dots, but the dates still render. A player on a
+          // coach plan has no generatedPlan at all and must not see a blank row.
+          final planDay = generatedPlan.isEmpty
+              ? null
+              : generatedPlan[(todayIndex + offset) % generatedPlan.length];
+          final trains = planDay != null && !planDay.isRest;
+
+          return Expanded(
+            child: Container(
+              margin: EdgeInsets.symmetric(horizontal: 0.6.w),
+              decoration: BoxDecoration(
+                color: isToday
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(3.5.w),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    isAr
+                        ? daysAr[date.weekday - 1]
+                        : daysEn[date.weekday - 1],
+                    style: TextStyle(
+                      fontSize: 9.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: isToday
+                          ? kBrandOrange.withValues(alpha: 0.75)
+                          : Colors.white.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  SizedBox(height: 0.3.h),
+                  Text(
+                    '${date.day}',
+                    // Same strut treatment as the wizard's day tiles: Tajawal
+                    // ships no Latin digits, so the numeral comes from a
+                    // fallback face whose descent would otherwise push it high.
+                    strutStyle: StrutStyle(
+                      fontSize: 15.sp,
+                      height: 1.0,
+                      leading: 0,
+                      forceStrutHeight: true,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      leadingDistribution: TextLeadingDistribution.even,
+                      color: isToday ? kBrandOrange : Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  // A dot marks a training day; a rest day gets a transparent
+                  // one of the same size so the numerals stay on one baseline.
+                  Container(
+                    width: 1.4.w,
+                    height: 1.4.w,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: !trains
+                          ? Colors.transparent
+                          : (isToday
+                                ? kBrandOrange
+                                : Colors.white.withValues(alpha: 0.9)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
     );
   }
 
@@ -461,68 +581,136 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 
   Widget _buildRestDayCard(BuildContext context) {
+    // Same anatomy as a timeline row below — icon square, title, sub-line — so
+    // today reads as part of the same schedule rather than a separate banner.
+    // It is bigger and carries a "TODAY" tag; that is the only difference.
+    return _todayShell(
+      context: context,
+      tag: 'today_ai_coach_plan'.tr(context),
+      icon: Icons.nightlight_round,
+      iconColor: const Color(0xFF34C759),
+      title: 'rest_day'.tr(context),
+      subtitle: 'rest_day_desc'.tr(context),
+    );
+  }
+
+  /// The shared frame for whatever today happens to be.
+  ///
+  /// Light surface, orange TODAY tag, rounded icon tile — matching the schedule
+  /// cards underneath. [extra] is where a training day hangs its stats row and
+  /// start button; a rest day passes nothing.
+  Widget _todayShell({
+    required BuildContext context,
+    required String tag,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    Widget? extra,
+    // Orange for a day still ahead of you; green once it's done. The pill is
+    // the only thing that changes colour — the card itself stays identical so
+    // today keeps reading as one card whatever state it's in.
+    Color tagColor = kBrandOrange,
+    String? tagLabel,
+  }) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
+      padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: const Color(0xFFF5F5F7),
+        borderRadius: BorderRadius.circular(5.5.w),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'today_ai_coach_plan'.tr(context),
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.4),
-                    letterSpacing: 0.7,
-                  ),
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 2.6.w,
+                  vertical: 0.4.h,
                 ),
-                SizedBox(height: 1.h),
-                Text(
-                  'rest_day'.tr(context),
+                decoration: BoxDecoration(
+                  color: tagColor,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  tagLabel ?? L.t('TODAY', 'اليوم'),
                   style: TextStyle(
-                    fontSize: 21.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w900,
                     color: Colors.white,
-                    letterSpacing: -0.4,
+                    letterSpacing: 0.5,
                   ),
                 ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  'rest_day_desc'.tr(context),
+              ),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: Text(
+                  tag,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.sp,
-                    color: Colors.white.withValues(alpha: 0.4),
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF8E8E93),
+                    letterSpacing: 0.4,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(4.w),
-            ),
-            child: Icon(
-              Icons.nightlight_round,
-              color: const Color(0xFF34C759),
-              size: 24.sp,
-            ),
+          SizedBox(height: 1.8.h),
+          Row(
+            children: [
+              Container(
+                width: 14.w,
+                height: 14.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(4.w),
+                ),
+                child: Icon(icon, color: iconColor, size: 24.sp),
+              ),
+              SizedBox(width: 3.4.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Two lines, not one. Routine names run long ("Shoulders
+                    // & Arms", "Full Body Strength") and a single clipped line
+                    // hid the half that identified the session.
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 23.sp,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF0D0D0F),
+                        letterSpacing: -0.5,
+                        height: 1.15,
+                      ),
+                    ),
+                    SizedBox(height: 0.6.h),
+                    Text(
+                      subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF6E6E73),
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          if (extra != null) extra,
         ],
       ),
     );
@@ -533,72 +721,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   // of silently showing the auto-generated plan under a "coach" label.
   Widget _buildCoachPendingCard(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫",
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.4),
-                    letterSpacing: 0.7,
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                Text(
-                  isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
-                  style: TextStyle(
-                    fontSize: 21.sp,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  isArabic
-                      ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
-                      : "Your coach marked today as a training day but hasn't added exercises yet.",
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: Colors.white.withValues(alpha: 0.4),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(4.w),
-            ),
-            child: Icon(
-              Icons.hourglass_empty_rounded,
-              color: const Color(0xFFFF9500),
-              size: 24.sp,
-            ),
-          ),
-        ],
-      ),
+    return _todayShell(
+      context: context,
+      tag: isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫",
+      icon: Icons.hourglass_empty_rounded,
+      iconColor: kBrandOrange,
+      title: isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
+      subtitle: isArabic
+          ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
+          : "Your coach marked today as a training day but hasn't added exercises yet.",
     );
   }
 
@@ -616,319 +747,255 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ref.watch(planSourceProvider).asData?.value.lockedByCoach ?? false;
     final canEditRoutine = !fromCoach || !lockedByCoach;
 
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
+    return _todayShell(
+      context: context,
+      tag: fromCoach
+          ? (isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫")
+          : 'today_ai_coach_plan'.tr(context),
+      icon: Icons.fitness_center_rounded,
+      iconColor: kBrandOrange,
+      title: routine.routineName,
+      subtitle: routine.description,
+      extra: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Card Head (Black area)
+          SizedBox(height: 2.h),
+
+          // ── Stats ────────────────────────────────────────────────────────
+          // Four figures on one light row instead of the old black slab. Same
+          // numbers, same order.
           Container(
-            padding: EdgeInsetsDirectional.only(
-              start: 5.w,
-              end: 5.w,
-              top: 4.h,
-              bottom: 3.5.h,
-            ),
+            padding: EdgeInsets.symmetric(vertical: 1.6.h, horizontal: 2.w),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4.w),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            fromCoach
-                                ? (isArabic
-                                      ? 'خطة مدرّبك 🧑‍🏫'
-                                      : "YOUR COACH'S PLAN 🧑‍🏫")
-                                : 'today_ai_coach_plan'.tr(context),
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.4),
-                              letterSpacing: 0.7,
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                          Text(
-                            routine.routineName,
-                            style: TextStyle(
-                              fontSize: 21.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          SizedBox(height: 0.5.h),
-                          Text(
-                            routine.description,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.white.withValues(alpha: 0.4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 4.w),
-                    // Recovery Badge
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 2.5.w,
-                        vertical: 1.5.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(3.w),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            '$recoveryScore%',
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF34C759),
-                            ),
-                          ),
-                          SizedBox(height: 0.3.h),
-                          Text(
-                            'recovery'.tr(context),
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(
-                                0xFF34C759,
-                              ).withValues(alpha: 0.6),
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                          Container(
-                            width: 10.w,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Container(
-                              width: (recoveryScore / 100) * 10.w,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF34C759),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                _buildStat(
+                  routine.exercises.length.toString(),
+                  'exercises'.tr(context),
                 ),
-                SizedBox(height: 1.h),
-                // Muscles Strip
-                Wrap(
-                  spacing: 2.w,
-                  children: [routine.category]
-                      .map(
-                        (m) => Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 3.w,
-                            vertical: 0.8.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(5.w),
-                          ),
-                          child: Text(
-                            m,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.75),
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
+                _buildStat(
+                  '$estTime ${'min'.tr(context)}',
+                  'est_time'.tr(context),
                 ),
-                SizedBox(height: 3.h),
-                // Stats
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildStat(
-                      routine.exercises.length.toString(),
-                      'exercises'.tr(context),
-                    ),
-                    _buildStat(
-                      '$estTime ${'min'.tr(context)}',
-                      'est_time'.tr(context),
-                    ),
-                    _buildStat('~480', 'calories'.tr(context)),
-                    _buildStat(totalSets.toString(), 'sets'.tr(context)),
-                  ],
-                ),
+                _buildStat('~480', 'calories'.tr(context)),
+                _buildStat(totalSets.toString(), 'sets'.tr(context)),
               ],
             ),
           ),
+          SizedBox(height: 1.6.h),
 
-          // Card Body (Exercises)
-          Padding(
-            padding: EdgeInsets.all(4.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ...routine.exercises
-                    .take(1)
-                    .map(
-                      (ex) => Padding(
-                        padding: EdgeInsets.only(bottom: 1.5.h),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF34C759),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            SizedBox(width: 2.5.w),
-                            Expanded(
-                              child: Text(
-                                ex.name,
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF1C1C1E),
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            SizedBox(width: 2.w),
-                            Text(
-                              '${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}',
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                color: const Color(0xFF8E8E93),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                if (routine.exercises.length > 1)
-                  GestureDetector(
-                    onTap: () => _showRoutineDetails(context, routine),
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: 4.w,
-                        bottom: 2.h,
-                      ),
-                      child: Text(
-                        '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          color: const Color(0xFF007AFF),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+          // ── Recovery + muscle group ──────────────────────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 3.w,
+                    vertical: 1.2.h,
                   ),
-
-                // Actions
-                Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          runIfSubscriptionActive(ref, context, () {
-                            context.push(
-                              '/active-session',
-                              extra: {
-                                'routine': routine,
-                                'source': fromCoach ? 'coach' : 'self',
-                              },
-                            );
-                          });
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFA4D5E),
-                            borderRadius: BorderRadius.circular(3.5.w),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 18.sp,
-                              ),
-                              SizedBox(width: 2.w),
-                              Text(
-                                'start_workout'.tr(context),
-                                style: TextStyle(
-                                  fontSize: 19.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                            ],
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3.5.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        '$recoveryScore%',
+                        style: TextStyle(
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w900,
+                          color: const Color(0xFF34C759),
+                        ),
+                      ),
+                      SizedBox(width: 2.w),
+                      Expanded(
+                        child: Text(
+                          'recovery'.tr(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF8E8E93),
                           ),
                         ),
                       ),
-                    ),
-                    if (canEditRoutine) ...[
                       SizedBox(width: 2.w),
-                      GestureDetector(
-                        onTap: () {
-                          RoutineEditBottomSheet.show(context, ref, routine);
-                        },
+                      // The bar the old badge carried, kept — a bare percentage
+                      // reads as a score, the bar says how full it is.
+                      Container(
+                        width: 10.w,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5E5EA),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        alignment: AlignmentDirectional.centerStart,
                         child: Container(
-                          width: 13.w,
-                          height: 13.w,
+                          width: (recoveryScore / 100) * 10.w,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF5F5F7),
-                            border: Border.all(color: const Color(0xFFE5E5EA)),
-                            borderRadius: BorderRadius.circular(3.5.w),
-                          ),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            color: const Color(0xFF3A3A3C),
-                            size: 16.sp,
+                            color: const Color(0xFF34C759),
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 3.4.w,
+                  vertical: 1.2.h,
+                ),
+                decoration: BoxDecoration(
+                  color: kBrandOrange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(3.5.w),
+                ),
+                child: Text(
+                  routine.category,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: kBrandOrange,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.6.h),
+
+          // ── First exercise + "N more" ────────────────────────────────────
+          ...routine.exercises
+              .take(1)
+              .map(
+                (ex) => Padding(
+                  padding: EdgeInsets.only(bottom: 1.2.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF34C759),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 2.5.w),
+                      Expanded(
+                        child: Text(
+                          ex.name,
+                          style: TextStyle(
+                            fontSize: 14.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0D0D0F),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SizedBox(width: 2.w),
+                      Text(
+                        '${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF8E8E93),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          if (routine.exercises.length > 1)
+            GestureDetector(
+              onTap: () => _showRoutineDetails(context, routine),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 1.4.h),
+                child: Text(
+                  '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    color: kBrandOrange,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+
+          // ── Actions ──────────────────────────────────────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    runIfSubscriptionActive(ref, context, () {
+                      context.push(
+                        '/active-session',
+                        extra: {
+                          'routine': routine,
+                          'source': fromCoach ? 'coach' : 'self',
+                        },
+                      );
+                    });
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
+                    decoration: BoxDecoration(
+                      color: kBrandOrange,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 18.sp,
+                        ),
+                        SizedBox(width: 2.w),
+                        Text(
+                          'start_workout'.tr(context),
+                          style: TextStyle(
+                            fontSize: 17.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (canEditRoutine) ...[
+                SizedBox(width: 2.w),
+                GestureDetector(
+                  onTap: () {
+                    RoutineEditBottomSheet.show(context, ref, routine);
+                  },
+                  child: Container(
+                    width: 13.w,
+                    height: 13.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.edit_outlined,
+                      color: const Color(0xFF3A3A3C),
+                      size: 16.sp,
+                    ),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ],
       ),
@@ -937,23 +1004,23 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
   Widget _buildStat(String val, String lbl) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           val,
           style: TextStyle(
-            fontSize: 19.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
+            color: const Color(0xFF0D0D0F),
           ),
         ),
         SizedBox(height: 0.3.h),
         Text(
           lbl,
           style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.4),
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF8E8E93),
             letterSpacing: 0.3,
           ),
         ),
@@ -990,7 +1057,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               ),
               child: Icon(
                 Icons.add_rounded,
-                color: const Color(0xFF007AFF),
+                color: kBrandOrange,
                 size: 20.sp,
               ),
             ),
@@ -1062,7 +1129,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ),
                     child: Icon(
                       Icons.add_rounded,
-                      color: const Color(0xFF007AFF),
+                      color: kBrandOrange,
                       size: 20.sp,
                     ),
                   ),
@@ -1229,178 +1296,87 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          child: Text(
-            'recent_sessions'.tr(context),
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF8E8E93),
-              letterSpacing: 0.5,
-            ),
-          ),
-        ),
+        _sectionHeader(context, 'recent_sessions'.tr(context)),
         SizedBox(height: 1.5.h),
-        SizedBox(
-          height: 17.5.h,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-            itemCount: entries.length,
-            itemBuilder: (context, index) {
-              final entry = entries[index];
-              final locale = Localizations.localeOf(context).languageCode;
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+          itemCount: entries.length,
+          itemBuilder: (context, index) {
+            final entry = entries[index];
+            final locale = Localizations.localeOf(context).languageCode;
+            final isLast = index == entries.length - 1;
 
-              if (entry['type'] == 'missed') {
-                final day = entry['day'] as DateTime;
-                final missedRoutineId = entry['routineId'] as String?;
-                return GestureDetector(
+            // ── Missed ────────────────────────────────────────────────────
+            if (entry['type'] == 'missed') {
+              final day = entry['day'] as DateTime;
+              final missedRoutineId = entry['routineId'] as String?;
+              return _timelineRow(
+                context: context,
+                // A missed day has no completion time — it never happened. The
+                // gutter shows the date instead of a clock that would be a
+                // fabrication.
+                time: DateFormat('d/M').format(day),
+                subLabel: DateFormat('EEE', locale).format(day).toUpperCase(),
+                icon: Icons.close_rounded,
+                title: '${entry['routineName']}',
+                chips: ['session_missed_label'.tr(context)],
+                accent: const Color(0xFFFF3B30),
+                isLast: isLast,
+                onTap: () {
                   // Read-only peek at what the skipped session contained —
                   // same view-only mode the upcoming cards open in.
-                  onTap: () {
-                    if (missedRoutineId == null) return;
-                    final all = [
-                      ...ref.read(resolvedRoutinesProvider),
-                      ...ref.read(msRoutinesProvider).asData?.value ??
-                          const <RoutineModel>[],
-                    ];
-                    RoutineModel? routine;
-                    for (final r in all) {
-                      if (r.id == missedRoutineId) {
-                        routine = r;
-                        break;
-                      }
+                  if (missedRoutineId == null) return;
+                  final all = [
+                    ...ref.read(resolvedRoutinesProvider),
+                    ...ref.read(msRoutinesProvider).asData?.value ??
+                        const <RoutineModel>[],
+                  ];
+                  RoutineModel? routine;
+                  for (final r in all) {
+                    if (r.id == missedRoutineId) {
+                      routine = r;
+                      break;
                     }
-                    if (routine == null) return;
-                    context.push(
-                      '/active-session',
-                      extra: {
-                        'routine': routine,
-                        'isViewOnly': true,
-                        'scheduledDay': entry['dayName'],
-                      },
-                    );
-                  },
-                  child: Container(
-                  margin: EdgeInsetsDirectional.only(end: 3.w),
-                  padding: EdgeInsets.all(4.w),
-                  width: 40.w,
-                  // Red card — a skipped session should read as a warning at a
-                  // glance, not blend into the completed ones.
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF0F0),
-                    borderRadius: BorderRadius.circular(4.w),
-                    border: Border.all(color: const Color(0xFFFF3B30)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        DateFormat('EEE d', locale).format(day).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFC01A12),
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      SizedBox(height: 1.h),
-                      Text(
-                        '${entry['routineName']}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFFC01A12),
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(height: 0.8.h),
-                      Text(
-                        'session_missed_label'.tr(context),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFF3B30),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFF3B30),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
-                  ),
-                  ),
-                );
-              }
-
-              final item = entry['session'] as CompletedSession;
-              return Container(
-                margin: EdgeInsetsDirectional.only(end: 3.w),
-                padding: EdgeInsets.all(4.w),
-                width: 40.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4.w),
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      // Viewer-locale day label ("SAT 11") derived from the
-                      // timestamp — the stored dayName string is frozen in
-                      // whatever language logged it, and appending the date's
-                      // day again used to render "SAT 11 11".
-                      item.localDayLabel(locale),
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF8E8E93),
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    SizedBox(height: 1.h),
-                    Text(
-                      item.routineName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
-                        height: 1.2,
-                      ),
-                    ),
-                    SizedBox(height: 0.8.h),
-                    Text(
-                      '${item.durationMinutes} ${'min'.tr(context)} · ${item.completedSets} ${'sets'.tr(context).toLowerCase()}',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: const Color(0xFF8E8E93),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF34C759),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
+                  }
+                  if (routine == null) return;
+                  context.push(
+                    '/active-session',
+                    extra: {
+                      'routine': routine,
+                      'isViewOnly': true,
+                      'scheduledDay': entry['dayName'],
+                    },
+                  );
+                },
               );
-            },
-          ),
+            }
+
+            // ── Completed ─────────────────────────────────────────────────
+            final item = entry['session'] as CompletedSession;
+            // The one place in this screen with a genuinely per-row time: the
+            // moment the session was actually finished.
+            final finishedAt = DateTime.parse(item.timestampIso!).toLocal();
+
+            return _timelineRow(
+              context: context,
+              time: DateFormat('HH:mm').format(finishedAt),
+              // Viewer-locale day label ("SAT 11") derived from the timestamp —
+              // the stored dayName string is frozen in whatever language logged
+              // it, and appending the date's day again used to render
+              // "SAT 11 11".
+              subLabel: item.localDayLabel(locale),
+              icon: Icons.check_rounded,
+              title: item.routineName,
+              chips: [
+                '${item.completedSets} ${'sets'.tr(context).toLowerCase()}',
+                '${item.durationMinutes} ${'min'.tr(context)}',
+              ],
+              accent: const Color(0xFF34C759),
+              isLast: isLast,
+            );
+          },
         ),
       ],
     );
@@ -1468,122 +1444,334 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       return const SizedBox();
     }
 
+    // The player's own reminder hour — a real setting, not an invented time.
+    // It is ONE hour for the whole plan, so every upcoming row shows it; that
+    // is genuinely when the app will nudge them.
+    final setup = ref.watch(splitSetupDataProvider).value;
+    final reminder = _reminderClock(setup?.reminderHour, setup?.reminderMinute);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
+        _sectionHeader(context, 'upcoming_sessions'.tr(context)),
+        SizedBox(height: 1.5.h),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          child: Text(
-            'upcoming_sessions'.tr(context),
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF8E8E93),
-              letterSpacing: 0.5,
-            ),
+          itemCount: futureDays.length,
+          itemBuilder: (context, index) {
+            final day = futureDays[index];
+            return routinesAsync.when(
+              data: (routines) {
+                final coachRoutine = planPrefs.isCoach
+                    ? coachPlan?.routineFor(day.dayName)
+                    : null;
+                final routine =
+                    coachRoutine ??
+                    generatedRoutines[day.assignedRoutineId] ??
+                    routines.firstWhere(
+                      (r) => r.id == day.assignedRoutineId,
+                      orElse: () => routines.first,
+                    );
+
+                int totalSets = routine.exercises.fold(
+                  0,
+                  (sum, ex) => sum + ex.sets,
+                );
+                int estTime = totalSets * 3;
+
+                return _timelineRow(
+                  context: context,
+                  time: reminder,
+                  subLabel: '${day.dayName} ${day.date.split(' ').last}',
+                  icon: Icons.fitness_center_rounded,
+                  title: routine.routineName,
+                  chips: [
+                    '$totalSets ${'sets'.tr(context).toLowerCase()}',
+                    '$estTime ${'min'.tr(context)}',
+                  ],
+                  isLast: index == futureDays.length - 1,
+                  onTimeTap: () => _pickReminderTime(context, ref),
+                  onTap: () {
+                    context.push(
+                      '/active-session',
+                      extra: {
+                        'routine': routine,
+                        'isViewOnly': true,
+                        'scheduledDay': day.dayName,
+                      },
+                    );
+                  },
+                );
+              },
+              loading: () => const SizedBox(),
+              error: (_, __) => const SizedBox(),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  // ── Timeline pieces ─────────────────────────────────────────────────────────
+
+  /// "18:00" from the player's saved reminder, or the app-wide default.
+  ///
+  /// Mirrors split_setup_provider's own fallback (ReminderDefaults.workoutTime)
+  /// so the row never shows a time the alarm would not actually fire at.
+  String _reminderClock(int? hour, int? minute) {
+    final h = hour ?? ReminderDefaults.workoutTime.hour;
+    final m = minute ?? ReminderDefaults.workoutTime.minute;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+
+  /// Opens a time picker and re-arms the weekly workout reminders.
+  ///
+  /// This is the ONE reminder hour the plan has — SplitSetupData carries a
+  /// single reminderHour/reminderMinute, not one per weekday — so editing it
+  /// from any row moves every upcoming row. The sheet title says so outright
+  /// rather than letting the player discover it by surprise.
+  ///
+  /// setReminderTime already persists the value AND calls
+  /// _rescheduleWorkoutAlarms, which cancels every weekday slot and re-schedules
+  /// one per training day. Nothing here schedules anything itself.
+  Future<void> _pickReminderTime(BuildContext context, WidgetRef ref) async {
+    final setup = ref.read(splitSetupDataProvider).value;
+    final initial = TimeOfDay(
+      hour: setup?.reminderHour ?? ReminderDefaults.workoutTime.hour,
+      minute: setup?.reminderMinute ?? ReminderDefaults.workoutTime.minute,
+    );
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      helpText: L.t(
+        'Workout reminder — applies to every training day',
+        'تذكير التمرين — يسري على كل أيام التمرين',
+      ),
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+            primary: kBrandOrange,
           ),
         ),
-        SizedBox(height: 1.5.h),
-        SizedBox(
-          height: 17.5.h,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-            itemCount: futureDays.length,
-            itemBuilder: (context, index) {
-              final day = futureDays[index];
-              return routinesAsync.when(
-                data: (routines) {
-                  final coachRoutine = planPrefs.isCoach
-                      ? coachPlan?.routineFor(day.dayName)
-                      : null;
-                  final routine =
-                      coachRoutine ??
-                      generatedRoutines[day.assignedRoutineId] ??
-                      routines.firstWhere(
-                        (r) => r.id == day.assignedRoutineId,
-                        orElse: () => routines.first,
-                      );
+        child: child!,
+      ),
+    );
+    if (picked == null || !context.mounted) return;
 
-                  int totalSets = routine.exercises.fold(
-                    0,
-                    (sum, ex) => sum + ex.sets,
-                  );
-                  int estTime = totalSets * 3;
+    await ref
+        .read(splitSetupDataProvider.notifier)
+        .setReminderTime(
+          picked,
+          // Localised here because the notifier has no BuildContext.
+          title: L.t('Workout time!', 'وقت التمرين!'),
+          body: L.t(
+            "It's time for today's training session — let's go!",
+            'حان وقت تمرين اليوم — يلا نبدأ!',
+          ),
+        );
 
-                  return GestureDetector(
-                    onTap: () {
-                      context.push(
-                        '/active-session',
-                        extra: {
-                          'routine': routine,
-                          'isViewOnly': true,
-                          'scheduledDay': day.dayName,
-                        },
-                      );
-                    },
-                    child: Container(
-                      margin: EdgeInsetsDirectional.only(end: 3.w),
-                      padding: EdgeInsets.all(4.w),
-                      width: 40.w,
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          L.t(
+            'Reminder set for ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} on every training day.',
+            'تم ضبط التذكير على ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} في كل يوم تمرين.',
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _sectionHeader(BuildContext context, String title) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18.sp,
+          fontWeight: FontWeight.w900,
+          color: const Color(0xFF0D0D0F),
+          letterSpacing: -0.3,
+        ),
+      ),
+    );
+  }
+
+  /// One row of the schedule timeline: clock gutter, dashed connector, card.
+  Widget _timelineRow({
+    required BuildContext context,
+    required String time,
+    required String subLabel,
+    required IconData icon,
+    required String title,
+    required List<String> chips,
+    required bool isLast,
+    Color accent = kBrandOrange,
+    VoidCallback? onTap,
+    /// Non-null makes the clock editable. Null leaves it a plain label — which
+    /// is what a completed or missed session needs, since its time already
+    /// happened and cannot be scheduled.
+    VoidCallback? onTimeTap,
+  }) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ── Gutter ────────────────────────────────────────────────────────
+          SizedBox(
+            width: 15.w,
+            child: Column(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTimeTap,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 8.w,
+                        height: 8.w,
+                        decoration: BoxDecoration(
+                          // Tappable rows get the brand tint so the clock reads
+                          // as a control, not a label. Past sessions keep the
+                          // grey disc — their time is history, not a setting.
+                          color: onTimeTap == null
+                              ? const Color(0xFFF5F5F7)
+                              : kBrandOrange.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          onTimeTap == null
+                              ? Icons.schedule_rounded
+                              : Icons.edit_calendar_rounded,
+                          size: 13.sp,
+                          color: onTimeTap == null
+                              ? const Color(0xFF8E8E93)
+                              : kBrandOrange,
+                        ),
+                      ),
+                      SizedBox(height: 0.5.h),
+                      Text(
+                        time,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: onTimeTap == null
+                              ? const Color(0xFF3A3A3C)
+                              : kBrandOrange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // The connector runs from under the clock to the next row.
+                // Expanded inside an IntrinsicHeight Row makes it exactly as
+                // tall as the card beside it, whatever that card's height.
+                if (!isLast)
+                  Expanded(
+                    child: CustomPaint(
+                      painter: _DashedLinePainter(),
+                      child: const SizedBox(width: 1),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // ── Card ──────────────────────────────────────────────────────────
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Container(
+                margin: EdgeInsets.only(bottom: 1.6.h),
+                padding: EdgeInsets.all(3.4.w),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F5F7),
+                  borderRadius: BorderRadius.circular(4.5.w),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 11.w,
+                      height: 11.w,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(4.w),
-                        border: Border.all(color: const Color(0xFFE5E5EA)),
+                        borderRadius: BorderRadius.circular(3.w),
                       ),
+                      child: Icon(icon, size: 18.sp, color: accent),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '${day.dayName} ${day.date.split(' ').last}',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF8E8E93),
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                          Text(
-                            routine.routineName,
+                            title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 16.sp,
+                              fontSize: 16.5.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1C1C1E),
+                              color: const Color(0xFF0D0D0F),
+                              letterSpacing: -0.2,
                               height: 1.2,
                             ),
                           ),
-                          SizedBox(height: 0.8.h),
-                          Text(
-                            '$estTime ${'min'.tr(context)} · $totalSets ${'sets'.tr(context).toLowerCase()}',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: const Color(0xFF8E8E93),
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF007AFF),
-                              shape: BoxShape.circle,
-                            ),
+                          SizedBox(height: 0.6.h),
+                          Row(
+                            children: [
+                              for (var i = 0; i < chips.length; i++) ...[
+                                if (i > 0) ...[
+                                  SizedBox(width: 1.6.w),
+                                  Text(
+                                    '·',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: const Color(0xFFB0B0B5),
+                                    ),
+                                  ),
+                                  SizedBox(width: 1.6.w),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    chips[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF6E6E73),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
-                loading: () => const SizedBox(),
-                error: (_, __) => const SizedBox(),
-              );
-            },
+                    SizedBox(width: 2.w),
+                    Text(
+                      subLabel,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF8E8E93),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1598,62 +1786,97 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
   Widget _buildRoutineDetailsSheet(BuildContext context, RoutineModel routine) {
     return Container(
-      height: 70.h,
+      height: 78.h,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // A grab handle, not a black slab: the sheet is white throughout now,
+          // so the header no longer needs to announce itself as a separate
+          // surface.
           Container(
-            padding: EdgeInsets.all(5.w),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: EdgeInsets.fromLTRB(5.w, 1.6.h, 5.w, 2.h),
+            child: Column(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        routine.category,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: 0.5),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      SizedBox(height: 0.5.h),
-                      Text(
-                        routine.routineName,
-                        style: TextStyle(
-                          fontSize: 19.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 12.w,
+                  height: 0.5.h,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5E5EA),
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    padding: EdgeInsets.all(2.w),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
+                SizedBox(height: 2.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 3.w,
+                              vertical: 0.4.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: kBrandOrange.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              routine.category,
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: kBrandOrange,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                          Text(
+                            routine.routineName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 22.sp,
+                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFF0D0D0F),
+                              letterSpacing: -0.4,
+                              height: 1.15,
+                            ),
+                          ),
+                          SizedBox(height: 0.6.h),
+                          Text(
+                            '${routine.exercises.length} ${'exercises'.tr(context)}',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF8E8E93),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 16.sp,
+                    SizedBox(width: 3.w),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 10.w,
+                        height: 10.w,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF5F5F7),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: const Color(0xFF3A3A3C),
+                          size: 16.sp,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -1671,24 +1894,43 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               itemCount: routine.exercises.length,
               itemBuilder: (ctx, idx) {
                 final ex = routine.exercises[idx];
-                return Padding(
-                  padding: EdgeInsets.only(bottom: 2.h),
+                return Container(
+                  margin: EdgeInsets.only(bottom: 1.4.h),
+                  padding: EdgeInsets.all(3.4.w),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F7),
+                    borderRadius: BorderRadius.circular(4.5.w),
+                  ),
                   child: Row(
                     children: [
                       Container(
-                        width: 11.w,
-                        height: 11.w,
+                        width: 10.w,
+                        height: 10.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF5F5F7),
+                          color: kBrandOrange,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           '${idx + 1}',
+                          // Same strut fix as everywhere else: Tajawal has no
+                          // Latin digits, so the numeral comes from a fallback
+                          // face and would otherwise sit high in its box.
+                          strutStyle: StrutStyle(
+                            fontSize: 14.sp,
+                            height: 1.0,
+                            leading: 0,
+                            forceStrutHeight: true,
+                            leadingDistribution:
+                                TextLeadingDistribution.even,
+                          ),
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
+                            fontWeight: FontWeight.w900,
+                            height: 1.0,
+                            leadingDistribution:
+                                TextLeadingDistribution.even,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1699,17 +1941,24 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           children: [
                             Text(
                               ex.name,
+                              // Exercise names in this library run very long
+                              // ("Decline Smith Machine Bench Press Video
+                              // Exercise Guide") — one line clipped most of it.
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 15.sp,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF1C1C1E),
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0D0D0F),
+                                height: 1.25,
                               ),
                             ),
-                            SizedBox(height: 0.3.h),
+                            SizedBox(height: 0.6.h),
                             Text(
                               '${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}',
                               style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w700,
                                 color: const Color(0xFF8E8E93),
                               ),
                             ),
@@ -1727,95 +1976,48 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
+  /// Today, once it's finished.
+  ///
+  /// Runs through the same [_todayShell] as an upcoming or rest day, so the
+  /// card keeps its shape and only its colour and contents change. It used to
+  /// be a black slab with emoji chips, which made the finished state look like
+  /// a different screen from the one the player was on a minute earlier.
   Widget _buildTodayCompletedCard(
     CompletedSession session,
     BuildContext context,
   ) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-      padding: EdgeInsets.all(6.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    const green = Color(0xFF34C759);
+    return _todayShell(
+      context: context,
+      tagColor: green,
+      tagLabel: L.t('DONE', 'تم'),
+      tag: 'today_workout_completed'.tr(context),
+      icon: Icons.check_rounded,
+      iconColor: green,
+      title: session.routineName,
+      subtitle: 'crushed_workout_desc'.tr(context),
+      extra: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 1.8.w,
-                height: 1.8.w,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF34C759),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                'today_workout_completed'.tr(context),
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ],
-          ),
           SizedBox(height: 2.h),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  session.routineName,
-                  style: TextStyle(
-                    fontSize: 23.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -0.6,
-                    height: 1.1,
-                  ),
+                child: _buildMiniStat(
+                  Icons.schedule_rounded,
+                  '${session.durationMinutes}m',
                 ),
-              ),
-              SizedBox(width: 2.w),
-              Text('✅', style: TextStyle(fontSize: 22.sp)),
-            ],
-          ),
-          SizedBox(height: 1.5.h),
-          Text(
-            'crushed_workout_desc'.tr(context),
-            style: TextStyle(
-              fontSize: 14.5.sp,
-              color: Colors.white.withValues(alpha: 0.7),
-              height: 1.4,
-            ),
-          ),
-          SizedBox(height: 3.5.h),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMiniStat('⌚', '${session.durationMinutes}m'),
               ),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: _buildMiniStat(
-                  '💪',
+                  Icons.repeat_rounded,
                   '${session.completedSets}/${session.totalSets}',
                 ),
               ),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: _buildMiniStat(
-                  '🔥',
+                  Icons.local_fire_department_rounded,
                   '~${session.completedSets * 15} kcal',
                 ),
               ),
@@ -1826,25 +2028,35 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMiniStat(String emoji, String text) {
+  Widget _buildMiniStat(IconData icon, String text) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.8.h),
+      padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.6.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(3.w),
+        // White on the card's #F5F5F7 — the same inset treatment the training
+        // day's stats row uses, rather than a translucent overlay.
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3.5.w),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(emoji, style: TextStyle(fontSize: 18.sp)),
+          Icon(icon, size: 16.sp, color: kBrandOrange),
           SizedBox(width: 1.5.w),
           Flexible(
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0D0D0F),
+              ),
+              // Tajawal ships no Latin digits, so "63" falls back to another
+              // face and floats high without a forced strut.
+              strutStyle: const StrutStyle(
+                forceStrutHeight: true,
+                height: 1.0,
+                leading: 0,
+                leadingDistribution: TextLeadingDistribution.even,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1853,4 +2065,31 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The dotted connector running down the schedule timeline's gutter.
+///
+/// Drawn rather than composed from a Column of dots so it fills whatever height
+/// the row beside it happens to be — card heights vary with the title's length.
+class _DashedLinePainter extends CustomPainter {
+  static const double _dash = 3;
+  static const double _gap = 4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFD1D1D6)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+
+    final x = size.width / 2;
+    var y = 0.0;
+    while (y < size.height) {
+      canvas.drawLine(Offset(x, y), Offset(x, (y + _dash).clamp(0, size.height)), paint);
+      y += _dash + _gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedLinePainter oldDelegate) => false;
 }

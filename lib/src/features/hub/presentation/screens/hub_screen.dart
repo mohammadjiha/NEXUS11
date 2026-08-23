@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -19,34 +21,70 @@ class HubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsetsDirectional.only(start: 5.w, end: 5.w, top: 4.h, bottom: 15.h),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header runs under the status bar, so its icons flip to white.
+      // Scoped here rather than set globally, so the other tabs keep dark ones.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+      backgroundColor: Colors.white,
+      body: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: 15.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'the_hub'.tr(context),
-                style: TextStyle(
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                  letterSpacing: -1,
+              // ── Header ─────────────────────────────────────────────────────
+              // Same orange panel the workout tab uses, so the two centre tabs
+              // read as one app rather than two.
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: kBrandOrange,
+                  borderRadius: BorderRadiusDirectional.only(
+                    bottomStart: Radius.circular(7.w),
+                    bottomEnd: Radius.circular(7.w),
+                  ),
+                ),
+                padding: EdgeInsetsDirectional.only(
+                  start: 5.w,
+                  end: 5.w,
+                  top: MediaQuery.paddingOf(context).top + 2.h,
+                  bottom: 3.h,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'the_hub'.tr(context),
+                      style: TextStyle(
+                        fontSize: 26.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                    SizedBox(height: 0.6.h),
+                    Text(
+                      'hub_subtitle'.tr(context),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: Colors.white.withValues(alpha: 0.80),
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: 0.5.h),
-              Text(
-                'hub_subtitle'.tr(context),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color: const Color(0xFF8E8E93),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 4.h),
+              SizedBox(height: 3.h),
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: 5.w, end: 5.w),
+                child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               
               // AI TOOLS SECTION
               _buildSectionTitle('ai_tools'.tr(context)),
@@ -177,19 +215,24 @@ class HubScreen extends ConsumerWidget {
               ),
             ],
           ),
-        ),
+              ),
+            ],
+          ),
+      ),
       ),
     );
   }
 
   Widget _buildSectionTitle(String title) {
     return Text(
-      title.toUpperCase(),
+      // Sentence case, not SHOUTED: these are headings in a list, and the
+      // uppercase + wide tracking made them compete with the card titles.
+      title,
       style: TextStyle(
-        fontSize: 14.sp,
-        fontWeight: FontWeight.w800,
-        color: const Color(0xFF8E8E93),
-        letterSpacing: 1.2,
+        fontSize: 18.sp,
+        fontWeight: FontWeight.w900,
+        color: const Color(0xFF0D0D0F),
+        letterSpacing: -0.3,
       ),
     );
   }
@@ -212,15 +255,10 @@ class HubScreen extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.all(isWide ? 5.w : 4.5.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.5.w),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          // Flat grey fill, no shadow — the surface every card in the redesign
+          // now uses. The white-card-with-shadow look was the old theme's.
+          color: const Color(0xFFF5F5F7),
+          borderRadius: BorderRadius.circular(5.w),
         ),
         child: isWide 
             ? Row(
@@ -229,8 +267,8 @@ class HubScreen extends ConsumerWidget {
                     width: 14.w,
                     height: 14.w,
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4.w),
                     ),
                     alignment: Alignment.center,
                     child: AppIcon(
@@ -248,25 +286,38 @@ class HubScreen extends ConsumerWidget {
                       children: [
                         Text(
                           title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 17.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
+                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFF0D0D0F),
+                            letterSpacing: -0.2,
+                            height: 1.2,
                           ),
                         ),
-                        SizedBox(height: 0.3.h),
+                        SizedBox(height: 0.5.h),
                         Text(
                           subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13.5.sp,
-                            color: const Color(0xFF8E8E93),
-                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF6E6E73),
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: const Color(0xFFC7C7CC), size: 22.sp),
+                  // arrow_forward carries matchTextDirection — it mirrors for
+                  // Arabic on its own, which chevron_right does not.
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: const Color(0xFF8E8E93),
+                    size: 14.sp,
+                  ),
                 ],
               )
             : Column(
@@ -276,8 +327,8 @@ class HubScreen extends ConsumerWidget {
                     width: 14.w,
                     height: 14.w,
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4.w),
                     ),
                     alignment: Alignment.center,
                     child: AppIcon(
@@ -291,21 +342,24 @@ class HubScreen extends ConsumerWidget {
                   SizedBox(height: 2.5.h),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 16.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF0D0D0F),
+                      letterSpacing: -0.2,
                       height: 1.2,
                     ),
                   ),
-                  SizedBox(height: 0.5.h),
+                  SizedBox(height: 0.6.h),
                   Text(
                     subtitle,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
-                      height: 1.3,
-                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF6E6E73),
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

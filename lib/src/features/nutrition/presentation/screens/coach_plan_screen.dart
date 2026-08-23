@@ -10,9 +10,18 @@ import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
 import '../../../nutrition/domain/models/daily_meal_tracking.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/theme/nexus_palette.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'meal_tracking_screen.dart';
+
+// Local aliases for the shared tokens, so the widget code below stays
+// readable. Change a colour in NexusPalette, not here.
+const _kInk = NexusPalette.ink;
+const _kMuted = NexusPalette.muted;
+const _kFill = NexusPalette.fill;
+const _kGreen = NexusPalette.good;
 
 class CoachPlanScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -46,7 +55,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('meal_reminders_set'.tr(context)),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: NexusPalette.good,
           ),
         );
       }
@@ -91,45 +100,49 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
     final planAsync = ref.watch(coachNutritionPlanProvider(uid));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: GestureDetector(
-          onTap: () => widget.navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded,
-              size: 16.sp, color: const Color(0xFF1C1C1E)),
+        // Wider than the default 56, so the round button isn't clipped.
+        leadingWidth: 16.w,
+        leading: Padding(
+          padding: EdgeInsetsDirectional.only(start: 4.w),
+          child: _roundButton(
+            // Carries matchTextDirection, so it flips in Arabic. The old
+            // arrow_back_ios_new_rounded does NOT, and pointed the wrong way.
+            Icons.arrow_back_rounded,
+            () => widget.navigatorKey.currentState!.pop(),
+          ),
         ),
         title: Text(
           'coach_plan_title'.tr(context),
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w800,
+            color: _kInk,
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
           ),
         ),
         centerTitle: true,
         actions: [
-          GestureDetector(
-            onTap: () => NutritionSettingsSheet.show(
+          _roundButton(
+            Icons.tune_rounded,
+            () => NutritionSettingsSheet.show(
               context,
               widget.navigatorKey.currentState!,
               playerUid: uid,
               playerName: playerName,
               assignedCoachUid: coachUid,
             ),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: 3.w),
-              child: Icon(Icons.settings_rounded,
-                  color: const Color(0xFF1C1C1E), size: 20.sp),
-            ),
           ),
+          SizedBox(width: 2.w),
           // ── Chat with coach ─────────────────────────────────────────
           if (coachUid.isNotEmpty)
-            GestureDetector(
-              onTap: () {
+            _roundButton(
+              Icons.chat_bubble_rounded,
+              () {
                 final chatId = '${uid}_$coachUid';
                 Navigator.push(
                   context,
@@ -137,30 +150,25 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                     builder: (_) => HumanCoachChatScreen(
                       chatId: chatId,
                       participantName: coach != null
-                          ? '${coach.firstName ?? ''} ${coach.lastName ?? ''}'.trim()
+                          ? '${coach.firstName ?? ''} ${coach.lastName ?? ''}'
+                                .trim()
                           : 'Coach',
                     ),
                   ),
                 );
               },
-              child: Padding(
-                padding: EdgeInsetsDirectional.only(end: 4.w),
-                child: Icon(Icons.message_rounded,
-                    color: const Color(0xFF1C1C1E), size: 20.sp),
-              ),
             )
           else
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.message_rounded,
-                  color: const Color(0xFFD1D1D6), size: 20.sp),
-            ),
+            _roundButton(Icons.chat_bubble_rounded, null),
+          SizedBox(width: 4.w),
         ],
       ),
       body: planAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: kBrandOrange),
+        ),
+        error: (e, _) =>
+            Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) {
           if (plan == null) return _buildEmptyState(context);
           return _buildPlan(context, plan);
@@ -169,28 +177,71 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
     );
   }
 
+  /// Circular icon button on the page fill — the same one the metric detail
+  /// screens use for their back arrow.
+  Widget _roundButton(IconData icon, VoidCallback? onTap) {
+    final enabled = onTap != null;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Icon(
+          icon,
+          size: 17.sp,
+          color: enabled ? _kInk : NexusPalette.faint,
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(8.w),
+        padding: EdgeInsets.all(9.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('🍽️', style: TextStyle(fontSize: 50.sp)),
-            SizedBox(height: 2.h),
+            // Was a 50sp 🍽️ emoji, drawn by the system font at whatever size
+            // and colour the platform felt like. A Material icon in a tile
+            // matches every other empty state in the redesign.
+            Container(
+              width: 22.w,
+              height: 22.w,
+              decoration: BoxDecoration(
+                color: _kFill,
+                borderRadius: BorderRadius.circular(7.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.restaurant_menu_rounded,
+                size: 32.sp,
+                color: NexusPalette.faint,
+              ),
+            ),
+            SizedBox(height: 3.h),
             Text(
               'no_coach_plan_yet'.tr(context),
               style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E)),
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w900,
+                color: _kInk,
+                letterSpacing: -0.5,
+              ),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 1.h),
             Text(
               'coach_will_set_plan'.tr(context),
               style: TextStyle(
-                  fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: _kMuted,
+                height: 1.5,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -223,46 +274,53 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           left: 0,
           right: 0,
           child: Container(
-            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 5.h),
+            padding: EdgeInsets.fromLTRB(5.w, 4.h, 5.w, 5.h),
             decoration: BoxDecoration(
+              // Fades to the page colour, which is now white. It was still
+              // fading to #F5F5F7 — a grey band across the bottom of a white
+              // page.
               gradient: LinearGradient(
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
-                colors: [
-                  const Color(0xFFF5F5F7),
-                  const Color(0xFFF5F5F7).withValues(alpha: 0.0),
-                ],
+                colors: [Colors.white, Colors.white.withValues(alpha: 0.0)],
                 stops: const [0.68, 1.0],
               ),
             ),
             child: ElevatedButton(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (_) => const MealTrackingScreen()),
+                MaterialPageRoute(builder: (_) => const MealTrackingScreen()),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1A7A30),
+                // Was dark green. Green is the "completed" colour throughout
+                // the app — this button STARTS the tracking, so it belongs to
+                // the brand, not to the done state.
+                backgroundColor: kBrandOrange,
                 minimumSize: Size(double.infinity, 6.5.h),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.5.w)),
+                  borderRadius: BorderRadius.circular(99),
+                ),
                 elevation: 0,
               ),
               child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.check_circle_outline_rounded,
-                            color: Colors.white, size: 16.sp),
-                        SizedBox(width: 2.w),
-                        Text(
-                          'follow_coach_plan'.tr(context),
-                          style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white),
-                        ),
-                      ],
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: Colors.white,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'follow_coach_plan'.tr(context),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
                     ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -275,7 +333,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: _kFill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
@@ -284,56 +342,102 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           Text(
             'assigned_by'.tr(context),
             style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white.withValues(alpha: 0.4),
-                letterSpacing: 0.7),
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w800,
+              color: _kMuted,
+              letterSpacing: 0.7,
+            ),
           ),
           SizedBox(height: 1.5.h),
           Row(
             children: [
+              // Was a 👨‍💼 emoji. Every coach got the same one, drawn by the
+              // system font — so it identified nothing and matched nothing.
               Container(
                 width: 14.w,
                 height: 14.w,
-                decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
                 alignment: Alignment.center,
-                child: Text('👨‍💼', style: TextStyle(fontSize: 22.sp)),
+                child: Icon(
+                  Icons.person_rounded,
+                  size: 24.sp,
+                  color: kBrandOrange,
+                ),
               ),
               SizedBox(width: 3.5.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(plan.coachName,
-                        style: TextStyle(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white)),
-                    SizedBox(height: 0.2.h),
-                    Text(plan.coachDesc,
-                        style: TextStyle(
-                            fontSize: 13.sp,
-                            color: Colors.white.withValues(alpha: 0.5))),
+                    Text(
+                      plan.coachName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w900,
+                        color: _kInk,
+                        letterSpacing: -0.5,
+                        height: 1.2,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      plan.coachDesc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _kMuted,
+                        height: 1.4,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
           SizedBox(height: 2.5.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildMacroStat(
-                  '${plan.computedCalories}', 'KCAL', Colors.white),
-              _buildMacroStat('${plan.computedProtein.toStringAsFixed(0)}g',
-                  'PROTEIN', const Color(0xFF007AFF)),
-              _buildMacroStat('${plan.computedCarbs.toStringAsFixed(0)}g',
-                  'CARBS', const Color(0xFFFF9500)),
-              _buildMacroStat('${plan.computedFat.toStringAsFixed(0)}g', 'FAT',
-                  const Color(0xFFFF3B30)),
-            ],
+          // Four figures on one white strip, inset into the card — the same
+          // treatment the workout screens use for their stats row.
+          Container(
+            padding: EdgeInsets.symmetric(vertical: 1.6.h, horizontal: 2.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildMacroStat(
+                  '${plan.computedCalories}',
+                  'KCAL',
+                  kBrandOrange,
+                ),
+                // Blue / orange / red are the macro identity colours used by
+                // the plan builder's sliders. Kept so the same nutrient reads
+                // the same colour on both screens.
+                _buildMacroStat(
+                  '${plan.computedProtein.toStringAsFixed(0)}g',
+                  'PROTEIN',
+                  NexusPalette.protein,
+                ),
+                _buildMacroStat(
+                  '${plan.computedCarbs.toStringAsFixed(0)}g',
+                  'CARBS',
+                  NexusPalette.carbs,
+                ),
+                _buildMacroStat(
+                  '${plan.computedFat.toStringAsFixed(0)}g',
+                  'FAT',
+                  NexusPalette.fat,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -342,17 +446,33 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
 
   Widget _buildMacroStat(String val, String lbl, Color color) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(val,
-            style: TextStyle(
-                fontSize: 18.sp, fontWeight: FontWeight.w800, color: color)),
-        SizedBox(height: 0.2.h),
-        Text(lbl,
-            style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w700,
-                color: Colors.white.withValues(alpha: 0.4))),
+        Text(
+          val,
+          style: TextStyle(
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
+            color: color,
+          ),
+          // Tajawal ships no Latin digits; without a forced strut the fallback
+          // face sits high and the four figures don't share a baseline.
+          strutStyle: const StrutStyle(
+            forceStrutHeight: true,
+            height: 1.0,
+            leading: 0,
+            leadingDistribution: TextLeadingDistribution.even,
+          ),
+        ),
+        SizedBox(height: 0.4.h),
+        Text(
+          lbl,
+          style: TextStyle(
+            fontSize: 10.5.sp,
+            fontWeight: FontWeight.w700,
+            color: _kMuted,
+            letterSpacing: 0.3,
+          ),
+        ),
       ],
     );
   }
@@ -367,12 +487,14 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         : tracking.meals.where((m) => m.completed).length;
     final rate = total > 0 ? done / total : 0.0;
 
+    final allDone = done >= total;
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+      padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 2.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
+        color: _kFill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,29 +503,37 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Today's Progress",
+                // These two strings were hardcoded English — they stayed
+                // "Today's Progress" and "2 / 5 meals" with the app in Arabic.
+                L.t("Today's progress", 'تقدّم اليوم'),
                 style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1C1C1E)),
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _kInk,
+                ),
               ),
               Text(
-                '$done / $total meals',
+                L.t('$done of $total meals', '$done من $total وجبات'),
                 style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF34C759)),
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                  // Green only once the day is actually finished. Painting the
+                  // counter green at 0/5 called an untouched plan a success.
+                  color: allDone ? _kGreen : _kMuted,
+                ),
               ),
             ],
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 1.2.h),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
               value: rate,
               minHeight: 8,
               backgroundColor: const Color(0xFFE5E5EA),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF34C759)),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                allDone ? _kGreen : kBrandOrange,
+              ),
             ),
           ),
         ],
@@ -422,28 +552,47 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
-      padding: EdgeInsets.all(3.5.w),
+      padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F9FB),
-        borderRadius: BorderRadius.circular(3.5.w),
+        color: _kFill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(timeLabel,
-              style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF8E8E93),
-                  letterSpacing: 0.5)),
+          Row(
+            children: [
+              // An orange quote mark makes it read as the coach speaking
+              // rather than as one more grey block of body text.
+              Icon(Icons.format_quote_rounded, size: 17.sp, color: kBrandOrange),
+              SizedBox(width: 1.5.w),
+              Expanded(
+                child: Text(
+                  timeLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _kMuted,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
           SizedBox(height: 1.h),
           Text(
-            '"${plan.coachNote}"',
+            // The surrounding quote characters are gone: the icon above says
+            // the same thing, and doubling it looked like a typo in Arabic,
+            // where the marks sit on the wrong side of the text.
+            plan.coachNote,
             style: TextStyle(
-                fontSize: 14.sp,
-                color: const Color(0xFF3A3A3C),
-                height: 1.5,
-                fontStyle: FontStyle.italic),
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: _kInk,
+              height: 1.6,
+            ),
           ),
         ],
       ),
@@ -460,21 +609,23 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
+        color: _kFill,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 2.5.h, 4.w, 1.5.h),
+            padding: EdgeInsets.fromLTRB(4.5.w, 2.5.h, 4.5.w, 1.5.h),
             child: Row(
               children: [
                 Text(
                   'coachs_meal_plan'.tr(context),
                   style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E)),
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w900,
+                    color: _kInk,
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ],
             ),
@@ -512,26 +663,32 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         ' · F:${meal.totalFat.toStringAsFixed(0)}g';
 
     return Container(
+      // Hairline separators, now white on the card fill instead of grey on
+      // white — the same divider, the other way round.
       decoration: const BoxDecoration(
-          border:
-              Border(top: BorderSide(color: Color(0xFFF5F5F7), width: 0.5))),
+        border: Border(top: BorderSide(color: Colors.white, width: 1.2)),
+      ),
       padding: EdgeInsets.only(bottom: isLast ? 2.h : 0),
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.all(4.w),
+            padding: EdgeInsets.all(4.5.w),
             child: Row(
               children: [
                 Container(
-                  width: 10.w,
-                  height: 10.w,
+                  width: 11.w,
+                  height: 11.w,
                   decoration: BoxDecoration(
-                      color: isCompleted
-                          ? const Color(0xFFE8F8EE)
-                          : const Color(0xFFF5F5F7),
-                      borderRadius: BorderRadius.circular(2.5.w)),
+                    color: isCompleted
+                        ? _kGreen.withValues(alpha: 0.12)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
                   alignment: Alignment.center,
-                  child: Text(meal.icon, style: TextStyle(fontSize: 20.sp)),
+                  // meal.icon is the COACH's own emoji, typed per meal — it
+                  // varies and it's theirs, so it stays. Only the app's own
+                  // decorative emoji were replaced with icons.
+                  child: Text(meal.icon, style: TextStyle(fontSize: 19.sp)),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
@@ -540,28 +697,38 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                     children: [
                       Text(
                         meal.time.isNotEmpty
-                            ? '${meal.name} — ${meal.time}'
+                            ? '${meal.name} · ${meal.time}'
                             : meal.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w800,
-                            color: isCompleted
-                                ? const Color(0xFF34C759)
-                                : const Color(0xFF1C1C1E),
-                            decoration: isCompleted
-                                ? TextDecoration.none
-                                : null),
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w900,
+                          color: isCompleted ? _kGreen : _kInk,
+                          letterSpacing: -0.3,
+                          height: 1.25,
+                        ),
                       ),
-                      SizedBox(height: 0.2.h),
-                      Text(macroStr,
-                          style: TextStyle(
-                              fontSize: 13.sp,
-                              color: const Color(0xFF8E8E93))),
+                      SizedBox(height: 0.3.h),
+                      Text(
+                        macroStr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: _kMuted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
+                SizedBox(width: 2.w),
                 // ── Done button ─────────────────────────────────────────────
                 GestureDetector(
+                  // opaque: the tick was an 8.w circle with no padding around
+                  // it, well under a comfortable tap target.
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     ref
                         .read(dailyMealTrackingRepositoryProvider)
@@ -571,26 +738,30 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                           mealNames: mealNames,
                         );
                   },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 8.w,
-                    height: 8.w,
-                    decoration: BoxDecoration(
-                      color: isCompleted
-                          ? const Color(0xFF34C759)
-                          : Colors.transparent,
-                      border: Border.all(
-                        color: isCompleted
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFFD1D1D6),
-                        width: 2,
+                  child: Padding(
+                    padding: EdgeInsets.all(1.5.w),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 7.w,
+                      height: 7.w,
+                      decoration: BoxDecoration(
+                        color: isCompleted ? _kGreen : Colors.transparent,
+                        border: Border.all(
+                          color: isCompleted
+                              ? _kGreen
+                              : NexusPalette.line,
+                          width: 2,
+                        ),
+                        shape: BoxShape.circle,
                       ),
-                      shape: BoxShape.circle,
+                      child: isCompleted
+                          ? Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 12.sp,
+                            )
+                          : null,
                     ),
-                    child: isCompleted
-                        ? Icon(Icons.check_rounded,
-                            color: Colors.white, size: 12.sp)
-                        : null,
                   ),
                 ),
               ],
@@ -607,35 +778,57 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         '${food.amount}${food.amount.isNotEmpty ? ' · ' : ''}P:${food.protein.toStringAsFixed(0)}g · C:${food.carbs.toStringAsFixed(0)}g · F:${food.fat.toStringAsFixed(0)}g';
 
     return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 4.w, 1.5.h),
-      decoration: const BoxDecoration(
-          border:
-              Border(top: BorderSide(color: Color(0xFFF8F8F8), width: 0.5))),
+      // Indented and untinted, so the foods read as belonging to the meal
+      // above them rather than as more rows of the same rank.
+      padding: EdgeInsetsDirectional.fromSTEB(9.w, 1.4.h, 4.5.w, 1.4.h),
       child: Row(
         children: [
-          Text(food.emoji, style: TextStyle(fontSize: 22.sp)),
+          // Also the coach's own emoji, per food item.
+          Text(food.emoji, style: TextStyle(fontSize: 19.sp)),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(food.name,
-                    style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E))),
+                Text(
+                  food.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _kInk,
+                  ),
+                ),
                 SizedBox(height: 0.2.h),
-                Text(macroStr,
-                    style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                Text(
+                  macroStr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: _kMuted,
+                  ),
+                ),
               ],
             ),
           ),
-          Text('${food.calories} kcal',
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E))),
+          SizedBox(width: 2.w),
+          Text(
+            '${food.calories} kcal',
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w900,
+              color: kBrandOrange,
+            ),
+            strutStyle: const StrutStyle(
+              forceStrutHeight: true,
+              height: 1.0,
+              leading: 0,
+              leadingDistribution: TextLeadingDistribution.even,
+            ),
+          ),
         ],
       ),
     );

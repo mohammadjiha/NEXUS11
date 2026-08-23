@@ -162,9 +162,9 @@ class FitnessScoreScreen extends ConsumerWidget {
 
   static String _axisLabel(ScoreAxis axis) => switch (axis) {
     ScoreAxis.calorie => L.t('Calorie', 'السعرات'),
-    ScoreAxis.bmi => L.t('BMI', 'الكتلة'),
+    ScoreAxis.bmi => L.t('BMI', 'مؤشر الكتلة'),
     ScoreAxis.bpm => L.t('BPM', 'النبض'),
-    ScoreAxis.hydration => L.t('Hydration', 'ماء الجسم'),
+    ScoreAxis.hydration => L.t('Water', 'الماء'),
     ScoreAxis.sleep => L.t('Sleep', 'النوم'),
     ScoreAxis.steps => L.t('Steps', 'الخطوات'),
   };

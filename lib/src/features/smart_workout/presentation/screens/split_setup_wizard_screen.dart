@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
@@ -221,17 +222,17 @@ class _SplitSetupWizardScreenState
           GestureDetector(
             onTap: _currentPage > 0 ? _prevPage : null,
             child: Container(
-              width: 8.w,
-              height: 8.w,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+              width: 10.w,
+              height: 10.w,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF5F5F7),
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA)),
               ),
-              // FIX: withOpacity → withValues
+              // arrow_back carries matchTextDirection — Flutter mirrors it for
+              // Arabic on its own, so it must not be swapped manually.
               child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 12.sp,
+                Icons.arrow_back_rounded,
+                size: 14.sp,
                 color: _currentPage > 0
                     ? const Color(0xFF1C1C1E)
                     : const Color(0xFF1C1C1E).withValues(alpha: 0.3),
@@ -246,9 +247,9 @@ class _SplitSetupWizardScreenState
                 margin: EdgeInsets.symmetric(horizontal: 0.8.w),
                 decoration: BoxDecoration(
                   color: index == _currentPage
-                      ? const Color(0xFF1C1C1E)
+                      ? kBrandOrange
                       : (index < _currentPage
-                            ? const Color(0xFF34C759)
+                            ? kBrandOrange.withValues(alpha: 0.35)
                             : const Color(0xFFE5E5EA)),
                   shape: BoxShape.circle,
                 ),
@@ -277,7 +278,7 @@ class _SplitSetupWizardScreenState
         widthFactor: progress,
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
+            color: kBrandOrange,
             borderRadius: BorderRadius.circular(1.w),
           ),
         ),
@@ -299,7 +300,7 @@ class _SplitSetupWizardScreenState
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF007AFF),
+                color: kBrandOrange,
                 letterSpacing: 0.5,
               ),
             ),
@@ -309,8 +310,8 @@ class _SplitSetupWizardScreenState
               textAlign: TextAlign.start,
               style: TextStyle(
                 fontSize: 24.sp,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0D0D0F),
                 letterSpacing: -0.5,
                 height: 1.2,
               ),
@@ -403,12 +404,12 @@ class _SplitSetupWizardScreenState
         margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.5.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFAFAFA) : Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
+          color: selected
+              ? kBrandOrange.withValues(alpha: 0.06)
+              : const Color(0xFFF5F5F7),
+          borderRadius: BorderRadius.circular(4.5.w),
           border: Border.all(
-            color: selected
-                ? const Color(0xFF1C1C1E)
-                : const Color(0xFFE5E5EA),
+            color: selected ? kBrandOrange : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -455,12 +456,10 @@ class _SplitSetupWizardScreenState
               height: 5.w,
               margin: EdgeInsets.only(top: 0.5.h),
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFF1C1C1E) : Colors.transparent,
+                color: selected ? kBrandOrange : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFFD1D1D6),
+                  color: selected ? kBrandOrange : const Color(0xFFD1D1D6),
                   width: 1.5,
                 ),
               ),
@@ -499,7 +498,9 @@ class _SplitSetupWizardScreenState
             padding: EdgeInsets.symmetric(horizontal: 4.8.w),
             mainAxisSpacing: 2.w,
             crossAxisSpacing: 2.w,
-            childAspectRatio: 0.8,
+            // 1.0, not 0.8: with the caption removed the tile holds one
+            // numeral, and a tall box would leave it floating in dead space.
+            childAspectRatio: 1,
             children: [2, 3, 4, 5, 6, 7].map((days) {
               final isSel = setupData.daysPerWeek == days;
               return GestureDetector(
@@ -509,43 +510,42 @@ class _SplitSetupWizardScreenState
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   decoration: BoxDecoration(
-                    color: isSel
-                        ? const Color(0xFF1C1C1E)
-                        : const Color(0xFFF5F5F7),
-                    borderRadius: BorderRadius.circular(3.5.w),
+                    color: isSel ? kBrandOrange : const Color(0xFFF5F5F7),
+                    borderRadius: BorderRadius.circular(4.w),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$days',
-                        style: TextStyle(
-                          fontSize: 32.sp,
-                          fontWeight: FontWeight.w800,
-                          // Tajawal's tall metrics push glyphs upward —
-                          // tighten the line box so the number sits centered.
-                          height: 1.0,
-                          leadingDistribution: TextLeadingDistribution.even,
-                          // FIX: withOpacity → withValues
-                          color: isSel ? Colors.white : const Color(0xFF3A3A3C),
-                        ),
-                      ),
-                      SizedBox(height: 0.6.h),
-                      Text(
-                        'days'.tr(context).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w800,
-                          height: 1.0,
-                          leadingDistribution: TextLeadingDistribution.even,
-                          // FIX: withOpacity → withValues
-                          color: isSel
-                              ? Colors.white.withValues(alpha: 0.5)
-                              : const Color(0xFF8E8E93),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                  // The "DAYS" caption is gone: the step's own question already
+                  // says "how many days per week", so repeating the unit six
+                  // times added nothing.
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$days',
+                    textAlign: TextAlign.center,
+                    // Centring a bare numeral needs more than Alignment.center.
+                    // Alignment centres the LINE BOX, and the line box is built
+                    // from the font's ascent/descent — Tajawal ships no Latin
+                    // digits, so these glyphs come from a fallback face whose
+                    // metrics reserve descender space a digit never uses. The
+                    // numeral then sits visibly high inside a box that is
+                    // itself perfectly centred.
+                    //
+                    // forceStrutHeight pins the line box to exactly fontSize
+                    // regardless of which face renders the glyph, and `even`
+                    // splits the remainder above and below instead of dumping
+                    // it all under the baseline.
+                    strutStyle: StrutStyle(
+                      fontSize: 32.sp,
+                      height: 1.0,
+                      leading: 0,
+                      forceStrutHeight: true,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
+                    style: TextStyle(
+                      fontSize: 32.sp,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      leadingDistribution: TextLeadingDistribution.even,
+                      color: isSel ? Colors.white : const Color(0xFF3A3A3C),
+                    ),
                   ),
                 ),
               );
@@ -768,10 +768,12 @@ class _SplitSetupWizardScreenState
         margin: EdgeInsets.only(bottom: 1.5.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: isSel ? const Color(0xFFFAFAFA) : Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
+          color: isSel
+              ? kBrandOrange.withValues(alpha: 0.06)
+              : const Color(0xFFF5F5F7),
+          borderRadius: BorderRadius.circular(4.5.w),
           border: Border.all(
-            color: isSel ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
+            color: isSel ? kBrandOrange : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -800,7 +802,7 @@ class _SplitSetupWizardScreenState
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0D0D0F),
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -812,15 +814,15 @@ class _SplitSetupWizardScreenState
                             vertical: 0.3.h,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5FF),
-                            borderRadius: BorderRadius.circular(2.w),
+                            color: kBrandOrange.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
                             'ai_pick'.tr(context),
                             style: TextStyle(
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF007AFF),
+                              color: kBrandOrange,
                             ),
                           ),
                         ),
@@ -843,15 +845,16 @@ class _SplitSetupWizardScreenState
               height: 5.w,
               margin: EdgeInsets.only(top: 0.5.h),
               decoration: BoxDecoration(
-                color: isSel ? const Color(0xFF1C1C1E) : Colors.transparent,
+                color: isSel ? kBrandOrange : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSel
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFFD1D1D6),
+                  color: isSel ? kBrandOrange : const Color(0xFFD1D1D6),
                   width: 1.5,
                 ),
               ),
+              child: isSel
+                  ? Icon(Icons.check, size: 12.sp, color: Colors.white)
+                  : null,
             ),
           ],
         ),
@@ -1063,9 +1066,7 @@ class _SplitSetupWizardScreenState
                     width: 1.8.w,
                     height: 1.8.w,
                     decoration: BoxDecoration(
-                      color: isOn
-                          ? const Color(0xFF34C759)
-                          : const Color(0xFFD1D1D6),
+                      color: isOn ? kBrandOrange : const Color(0xFFD1D1D6),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -1426,7 +1427,7 @@ class _SplitSetupWizardScreenState
                       _isAr ? 'المعين: $routineName' : 'Assigned: $routineName',
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: const Color(0xFF007AFF),
+                        color: kBrandOrange,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1489,11 +1490,11 @@ class _SplitSetupWizardScreenState
         child: ElevatedButton.icon(
           onPressed: generating ? null : () => generateAiWorkoutPlan(ref),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFFA4D5E),
+            backgroundColor: kBrandOrange,
             foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(vertical: 1.7.h),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(3.w)),
+                borderRadius: BorderRadius.circular(99)),
           ),
           icon: generating
               ? const SizedBox(
@@ -1824,9 +1825,12 @@ class _SplitSetupWizardScreenState
       margin: EdgeInsets.symmetric(horizontal: 4.8.w),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7FF),
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFB5D4F4), width: 0.5),
+        color: kBrandOrange.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(4.5.w),
+        border: Border.all(
+          color: kBrandOrange.withValues(alpha: 0.25),
+          width: 0.5,
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1835,7 +1839,7 @@ class _SplitSetupWizardScreenState
             width: 7.w,
             height: 7.w,
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
+              color: kBrandOrange,
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Icon(Icons.auto_awesome, color: Colors.white, size: 14.sp),
@@ -1847,7 +1851,9 @@ class _SplitSetupWizardScreenState
                 // FIX: removed hardcoded fontFamily: 'Inter'
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: const Color(0xFF0C447C),
+                  // Was #0C447C — navy, only legible on the blue card this
+                  // panel used to be. On the orange wash it has to be ink.
+                  color: const Color(0xFF3A3A3C),
                   height: 1.55,
                 ),
                 children: [
@@ -1915,11 +1921,12 @@ class _SplitSetupWizardScreenState
       child: ElevatedButton(
         onPressed: canContinue ? _onContinuePressed : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor:
-              !canContinue ? const Color(0xFFE5E5EA) : const Color(0xFFFA4D5E),
-          padding: EdgeInsets.symmetric(vertical: 2.8.h),
+          backgroundColor: !canContinue
+              ? const Color(0xFFE5E5EA)
+              : kBrandOrange,
+          padding: EdgeInsets.symmetric(vertical: 2.4.h),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4.w),
+            borderRadius: BorderRadius.circular(99),
           ),
           elevation: 0,
         ),

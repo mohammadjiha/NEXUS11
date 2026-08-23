@@ -30,6 +30,7 @@ class DashMeal {
     required this.carbs,
     required this.fat,
     this.time = '',
+    this.icon = '',
   });
 
   final String name;
@@ -41,6 +42,13 @@ class DashMeal {
   /// Free-text time from the coach's plan (e.g. "8:00 AM"). Empty for
   /// self-selected templates, which don't carry per-meal times.
   final String time;
+
+  /// The emoji the coach picked for this meal. Empty for template meals.
+  ///
+  /// Coach meal names are free text ("سناك ما بعد التمرين"), so there is no
+  /// closed set to map to photographs the way template names allow. The coach
+  /// already chose a glyph, though — showing it beats guessing at a picture.
+  final String icon;
 }
 
 /// Today's meals, coach plan first, then the player's own saved template.
@@ -71,6 +79,7 @@ final todaysMealsProvider = Provider<List<DashMeal>>((ref) {
               carbs: m.totalCarbs.round(),
               fat: m.totalFat.round(),
               time: m.time,
+              icon: m.icon.trim(),
             ),
           )
           .toList();
@@ -105,6 +114,28 @@ final todaysMealsProvider = Provider<List<DashMeal>>((ref) {
     return const [];
   }
 });
+
+/// Maps a meal name to its card photo.
+///
+/// The 90-plan JSON contains exactly seven meal names, so this covers every
+/// template meal. "Meal 2/3/4/5" are positional labels that describe no
+/// particular dish, so they cycle through three neutral balanced plates rather
+/// than claiming the plan calls for a specific food.
+String mealImageFor(String mealName) {
+  final n = mealName.toLowerCase().trim();
+  if (n.contains('breakfast')) return 'breakfast';
+  if (n.contains('dinner')) return 'dinner';
+  if (n.contains('snack')) return 'snack';
+
+  final match = RegExp(r'meal\s*(\d+)').firstMatch(n);
+  if (match != null) {
+    final index = int.tryParse(match.group(1) ?? '') ?? 0;
+    // Meal 2 → a, Meal 3 → b, Meal 4 → c, Meal 5 → a again.
+    const variants = ['meal_a', 'meal_b', 'meal_c'];
+    return variants[(index - 2).clamp(0, 999) % variants.length];
+  }
+  return 'default';
+}
 
 // ── Calorie history over a range ─────────────────────────────────────────────
 

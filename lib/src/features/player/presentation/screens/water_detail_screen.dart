@@ -28,9 +28,75 @@ class WaterDetailScreen extends ConsumerWidget {
     final remaining = (goal - current).clamp(0, goal);
     final mlUnit = L.t('ml', 'مل');
 
+    final messenger = ScaffoldMessenger.of(context);
+
     Future<void> add(int ml) async {
-      if (repo == null) return;
-      await repo.add(ml);
+      if (repo == null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(L.t('Not signed in.', 'لست مسجّل الدخول.')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final error = await repo.add(ml);
+      if (error != null) {
+        // Firestore rejected it. Say so with the code — a counter that silently
+        // refuses to move is the worst possible version of this failure.
+        //
+        // permission-denied has several causes with identical symptoms, so
+        // show the rule's own inputs rather than a guess dressed as a cause.
+        if (error == 'permission-denied' && context.mounted) {
+          final report = await repo.diagnose();
+          if (!context.mounted) return;
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(
+                L.t('Save blocked', 'الحفظ محجوب'),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900),
+              ),
+              content: SingleChildScrollView(
+                child: Directionality(
+                  // The report is field names and ids — Latin, and unreadable
+                  // when mirrored.
+                  textDirection: TextDirection.ltr,
+                  child: SelectableText(
+                    report,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                      height: 1.6,
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(L.t('Close', 'إغلاق')),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
+
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              L.t("Couldn't save ($error).", 'تعذّر الحفظ ($error).'),
+            ),
+            backgroundColor: const Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+        return;
+      }
+
       // An undo past zero would leave a negative total, which is meaningless.
       if (ml < 0) await repo.clampToZero();
     }

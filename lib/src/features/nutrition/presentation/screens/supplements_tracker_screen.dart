@@ -6,9 +6,18 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/theme/nexus_palette.dart';
 import '../../data/supplements_repository.dart';
 import '../../domain/models/supplement_model.dart';
 import '../../providers/supplements_provider.dart';
+
+// Local aliases for the shared tokens, so the widget code below stays
+// readable. Change a colour in NexusPalette, not here.
+const _kInk = NexusPalette.ink;
+const _kMuted = NexusPalette.muted;
+const _kFill = NexusPalette.fill;
+const _kGreen = NexusPalette.good;
 
 class SupplementsTrackerScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -58,46 +67,45 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
     final historyAsync = ref.watch(supplementDailyLogProvider(_todayDateStr));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: GestureDetector(
-          onTap: () => widget.navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: const Color(0xFF1C1C1E)),
+        // Wider than the default 56, so the round button isn't clipped.
+        leadingWidth: 16.w,
+        leading: Padding(
+          padding: EdgeInsetsDirectional.only(start: 4.w),
+          child: _roundButton(
+            // Carries matchTextDirection and flips in Arabic. The old
+            // arrow_back_ios_new_rounded does NOT and pointed the wrong way.
+            Icons.arrow_back_rounded,
+            () => widget.navigatorKey.currentState!.pop(),
+          ),
         ),
         title: Text(
           'supplements'.tr(context),
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w800,
+            color: _kInk,
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
           ),
         ),
         centerTitle: true,
         actions: [
-          GestureDetector(
-            onTap: () => _showAddEditSheet(),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.add_rounded, color: const Color(0xFF1C1C1E), size: 20.sp),
-            ),
-          ),
+          _roundButton(Icons.add_rounded, () => _showAddEditSheet()),
+          SizedBox(width: 4.w),
         ],
       ),
       body: routineAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: kBrandOrange)),
+        error: (err, stack) =>
+            Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
         data: (routine) {
           if (routine.isEmpty) {
-            return Center(
-              child: Text(
-                'no_supplements_added'.tr(context),
-                style: TextStyle(color: const Color(0xFF8E8E93), fontSize: 14.sp),
-              ),
-            );
+            return _buildEmptyState(context);
           }
 
           final log = historyAsync.asData?.value;
@@ -109,42 +117,86 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
           }
 
           final takenNames = routine.where((s) => takenIds.contains(s.id)).map((s) => s.name).toList();
-          final summaryText = takenNames.isEmpty 
-              ? 'no_supplements_taken_today'.tr(context) 
+          final summaryText = takenNames.isEmpty
+              ? 'no_supplements_taken_today'.tr(context)
               : '${'today_you_took'.tr(context)}: ${takenNames.join(', ')}';
+
+          // How much of today is done — the banner never said this, and it's
+          // the one number worth showing at the top of a checklist.
+          final allDone = takenIds.isNotEmpty && takenNames.length == routine.length;
 
           return SafeArea(
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: 10.h),
+              padding: EdgeInsets.only(bottom: 12.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // ── Today's summary ──
+                  // Was a blue "info" banner, which reads as a system notice
+                  // rather than as this screen's own progress. It is now a
+                  // card in the page's own language, and its icon and count
+                  // change once the day is complete.
                   Container(
-                    margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-                    padding: EdgeInsets.all(4.w),
+                    margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
+                    padding: EdgeInsets.all(4.5.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5FF),
-                      borderRadius: BorderRadius.circular(3.w),
-                      border: Border.all(color: const Color(0xFFB9E0FF)),
+                      color: _kFill,
+                      borderRadius: BorderRadius.circular(5.w),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, color: const Color(0xFF007AFF), size: 18.sp),
-                        SizedBox(width: 3.w),
+                        Container(
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            allDone
+                                ? Icons.check_circle_rounded
+                                : Icons.medication_liquid_rounded,
+                            color: allDone ? _kGreen : kBrandOrange,
+                            size: 20.sp,
+                          ),
+                        ),
+                        SizedBox(width: 3.5.w),
                         Expanded(
-                          child: Text(
-                            summaryText,
-                            style: TextStyle(
-                              color: const Color(0xFF007AFF),
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                L.t(
+                                  '${takenNames.length} of ${routine.length} taken',
+                                  '${takenNames.length} من ${routine.length} تم أخذها',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: allDone ? _kGreen : _kInk,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              SizedBox(height: 0.3.h),
+                              Text(
+                                summaryText,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: _kMuted,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  
+
                   ...SupplementTiming.values.map((timing) {
                     final items = grouped[timing];
                     if (items == null || items.isEmpty) return const SizedBox.shrink();
@@ -168,16 +220,94 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
     );
   }
 
+  /// Circular icon button on the page fill.
+  Widget _roundButton(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 17.sp, color: _kInk),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(9.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Was a bare line of grey text floating in the middle of the
+            // screen, with no hint that the + button is what fixes it.
+            Container(
+              width: 22.w,
+              height: 22.w,
+              decoration: BoxDecoration(
+                color: _kFill,
+                borderRadius: BorderRadius.circular(7.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.medication_liquid_rounded,
+                size: 32.sp,
+                color: NexusPalette.faint,
+              ),
+            ),
+            SizedBox(height: 3.h),
+            Text(
+              'no_supplements_added'.tr(context),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w900,
+                color: _kInk,
+                letterSpacing: -0.5,
+              ),
+            ),
+            SizedBox(height: 3.h),
+            ElevatedButton(
+              onPressed: () => _showAddEditSheet(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kBrandOrange,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 1.8.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              child: Text(
+                'add_supplement'.tr(context),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
+      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.2.h),
       child: Text(
-        title.toUpperCase(),
+        // Sentence case, not uppercase. The timings come from translation
+        // files, and .toUpperCase() does nothing to Arabic — so the English
+        // headings shouted while the Arabic ones didn't.
+        title,
         style: TextStyle(
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
-          color: const Color(0xFF8E8E93),
-          letterSpacing: 0.5,
+          fontSize: 17.sp,
+          fontWeight: FontWeight.w900,
+          color: _kInk,
+          letterSpacing: -0.4,
         ),
       ),
     );
@@ -198,65 +328,126 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
         ref.read(supplementsRepositoryProvider).toggleSupplement(_todayDateStr, item.id, !isDone);
       },
       onLongPress: () => _showAddEditSheet(item: item),
-      child: Container(
-        margin: EdgeInsets.only(bottom: 1.h),
-        padding: EdgeInsets.all(3.5.w),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: EdgeInsets.only(bottom: 1.2.h),
+        padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(3.5.w),
-          border: Border.all(color: isDone ? const Color(0xFF34C759) : const Color(0xFFE5E5EA), width: isDone ? 1.5 : 0.5),
+          color: _kFill,
+          borderRadius: BorderRadius.circular(5.w),
+          // Only a TAKEN row carries an outline. Every row used to have one,
+          // so ticking a supplement changed a hairline from grey to green and
+          // was easy to miss.
+          border: isDone ? Border.all(color: _kGreen, width: 1.6) : null,
         ),
         child: Row(
           children: [
             Container(
-              width: 11.w, height: 11.w,
-              decoration: BoxDecoration(color: Color(item.iconBgColor), borderRadius: BorderRadius.circular(2.w)),
+              width: 12.w,
+              height: 12.w,
+              decoration: BoxDecoration(
+                // item.iconBgColor is stored PER SUPPLEMENT and defaults to a
+                // pale blue; it's the user's own tint, so it stays. Only the
+                // radius follows the new card language.
+                color: Color(item.iconBgColor),
+                borderRadius: BorderRadius.circular(3.5.w),
+              ),
               alignment: Alignment.center,
-              child: Text(item.emoji, style: TextStyle(fontSize: 22.sp)),
+              // Also the user's own emoji, picked in the add sheet.
+              child: Text(item.emoji, style: TextStyle(fontSize: 20.sp)),
             ),
-            SizedBox(width: 3.w),
+            SizedBox(width: 3.5.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E))),
-                  SizedBox(height: 0.2.h),
-                  Text(item.details, style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
-                  if (item.reminderTime != null && item.reminderTime!.isNotEmpty) ...[
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: isDone ? _kGreen : _kInk,
+                      letterSpacing: -0.3,
+                      height: 1.25,
+                    ),
+                  ),
+                  SizedBox(height: 0.3.h),
+                  Text(
+                    item.details,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: _kMuted,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (item.reminderTime != null &&
+                      item.reminderTime!.isNotEmpty) ...[
                     SizedBox(height: 0.8.h),
-                    Row(
-                      children: [
-                        Icon(Icons.notifications_active_rounded, size: 12.sp, color: const Color(0xFF007AFF)),
-                        SizedBox(width: 1.w),
-                        Text(
-                          (() {
-                            final parts = item.reminderTime!.split(':');
-                            if (parts.length == 2) {
-                              final h = int.tryParse(parts[0]) ?? 0;
-                              final m = int.tryParse(parts[1]) ?? 0;
-                              final timeOfDay = TimeOfDay(hour: h, minute: m);
-                              return timeOfDay.format(context);
-                            }
-                            return item.reminderTime!;
-                          })(),
-                          style: TextStyle(fontSize: 11.sp, color: const Color(0xFF007AFF), fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 2.4.w,
+                        vertical: 0.4.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.notifications_active_rounded,
+                            size: 12.sp,
+                            color: kBrandOrange,
+                          ),
+                          SizedBox(width: 1.2.w),
+                          Text(
+                            (() {
+                              final parts = item.reminderTime!.split(':');
+                              if (parts.length == 2) {
+                                final h = int.tryParse(parts[0]) ?? 0;
+                                final m = int.tryParse(parts[1]) ?? 0;
+                                final timeOfDay = TimeOfDay(hour: h, minute: m);
+                                return timeOfDay.format(context);
+                              }
+                              return item.reminderTime!;
+                            })(),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w800,
+                              color: kBrandOrange,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
             SizedBox(width: 3.w),
-            Container(
-              width: 8.w, height: 8.w,
+            // Round, matching the meal ticks on the coach-plan screen. It was
+            // a rounded square here and a circle there, for the same action.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 7.5.w,
+              height: 7.5.w,
               decoration: BoxDecoration(
-                color: isDone ? const Color(0xFF34C759) : const Color(0xFFF5F5F7),
-                borderRadius: BorderRadius.circular(2.5.w),
-                border: isDone ? null : Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                color: isDone ? _kGreen : Colors.white,
+                shape: BoxShape.circle,
+                border: isDone
+                    ? null
+                    : Border.all(color: NexusPalette.line, width: 2),
               ),
               alignment: Alignment.center,
-              child: isDone ? Icon(Icons.check_rounded, color: Colors.white, size: 16.sp) : null,
+              child: isDone
+                  ? Icon(Icons.check_rounded, color: Colors.white, size: 15.sp)
+                  : null,
             ),
           ],
         ),
@@ -333,12 +524,15 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final inputBg = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F7);
-    final textColor = isDark ? Colors.white : const Color(0xFF1C1C1E);
-    final subTextColor = isDark ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93);
-    final cardBg = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF5F5F7);
+    final inputBg = isDark ? const Color(0xFF000000) : _kFill;
+    final textColor = isDark ? Colors.white : _kInk;
+    final subTextColor = _kMuted;
+    final cardBg = isDark ? const Color(0xFF2C2C2E) : _kFill;
     final borderColor = isDark ? const Color(0xFF38383A) : const Color(0xFFE5E5EA);
-    final activeBlue = isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+    // Renamed in spirit, not in name: the accent is the brand orange now, in
+    // both themes. Every focus ring, chip outline and button in this sheet
+    // used iOS system blue.
+    const activeBlue = kBrandOrange;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -365,7 +559,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                       widget.onDelete!();
                       Navigator.pop(context);
                     },
-                    child: Icon(Icons.delete_outline_rounded, color: const Color(0xFFE53935), size: 20.sp),
+                    child: Icon(Icons.delete_outline_rounded, color: NexusPalette.bad, size: 20.sp),
                   ),
               ],
             ),
@@ -380,11 +574,11 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 labelText: 'supplement_name'.tr(context),
                 labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
@@ -400,11 +594,11 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 labelText: 'dosage_details'.tr(context),
                 labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
@@ -422,11 +616,11 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 labelText: 'timing'.tr(context),
                 labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
@@ -450,7 +644,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
                       border: Border.all(color: borderColor),
-                      borderRadius: BorderRadius.circular(2.w),
+                      borderRadius: BorderRadius.circular(3.5.w),
                       color: inputBg,
                     ),
                     child: Text(
@@ -472,8 +666,10 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: activeBlue,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99)),
+                    padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
                   ),
                   child: Text('set_time'.tr(context), style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold)),
                 ),
@@ -481,7 +677,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   SizedBox(width: 2.w),
                   IconButton(
                     onPressed: () => setState(() => _reminderTime = null),
-                    icon: Icon(Icons.clear_rounded, color: const Color(0xFFE53935), size: 20.sp),
+                    icon: Icon(Icons.clear_rounded, color: NexusPalette.bad, size: 20.sp),
                     tooltip: 'clear'.tr(context),
                   ),
                 ]
@@ -503,12 +699,12 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                     padding: EdgeInsets.all(2.w),
                     decoration: BoxDecoration(
                       color: isSelected 
-                          ? (isDark ? activeBlue.withValues(alpha: 0.2) : const Color(0xFFE8F5FF)) 
+                          ? activeBlue.withValues(alpha: isDark ? 0.2 : 0.12) 
                           : cardBg,
-                      borderRadius: BorderRadius.circular(2.w),
+                      borderRadius: BorderRadius.circular(3.w),
                       border: Border.all(
                         color: isSelected ? activeBlue : Colors.transparent,
-                        width: 1.5,
+                        width: 1.6,
                       ),
                     ),
                     child: Text(e, style: TextStyle(fontSize: 20.sp)),
@@ -527,11 +723,11 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 labelText: 'custom_emoji'.tr(context),
                 labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.w),
+                  borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
@@ -546,7 +742,9 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 onPressed: _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: activeBlue,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99)),
                 ),
                 child: Text('save'.tr(context), style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold)),
               ),

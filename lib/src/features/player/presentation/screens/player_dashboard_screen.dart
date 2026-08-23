@@ -1541,8 +1541,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
     final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
 
+    // Taller than the metrics strip above it: these cards carry a photograph,
+    // and 13.h of image over a 8.h text block reads as a thumbnail stuck to a
+    // label. 17.h of image gives the food room to actually be food.
     return SizedBox(
-      height: 21.h,
+      height: 25.h,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,
@@ -1555,69 +1558,98 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             onTap: () =>
                 ref.read(bottomNavIndexProvider.notifier).setIndex(3),
             child: Container(
-              width: 52.w,
-              padding: EdgeInsets.all(3.6.w),
+              width: 56.w,
               decoration: BoxDecoration(
                 color: _kFill,
                 borderRadius: BorderRadius.circular(5.w),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      _macroChip('${meal.protein}g', L.t('Protein', 'بروتين')),
-                      SizedBox(width: 2.w),
-                      _macroChip('${meal.fat}g', L.t('Fat', 'دهون')),
-                    ],
+                  // ── Photo ──────────────────────────────────────────────────
+                  Positioned.fill(
+                    bottom: 8.h,
+                    child: _MealVisual(meal: meal),
                   ),
-                  const Spacer(),
-                  Text(
-                    meal.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _kInk,
-                      letterSpacing: -0.3,
+
+                  // ── Macro chips ────────────────────────────────────────────
+                  PositionedDirectional(
+                    top: 2.6.w,
+                    start: 2.6.w,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _macroChip('${meal.protein}g', L.t('Protein', 'بروتين')),
+                        SizedBox(height: 1.2.w),
+                        _macroChip('${meal.fat}g', L.t('Fat', 'دهون')),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 0.6.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          // The time is only ever present on coach-written
-                          // plans; self-selected templates have no per-meal
-                          // schedule, so the separator has to go too.
-                          meal.time.isEmpty
-                              ? '${meal.kcal} $kcalUnit'
-                              : '${meal.kcal} $kcalUnit  ·  ${meal.time}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w700,
-                            color: _kMuted,
+
+                  // ── Name + calories ────────────────────────────────────────
+                  PositionedDirectional(
+                    bottom: 0,
+                    start: 0,
+                    end: 0,
+                    child: Container(
+                      color: _kFill,
+                      padding: EdgeInsets.fromLTRB(3.4.w, 1.2.h, 3.4.w, 1.6.h),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  meal.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: _kInk,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                SizedBox(height: 0.3.h),
+                                Text(
+                                  // The time is only ever present on
+                                  // coach-written plans; self-selected
+                                  // templates have no per-meal schedule, so
+                                  // the separator has to go too.
+                                  meal.time.isEmpty
+                                      ? '${meal.kcal} $kcalUnit'
+                                      : '${meal.kcal} $kcalUnit  ·  ${meal.time}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: _kMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          SizedBox(width: 2.w),
+                          Container(
+                            width: 10.w,
+                            height: 10.w,
+                            decoration: BoxDecoration(
+                              color: kBrandOrange,
+                              borderRadius: BorderRadius.circular(3.w),
+                            ),
+                            child: Icon(
+                              // Mirrors itself in Arabic — no manual swap.
+                              Icons.arrow_forward_rounded,
+                              size: 16.sp,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
-                      Container(
-                        width: 9.w,
-                        height: 9.w,
-                        decoration: const BoxDecoration(
-                          color: kBrandOrange,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          // Mirrors itself in Arabic — no manual swap.
-                          Icons.arrow_forward_rounded,
-                          size: 15.sp,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -2427,4 +2459,51 @@ class _HeaderSheenPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HeaderSheenPainter oldDelegate) => false;
+}
+
+/// The picture at the top of a meal card.
+///
+/// Three sources, in order of how much they actually know about the meal:
+///
+///   1. the emoji the COACH chose — real data, for plans whose free-text names
+///      no photograph could be matched to;
+///   2. the photo mapped from a TEMPLATE meal name (the closed set of seven);
+///   3. a neutral tinted panel, when the asset is missing.
+///
+/// Step 3 is why the card is shippable before the photography exists: a missing
+/// file degrades to a tinted block with a fork glyph, not Flutter's grey broken
+/// image box.
+class _MealVisual extends StatelessWidget {
+  const _MealVisual({required this.meal});
+
+  final DashMeal meal;
+
+  @override
+  Widget build(BuildContext context) {
+    if (meal.icon.isNotEmpty && meal.icon != '🍽️') {
+      return _panel(child: Text(meal.icon, style: TextStyle(fontSize: 30.sp)));
+    }
+
+    return Image.asset(
+      'assets/images/meals/${mealImageFor(meal.name)}.jpg',
+      fit: BoxFit.cover,
+      // Decoded at roughly the on-screen width rather than full size.
+      cacheWidth: 500,
+      errorBuilder: (c, e, st) => _panel(
+        child: Icon(
+          Icons.restaurant_rounded,
+          size: 26.sp,
+          color: kBrandOrange.withValues(alpha: 0.55),
+        ),
+      ),
+    );
+  }
+
+  Widget _panel({required Widget child}) {
+    return Container(
+      color: kBrandOrange.withValues(alpha: 0.10),
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
 }

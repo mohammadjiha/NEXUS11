@@ -115,6 +115,14 @@ flutter:
     # dashboard card degrades to a plain dark panel for any file that is
     # missing, so this entry is safe to keep while the folder fills up.
     - assets/images/workouts/
+    # Meal card photos, keyed by meal name (see mealImageFor). Coach plans use
+    # the coach's own emoji instead, and a missing file degrades to a tinted
+    # panel — so this entry is safe while the folder fills up.
+    - assets/images/meals/
+    # Session-header photos, keyed by muscle group (see exerciseImageFor). The
+    # header falls back to the exercise's YouTube thumbnail, then to a plain
+    # dark panel — so this entry is safe while the folder fills up.
+    - assets/images/muscles/
     - assets/icons/
     - assets/data/
     - assets/90_detailed_diet_plans.json

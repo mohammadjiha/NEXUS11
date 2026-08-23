@@ -21,6 +21,15 @@ import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/theme/nexus_palette.dart';
+
+// Local aliases for the shared tokens, so the widget code below stays
+// readable. Change a colour in NexusPalette, not here.
+const _kInk = NexusPalette.ink;
+const _kMuted = NexusPalette.muted;
+const _kFill = NexusPalette.fill;
+const _kGreen = NexusPalette.good;
 
 class BuildMyOwnScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -225,7 +234,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     ),
                     child: Icon(
                       Icons.warning_amber_rounded,
-                      color: const Color(0xFFF57C00),
+                      color: kBrandOrange,
                       size: 20.sp,
                     ),
                   ),
@@ -236,7 +245,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       style: TextStyle(
                         fontSize: 16.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: _kInk,
                       ),
                     ),
                   ),
@@ -261,7 +270,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                 width: 2.2.w,
                                 height: 2.2.w,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFF57C00),
+                                  color: kBrandOrange,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -274,7 +283,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                   fontSize: 14.5.sp,
                                   height: 1.6,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF3A3A3C),
+                                  color: NexusPalette.ink,
                                 ),
                               ),
                             ),
@@ -292,10 +301,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: kBrandOrange,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.5.w),
+                      borderRadius: BorderRadius.circular(99),
                     ),
                   ),
                   child: Text(
@@ -370,7 +379,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: _kInk,
           ),
         ),
         content: SingleChildScrollView(
@@ -436,7 +445,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF007AFF),
+                color: kBrandOrange,
               ),
             ),
           ),
@@ -653,7 +662,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(primary: Color(0xFF1C1C1E)),
+            colorScheme: const ColorScheme.light(primary: kBrandOrange),
           ),
           child: child!,
         );
@@ -690,7 +699,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'cancel'.tr(context),
-              style: TextStyle(color: const Color(0xFF8E8E93), fontSize: 14.sp),
+              style: TextStyle(color: NexusPalette.muted, fontSize: 14.sp),
             ),
           ),
           ElevatedButton(
@@ -706,7 +715,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF007AFF),
+              backgroundColor: kBrandOrange,
             ),
             child: Text(
               'add'.tr(context),
@@ -740,7 +749,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('please_add_meals_diff'.tr(context)),
-          backgroundColor: const Color(0xFFFF3B30),
+          backgroundColor: NexusPalette.fat,
         ),
       );
       return;
@@ -832,7 +841,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   Color _getMealBg(String name) {
     final lower = name.toLowerCase();
     if (lower.contains('break')) return const Color(0xFFFFF8E8);
-    if (lower.contains('lunch')) return const Color(0xFFE8F5FF);
+    if (lower.contains('lunch')) return NexusPalette.scoreMidBg;
     if (lower.contains('din')) return const Color(0xFFEBF5FF);
     return const Color(0xFFF0EEFF);
   }
@@ -858,10 +867,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               child: Container(
                 width: 12.w,
                 height: 12.w,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
                 ),
                 alignment: Alignment.center,
                 child: Padding(
@@ -870,8 +878,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   ), // Adjust to perfectly center the iOS back arrow
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    size: 22.sp,
-                    color: const Color(0xFF1C1C1E),
+                    size: 20.sp,
+                    color: _kInk,
                   ),
                 ),
               ),
@@ -887,11 +895,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 width: isActive ? 6.w : 2.w,
                 height: 2.w,
                 decoration: BoxDecoration(
+                  // One colour for progress, not two. The old bar used green
+                  // for finished steps and black for the current one, which
+                  // read as three unrelated states instead of one bar filling
+                  // up. Green stays reserved for "completed" elsewhere in the
+                  // app — a step you can still walk back to isn't that.
                   color: isPast
-                      ? const Color(0xFF34C759)
-                      : (isActive
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFFE5E5EA)),
+                      ? kBrandOrange.withValues(alpha: 0.45)
+                      : (isActive ? kBrandOrange : const Color(0xFFE5E5EA)),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
               );
@@ -914,16 +925,15 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               child: Container(
                 width: 12.w,
                 height: 12.w,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  Icons.settings_rounded,
-                  size: 22.sp,
-                  color: const Color(0xFF1C1C1E),
+                  Icons.tune_rounded,
+                  size: 20.sp,
+                  color: _kInk,
                 ),
               ),
             ),
@@ -941,26 +951,34 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           Text(
             step,
             style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF007AFF),
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w900,
+              // Was iOS system blue, the one colour on this screen that
+              // belonged to no part of the design.
+              color: kBrandOrange,
               letterSpacing: 0.5,
             ),
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 0.8.h),
           Text(
             title,
             style: TextStyle(
-              fontSize: 22.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
-              letterSpacing: -0.5,
+              fontSize: 24.sp,
+              fontWeight: FontWeight.w900,
+              color: _kInk,
+              letterSpacing: -0.8,
+              height: 1.15,
             ),
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 0.8.h),
           Text(
             sub,
-            style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w600,
+              color: _kMuted,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -980,17 +998,18 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       child: ElevatedButton(
         onPressed: isDisabled ? null : onTap,
         style: ElevatedButton.styleFrom(
+          // Orange pill, matching every other primary action in the redesign.
+          // The disabled tint is the SAME orange at low opacity rather than a
+          // grey, so a blocked button still reads as the button it will be.
           backgroundColor: isDisabled
-              ? const Color(0xFF1C1C1E).withValues(alpha: 0.3)
-              : const Color(0xFF1C1C1E),
-          disabledBackgroundColor: const Color(
-            0xFF1C1C1E,
-          ).withValues(alpha: 0.3),
+              ? kBrandOrange.withValues(alpha: 0.35)
+              : kBrandOrange,
+          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
           padding: EdgeInsets.symmetric(
             vertical: 2.1.h,
           ), // Made the button slightly bigger
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(3.w),
+            borderRadius: BorderRadius.circular(99),
           ),
           elevation: 0,
         ),
@@ -1001,12 +1020,12 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               text,
               style: TextStyle(
                 fontSize: 17.sp,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w900,
                 color: Colors.white,
               ),
             ),
             SizedBox(width: 2.w),
-            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18.sp),
+            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 19.sp),
           ],
         ),
       ),
@@ -1014,6 +1033,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   }
 
   // --- STEP 1 UI ---
+  // kcalColor was dropped from the signature: the calorie figure is now ink
+  // (orange when selected) rather than a per-goal colour, so the four callers
+  // no longer have a colour to pass.
   Widget _buildGoalCard(
     String id,
     Widget icon,
@@ -1021,7 +1043,6 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     String title,
     String sub,
     int kcalValue,
-    Color kcalColor,
   ) {
     bool isSel = _selectedGoal == id;
     return GestureDetector(
@@ -1030,82 +1051,112 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       },
       child: AnimatedContainer(
         duration: AppDurations.veryFast,
-        margin: EdgeInsets.only(bottom: 1.h),
-        padding: EdgeInsets.all(5.w),
+        margin: EdgeInsets.only(bottom: 1.2.h),
+        padding: EdgeInsets.all(4.5.w),
         decoration: BoxDecoration(
-          color: isSel ? const Color(0xFFFAFAFA) : Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(
-            color: isSel ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-            width: isSel ? 1.5 : 0.5,
-          ),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(5.w),
+          // Only the selected card carries an outline. Before, every card had
+          // one, so picking a goal changed a hairline from grey to black and
+          // was easy to miss on a bright screen.
+          border: isSel
+              ? Border.all(color: kBrandOrange, width: 1.8)
+              : null,
         ),
         child: Row(
           children: [
             Container(
-              width: 16.w,
-              height: 16.w,
+              width: 15.w,
+              height: 15.w,
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(3.w),
+                borderRadius: BorderRadius.circular(4.w),
               ),
               alignment: Alignment.center,
               child: icon,
             ),
-            SizedBox(width: 3.w),
+            SizedBox(width: 3.5.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w900,
+                      color: _kInk,
+                      letterSpacing: -0.4,
+                      height: 1.2,
                     ),
                   ),
-                  SizedBox(height: 0.5.h),
+                  SizedBox(height: 0.4.h),
                   Text(
                     sub,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
+                      fontWeight: FontWeight.w600,
+                      color: _kMuted,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
             ),
+            SizedBox(width: 2.w),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '$kcalValue kcal',
+                  '$kcalValue',
                   style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: kcalColor,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                    // The four goals used to print their calories in orange,
+                    // red, green and purple. Red and green mean "warning" and
+                    // "done" everywhere else in the app, so a fat-loss target
+                    // in red read as an error. The number is now ink, and
+                    // turns orange only on the card you picked.
+                    color: isSel ? kBrandOrange : _kInk,
+                  ),
+                  // Tajawal ships no Latin digits; without a forced strut the
+                  // fallback face sits high and misaligns with the label.
+                  strutStyle: const StrutStyle(
+                    forceStrutHeight: true,
+                    height: 1.0,
+                    leading: 0,
+                    leadingDistribution: TextLeadingDistribution.even,
+                  ),
+                ),
+                Text(
+                  'kcal',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: _kMuted,
                   ),
                 ),
               ],
             ),
             SizedBox(width: 3.w),
             Container(
-              width: 7.w,
-              height: 7.w,
+              width: 6.5.w,
+              height: 6.5.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSel
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFFD1D1D6),
+                  color: isSel ? kBrandOrange : NexusPalette.line,
                   width: 2.0,
                 ),
-                color: isSel ? const Color(0xFF1C1C1E) : Colors.transparent,
+                color: isSel ? kBrandOrange : Colors.transparent,
               ),
               alignment: Alignment.center,
               child: isSel
-                  ? Icon(Icons.circle, size: 3.5.w, color: Colors.white)
+                  ? Icon(Icons.check_rounded, size: 4.w, color: Colors.white)
                   : null,
             ),
           ],
@@ -1156,11 +1207,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               fit: BoxFit.contain,
                             ),
                           ),
-                          const Color(0xFFFFF8E8),
+                          // The tile tints stay: four different goals, four
+                          // pieces of full-colour artwork. They identify the
+                          // goals rather than acting as a brand accent, which
+                          // is the same reason the hub keeps its nine.
+                          const Color(0xFFFFF4E6),
                           'lean_bulk'.tr(context),
                           'build_muscle_minimal_fat'.tr(context),
                           tdee + 300,
-                          const Color(0xFFFF9500),
                         ),
                         _buildGoalCard(
                           'fat',
@@ -1171,24 +1225,22 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               fit: BoxFit.contain,
                             ),
                           ),
-                          const Color(0xFFFFF0F0),
+                          NexusPalette.scoreLowBg,
                           'fat_loss'.tr(context),
                           'aggressive_cut'.tr(context),
                           tdee - 500,
-                          const Color(0xFFFF3B30),
                         ),
                         _buildGoalCard(
                           'maint',
                           Icon(
                             Icons.balance_rounded,
                             size: 24.sp,
-                            color: const Color(0xFF1A7A30),
+                            color: NexusPalette.scoreHigh,
                           ),
-                          const Color(0xFFE8FFF0),
+                          NexusPalette.scoreHighBg,
                           'maintenance_goal'.tr(context),
                           'keep_current_weight'.tr(context),
                           tdee,
-                          const Color(0xFF1A7A30),
                         ),
                         _buildGoalCard(
                           'custom',
@@ -1203,7 +1255,6 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           'custom_goal'.tr(context),
                           'set_own_targets'.tr(context),
                           tdee,
-                          const Color(0xFF5B3FBF),
                         ),
                       ],
                     ),
@@ -1240,11 +1291,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     if (value.toDouble() > safeMax) safeMax = value.toDouble();
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 3.w),
+      margin: EdgeInsets.only(bottom: 1.2.h),
+      padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 3.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(3.w),
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         children: [
@@ -1261,7 +1312,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF3A3A3C),
+                          color: NexusPalette.ink,
                         ),
                       ),
                       if (onInfoTap != null)
@@ -1271,8 +1322,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             padding: EdgeInsetsDirectional.only(start: 2.w),
                             child: Icon(
                               Icons.info_outline_rounded,
-                              size: 18.sp,
-                              color: const Color(0xFF007AFF),
+                              size: 17.sp,
+                              color: kBrandOrange,
                             ),
                           ),
                         ),
@@ -1282,7 +1333,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     goalTxt,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                     ),
                   ),
                 ],
@@ -1337,11 +1388,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     if (value > safeMax) safeMax = value;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 3.w),
+      margin: EdgeInsets.only(bottom: 1.2.h),
+      padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 3.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(3.w),
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         children: [
@@ -1356,14 +1407,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF3A3A3C),
+                      color: NexusPalette.ink,
                     ),
                   ),
                   Text(
                     goalTxt,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: NexusPalette.muted,
                     ),
                   ),
                 ],
@@ -1408,6 +1459,25 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     );
   }
 
+  /// One −50 / +50 kcal tap target on the orange calorie card.
+  Widget _kcalStepper(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      // opaque, so the whole circle responds and not just the glyph.
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(
+          color: kBrandOrange,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: Colors.white, size: 19.sp),
+      ),
+    );
+  }
+
   Widget _buildStep2(BuildContext context) {
     return Column(
       children: [
@@ -1422,81 +1492,72 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 'drag_sliders_adjust'.tr(context),
               ),
 
-              // Kcal Big (Shrunk)
+              // ── Daily calorie total ──
+              // Was a black slab. White now, like every other card here — NOT
+              // an orange panel, even though it's the hero figure: step 3's
+              // equivalent strip carries the blue/orange/red macro bars, which
+              // cannot sit on orange. One of the two would have had to be the
+              // odd one out, so neither is.
+              //
+              // The two steppers were also stacked vertically at 8.w each —
+              // under Apple's 44pt minimum and easy to hit the wrong one. They
+              // are now a horizontal row of larger round taps.
               Container(
                 margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.w),
+                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(4.w),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5.w),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'daily_calories_upper'.tr(context),
-                          style: TextStyle(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white.withValues(alpha: 0.5),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'daily_calories_upper'.tr(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: _kMuted,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '$_targetKcal',
-                          style: TextStyle(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            height: 1.2,
+                          SizedBox(height: 0.2.h),
+                          Text(
+                            '$_targetKcal',
+                            style: TextStyle(
+                              fontSize: 26.sp,
+                              fontWeight: FontWeight.w900,
+                              color: kBrandOrange,
+                              letterSpacing: -1,
+                            ),
+                            strutStyle: const StrutStyle(
+                              forceStrutHeight: true,
+                              height: 1.0,
+                              leading: 0,
+                              leadingDistribution:
+                                  TextLeadingDistribution.even,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    Column(
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            if (_targetKcal > 500) {
-                              _scaleMacrosToNewKcal(_targetKcal - 50);
-                            }
-                          },
-                          child: Container(
-                            width: 8.w,
-                            height: 8.w,
-                            margin: EdgeInsets.only(bottom: 0.5.h),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(2.w),
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.remove,
-                              color: Colors.white,
-                              size: 16.sp,
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => _scaleMacrosToNewKcal(_targetKcal + 50),
-                          child: Container(
-                            width: 8.w,
-                            height: 8.w,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(2.w),
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.add,
-                              color: Colors.white,
-                              size: 16.sp,
-                            ),
-                          ),
-                        ),
-                      ],
+                    _kcalStepper(
+                      Icons.remove_rounded,
+                      () {
+                        if (_targetKcal > 500) {
+                          _scaleMacrosToNewKcal(_targetKcal - 50);
+                        }
+                      },
+                    ),
+                    SizedBox(width: 2.5.w),
+                    _kcalStepper(
+                      Icons.add_rounded,
+                      () => _scaleMacrosToNewKcal(_targetKcal + 50),
                     ),
                   ],
                 ),
@@ -1511,7 +1572,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       'muscle_recovery'.tr(context),
                       _targetProtein,
                       300,
-                      const Color(0xFF007AFF),
+                      NexusPalette.protein,
                       (v) {
                         setState(() {
                           _targetProtein = v.toInt();
@@ -1524,7 +1585,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       'primary_energy_fuel'.tr(context),
                       _targetCarbs,
                       400,
-                      const Color(0xFFFF9500),
+                      NexusPalette.carbs,
                       (v) {
                         setState(() {
                           _targetCarbs = v.toInt();
@@ -1537,7 +1598,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       'hormones_brain_health'.tr(context),
                       _targetFat,
                       150,
-                      const Color(0xFFFF3B30),
+                      NexusPalette.fat,
                       (v) {
                         setState(() {
                           _targetFat = v.toInt();
@@ -1554,7 +1615,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF3A3A3C),
+                            color: NexusPalette.ink,
                           ),
                         ),
                       ],
@@ -1566,7 +1627,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       'digestion_satiety'.tr(context),
                       _targetFiber,
                       60,
-                      const Color(0xFF8B572A),
+                      NexusPalette.fiber,
                       (v) {
                         setState(() {
                           _targetFiber = v.toInt();
@@ -1579,7 +1640,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       'daily_hydration_target'.tr(context),
                       _targetWaterLiters,
                       6.0,
-                      const Color(0xFF5AC8FA),
+                      NexusPalette.water,
                       (v) {
                         setState(() {
                           _targetWaterLiters = v;
@@ -1602,10 +1663,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       margin: EdgeInsets.only(bottom: 1.h),
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E8),
-        borderRadius: BorderRadius.circular(2.w),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(3.5.w),
         border: Border.all(
-          color: const Color(0xFFFFCC00).withValues(alpha: 0.5),
+          color: kBrandOrange.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
@@ -1616,7 +1677,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               text,
               style: TextStyle(
                 fontSize: 13.sp,
-                color: const Color(0xFF8A6D00),
+                color: NexusPalette.ink,
                 fontWeight: FontWeight.w600,
                 height: 1.3,
               ),
@@ -1633,10 +1694,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     int rem = _targetKcal - curKcal;
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      padding: EdgeInsets.all(4.w),
+      padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(4.w),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         children: [
@@ -1650,9 +1711,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     Text(
                       'logged_today_upper'.tr(context),
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 11.5.sp,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: _kMuted,
                       ),
                     ),
                     FittedBox(
@@ -1665,17 +1726,18 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           Text(
                             '$curKcal',
                             style: TextStyle(
-                              fontSize: 34.sp,
+                              fontSize: 30.sp,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: kBrandOrange,
+                              letterSpacing: -1,
                             ),
                           ),
                           Text(
                             ' / $_targetKcal kcal',
                             style: TextStyle(
-                              fontSize: 20.sp,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.5),
+                              fontSize: 17.sp,
+                              fontWeight: FontWeight.w700,
+                              color: _kMuted,
                             ),
                           ),
                         ],
@@ -1685,24 +1747,28 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 ),
               ),
               SizedBox(width: 2.w),
+              // Green/red stay here on purpose: "remaining" vs "over target"
+              // is exactly the good/warning split those two colours mean
+              // everywhere else in the app. This is the one place on the
+              // screen where they carry information.
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
                 decoration: BoxDecoration(
                   color: rem >= 0
-                      ? const Color(0xFF34C759).withValues(alpha: 0.15)
-                      : const Color(0xFFFF3B30).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(2.w),
+                      ? NexusPalette.good.withValues(alpha: 0.12)
+                      : NexusPalette.fat.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   rem >= 0
                       ? "$rem${'remaining_text'.tr(context)}"
                       : "${rem.abs()}${'over_text'.tr(context)}",
                   style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
                     color: rem >= 0
-                        ? const Color(0xFF34C759)
-                        : const Color(0xFFFF3B30),
+                        ? NexusPalette.good
+                        : NexusPalette.fat,
                   ),
                 ),
               ),
@@ -1716,7 +1782,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   'P: ${_getLoggedProtein()}g',
                   _getLoggedProtein() /
                       (_targetProtein == 0 ? 1 : _targetProtein),
-                  const Color(0xFF007AFF),
+                  NexusPalette.protein,
                 ),
               ),
               SizedBox(width: 1.w),
@@ -1724,7 +1790,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 child: _buildMiniBar(
                   'C: ${_getLoggedCarbs()}g',
                   _getLoggedCarbs() / (_targetCarbs == 0 ? 1 : _targetCarbs),
-                  const Color(0xFFFF9500),
+                  NexusPalette.carbs,
                 ),
               ),
               SizedBox(width: 1.w),
@@ -1732,7 +1798,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 child: _buildMiniBar(
                   'F: ${_getLoggedFat()}g',
                   _getLoggedFat() / (_targetFat == 0 ? 1 : _targetFat),
-                  const Color(0xFFFF3B30),
+                  NexusPalette.fat,
                 ),
               ),
             ],
@@ -1748,30 +1814,35 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          height: 0.5.h,
+          height: 0.6.h,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(1.w),
+            // The track was white-at-10%, which was invisible the moment the
+            // card behind it stopped being black.
+            color: const Color(0xFFEDEDF0),
+            borderRadius: BorderRadius.circular(99),
           ),
           alignment: AlignmentDirectional.centerStart,
           child: FractionallySizedBox(
             widthFactor: pct,
             child: Container(
               decoration: BoxDecoration(
+                // Blue / orange / red here are the MACRO identity colours,
+                // the same three the step-2 sliders use. Left alone: they name
+                // protein, carbs and fat rather than signalling status.
                 color: color,
-                borderRadius: BorderRadius.circular(1.w),
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
         ),
-        SizedBox(height: 0.5.h),
+        SizedBox(height: 0.6.h),
         Text(
           label,
           style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.5),
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w800,
+            color: _kMuted,
           ),
         ),
       ],
@@ -1806,7 +1877,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           style: TextStyle(
             fontSize: 17.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: _kInk,
           ),
         ),
         content: TextField(
@@ -1824,7 +1895,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'cancel'.tr(context),
-              style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
             ),
           ),
           TextButton(
@@ -1837,7 +1908,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               'save'.tr(context),
               style: TextStyle(
                 fontSize: 14.sp,
-                color: const Color(0xFF1C1C1E),
+                color: _kInk,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1860,7 +1931,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           borderRadius: BorderRadius.circular(2.w),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
+        child: Icon(icon, size: 16.sp, color: _kInk),
       ),
     );
 
@@ -1872,7 +1943,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           style: TextStyle(
             fontSize: 11.sp,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF8E8E93),
+            color: NexusPalette.muted,
           ),
         ),
         const Spacer(),
@@ -1894,7 +1965,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: _kInk,
               ),
             ),
           ),
@@ -1952,7 +2023,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1C1C1E),
+                          color: _kInk,
                         ),
                       ),
                       if (foods.isEmpty)
@@ -1960,7 +2031,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           'empty_tap_add'.tr(context),
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: NexusPalette.muted,
                           ),
                         )
                       else
@@ -1968,7 +2039,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           '$mKcal kcal · P:${mP}g · C:${mC}g · F:${mF}g',
                           style: TextStyle(
                             fontSize: 11.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: NexusPalette.muted,
                           ),
                         ),
                     ],
@@ -1979,7 +2050,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF8E8E93),
+                    color: NexusPalette.muted,
                   ),
                 ),
               ],
@@ -2014,14 +2085,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF1C1C1E),
+                                      color: _kInk,
                                     ),
                                   ),
                                   Text(
                                     '${f.grams.round()}${L.t('g', 'غ')} · P:${f.totalProtein.round()}g · C:${f.totalCarbs.round()}g · F:${f.totalFat.round()}g',
                                     style: TextStyle(
                                       fontSize: 11.sp,
-                                      color: const Color(0xFF8E8E93),
+                                      color: NexusPalette.muted,
                                     ),
                                   ),
                                 ],
@@ -2032,7 +2103,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF1C1C1E),
+                                color: _kInk,
                               ),
                             ),
                             SizedBox(width: 3.w),
@@ -2047,13 +2118,13 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                 width: 8.w,
                                 height: 8.w,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0F0),
+                                  color: NexusPalette.scoreLowBg,
                                   borderRadius: BorderRadius.circular(2.w),
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   Icons.close,
-                                  color: const Color(0xFFFF3B30),
+                                  color: NexusPalette.fat,
                                   size: 16.sp,
                                 ),
                               ),
@@ -2080,14 +2151,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add, color: const Color(0xFF007AFF), size: 16.sp),
+                  Icon(Icons.add, color: kBrandOrange, size: 16.sp),
                   SizedBox(width: 2.w),
                   Text(
                     'add_food'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF007AFF),
+                      color: kBrandOrange,
                     ),
                   ),
                 ],
@@ -2113,7 +2184,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF8E8E93),
+                        color: NexusPalette.muted,
                       ),
                     ),
                   ),
@@ -2139,7 +2210,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFFFF3B30),
+                        color: NexusPalette.fat,
                       ),
                     ),
                   ),
@@ -2181,7 +2252,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(3.5.w),
                         border: Border.all(
-                          color: const Color(0xFFD1D1D6),
+                          color: NexusPalette.line,
                           style: BorderStyle.none,
                         ),
                       ),
@@ -2190,7 +2261,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         children: [
                           Icon(
                             Icons.add,
-                            color: const Color(0xFF007AFF),
+                            color: kBrandOrange,
                             size: 18.sp,
                           ),
                           SizedBox(width: 2.5.w),
@@ -2199,7 +2270,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF007AFF),
+                              color: kBrandOrange,
                             ),
                           ),
                         ],
@@ -2243,14 +2314,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             padding: EdgeInsets.all(5.w),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFF34C759).withValues(alpha: 0.15),
+              color: NexusPalette.good.withValues(alpha: 0.15),
               border: Border.all(
-                color: const Color(0xFF34C759).withValues(alpha: 0.3),
+                color: NexusPalette.good.withValues(alpha: 0.3),
                 width: 2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF34C759).withValues(alpha: 0.2),
+                  color: NexusPalette.good.withValues(alpha: 0.2),
                   blurRadius: 20,
                   spreadRadius: 5,
                 ),
@@ -2258,7 +2329,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             ),
             child: Icon(
               Icons.verified_rounded,
-              color: const Color(0xFF34C759),
+              color: NexusPalette.good,
               size: 45.sp,
             ),
           ),
@@ -2268,7 +2339,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             style: TextStyle(
               fontSize: 26.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: _kInk,
             ),
           ),
           Padding(
@@ -2291,7 +2362,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   child: _buildStatBox(
                     'daily_kcal_upper'.tr(context),
                     '$_targetKcal',
-                    const Color(0xFF1C1C1E),
+                    kBrandOrange,
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -2299,7 +2370,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   child: _buildStatBox(
                     'protein_upper'.tr(context),
                     '${_targetProtein}g',
-                    const Color(0xFF007AFF),
+                    NexusPalette.protein,
                   ),
                 ),
               ],
@@ -2314,7 +2385,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   child: _buildStatBox(
                     'carbs_upper'.tr(context),
                     '${_targetCarbs}g',
-                    const Color(0xFFFF9500),
+                    NexusPalette.carbs,
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -2322,7 +2393,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   child: _buildStatBox(
                     'fat_upper'.tr(context),
                     '${_targetFat}g',
-                    const Color(0xFFFF3B30),
+                    NexusPalette.fat,
                   ),
                 ),
               ],
@@ -2334,17 +2405,19 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: ElevatedButton(
               onPressed: () => _finishAndSave(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1C1C1E),
-                minimumSize: Size(double.infinity, 6.h),
+                backgroundColor: kBrandOrange,
+                elevation: 0,
+                minimumSize: Size(double.infinity, 6.5.h),
+                // Pill, matching every other primary action in the redesign.
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4.w),
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
               child: Text(
                 'start_logging_today'.tr(context),
                 style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w900,
                   color: Colors.white,
                 ),
               ),
@@ -2358,7 +2431,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF007AFF),
+                color: kBrandOrange,
               ),
             ),
           ),
@@ -2391,7 +2464,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             style: TextStyle(
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF8E8E93),
+              color: NexusPalette.muted,
             ),
           ),
         ],
@@ -2575,7 +2648,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                   L.t('Enter the food name and its values.',
                       'اكتب اسم الطعام وقيمه الغذائية.'),
                   style: TextStyle(
-                      fontSize: 12.5.sp, color: const Color(0xFF8E8E93)),
+                      fontSize: 12.5.sp, color: NexusPalette.muted),
                 ),
                 SizedBox(height: 2.h),
                 _manualField(
@@ -2633,7 +2706,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                   Text(
                     error,
                     style: TextStyle(
-                        fontSize: 12.5.sp, color: const Color(0xFFFA4D5E)),
+                        fontSize: 12.5.sp, color: kBrandOrange),
                   ),
                 ],
                 SizedBox(height: 2.5.h),
@@ -2683,7 +2756,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFA4D5E),
+                      color: kBrandOrange,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
                     alignment: Alignment.center,
@@ -2731,7 +2804,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle:
-                TextStyle(fontSize: 13.sp, color: const Color(0xFFB0B0B5)),
+                TextStyle(fontSize: 13.sp, color: NexusPalette.faint),
             filled: true,
             fillColor: const Color(0xFFF5F5F7),
             isDense: true,
@@ -2748,7 +2821,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide:
-                  const BorderSide(color: Color(0xFFFA4D5E), width: 1.4),
+                  const BorderSide(color: kBrandOrange, width: 1.4),
             ),
           ),
         ),
@@ -2797,12 +2870,12 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
         style: TextStyle(
           fontSize: 14.5.sp,
           fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-          color: selected ? const Color(0xFFFA4D5E) : const Color(0xFF1C1C1E),
+          color: selected ? kBrandOrange : _kInk,
         ),
       ),
       trailing: selected
           ? Icon(Icons.check_rounded,
-              color: const Color(0xFFFA4D5E), size: 18.sp)
+              color: kBrandOrange, size: 18.sp)
           : null,
       onTap: () {
         setState(() => _sortOption = option);
@@ -2859,7 +2932,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     child: Icon(
                       Icons.close,
                       size: 18.sp,
-                      color: const Color(0xFF1C1C1E),
+                      color: _kInk,
                     ),
                   ),
                 ),
@@ -2870,7 +2943,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: _kInk,
                     ),
                   ),
                 ),
@@ -2886,7 +2959,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       border: Border.all(
                         color: _sortOption == _PickerSort.none
                             ? const Color(0xFFE5E5EA)
-                            : const Color(0xFFFA4D5E),
+                            : kBrandOrange,
                       ),
                     ),
                     alignment: Alignment.center,
@@ -2894,8 +2967,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       Icons.tune_rounded,
                       size: 16.sp,
                       color: _sortOption == _PickerSort.none
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFFA4D5E),
+                          ? _kInk
+                          : kBrandOrange,
                     ),
                   ),
                 ),
@@ -2931,7 +3004,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: 10.w,
                     height: 10.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF007AFF),
+                      color: kBrandOrange,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -2970,7 +3043,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: 10.w,
                     height: 10.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF1C1C1E),
+                      color: _kInk,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -3004,7 +3077,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
               children: [
                 Icon(
                   Icons.search_rounded,
-                  color: const Color(0xFF8E8E93),
+                  color: NexusPalette.muted,
                   size: 22.sp,
                 ),
                 SizedBox(width: 3.w),
@@ -3014,12 +3087,12 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     onChanged: _onSearchChanged,
                     style: TextStyle(
                       fontSize: 16.sp,
-                      color: const Color(0xFF1C1C1E),
+                      color: _kInk,
                     ),
                     decoration: InputDecoration(
                       hintText: 'search_food'.tr(context),
                       hintStyle: TextStyle(
-                        color: const Color(0xFFC7C7CC),
+                        color: NexusPalette.faint,
                         fontSize: 16.sp,
                       ),
                       // All border states none — otherwise the theme's blue
@@ -3051,13 +3124,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: const Color(0xFFFA4D5E), width: 1),
+                  border: Border.all(color: kBrandOrange, width: 1),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.edit_note_rounded,
-                        size: 17.sp, color: const Color(0xFFFA4D5E)),
+                        size: 17.sp, color: kBrandOrange),
                     SizedBox(width: 2.w),
                     Text(
                       L.t('Add a food manually (calories & macros)',
@@ -3065,7 +3138,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFFFA4D5E),
+                        color: kBrandOrange,
                       ),
                     ),
                   ],
@@ -3087,7 +3160,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: NexusPalette.muted,
                           ),
                         ),
                         SizedBox(height: 2.h),
@@ -3103,7 +3176,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                               vertical: 1.4.h,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFA4D5E),
+                              color: kBrandOrange,
                               borderRadius: BorderRadius.circular(3.w),
                             ),
                             child: Row(
@@ -3138,7 +3211,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           padding: EdgeInsets.symmetric(vertical: 2.h),
                           child: const Center(
                             child: CircularProgressIndicator(
-                              color: Color(0xFF1C1C1E),
+                              color: _kInk,
                             ),
                           ),
                         );
@@ -3156,16 +3229,16 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       final Color scoreBg;
                       final IconData scoreIcon;
                       if (food.gymScore >= 9.0) {
-                        scoreColor = const Color(0xFF1A7A30);
-                        scoreBg = const Color(0xFFE8FFF0);
+                        scoreColor = NexusPalette.scoreHigh;
+                        scoreBg = NexusPalette.scoreHighBg;
                         scoreIcon = Icons.emoji_events_rounded;
                       } else if (food.gymScore >= 7.0) {
-                        scoreColor = const Color(0xFF007AFF);
-                        scoreBg = const Color(0xFFE8F5FF);
+                        scoreColor = NexusPalette.scoreMid;
+                        scoreBg = NexusPalette.scoreMidBg;
                         scoreIcon = Icons.check_rounded;
                       } else {
-                        scoreColor = const Color(0xFFC0392B);
-                        scoreBg = const Color(0xFFFFF0F0);
+                        scoreColor = NexusPalette.scoreLow;
+                        scoreBg = NexusPalette.scoreLowBg;
                         scoreIcon = Icons.close_rounded;
                       }
 
@@ -3232,7 +3305,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                       style: TextStyle(
                                         fontSize: 14.sp,
                                         fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1C1C1E),
+                                        color: _kInk,
                                       ),
                                     ),
                                     SizedBox(height: 0.5.h),
@@ -3240,7 +3313,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                       subtitle,
                                       style: TextStyle(
                                         fontSize: 12.5.sp,
-                                        color: const Color(0xFF8E8E93),
+                                        color: NexusPalette.muted,
                                       ),
                                     ),
                                   ],
@@ -3254,7 +3327,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                     style: TextStyle(
                                       fontSize: 15.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF1C1C1E),
+                                      color: _kInk,
                                     ),
                                   ),
                                   SizedBox(height: 0.6.h),
@@ -3267,13 +3340,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                             vertical: 0.8.h,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFE8FFF0),
+                                            color: NexusPalette.scoreHighBg,
                                             borderRadius:
                                                 BorderRadius.circular(2.w),
                                           ),
                                           child: Icon(
                                             Icons.check_circle_rounded,
-                                            color: const Color(0xFF1A7A30),
+                                            color: NexusPalette.scoreHigh,
                                             size: 16.sp,
                                           ),
                                         )

@@ -11,6 +11,15 @@ service cloud.firestore {
 
     // ── Rate-limiting helpers ────────────────────────────────────────────────
     //
+    // Each of these guards its timestamp field with `is timestamp` before doing
+    // arithmetic on it. Adding a duration to a string is a runtime ERROR in
+    // rules, and an erroring rule denies the request — the same failure that
+    // made accountUsable() below block every subcollection read. A field of the
+    // wrong type is treated as "nothing recorded yet", so the cooldown counts
+    // as passed: the next successful write stores a real serverTimestamp and
+    // the limiter heals itself. Returning false instead would lock the account
+    // out permanently rather than for `secs`.
+    //
     // Strategy: compare request.time (server-side, tamper-proof) against a
     // `lastWriteAt` / `lastMessageAt` / `lastPostAt` timestamp stored in a
     // parent or sibling document that is updated atomically with every write.
@@ -25,6 +34,7 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/chats/$(chatId)) ||
              !('lastMessageAt' in chatDoc) ||
              chatDoc.lastMessageAt == null ||
+             !(chatDoc.lastMessageAt is timestamp) ||
              request.time > chatDoc.lastMessageAt + duration.value(secs, 's');
     }
 
@@ -58,6 +68,7 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       return !('lastPostAt' in userData) ||
              userData.lastPostAt == null ||
+             !(userData.lastPostAt is timestamp) ||
              request.time > userData.lastPostAt + duration.value(secs, 's');
     }
 
@@ -67,6 +78,7 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(targetUid)).data;
       return !('lastNotifAt' in userData) ||
              userData.lastNotifAt == null ||
+             !(userData.lastNotifAt is timestamp) ||
              request.time > userData.lastNotifAt + duration.value(secs, 's');
     }
 
@@ -90,6 +102,7 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       return !('lastWorkoutLogAt' in userData) ||
              userData.lastWorkoutLogAt == null ||
+             !(userData.lastWorkoutLogAt is timestamp) ||
              request.time > userData.lastWorkoutLogAt + duration.value(secs, 's');
     }
 
@@ -112,6 +125,7 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       return !('lastActivityLogAt' in userData) ||
              userData.lastActivityLogAt == null ||
+             !(userData.lastActivityLogAt is timestamp) ||
              request.time > userData.lastActivityLogAt + duration.value(secs, 's');
     }
 
@@ -122,6 +136,7 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       return !('lastTrophyAwardAt' in userData) ||
              userData.lastTrophyAwardAt == null ||
+             !(userData.lastTrophyAwardAt is timestamp) ||
              request.time > userData.lastTrophyAwardAt + duration.value(secs, 's');
     }
 
@@ -251,8 +266,20 @@ service cloud.firestore {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       let suspended = ('isActive' in userData) && userData.isActive == false;
       let frozen = ('isFrozen' in userData) && userData.isFrozen == true;
+      // `is timestamp` is NOT redundant. Some user documents carry
+      // subscriptionEnd as an ISO STRING ("2026-09-21") rather than a
+      // Timestamp — UserModel._parseDate() accepts both, so the app never
+      // noticed. Rules are stricter: comparing a timestamp to a string is a
+      // runtime ERROR, and an erroring rule denies the request. That is what
+      // silently blocked every subcollection guarded by accountUsable() while
+      // users/{uid} itself — whose rule calls no helper — kept working.
+      //
+      // NOTE: with this guard a string-typed subscriptionEnd reads as "not
+      // expired". That is the safe failure mode for a locked-out member, but
+      // it also means expiry is NOT enforced for those documents. The data
+      // still has to be repaired; see the audit query in the deploy notes.
       let expired = ('subscriptionEnd' in userData) &&
-                    userData.subscriptionEnd != null &&
+                    userData.subscriptionEnd is timestamp &&
                     request.time >= userData.subscriptionEnd;
       return !suspended && !frozen && !expired;
     }

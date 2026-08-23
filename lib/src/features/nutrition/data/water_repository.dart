@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
@@ -43,18 +44,145 @@ class WaterRepository {
     });
   }
 
+  /// Reports why Firestore is refusing, in the rule's own terms.
+  ///
+  /// accountUsable() in firestore.rules decides on exactly three fields of
+  /// users/{uid} — isActive, isFrozen and subscriptionEnd — and that document
+  /// IS readable by its owner. So rather than guessing which condition failed,
+  /// this reads the same three values the rule reads and reports them.
+  ///
+  /// If all three look fine and the write is still denied, the rules running in
+  /// the project are older than firebase/firestore.rules in this repo.
+  Future<String> diagnose() async {
+    final lines = <String>[];
+
+    // Two subcollections of the SAME user document, both gated by the SAME
+    // accountUsable() check in the SAME rules file. If one is readable and the
+    // other is not, the account is fine and the rules running in the project
+    // are missing a block that firebase/firestore.rules has — i.e. what is
+    // deployed is older than what is committed.
+    try {
+      await _doc(todayId()).get();
+      lines.add('read daily_nutrition: OK');
+    } on FirebaseException catch (e) {
+      lines.add('read daily_nutrition: ${e.code}');
+    }
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_uid)
+          .collection('metrics')
+          .doc('body_composition')
+          .get();
+      lines.add('read metrics:         OK');
+    } on FirebaseException catch (e) {
+      lines.add('read metrics:         ${e.code}');
+    }
+
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_uid)
+          .get();
+      lines.add('read users doc:       OK');
+      if (!snap.exists) {
+        lines.add('users/$_uid: MISSING');
+        // accountUsable() does get(...).data on this document. If it is not
+        // there the rule errors, and an erroring rule denies.
+        lines.add('→ accountUsable() cannot evaluate');
+      } else {
+        final d = snap.data() ?? {};
+        final end = d['subscriptionEnd'];
+        lines
+          ..add('isActive: ${d['isActive']}')
+          ..add('isFrozen: ${d['isFrozen']}')
+          ..add(
+            'subscriptionEnd: ${end is Timestamp ? end.toDate().toIso8601String() : end}',
+          )
+          ..add('lastActivityLogAt: ${d['lastActivityLogAt']}');
+      }
+    } on FirebaseException catch (e) {
+      lines.add('read users/$_uid: ${e.code}');
+    }
+
+    lines.add('uid: $_uid');
+    lines.add('doc: ${todayId()}');
+
+    final nutritionOk = lines.contains('read daily_nutrition: OK');
+    final metricsOk = lines.contains('read metrics:         OK');
+    final userDocOk = lines.contains('read users doc:       OK');
+
+    lines.add('');
+    if (userDocOk && !nutritionOk && !metricsOk) {
+      // The earlier version of this verdict blamed App Check here. That was
+      // wrong: App Check and a bad project id deny EVERYTHING, including the
+      // parent document — and the parent reads fine. A ruleset that grants the
+      // parent and no subcollection is simply a ruleset missing those matches,
+      // because Firestore rules never cascade into subcollections.
+      lines.add('VERDICT: users/{uid} reads, but NO');
+      lines.add('subcollection does. Rules do not cascade,');
+      lines.add('so the deployed ruleset has no matches for');
+      lines.add('them — it is older than');
+      lines.add('firebase/firestore.rules. Deploy it.');
+    } else if (!userDocOk) {
+      lines.add('VERDICT: even users/{uid} is denied —');
+      lines.add('check App Check and the project id first.');
+    } else if (!nutritionOk) {
+      lines.add('VERDICT: metrics reads, daily_nutrition');
+      lines.add('does not — only that block is stale.');
+    } else {
+      lines.add('VERDICT: reads fine; the write itself was');
+      lines.add('refused — likely the create cooldown.');
+    }
+
+    final report = lines.join('\n');
+    debugPrint('[Water] diagnosis\n$report');
+    return report;
+  }
+
   /// Adds [ml] to today's total. Pass a negative value to undo.
   ///
   /// FieldValue.increment rather than read-then-write: two taps in flight at
   /// once would otherwise race and one of them would be lost. It also applies
   /// to the local cache immediately, so the number moves the instant the button
   /// is pressed instead of after a server round-trip.
-  Future<void> add(int ml) async {
-    await _doc(todayId()).set({
-      'date': todayId(),
-      'waterMl': FieldValue.increment(ml),
-      'syncedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+  ///
+  /// Returns null on success, or a short reason on failure. It does NOT throw:
+  /// the first version of this method had no error handling at all, so a rules
+  /// rejection vanished into an unhandled async error and the counter simply
+  /// sat at zero with nothing on screen to explain why. A write the user
+  /// triggered has to report back to the user.
+  Future<String?> add(int ml) async {
+    try {
+      // Batched with a lastActivityLogAt bump on the user doc, matching every
+      // other daily_nutrition writer in the app (daily_meal_tracking_repository,
+      // exercise_history_provider, ai_coach_plan_provider). firestore.rules'
+      // activityLogCooldownPassed() rate-limits CREATES of these date docs, and
+      // this repository was the only writer not participating in that scheme —
+      // an inconsistency on my part, not a deliberate exemption.
+      //
+      // Harmless on the update path (the doc already exists); it only matters
+      // the moment a brand-new date doc is created.
+      final db = FirebaseFirestore.instance;
+      final batch = db.batch();
+      batch.set(_doc(todayId()), {
+        'date': todayId(),
+        'waterMl': FieldValue.increment(ml),
+        'syncedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      batch.set(db.collection('users').doc(_uid), {
+        'lastActivityLogAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      await batch.commit();
+      return null;
+    } on FirebaseException catch (e) {
+      debugPrint('[Water] ${e.plugin}/${e.code}: ${e.message}');
+      return e.code;
+    } catch (e) {
+      debugPrint('[Water] $e');
+      return e.toString();
+    }
   }
 
   /// Clamps a would-be negative total back to zero.
@@ -62,10 +190,14 @@ class WaterRepository {
   /// increment(-250) on a total of 100 would leave -150, and a negative intake
   /// is meaningless. Called after an undo.
   Future<void> clampToZero() async {
-    final snap = await _doc(todayId()).get();
-    final current = (snap.data()?['waterMl'] as num?)?.round() ?? 0;
-    if (current < 0) {
-      await _doc(todayId()).set({'waterMl': 0}, SetOptions(merge: true));
+    try {
+      final snap = await _doc(todayId()).get();
+      final current = (snap.data()?['waterMl'] as num?)?.round() ?? 0;
+      if (current < 0) {
+        await _doc(todayId()).set({'waterMl': 0}, SetOptions(merge: true));
+      }
+    } catch (e) {
+      debugPrint('[Water] clamp failed: $e');
     }
   }
 }

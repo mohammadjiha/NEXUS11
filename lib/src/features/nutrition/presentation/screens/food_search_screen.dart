@@ -4,11 +4,20 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/theme/nexus_palette.dart';
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
+
+// Local aliases for the shared tokens, so the widget code below stays
+// readable. Change a colour in NexusPalette, not here.
+const _kInk = NexusPalette.ink;
+const _kMuted = NexusPalette.muted;
+const _kFill = NexusPalette.fill;
+const _kGreen = NexusPalette.good;
 
 class FoodSearchScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -192,92 +201,68 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: GestureDetector(
-          onTap: () => widget.navigatorKey.currentState!.pop(),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 16.sp,
-            color: const Color(0xFF1C1C1E),
+        // Wider than the default 56, so the round button isn't clipped.
+        leadingWidth: 16.w,
+        leading: Padding(
+          padding: EdgeInsetsDirectional.only(start: 4.w),
+          child: _roundButton(
+            // Carries matchTextDirection and flips in Arabic. The old
+            // arrow_back_ios_new_rounded does NOT and pointed the wrong way.
+            Icons.arrow_back_rounded,
+            () => widget.navigatorKey.currentState!.pop(),
           ),
         ),
         title: Text(
           'food_search'.tr(context),
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w800,
+            color: _kInk,
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
           ),
         ),
         centerTitle: true,
         actions: [
-          GestureDetector(
-            onTap: () => _showSortBottomSheet(context),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(
-                Icons.tune_rounded,
-                color: const Color(0xFF1C1C1E),
-                size: 20.sp,
-              ),
-            ),
-          ),
+          _roundButton(Icons.tune_rounded, () => _showSortBottomSheet(context)),
+          SizedBox(width: 2.w),
           // Barcode scanner — scans a packaged product and opens its details.
-          GestureDetector(
-            onTap: () async {
-              final result = await Navigator.of(context, rootNavigator: true)
-                  .push<FoodModel?>(
-                MaterialPageRoute(
+          _roundButton(Icons.qr_code_scanner_rounded, () async {
+            final result = await Navigator.of(context, rootNavigator: true)
+                .push<FoodModel?>(
+                  MaterialPageRoute(
                     fullscreenDialog: true,
-                    builder: (_) => const BarcodeScannerScreen()),
-              );
-              if (result != null && mounted) {
-                widget.navigatorKey.currentState!.pushNamed(
-                  '/food_detail',
-                  arguments: result,
+                    builder: (_) => const BarcodeScannerScreen(),
+                  ),
                 );
-              } else if (result == null && mounted) {
-                // Distinguish "scanned but not in the database" is handled in
-                // the scanner; here a null just means cancelled.
-              }
-            },
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(
-                Icons.qr_code_scanner_rounded,
-                color: const Color(0xFF1C1C1E),
-                size: 20.sp,
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AIFoodScannerScreen()),
+            if (result != null && mounted) {
+              widget.navigatorKey.currentState!.pushNamed(
+                '/food_detail',
+                arguments: result,
               );
-              if (result != null && mounted) {
-                // We assume result is a FoodModel or similar that can be passed to food_detail
-                widget.navigatorKey.currentState!.pushNamed(
-                  '/food_detail',
-                  arguments: result,
-                );
-              }
-            },
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(
-                Icons.center_focus_strong_rounded,
-                color: const Color(0xFF1C1C1E),
-                size: 20.sp,
-              ),
-            ),
-          ),
+            }
+            // A null result just means cancelled. "Scanned but not in the
+            // database" is reported by the scanner itself.
+          }),
+          SizedBox(width: 2.w),
+          _roundButton(Icons.center_focus_strong_rounded, () async {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AIFoodScannerScreen()),
+            );
+            if (result != null && mounted) {
+              // result is a FoodModel, which /food_detail takes as arguments.
+              widget.navigatorKey.currentState!.pushNamed(
+                '/food_detail',
+                arguments: result,
+              );
+            }
+          }),
+          SizedBox(width: 4.w),
         ],
       ),
       body: SafeArea(
@@ -288,51 +273,41 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             _buildFilters(context),
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(
+                      child: CircularProgressIndicator(color: kBrandOrange),
+                    )
                   : _errorMessage != null
-                  ? Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(6.w),
-                        child: Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: const Color(0xFF8E8E93),
-                          ),
-                        ),
-                      ),
+                  ? _buildMessage(
+                      Icons.cloud_off_rounded,
+                      _errorMessage!,
                     )
                   : _sortedResults.isEmpty
-                  ? Center(
-                      child: Text(
-                        'no_foods_found_try_another'.tr(context),
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: const Color(0xFF8E8E93),
-                        ),
-                      ),
+                  ? _buildMessage(
+                      Icons.search_off_rounded,
+                      'no_foods_found_try_another'.tr(context),
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: EdgeInsets.only(bottom: 10.h),
+                      padding: EdgeInsets.only(bottom: 12.h),
                       itemCount:
                           _sortedResults.length + 1 + (_isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index == 0) {
                           return Padding(
-                            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
+                            padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 1.5.h),
                             child: Text(
                               _showFavoritesOnly
                                   ? 'favorites'.tr(context)
                                   : _searchController.text.isEmpty
-                                      ? 'high_gym_score_top_picks'.tr(context)
-                                      : 'search_results'.tr(context),
+                                  ? 'high_gym_score_top_picks'.tr(context)
+                                  : 'search_results'.tr(context),
+                              // Section heading, not a caption: same 17.sp ink
+                              // as every other heading in the redesign.
                               style: TextStyle(
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF8E8E93),
-                                letterSpacing: 0.5,
+                                fontSize: 17.sp,
+                                fontWeight: FontWeight.w900,
+                                color: _kInk,
+                                letterSpacing: -0.4,
                               ),
                             ),
                           );
@@ -343,7 +318,9 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                           return Padding(
                             padding: EdgeInsets.symmetric(vertical: 2.h),
                             child: const Center(
-                              child: CircularProgressIndicator(),
+                              child: CircularProgressIndicator(
+                                color: kBrandOrange,
+                              ),
                             ),
                           );
                         }
@@ -359,43 +336,96 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
     );
   }
 
+  /// Circular icon button on the page fill.
+  Widget _roundButton(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 17.sp, color: _kInk),
+      ),
+    );
+  }
+
+  /// Centred icon + line of text, for "nothing found" and for errors.
+  ///
+  /// Both used to be a bare grey sentence floating in the middle of an empty
+  /// screen, with nothing to anchor it.
+  Widget _buildMessage(IconData icon, String text) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(9.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20.w,
+              height: 20.w,
+              decoration: BoxDecoration(
+                color: _kFill,
+                borderRadius: BorderRadius.circular(6.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 28.sp, color: NexusPalette.faint),
+            ),
+            SizedBox(height: 2.5.h),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w700,
+                color: _kMuted,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFilters(BuildContext context) {
+    // Hand-built instead of a FilterChip: the Material chip brings its own
+    // border, ripple and 4dp corner radius, and fighting all three to reach a
+    // borderless pill cost more code than drawing the pill.
+    final on = _showFavoritesOnly;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.h),
+      padding: EdgeInsets.symmetric(horizontal: 5.w),
       child: Row(
         children: [
-          FilterChip(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.star_rounded,
-                  size: 14.sp,
-                  color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFF8E8E93),
-                ),
-                SizedBox(width: 1.w),
-                Text('favorites_only'.tr(context)),
-              ],
-            ),
-            selected: _showFavoritesOnly,
-            onSelected: (val) {
-              setState(() {
-                _showFavoritesOnly = val;
-              });
-            },
-            selectedColor: const Color(0xFFFFCC00).withValues(alpha: 0.15),
-            checkmarkColor: const Color(0xFFFF9500),
-            showCheckmark: false,
-            labelStyle: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFF8E8E93),
-            ),
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(2.w),
-              side: BorderSide(
-                color: _showFavoritesOnly ? const Color(0xFFFF9500) : const Color(0xFFE5E5EA),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _showFavoritesOnly = !on),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: on ? kBrandOrange : _kFill,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    on ? Icons.star_rounded : Icons.star_outline_rounded,
+                    size: 15.sp,
+                    color: on ? Colors.white : _kMuted,
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Text(
+                    'favorites_only'.tr(context),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: on ? Colors.white : _kMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -405,27 +435,19 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   }
 
   Widget _buildSearchBox(BuildContext context) {
+    final hasText = _searchController.text.isNotEmpty;
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      margin: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
+      padding: EdgeInsetsDirectional.fromSTEB(4.w, 1.6.h, 2.w, 1.6.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        // Fill, no shadow — the shadow was the last raised surface left on
+        // this page and made the field float above cards that don't.
+        color: _kFill,
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.search_rounded,
-            color: const Color(0xFF8E8E93),
-            size: 22.sp,
-          ),
+          Icon(Icons.search_rounded, color: _kMuted, size: 20.sp),
           SizedBox(width: 3.w),
           Expanded(
             child: Directionality(
@@ -437,16 +459,23 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               child: TextField(
                 controller: _searchController,
                 style: TextStyle(
-                  fontSize: 16.sp,
-                  color: const Color(0xFF1C1C1E),
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
+                  color: _kInk,
                 ),
                 decoration: InputDecoration(
                   hintText: 'search_food_brand_scan'.tr(context),
                   hintStyle: TextStyle(
-                    color: const Color(0xFFC7C7CC),
-                    fontSize: 16.sp,
+                    color: const Color(0xFFAEAEB2),
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
                   ),
-                  // All states none — otherwise the theme's blue focusedBorder
+                  // MUST stay false. AppTheme's global inputDecorationTheme
+                  // sets `filled: true` with a WHITE fillColor; inheriting it
+                  // here would paint a solid white block over this field's
+                  // own #F5F5F7 pill.
+                  filled: false,
+                  // All states none — otherwise the theme's focusedBorder
                   // shows an underline while typing.
                   border: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -459,6 +488,23 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               ),
             ),
           ),
+          // Clear button. Without one, emptying a long query on a phone meant
+          // holding backspace — and clearing it is what returns the top picks.
+          if (hasText)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _searchController.clear(),
+              child: Padding(
+                padding: EdgeInsets.all(2.w),
+                child: Icon(
+                  Icons.cancel_rounded,
+                  size: 17.sp,
+                  color: NexusPalette.faint,
+                ),
+              ),
+            )
+          else
+            SizedBox(width: 2.w),
         ],
       ),
     );
@@ -468,22 +514,26 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
     final locale = ref.read(localeProvider).languageCode;
     final displayName = food.localizedName(locale);
 
-    Color scoreColor;
-    Color scoreBg;
-    String scoreSuffix;
+    // Three bands of food quality. The colours are a scale, not brand accents,
+    // so they stay — but the suffixes were emoji ( 🏆 / ✓ / ❌ ), drawn by the
+    // system font at whatever size and colour the platform chose, and sitting
+    // off the badge's baseline. Material icons instead, tinted to match.
+    final Color scoreColor;
+    final Color scoreBg;
+    final IconData scoreIcon;
 
     if (food.gymScore >= 9.0) {
-      scoreColor = const Color(0xFF1A7A30);
-      scoreBg = const Color(0xFFE8FFF0);
-      scoreSuffix = ' 🏆';
+      scoreColor = NexusPalette.scoreHigh;
+      scoreBg = NexusPalette.scoreHighBg;
+      scoreIcon = Icons.emoji_events_rounded;
     } else if (food.gymScore >= 7.0) {
-      scoreColor = const Color(0xFF007AFF);
-      scoreBg = const Color(0xFFE8F5FF);
-      scoreSuffix = ' ✓';
+      scoreColor = NexusPalette.scoreMid;
+      scoreBg = NexusPalette.scoreMidBg;
+      scoreIcon = Icons.check_rounded;
     } else {
-      scoreColor = const Color(0xFFC0392B);
-      scoreBg = const Color(0xFFFFF0F0);
-      scoreSuffix = ' ❌';
+      scoreColor = NexusPalette.scoreLow;
+      scoreBg = NexusPalette.scoreLowBg;
+      scoreIcon = Icons.close_rounded;
     }
 
     // Determine primary tag if available, or just use serving size and protein
@@ -506,16 +556,27 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         arguments: food,
       ),
       child: Container(
-        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.h),
+        margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.2.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+          color: _kFill,
+          borderRadius: BorderRadius.circular(5.w),
         ),
         child: Row(
           children: [
-            Text(food.emoji, style: TextStyle(fontSize: 29.sp)),
+            // food.emoji comes from the food database, one per item — it
+            // varies and it identifies the food, so it stays. Set on a white
+            // tile so the sizes line up whatever glyph the platform draws.
+            Container(
+              width: 13.w,
+              height: 13.w,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(3.5.w),
+              ),
+              alignment: Alignment.center,
+              child: Text(food.emoji, style: TextStyle(fontSize: 24.sp)),
+            ),
             SizedBox(width: 3.w),
             Expanded(
               child: Column(
@@ -523,51 +584,75 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 children: [
                   Text(
                     displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
+                      fontSize: 15.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: _kInk,
+                      letterSpacing: -0.3,
+                      height: 1.25,
                     ),
                   ),
-                  SizedBox(height: 0.2.h),
+                  SizedBox(height: 0.3.h),
                   Text(
                     subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.sp,
-                      color: const Color(0xFF8E8E93),
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: _kMuted,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
             ),
+            SizedBox(width: 2.w),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
                   '${food.calories.toInt()} kcal',
                   style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: _kInk,
+                  ),
+                  // Tajawal ships no Latin digits; without a forced strut the
+                  // fallback face sits high above the badge below it.
+                  strutStyle: const StrutStyle(
+                    forceStrutHeight: true,
+                    height: 1.0,
+                    leading: 0,
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
-                SizedBox(height: 0.5.h),
+                SizedBox(height: 0.7.h),
                 Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: 3.w,
-                    vertical: 0.8.h,
+                    horizontal: 2.6.w,
+                    vertical: 0.5.h,
                   ),
                   decoration: BoxDecoration(
                     color: scoreBg,
-                    borderRadius: BorderRadius.circular(2.w),
+                    borderRadius: BorderRadius.circular(99),
                   ),
-                  child: Text(
-                    '${food.gymScore}$scoreSuffix',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: scoreColor,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${food.gymScore}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w900,
+                          color: scoreColor,
+                        ),
+                      ),
+                      SizedBox(width: 1.2.w),
+                      Icon(scoreIcon, size: 13.sp, color: scoreColor),
+                    ],
                   ),
                 ),
               ],
@@ -610,9 +695,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 Text(
                   'sort_by'.tr(context),
                   style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    fontSize: 19.sp,
+                    fontWeight: FontWeight.w900,
+                    color: _kInk,
+                    letterSpacing: -0.5,
                   ),
                 ),
                 SizedBox(height: 3.h),
@@ -635,26 +721,49 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 
   Widget _buildSortOption(String title, SortOption option) {
     final isSelected = _sortOption == option;
-    return ListTile(
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 14.sp,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFF8E8E93),
-        ),
-      ),
-      trailing: isSelected
-          ? Icon(
-              Icons.check_rounded,
-              color: const Color(0xFF1C1C1E),
-              size: 20.sp,
-            )
-          : null,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         setState(() => _sortOption = option);
         Navigator.pop(context);
       },
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.2.h),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+        decoration: BoxDecoration(
+          color: _kFill,
+          borderRadius: BorderRadius.circular(4.w),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                  color: isSelected ? _kInk : _kMuted,
+                ),
+              ),
+            ),
+            if (isSelected)
+              Container(
+                width: 6.w,
+                height: 6.w,
+                decoration: const BoxDecoration(
+                  color: kBrandOrange,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 12.sp,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
