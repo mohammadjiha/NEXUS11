@@ -275,7 +275,11 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
             ? setupData.copyWith(planStartDate: DateTime.now())
             : setupData);
       }
-    });
+    },
+        onError: (Object error) {
+              debugPrint('SplitSetup: setup doc stream failed: $error');
+          },
+      );
     ref.onDispose(sub.cancel);
 
     final doc = await docRef.get();

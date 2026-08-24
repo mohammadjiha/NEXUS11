@@ -2,8 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,24 +13,33 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/controllers/firebase_storage_service.dart';
 import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/daily_reminder_provider.dart';
+import '../../data/avatar_catalog.dart';
+import '../../data/profile_photo_service.dart';
 import '../../providers/profile_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
 
-  static const _bg = Color(0xFFF5F5F7);
-  static const _surface = Colors.white;
-  static const _primary = Color(0xFF1C1C1E);
-  static const _secondary = Color(0xFF8E8E93);
+  // Inverted from what it was.
+  //
+  // The page used to be #F5F5F7 with WHITE cards; the redesign is a white page
+  // with #F5F5F7 cards. Every card on this screen reads `_surface` and every
+  // field reads `_bg`, so swapping the two constants flips the whole screen at
+  // once instead of touching forty call sites.
+  static const _bg = NexusPalette.fill;
+  static const _surface = NexusPalette.fill;
+  static const _primary = NexusPalette.ink;
+  static const _secondary = NexusPalette.muted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -49,7 +56,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       'NEXUS v$kAppVersion',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        color: const Color(0xFFC7C7CC),
+                        color: NexusPalette.faint,
                       ),
                     ),
                     SizedBox(height: 6.h),
@@ -70,13 +77,21 @@ class ProfileSettingsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => context.pop(),
-            child: SizedBox(
-              width: 8.w,
-              height: 8.w,
+            child: Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: const BoxDecoration(
+                color: NexusPalette.fill,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
               child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 16.sp,
+                // Carries matchTextDirection and flips in Arabic. The old
+                // arrow_back_ios_new_rounded does NOT.
+                Icons.arrow_back_rounded,
+                size: 15.sp,
                 color: _primary,
               ),
             ),
@@ -84,12 +99,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
           Text(
             'settings_title'.tr(context),
             style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w800,
+              fontSize: 19.sp,
+              fontWeight: FontWeight.w900,
               color: _primary,
+              letterSpacing: -0.5,
             ),
           ),
-          SizedBox(width: 8.w),
+          // Balances the back button so the title stays optically centred.
+          SizedBox(width: 11.w),
         ],
       ),
     );
@@ -106,67 +123,121 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _profileShell(child: Text('could_not_load_profile'.tr(context))),
       data: (profile) {
         final photoUrl = profile['photoUrl'] as String?;
+        final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
         return _profileShell(
           child: Row(
             children: [
+              // The avatar carries the camera badge, the way the reference
+              // does. The old screen had the photo picker on the avatar AND a
+              // separate "Profile photo — upload" row in the list below, with
+              // nothing on the avatar to say it was tappable.
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => _pickAndUploadPhoto(context, ref),
-                child: Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: BoxDecoration(
-                    color: _primary,
-                    shape: BoxShape.circle,
-                    image: photoUrl != null && photoUrl.isNotEmpty
-                        ? DecorationImage(
-                            image: NetworkImage(photoUrl),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: photoUrl != null && photoUrl.isNotEmpty
-                      ? null
-                      : Text(
-                          profile['initials'] as String,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w800,
-                            color: _surface,
+                child: SizedBox(
+                  width: 17.w,
+                  height: 17.w,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 16.w,
+                        height: 16.w,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          image: hasPhoto
+                              ? DecorationImage(
+                                  image: NetworkImage(photoUrl),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: hasPhoto
+                            ? null
+                            : Text(
+                                profile['initials'] as String,
+                                style: TextStyle(
+                                  fontSize: 17.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: kBrandOrange,
+                                ),
+                              ),
+                      ),
+                      PositionedDirectional(
+                        bottom: 0,
+                        end: 0,
+                        child: Container(
+                          width: 6.5.w,
+                          height: 6.5.w,
+                          decoration: BoxDecoration(
+                            color: kBrandOrange,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: NexusPalette.fill,
+                              width: 2,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.photo_camera_rounded,
+                            color: Colors.white,
+                            size: 11.sp,
                           ),
                         ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              SizedBox(width: 3.w),
+              SizedBox(width: 3.5.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       profile['name'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 18.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         color: _primary,
+                        letterSpacing: -0.4,
                       ),
                     ),
-                    SizedBox(height: 0.2.h),
+                    SizedBox(height: 0.3.h),
                     Text(
-                      '${profile['handle']} - ${profile['gym']}',
+                      '${profile['handle']} · ${profile['gym']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.sp,
-                        color: const Color(0xFF8E8E93),
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _secondary,
                       ),
                     ),
                   ],
                 ),
               ),
+              SizedBox(width: 2.w),
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => _showEditProfileSheet(context, ref),
-                child: Icon(
-                  Icons.edit_rounded,
-                  color: const Color(0xFF8E8E93),
-                  size: 19.sp,
+                child: Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.edit_rounded,
+                    color: kBrandOrange,
+                    size: 15.sp,
+                  ),
                 ),
               ),
             ],
@@ -180,11 +251,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
     return Builder(
       builder: (context) {
         return Container(
-          margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.5.h),
-          padding: EdgeInsets.all(3.w),
+          margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
+          padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
             color: _surface,
-            borderRadius: BorderRadius.circular(4.w),
+            borderRadius: BorderRadius.circular(5.w),
           ),
           child: child,
         );
@@ -205,10 +276,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
           // Subscription details — moved here from the Profile screen.
           _buildGroupTitle('sub_card_title'.tr(context)),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+            padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 2.h),
             decoration: BoxDecoration(
               color: _surface,
-              borderRadius: BorderRadius.circular(4.w),
+              borderRadius: BorderRadius.circular(5.w),
             ),
             child: _buildSubscriptionDetails(context, ref),
           ),
@@ -216,23 +287,23 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.person_outline,
-              bg: const Color(0xFFE8F5FF),
-              iconColor: const Color(0xFF007AFF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'edit_profile'.tr(context),
               onTap: () => _showEditProfileSheet(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.add_a_photo_outlined,
-              bg: const Color(0xFFE8FFF0),
-              iconColor: const Color(0xFF1A7A30),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.good,
               label: 'profile_photo'.tr(context),
               val: 'upload'.tr(context),
               onTap: () => _pickAndUploadPhoto(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.store_mall_directory_outlined,
-              bg: const Color(0xFFFFF0E8),
-              iconColor: const Color(0xFFC05A0A),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'my_gym'.tr(context),
               val:
                   profile?['gym'] as String? ??
@@ -244,8 +315,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.cake_outlined,
-              bg: const Color(0xFFFFF8E8),
-              iconColor: const Color(0xFF7A4D0A),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'age'.tr(context),
               val: metrics.age <= 0
                   ? 'required'.tr(context)
@@ -253,43 +324,43 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.flag_outlined,
-              bg: const Color(0xFFF0EEFF),
-              iconColor: const Color(0xFF5B3FBF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'goal'.tr(context),
               val: _displayChoice(context, metrics.goal),
             ),
             _buildSettingsRow(
               icon: Icons.fitness_center_outlined,
-              bg: const Color(0xFFE8FFF0),
-              iconColor: const Color(0xFF1A7A30),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.good,
               label: 'experience_level'.tr(context),
               val: _displayChoice(context, metrics.experienceLevel),
             ),
             _buildSettingsRow(
               icon: Icons.wc_outlined,
-              bg: const Color(0xFFFFF0E8),
-              iconColor: const Color(0xFFC05A0A),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'gender'.tr(context),
               val: _displayChoice(context, metrics.gender),
             ),
             _buildSettingsRow(
               icon: Icons.phone_iphone_outlined,
-              bg: const Color(0xFFF0EEFF),
-              iconColor: const Color(0xFF5B3FBF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'phone'.tr(context),
               val: userModel?.phone ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
               icon: Icons.badge_outlined,
-              bg: const Color(0xFFE8F5FF),
-              iconColor: const Color(0xFF007AFF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'role'.tr(context),
               val: userModel?.role?.tr(context) ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
               icon: Icons.verified_user_outlined,
-              bg: const Color(0xFFE8FFF0),
-              iconColor: const Color(0xFF1A7A30),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.good,
               label: 'email_verified'.tr(context),
               val: userModel?.emailVerified ?? false
                   ? 'yes'.tr(context)
@@ -300,8 +371,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.language_rounded,
-              bg: const Color(0xFFF0EEFF),
-              iconColor: const Color(0xFF5B3FBF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: 'settings_language'.tr(context),
               val: ref.watch(localeProvider).languageCode == 'ar'
                   ? 'settings_arabic'.tr(context)
@@ -312,8 +383,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.favorite_rounded,
-              bg: const Color(0xFFF2F2F7),
-              iconColor: const Color(0xFFC7C7CC),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.faint,
               label: 'favorites'.tr(context),
               onTap: () {
                 context.push('/favorites');
@@ -323,8 +394,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final reminder = ref.watch(dailyReminderProvider);
               return _buildSettingsRow(
                 icon: Icons.notifications_active_outlined,
-                bg: const Color(0xFFFFF0E8),
-                iconColor: const Color(0xFFC05A0A),
+                bg: NexusPalette.fill,
+                iconColor: kBrandOrange,
                 label: 'daily_reminder'.tr(context),
                 val: reminder != null
                     ? 'daily_reminder_set_at'
@@ -341,8 +412,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final enabled = ref.watch(autoRemindersEnabledProvider);
               return _buildSettingsRow(
                 icon: Icons.alarm_on_rounded,
-                bg: const Color(0xFFEAF7EE),
-                iconColor: const Color(0xFF34C759),
+                bg: NexusPalette.fill,
+                iconColor: NexusPalette.good,
                 label: L.t('Automatic reminders', 'التذكيرات التلقائية'),
                 val: enabled
                     ? L.t('On', 'مفعّلة')
@@ -354,15 +425,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
             }),
             _buildSettingsRow(
               icon: Icons.support_agent_rounded,
-              bg: const Color(0xFFE8F0FF),
-              iconColor: const Color(0xFF007AFF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
             ),
             _buildSettingsRow(
               icon: Icons.feedback_outlined,
-              bg: const Color(0xFFFDE9EB),
-              iconColor: const Color(0xFFFA4D5E),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.bad,
               label: L.t('Feedback & Support', 'الملاحظات والدعم'),
               onTap: () => context.push('/feedback'),
             ),
@@ -372,15 +443,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.privacy_tip_rounded,
-              bg: const Color(0xFFEAF7EE),
-              iconColor: const Color(0xFF34C759),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.good,
               label: L.t('Privacy Policy', 'سياسة الخصوصية'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/privacy'),
             ),
             _buildSettingsRow(
               icon: Icons.description_rounded,
-              bg: const Color(0xFFF0EEFF),
-              iconColor: const Color(0xFF5B3FBF),
+              bg: NexusPalette.fill,
+              iconColor: kBrandOrange,
               label: L.t('Terms of Use', 'شروط الاستخدام'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/terms'),
             ),
@@ -389,8 +460,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.logout_rounded,
-              bg: const Color(0xFFFFF0F0),
-              iconColor: const Color(0xFFFF3B30),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.bad,
               label: 'logout'.tr(context),
               isDanger: true,
               onTap: () => runSignOutWithLoader(
@@ -405,8 +476,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.delete_forever_rounded,
-              bg: const Color(0xFFFFF0F0),
-              iconColor: const Color(0xFFFF3B30),
+              bg: NexusPalette.fill,
+              iconColor: NexusPalette.bad,
               label: 'delete_account'.tr(context),
               isDanger: true,
               onTap: () async {
@@ -416,11 +487,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   context: context,
                   barrierColor: Colors.black.withValues(alpha: 0.7),
                   builder: (dctx) => AlertDialog(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: NexusPalette.ink,
                     title: Text(
                       'delete_account'.tr(context),
                       style: const TextStyle(
-                        color: Color(0xFFFF3B30),
+                        color: NexusPalette.bad,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -441,7 +512,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         child: Text(
                           'delete_account_confirm'.tr(context),
                           style: const TextStyle(
-                            color: Color(0xFFFF3B30),
+                            color: NexusPalette.bad,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -516,16 +587,23 @@ class ProfileSettingsScreen extends ConsumerWidget {
     final expired = daysLeft != null && daysLeft < 0;
     final dateFmt = DateFormat('yyyy/MM/dd');
 
-    Color statusColor;
-    String statusText;
+    // Three states, three of the shared tokens — not three ad-hoc hexes. The
+    // expired case used #E53935 while the rest of this screen said #FF3B30
+    // for the same idea.
+    final Color statusColor;
+    final IconData statusIcon;
+    final String statusText;
     if (!hasSub) {
-      statusColor = const Color(0xFF8E8E93);
+      statusColor = NexusPalette.muted;
+      statusIcon = Icons.remove_circle_outline_rounded;
       statusText = 'sub_card_none'.tr(context);
     } else if (expired) {
-      statusColor = const Color(0xFFE53935);
+      statusColor = NexusPalette.bad;
+      statusIcon = Icons.error_outline_rounded;
       statusText = 'sub_card_expired'.tr(context);
     } else {
-      statusColor = const Color(0xFF34C759);
+      statusColor = NexusPalette.good;
+      statusIcon = Icons.check_circle_rounded;
       statusText = 'sub_card_active'.tr(context);
     }
 
@@ -538,17 +616,23 @@ class ProfileSettingsScreen extends ConsumerWidget {
             Text(
               labelKey.tr(context),
               style: TextStyle(
-                fontSize: 12.5.sp,
-                color: const Color(0xFF8E8E93),
+                fontSize: 13.sp,
+                color: _secondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 13.5.sp,
-                color: valueColor ?? const Color(0xFF1C1C1E),
-                fontWeight: FontWeight.w800,
+            SizedBox(width: 3.w),
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: valueColor ?? _primary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -562,39 +646,46 @@ class ProfileSettingsScreen extends ConsumerWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
             decoration: BoxDecoration(
               color: statusColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(2.w),
+              borderRadius: BorderRadius.circular(99),
             ),
-            child: Text(
-              statusText,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w800,
-                color: statusColor,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(statusIcon, size: 13.sp, color: statusColor),
+                SizedBox(width: 1.4.w),
+                Text(
+                  statusText,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: statusColor,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         if (hasSub) ...[
-          SizedBox(height: 1.h),
+          SizedBox(height: 1.5.h),
           if (plan != null && plan.isNotEmpty) infoRow('sub_card_plan', plan),
           if (start != null) infoRow('sub_card_start', dateFmt.format(start)),
           infoRow('sub_card_end', dateFmt.format(end)),
           infoRow(
             'sub_card_days_left',
             '${expired ? 0 : (daysLeft ?? 0)} ${'days'.tr(context)}',
-            valueColor:
-                expired ? const Color(0xFFE53935) : const Color(0xFF1C1C1E),
+            valueColor: expired ? NexusPalette.bad : _primary,
           ),
-          Divider(height: 2.5.h, color: const Color(0xFFECECEC)),
+          // White hairline, not #ECECEC — which is nearly the card's own
+          // colour now that the page and cards are inverted.
+          Divider(height: 2.5.h, thickness: 1.4, color: Colors.white),
           infoRow('sub_card_paid', '${paid.toStringAsFixed(0)} JD',
-              valueColor: const Color(0xFF34C759)),
+              valueColor: NexusPalette.good),
           infoRow('sub_card_remaining', '${remaining.toStringAsFixed(0)} JD',
-              valueColor: remaining > 0
-                  ? const Color(0xFFE53935)
-                  : const Color(0xFF34C759)),
+              valueColor:
+                  remaining > 0 ? NexusPalette.bad : NexusPalette.good),
         ],
       ],
     );
@@ -602,14 +693,18 @@ class ProfileSettingsScreen extends ConsumerWidget {
 
   Widget _buildGroupTitle(String title) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(1.w, 2.h, 1.w, 1.h),
+      padding: EdgeInsets.fromLTRB(1.w, 3.h, 1.w, 1.4.h),
       child: Text(
         title,
+        // A heading at the same 17.sp the rest of the redesign uses, not a
+        // 13.sp grey caption. The old size made every group label read as a
+        // footnote for the card ABOVE it rather than a title for the one
+        // below.
         style: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w800,
-          color: const Color(0xFF8E8E93),
-          letterSpacing: 0.5,
+          fontSize: 17.sp,
+          fontWeight: FontWeight.w900,
+          color: _primary,
+          letterSpacing: -0.4,
         ),
       ),
     );
@@ -621,15 +716,23 @@ class ProfileSettingsScreen extends ConsumerWidget {
         return Container(
           decoration: BoxDecoration(
             color: _surface,
-            borderRadius: BorderRadius.circular(4.w),
+            borderRadius: BorderRadius.circular(5.w),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: children.asMap().entries.map((entry) {
               final isLast = entry.key == children.length - 1;
               return Column(
                 children: [
                   entry.value,
-                  if (!isLast) Container(height: 1, color: _bg),
+                  // White hairline on the card fill. It used to be `_bg` —
+                  // which, since the page/card inversion, is the SAME colour
+                  // as the card, so the dividers had silently disappeared.
+                  if (!isLast)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(start: 16.w),
+                      child: Container(height: 1.4, color: Colors.white),
+                    ),
                 ],
               );
             }).toList(),
@@ -649,52 +752,130 @@ class ProfileSettingsScreen extends ConsumerWidget {
     VoidCallback? onTap,
     Widget? trailing,
   }) {
+    // Does pressing this row DO anything?
+    //
+    // This is the one distinction the list has to make and, until now, the
+    // only thing carrying it was a 12sp arrow in #D1D1D6 — a colour four
+    // steps off the background it sat on. Everything else about a read-only
+    // row was identical to a button: same white tile, same orange glyph, same
+    // heavy ink label. A fact was dressed as a command.
+    //
+    // A row with a switch has no onTap but is still interactive, so it counts.
+    final interactive = onTap != null || trailing != null;
+
     return Builder(
       builder: (context) {
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(4.w),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
             child: Row(
               children: [
-                Container(
-                  width: 9.w,
-                  height: 9.w,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(2.w),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, color: iconColor, size: 16.sp),
+                // One white tile, one orange glyph — not a different tint per
+                // row.
+                //
+                // The old set had blue, green, orange, purple and more, none
+                // of which meant anything: they were decoration on a list
+                // where every row does the same KIND of thing. The hub keeps
+                // its nine colours because there they distinguish nine tools;
+                // here they only added noise.
+                //
+                // `bg` and `iconColor` stay in the signature so the forty
+                // call sites don't all have to change in one commit.
+                //
+                // The TILE is the affordance. A raised white square reads as
+                // something to press; a bare glyph on the group's own fill
+                // reads as a label. Read-only rows keep the glyph and lose the
+                // tile, and the 10.w box stays either way so every label in
+                // the group still starts on the same line.
+                SizedBox(
+                  width: 10.w,
+                  height: 10.w,
+                  child: interactive
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(3.w),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              icon,
+                              color: isDanger
+                                  ? NexusPalette.bad
+                                  : kBrandOrange,
+                              size: 16.sp,
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Icon(
+                            icon,
+                            color: NexusPalette.faint,
+                            size: 16.sp,
+                          ),
+                        ),
                 ),
                 SizedBox(width: 3.5.w),
                 Expanded(
                   child: Text(
                     label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: isDanger ? const Color(0xFFFF3B30) : _primary,
+                      fontSize: 14.5.sp,
+                      // On an action row the LABEL is the point — it names
+                      // what will happen. On an info row the label is only the
+                      // question and the value is the answer, so it steps back
+                      // and lets the value below carry the weight.
+                      fontWeight: interactive
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isDanger
+                          ? NexusPalette.bad
+                          : interactive
+                          ? _primary
+                          : _secondary,
+                      height: 1.3,
                     ),
                   ),
                 ),
-                if (val != null)
+                if (val != null) ...[
+                  SizedBox(width: 2.w),
                   Flexible(
                     child: Text(
                       val,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14.sp, color: _secondary),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: interactive ? 13.sp : 14.sp,
+                        // The inverse of the label. "Gamma" or "26 years" is
+                        // the actual content of an info row; "Upload" on an
+                        // action row is only a hint about what the tap does.
+                        fontWeight: interactive
+                            ? FontWeight.w600
+                            : FontWeight.w800,
+                        color: interactive ? _secondary : _primary,
+                      ),
                     ),
                   ),
+                ],
                 if (trailing != null)
                   trailing
-                else if (onTap != null && !isDanger)
+                else if (onTap != null && !isDanger) ...[
+                  SizedBox(width: 2.w),
                   Icon(
-                    Icons.chevron_right_rounded,
-                    color: const Color(0xFFC7C7CC),
-                    size: 20.sp,
+                    // chevron_right_rounded does NOT carry
+                    // matchTextDirection — it pointed right in Arabic, into
+                    // the row instead of out of it.
+                    Icons.arrow_forward_ios_rounded,
+                    // Was NexusPalette.line, which is the hairline colour —
+                    // it read as a scratch, not as a direction.
+                    color: NexusPalette.muted,
+                    size: 13.sp,
                   ),
+                ],
               ],
             ),
           ),
@@ -703,62 +884,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickAndUploadPhoto(BuildContext context, WidgetRef ref) async {
-    final user = ref.read(authStateProvider).asData?.value;
-    if (user == null) return;
-
-    final image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 82,
-      maxWidth: 1200,
-    );
-    if (image == null) return;
-
-    // The avatar is rendered in a circle, so an uncropped photo lost whatever
-    // fell outside that circle — arbitrarily. Let the user choose the framing
-    // themselves, locked to 1:1 so what they see here is what the avatar shows.
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: image.path,
-      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      compressFormat: ImageCompressFormat.jpg,
-      compressQuality: 82,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: L.t('Adjust photo', 'عدّل الصورة'),
-          toolbarColor: const Color(0xFF0D0D0F),
-          toolbarWidgetColor: Colors.white,
-          activeControlsWidgetColor: const Color(0xFFFA4D5E),
-          initAspectRatio: CropAspectRatioPreset.square,
-          lockAspectRatio: true,
-          hideBottomControls: true,
-        ),
-        IOSUiSettings(
-          title: L.t('Adjust photo', 'عدّل الصورة'),
-          aspectRatioLockEnabled: true,
-          resetAspectRatioEnabled: false,
-        ),
-      ],
-    );
-    // Cancelling the crop cancels the whole change — nothing is uploaded.
-    if (cropped == null) return;
-
-    final bytes = await cropped.readAsBytes();
-    final url = await FirebaseStorageService().uploadProfileImage(
-      user.uid,
-      bytes,
-      'profile_${DateTime.now().millisecondsSinceEpoch}.jpg',
-    );
-    if (url == null) {
-      if (context.mounted) {
-        _showSnack(context, 'photo_upload_failed'.tr(context));
-      }
-      return;
-    }
-
-    await ref.read(authRepositoryProvider).updateCurrentUserPhotoUrl(url);
-    ref.invalidate(profileUserProvider);
-    if (context.mounted) _showSnack(context, 'profile_photo_saved'.tr(context));
-  }
+  /// Delegates to the shared service so the avatar picker and this screen
+  /// can never drift apart. The implementation used to live here as a private
+  /// method, which is why the picker had no way to reuse it.
+  Future<void> _pickAndUploadPhoto(BuildContext context, WidgetRef ref) =>
+      pickCropAndUploadProfilePhoto(context, ref);
 
   Future<void> _showDailyReminderSheet(BuildContext context, WidgetRef ref) async {
     final current = ref.read(dailyReminderProvider);
@@ -780,7 +910,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
+                    color: NexusPalette.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -827,13 +957,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               if (current != null) ...[
                 const Divider(color: _bg),
                 ListTile(
-                  leading: const Icon(Icons.notifications_off_outlined, color: Color(0xFFFF3B30)),
+                  leading: const Icon(Icons.notifications_off_outlined, color: NexusPalette.bad),
                   title: Text(
                     'daily_reminder_turn_off'.tr(context),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFFFF3B30),
+                      color: NexusPalette.bad,
                     ),
                   ),
                   onTap: () async {
@@ -868,7 +998,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
+                    color: NexusPalette.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -892,7 +1022,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'en'
-                    ? const Icon(Icons.check, color: Color(0xFF34C759))
+                    ? const Icon(Icons.check, color: NexusPalette.good)
                     : null,
                 onTap: () {
                   ref
@@ -911,7 +1041,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'ar'
-                    ? const Icon(Icons.check, color: Color(0xFF34C759))
+                    ? const Icon(Icons.check, color: NexusPalette.good)
                     : null,
                 onTap: () {
                   ref
@@ -1065,8 +1195,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     2.h,
               ),
               decoration: BoxDecoration(
-                color: _surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,29 +1206,42 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       width: 12.w,
                       height: 0.6.h,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
-                        borderRadius: BorderRadius.circular(1.w),
+                        color: NexusPalette.line,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ),
-                  SizedBox(height: 3.h),
-                  Text(
-                    'edit_profile'.tr(context),
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _primary,
-                    ),
-                  ),
-                  SizedBox(height: 0.6.h),
-                  Text(
-                    'required_body_data_desc'.tr(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
-                    ),
-                  ),
                   SizedBox(height: 2.h),
+                  // The avatar sits at the top of the form, the way the
+                  // reference does — so the thing you're editing is visible
+                  // while you edit it, instead of only on the screen behind.
+                  Center(child: _sheetAvatar(context, ref)),
+                  SizedBox(height: 1.5.h),
+                  Center(
+                    child: Text(
+                      'edit_profile'.tr(context),
+                      style: TextStyle(
+                        fontSize: 21.sp,
+                        fontWeight: FontWeight.w900,
+                        color: _primary,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  Center(
+                    child: Text(
+                      'required_body_data_desc'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _secondary,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 2.5.h),
                   Expanded(
                     child: SingleChildScrollView(
                       child: Column(
@@ -1106,16 +1249,19 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           _buildTextInput(
                             'first_name'.tr(context),
                             firstNameCtrl,
+                            prefixIcon: Icons.person_outline_rounded,
                           ),
                           SizedBox(height: 1.5.h),
                           _buildTextInput(
                             'last_name'.tr(context),
                             lastNameCtrl,
+                            prefixIcon: Icons.badge_outlined,
                           ),
                           SizedBox(height: 1.5.h),
                           _buildTextInput(
                             'phone'.tr(context),
                             phoneCtrl,
+                            prefixIcon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
                             onChanged: (_) => setState(() {
                               phoneVerified = !phoneChanged();
@@ -1181,7 +1327,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               Text(
                                 otpError!,
                                 style: TextStyle(
-                                  color: const Color(0xFFFF3B30),
+                                  color: NexusPalette.bad,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1306,7 +1452,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             Text(
                               error,
                               style: TextStyle(
-                                color: const Color(0xFFFF3B30),
+                                color: NexusPalette.bad,
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1417,12 +1563,12 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
+                        backgroundColor: kBrandOrange,
                         disabledBackgroundColor:
-                            _primary.withValues(alpha: 0.6),
-                        padding: EdgeInsets.symmetric(vertical: 1.8.h),
+                            kBrandOrange.withValues(alpha: 0.35),
+                        padding: EdgeInsets.symmetric(vertical: 2.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w),
+                          borderRadius: BorderRadius.circular(99),
                         ),
                         elevation: 0,
                       ),
@@ -1430,18 +1576,18 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           ? SizedBox(
                               height: 2.6.h,
                               width: 2.6.h,
-                              child: CircularProgressIndicator(
+                              child: const CircularProgressIndicator(
                                 strokeWidth: 2.4,
                                 valueColor:
-                                    AlwaysStoppedAnimation<Color>(_surface),
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
                           : Text(
                               'save_changes'.tr(context),
                               style: TextStyle(
                                 fontSize: 16.sp,
-                                fontWeight: FontWeight.w800,
-                                color: _surface,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
                               ),
                             ),
                     ),
@@ -1452,6 +1598,63 @@ class ProfileSettingsScreen extends ConsumerWidget {
           },
         );
       },
+    );
+  }
+
+  /// The avatar at the top of the edit sheet, with the orange badge that
+  /// opens the picker.
+  Widget _sheetAvatar(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileUserProvider).asData?.value;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _pickAndUploadPhoto(context, ref),
+      child: SizedBox(
+        width: 22.w,
+        height: 22.w,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            UserAvatar(
+              size: 20.w,
+              photoUrl: profile?['photoUrl'] as String?,
+              avatarId: profile?['avatarId'] as String?,
+              initials: (profile?['initials'] as String?) ?? '',
+            ),
+            PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              child: Container(
+                width: 7.5.w,
+                height: 7.5.w,
+                decoration: BoxDecoration(
+                  color: kBrandOrange,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.edit_rounded,
+                  color: Colors.white,
+                  size: 12.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The one border every field on this screen uses.
+  ///
+  /// Borderless at rest so the field reads as a filled block like every other
+  /// card; an orange ring on focus.
+  static OutlineInputBorder _fieldBorder({bool focused = false}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(4.w),
+      borderSide: focused
+          ? const BorderSide(color: kBrandOrange, width: 1.6)
+          : BorderSide.none,
     );
   }
 
@@ -1468,14 +1671,22 @@ class ProfileSettingsScreen extends ConsumerWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF8E8E93),
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w800,
+            color: _secondary,
           ),
         ),
         SizedBox(height: 0.8.h),
         DropdownButtonFormField<String>(
           initialValue: value,
+          isExpanded: true,
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: _secondary,
+            size: 18.sp,
+          ),
+          dropdownColor: Colors.white,
+          borderRadius: BorderRadius.circular(4.w),
           items: options.entries
               .map(
                 (entry) => DropdownMenuItem(
@@ -1486,20 +1697,22 @@ class ProfileSettingsScreen extends ConsumerWidget {
               .toList(),
           onChanged: onChanged,
           style: TextStyle(
-            fontSize: 16.sp,
+            fontSize: 14.5.sp,
             fontWeight: FontWeight.w700,
             color: _primary,
           ),
           decoration: InputDecoration(
             filled: true,
             fillColor: _bg,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(3.w),
-              borderSide: BorderSide.none,
-            ),
+            // enabled AND focused, both spelled out. `border` alone is the
+            // fallback: without these two the theme's own focusedBorder draws
+            // a coloured underline the moment the field is touched.
+            border: _fieldBorder(),
+            enabledBorder: _fieldBorder(),
+            focusedBorder: _fieldBorder(focused: true),
             contentPadding: EdgeInsets.symmetric(
               horizontal: 4.w,
-              vertical: 1.5.h,
+              vertical: 1.6.h,
             ),
           ),
         ),
@@ -1514,6 +1727,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
     bool readOnly = false,
     VoidCallback? onTap,
     IconData? suffixIcon,
+    IconData? prefixIcon,
     ValueChanged<String>? onChanged,
   }) {
     return Builder(
@@ -1524,8 +1738,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w800,
                 color: _secondary,
               ),
             ),
@@ -1536,29 +1750,45 @@ class ProfileSettingsScreen extends ConsumerWidget {
               readOnly: readOnly,
               onTap: onTap,
               onChanged: onChanged,
+              // Orange caret and selection. The default is the theme's
+              // primary, which is still the old dark ink.
+              cursorColor: kBrandOrange,
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: 14.5.sp,
                 fontWeight: FontWeight.w700,
                 color: _primary,
               ),
               decoration: InputDecoration(
                 filled: true,
                 fillColor: _bg,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  borderSide: BorderSide.none,
+                border: _fieldBorder(),
+                enabledBorder: _fieldBorder(),
+                // The orange ring on focus is the only thing that says which
+                // field the keyboard is typing into — the old version had no
+                // focus state at all.
+                focusedBorder: _fieldBorder(focused: true),
+                contentPadding: EdgeInsetsDirectional.only(
+                  start: prefixIcon == null ? 4.w : 0,
+                  end: 4.w,
+                  top: 1.8.h,
+                  bottom: 1.8.h,
                 ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 4.w,
-                  vertical: 1.8.h,
-                ),
+                // A leading glyph per field, as in the reference. Purely a
+                // landmark — it makes a long column of identical grey boxes
+                // scannable without reading every label.
+                prefixIcon: prefixIcon == null
+                    ? null
+                    : Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: 4.w,
+                          end: 2.5.w,
+                        ),
+                        child: Icon(prefixIcon, color: _secondary, size: 17.sp),
+                      ),
+                prefixIconConstraints: const BoxConstraints(),
                 suffixIcon: suffixIcon == null
                     ? null
-                    : Icon(
-                        suffixIcon,
-                        color: const Color(0xFF8E8E93),
-                        size: 18.sp,
-                      ),
+                    : Icon(suffixIcon, color: _secondary, size: 17.sp),
               ),
             ),
           ],

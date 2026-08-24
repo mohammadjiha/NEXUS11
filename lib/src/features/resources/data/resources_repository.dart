@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +59,65 @@ class ResourcesRepository {
         .handleError((Object e, StackTrace st) {
           debugPrint('resources: watchOne($id) failed — $e');
         });
+  }
+
+  /// Everything, drafts included — for the super admin's own list.
+  ///
+  /// Separate from [watchAll] rather than a flag on it, so a bug in a UI
+  /// condition can never leak drafts into the player-facing tab.
+  Stream<List<ResourceItem>> watchAllIncludingDrafts({int limit = 200}) {
+    return _col
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((s) => s.docs.map(ResourceItem.fromDoc).toList())
+        .handleError((Object e, StackTrace st) {
+          debugPrint('resources: watchAllIncludingDrafts failed — $e');
+        });
+  }
+
+  /// Creates or replaces a resource. Rules allow this to the super admin only.
+  ///
+  /// [id] null creates; passing an existing id edits in place, which is why
+  /// this is `set` with merge rather than `add`.
+  Future<String> save(ResourceItem item, {String? id}) async {
+    final data = item.toMap();
+    if (id == null) {
+      final doc = await _col.add({
+        ...data,
+        // serverTimestamp, not the client clock: a device with a wrong date
+        // would otherwise pin its article to the top (or bottom) forever.
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return doc.id;
+    }
+    // createdAt is NOT rewritten on edit — an article keeps its publish date.
+    data.remove('createdAt');
+    await _col.doc(id).set(data, SetOptions(merge: true));
+    return id;
+  }
+
+  Future<void> delete(String id) => _col.doc(id).delete();
+
+  /// Uploads a cover image and returns its download URL.
+  ///
+  /// Goes to `assets/`, which storage.rules already opens to super-admin
+  /// writes and to public reads — exactly the shape a global library needs.
+  /// A new path would have needed a new rules block.
+  Future<String?> uploadCover(Uint8List bytes, String fileName) async {
+    try {
+      final ref = FirebaseStorage.instance
+          .ref()
+          .child('assets/resources/$fileName');
+      final task = await ref.putData(
+        bytes,
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      return await task.ref.getDownloadURL();
+    } catch (e) {
+      debugPrint('resources: uploadCover failed — $e');
+      return null;
+    }
   }
 
   /// Adds or removes the current user from `likedBy` and moves `likesCount`
@@ -128,4 +190,9 @@ final featuredResourceProvider = Provider<ResourceItem?>((ref) {
     if (r.isFeatured) return r;
   }
   return null;
+});
+
+/// Every resource, drafts included — the super admin's management list.
+final allResourcesAdminProvider = StreamProvider<List<ResourceItem>>((ref) {
+  return ref.watch(resourcesRepositoryProvider).watchAllIncludingDrafts();
 });

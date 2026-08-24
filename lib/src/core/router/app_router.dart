@@ -56,7 +56,13 @@ class _AuthChangeNotifier extends ChangeNotifier {
       _role = app_main.globalSharedPrefs.getString('user_role');
     } catch (_) {}
 
-    _sub = FirebaseAuth.instance.authStateChanges().listen((user) {
+    _sub = FirebaseAuth.instance.authStateChanges().listen(
+      // Silent death here means nobody is signed in as far as the router can
+      // tell, forever, with nothing in the log to say why.
+      onError: (Object error) {
+        debugPrint('AuthNotifier: authStateChanges failed: $error');
+      },
+      (user) {
       if (user != null) {
         // ── Stamp lastLogin once per app session (covers session restores) ──
         if (!_sessionLastLoginDone) {
@@ -72,7 +78,17 @@ class _AuthChangeNotifier extends ChangeNotifier {
             .collection('users')
             .doc(user.uid)
             .snapshots()
-            .listen((doc) {
+            .listen(
+              // A denied rule or a dropped connection used to end this stream
+              // in silence. The role, the suspended flag, the 2FA state and
+              // the gym link all froze at whatever they last saw, and the
+              // router kept routing on stale facts. Logging does not revive
+              // the stream — it makes its death visible, which is the
+              // difference between a bug you can find and one you cannot.
+              onError: (Object error) {
+                debugPrint('AuthNotifier: user doc stream failed: $error');
+              },
+              (doc) {
               final data = doc.data();
               final newRole       = data?['role'] as String?;
               final newTempFlag   = data?['temporaryPasswordSet'] as bool? ?? false;
@@ -109,6 +125,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
                         _gymInactive = nowInactive;
                         notifyListeners();
                       }
+                    }, onError: (Object error) {
+                      debugPrint('AuthNotifier: gym doc stream failed: $error');
                     });
               }
 

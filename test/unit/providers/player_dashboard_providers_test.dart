@@ -15,6 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:nexus/src/core/providers/shared_preferences_provider.dart';
 import 'package:nexus/src/features/player/presentation/screens/player_dashboard_screen.dart';
+// nutritionTodayProvider and weeklyKcalTotalProvider moved out of the screen
+// file and into the providers file where the rest of the dashboard's
+// nutrition_history readers already lived.
+import 'package:nexus/src/features/player/providers/dashboard_providers.dart';
 import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
 import 'package:nexus/src/features/smart_workout/providers/routines_provider.dart';
 import 'package:nexus/src/features/smart_workout/providers/split_setup_provider.dart';

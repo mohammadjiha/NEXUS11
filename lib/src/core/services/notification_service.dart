@@ -23,6 +23,7 @@
 //
 //   await NotificationService.init();
 
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -70,10 +71,18 @@ class NotificationService {
     // ── FCM foreground ────────────────────────────────────────────────────────
     // When the app is open and a push arrives the FCM SDK does NOT display a
     // banner — we show one ourselves via flutter_local_notifications.
-    FirebaseMessaging.onMessage.listen(_onForegroundMessage);
+    FirebaseMessaging.onMessage.listen(_onForegroundMessage,
+      onError: (Object error) {
+            debugPrint('NotificationService: onMessage stream failed: $error');
+        },
+    );
 
     // ── Background → app open via notification tap ────────────────────────────
-    FirebaseMessaging.onMessageOpenedApp.listen(_routeFromMessage);
+    FirebaseMessaging.onMessageOpenedApp.listen(_routeFromMessage,
+      onError: (Object error) {
+            debugPrint('NotificationService: onMessageOpenedApp stream failed: $error');
+        },
+    );
 
     // ── Terminated → app launched via notification tap ────────────────────────
     final initial = await FirebaseMessaging.instance.getInitialMessage();

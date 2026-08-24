@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/image_decode.dart';
 
 /// The local render for a food, keyed by its EMOJI.
 ///
@@ -133,7 +134,7 @@ String? foodImageForName(String name) {
 }
 
 String foodImagePath(String emoji) =>
-    'assets/images/food/${foodImageFor(emoji)}.png';
+    'assets/images/food/${foodImageFor(emoji)}.webp';
 
 /// The food's render, degrading to the emoji itself.
 ///
@@ -174,7 +175,7 @@ class FoodImage extends StatelessWidget {
   String get _asset {
     if (emoji.trim().isNotEmpty) return foodImagePath(emoji);
     final byName = foodImageForName(name);
-    return 'assets/images/food/${byName ?? 'default'}.png';
+    return 'assets/images/food/${byName ?? 'default'}.webp';
   }
 
   @override
@@ -209,6 +210,8 @@ class FoodImage extends StatelessWidget {
           _asset,
           fit: BoxFit.contain,
           filterQuality: FilterQuality.medium,
+          // Twelve 512x512 category PNGs, drawn small and drawn often.
+          cacheWidth: decodePx(context, size * (1 - inset * 2)),
           errorBuilder: (_, __, ___) => Center(child: fallback),
         ),
       ),

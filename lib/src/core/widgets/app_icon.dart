@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/image_decode.dart';
 
 /// Paths to the PNG icons under assets/icons/.
 ///
@@ -77,6 +78,10 @@ class AppIcon extends StatelessWidget {
           asset,
           width: size * scale,
           height: size * scale,
+          // Every icon file is 512x512 — 1 MB of RAM each once decoded, for a
+          // glyph drawn at about 24 points. Thirteen of them on the hub was
+          // thirteen megabytes of artwork that needs well under one.
+          cacheWidth: decodePx(context, size * scale),
           fit: BoxFit.contain,
           color: tintable ? color : null,
           filterQuality: FilterQuality.medium,

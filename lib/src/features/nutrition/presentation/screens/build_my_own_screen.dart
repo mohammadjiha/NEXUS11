@@ -24,6 +24,7 @@ import '../../../../core/services/ad_manager.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.
@@ -1211,6 +1212,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             child: Image.asset(
                               'assets/images/gym.png',
                               fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
                             ),
                           ),
                           // The tile tints stay: four different goals, four
@@ -1229,6 +1231,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             child: Image.asset(
                               'assets/images/burn.png',
                               fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
                             ),
                           ),
                           NexusPalette.scoreLowBg,
@@ -1255,6 +1258,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             child: Image.asset(
                               'assets/images/customization.png',
                               fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
                             ),
                           ),
                           const Color(0xFFF0EEFF),

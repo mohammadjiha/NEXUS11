@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,7 +32,13 @@ class BodyMetrics {
   final double water;
   final double metabolicAge;
 
-  BodyMetrics({
+  /// const, so an "empty" BodyMetrics can be a compile-time constant.
+  ///
+  /// Every field is final with a default, so this always could have been. It
+  /// matters because the dashboard's fallback was `?? BodyMetrics()` inside
+  /// build — a fresh object on every frame, which is a fresh identity, which
+  /// means anything comparing metrics sees a change even when nothing moved.
+  const BodyMetrics({
     this.weight = 0.0,
     this.previousWeight = 0.0,
     this.height = 0.0,
@@ -293,7 +300,11 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
           } else {
             await _ensureBodyCompositionDocument(user.uid);
           }
-        });
+        },
+          onError: (Object error) {
+                debugPrint('BodyMetrics: body_composition stream failed: $error');
+            },
+        );
 
     // Cancel stream when provider is disposed / user signs out
     ref.onDispose(sub.cancel);

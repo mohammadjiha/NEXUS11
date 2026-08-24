@@ -97,6 +97,24 @@ class AdManager {
   DateTime? _lastTransitionAdTime;
   static const Duration _transitionAdMinGap = Duration(seconds: 10);
 
+  // ── Exercise-open cadence ─────────────────────────────────────────────────
+  /// Opening an exercise shows an ad every Nth time, not every time.
+  ///
+  /// 3 means opens 1, 4, 7, 10 … carry an ad and the two in between are clean.
+  static const int exerciseAdEveryNOpens = 3;
+
+  /// How many exercise screens have been opened this session.
+  ///
+  /// Session-scoped on purpose: it resets on a cold start, so the first
+  /// exercise a user opens in a session is always the one that carries the ad.
+  int _exerciseOpens = 0;
+
+  /// Only long enough to swallow a double-tap on a list row. This path is
+  /// deliberately NOT under the five-minute cap — the whole point of the count
+  /// is that the count, not the clock, decides.
+  DateTime? _lastExerciseAdTime;
+  static const Duration _exerciseAdMinGap = Duration(seconds: 5);
+
   // ── App Open state ────────────────────────────────────────────────────────
   AppOpenAd? _appOpenAd;
   bool _isShowingAppOpenAd = false;
@@ -367,6 +385,60 @@ class AdManager {
     _interstitialAd!.show();
   }
 
+  /// Interstitial on opening an exercise — every [exerciseAdEveryNOpens]th
+  /// time, counting from the first.
+  ///
+  /// A screen transition is one of the breakpoints Google names for
+  /// interstitials, so this is the same trigger [AdNavigationObserver] already
+  /// uses; only the cap differs. The observer is time-based (five minutes) and
+  /// this is count-based, and the two would fight over the same opens — so the
+  /// observer now skips this route and lets the count decide alone.
+  ///
+  /// Format note: this is an INTERSTITIAL, not an App Open ad, even though App
+  /// Open is the one with the five-second frame the request described. App
+  /// Open ads are specified for the moment an app is brought to the
+  /// foreground; using one for in-app navigation is off-label. And
+  /// [appOpenAdEnabled] is false anyway, after the Guideline 4 rejection.
+  /// Interstitials carry their own countdown before the close button appears,
+  /// so what the user sees is the same.
+  void showInterstitialOnExerciseOpen() {
+    if (adsSuppressed) return;
+    if (_isAnyFullScreenAdShowing) return;
+    if (isUserPremium(_cachedUser)) return;
+
+    if (_lastExerciseAdTime != null &&
+        DateTime.now().difference(_lastExerciseAdTime!) < _exerciseAdMinGap) {
+      debugPrint('AdManager: skip exercise ad — double-tap guard');
+      return;
+    }
+
+    _exerciseOpens++;
+    final isAdTurn = _exerciseOpens % exerciseAdEveryNOpens == 1;
+
+    if (!isAdTurn) {
+      debugPrint(
+        'AdManager: exercise open #$_exerciseOpens — no ad this turn',
+      );
+      // Keep one warm so the turn that IS due doesn't arrive empty-handed.
+      loadInterstitialAd();
+      return;
+    }
+
+    if (_interstitialAd == null) {
+      // Give the turn back rather than burning it on an ad that wasn't ready.
+      // Otherwise a single slow load pushes the whole cadence out by three
+      // opens, and the user sees an ad far more rarely than every third time.
+      _exerciseOpens--;
+      debugPrint('AdManager: exercise ad due but not loaded — turn held');
+      loadInterstitialAd();
+      return;
+    }
+
+    _lastExerciseAdTime = DateTime.now();
+    debugPrint('AdManager: exercise open #$_exerciseOpens — SHOWING ad');
+    _interstitialAd!.show();
+  }
+
   // ── App Open (cold start only) ────────────────────────────────────────────
   void loadAppOpenAd() {
     // Disabled since the Guideline 4 rejection — see [appOpenAdEnabled]. There
@@ -469,11 +541,20 @@ class AdManager {
 }
 
 class AdNavigationObserver extends NavigatorObserver {
+  /// Must match the path registered in the router.
+  static const String _exerciseDetailsRoute = '/exercise_details';
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
     // Secondary interstitial trigger; the frequency cap means it can't stack
     // with the global-tap trigger. Skips system dialogs / bottom sheets.
+    // The exercise screen runs its own count-based cadence
+    // (showInterstitialOnExerciseOpen). If the observer also fired here, the
+    // time-based cap could put an ad on an open the count meant to leave
+    // clean — two rules disagreeing about the same moment.
+    if (route.settings.name == _exerciseDetailsRoute) return;
+
     if (route is MaterialPageRoute || route.settings.name != null) {
       AdManager().maybeShowInterstitialOnInteraction();
     }

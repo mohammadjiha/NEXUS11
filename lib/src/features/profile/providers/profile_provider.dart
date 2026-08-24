@@ -148,6 +148,9 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
     'streak': '$streak🔥',
     'progress': progressStr,
     'photoUrl': userModel?.photoUrl ?? user?.photoURL,
+    // The chosen bundled avatar, if any. Ranks BELOW photoUrl wherever it's
+    // drawn — see UserAvatar.
+    'avatarId': userModel?.avatarId,
     'thisWeek': '$thisWeekCount🏆',
     'role': userModel?.role ?? 'player',
     'uid': userModel?.uid ?? user?.uid,

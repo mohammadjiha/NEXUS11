@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../profile/data/avatar_catalog.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -202,14 +203,11 @@ class _PlayerAttendanceHistoryScreenState
             .toUpperCase();
     return Row(
       children: [
-        CircleAvatar(
-          radius: 7.w,
-          backgroundColor: _green.withValues(alpha: 0.15),
-          child: Text(initials.isNotEmpty ? initials : '?',
-              style: TextStyle(
-                  color: _green,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w700)),
+        UserAvatar(
+          size: 14.w,
+          photoUrl: widget.player.photoUrl,
+          avatarId: widget.player.avatarId,
+          initials: initials,
         ),
         SizedBox(width: 3.w),
         Expanded(

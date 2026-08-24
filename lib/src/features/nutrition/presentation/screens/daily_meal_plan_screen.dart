@@ -10,6 +10,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
+import '../../../player/providers/dashboard_providers.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../utils/meal_labels.dart';
 import '../../providers/food_image_provider.dart';
@@ -158,6 +159,13 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
       history.add(dayRecord);
     }
     await prefs.setString('nutrition_history', jsonEncode(history));
+
+    // The blob just changed on disk; ten providers are still holding the
+    // version they parsed at startup. Without this the day saves correctly and
+    // every calorie figure on the dashboard keeps showing the old number until
+    // the app is killed. See invalidateNutritionHistory for why the list lives
+    // beside the providers rather than here.
+    invalidateNutritionHistory(ref);
 
     await _syncProgressToCloud();
 

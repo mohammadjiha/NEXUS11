@@ -32,8 +32,23 @@ class AppRole {
       role != null && {admin, owner, gymAdmin}.contains(role.toLowerCase());
 
   /// Returns true if this is the app-level super admin.
-  static bool isSuperAdmin(String? role) =>
-      role != null && role.toLowerCase() == superAdmin;
+  ///
+  /// BOTH spellings, deliberately.
+  ///
+  /// The bootstrap account created by firestore.rules' own "Super Admin
+  /// bootstrap" clause is written with role `'SuperAdmin'` (PascalCase), while
+  /// [superAdmin] here is `'super_admin'`. Lowercasing PascalCase gives
+  /// `'superadmin'` — no underscore — so the old single comparison returned
+  /// FALSE for the very account it was meant to recognise.
+  ///
+  /// firestore.rules and storage.rules both already check the two spellings
+  /// explicitly; this brings the Dart side in line with them. Until now the
+  /// server would authorise a write that the client had refused to offer.
+  static bool isSuperAdmin(String? role) {
+    if (role == null) return false;
+    final r = role.toLowerCase();
+    return r == superAdmin || r == 'superadmin';
+  }
 
   /// Returns true if the given role is a player (regular gym member).
   /// Case-sensitive: role strings are stored/compared verbatim (unlike

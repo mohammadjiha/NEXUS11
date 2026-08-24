@@ -526,6 +526,10 @@ service cloud.firestore {
       return [
         'updatedAt',
         'firstName', 'lastName', 'phone', 'photoUrl', 'authProvider',
+        // Which bundled avatar the user picked. Self-editable like photoUrl,
+        // and for the same reason: it only ever names a file that ships with
+        // the app, and affects nothing but how their own face is drawn.
+        'avatarId',
         'weight', 'height', 'bodyFat', 'muscleMass', 'goal', 'fitnessLevel',
         'age', 'dateOfBirth',
         'lastLogin', 'deviceInfo', 'appVersion',

@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../gym/data/exercises_repository.dart';
+import '../../../gym/models/exercise_model.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../player/providers/fitness_score_provider.dart';
+import '../../../smart_workout/providers/exercise_media_provider.dart';
+import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
+import '../../../../core/utils/image_decode.dart';
+
+/// Finds an exercise the assistant named in its reply.
+///
+/// Scans the bundled library — the same 1,189 entries the workout screens use —
+/// and returns the LONGEST name found in the text. Longest wins because
+/// "Bench Press" is a substring of "Incline Bench Press": matching the short
+/// one first would attach the wrong video to a reply about the long one.
+///
+/// Returns null when nothing matches, which is the common case. A reply about
+/// nutrition should carry no video card.
+String? exerciseNamedIn(WidgetRef ref, String reply) {
+  final groups = ref.read(allExercisesProvider).asData?.value;
+  if (groups == null || reply.trim().length < 4) return null;
+
+  final haystack = reply.toLowerCase();
+  String? best;
+
+  for (final group in groups) {
+    for (final exercise in group.exercises) {
+      final name = exercise.name.toLowerCase().trim();
+      // Very short library names ("Row", "Dip") appear inside ordinary
+      // sentences and would fire on almost every reply.
+      if (name.length < 8) continue;
+      if (!haystack.contains(name)) continue;
+      if (best == null || name.length > best.length) best = exercise.name;
+    }
+  }
+  return best;
+}
+
+/// True when the reply is about the user's own progress.
+///
+/// Keyword matching, deliberately narrow. The alternative — asking the model to
+/// return structured output — means changing the prompt and the Cloud Function,
+/// and a model that sometimes forgets the format leaves the card missing with
+/// no way to tell why.
+bool mentionsProgress(String reply) {
+  final t = reply.toLowerCase();
+  const needles = [
+    'fitness score', 'your score', 'progress', 'improv',
+    'درجة اللياقة', 'تقدم', 'تقدّم', 'تحسن', 'تحسّن',
+  ];
+  return needles.any(t.contains);
+}
+
+/// A video card under a bot message, for an exercise it named.
+///
+/// The thumbnail comes from YouTube (hqdefault), the artwork from the muscle
+/// group — both already wired for the session screen, so this adds no new
+/// asset and no new network dependency.
+class ChatVideoCard extends ConsumerWidget {
+  const ChatVideoCard({super.key, required this.exerciseName});
+
+  final String exerciseName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final exercise = ref.watch(exerciseByNameProvider(exerciseName));
+    final thumb = ref.watch(exerciseThumbnailProvider(exerciseName));
+    if (exercise == null) return const SizedBox.shrink();
+
+    final hasVideo = thumb != null;
+
+    return Padding(
+      padding: EdgeInsets.only(top: 1.2.h),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // Reuses the sheet the exercise list already opens, so the player gets
+        // the same viewer everywhere instead of a second one that behaves
+        // slightly differently.
+        onTap: hasVideo
+            // Takes the NAME, not the model — it resolves the exercise itself,
+            // the same way the session screen calls it.
+            ? () => ExerciseVideoSheet.show(context, exercise.name)
+            : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: NexusPalette.ink,
+            borderRadius: BorderRadius.circular(4.w),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    height: 18.h,
+                    width: double.infinity,
+                    child: thumb == null
+                        ? _fallbackImage(context, exercise)
+                        : Image.network(
+                            thumb,
+                            fit: BoxFit.cover,
+                            // Caps decoded pixels; hqdefault is 480x360 but the
+                            // slot is a fraction of that.
+                            cacheHeight: 480,
+                            errorBuilder: (_, _, _) =>
+                                _fallbackImage(context, exercise),
+                          ),
+                  ),
+                  // Scrim, so the title below stays legible on a bright frame.
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.15),
+                            Colors.black.withValues(alpha: 0.65),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasVideo)
+                    Container(
+                      width: 14.w,
+                      height: 14.w,
+                      decoration: const BoxDecoration(
+                        color: kBrandOrange,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 22.sp,
+                      ),
+                    ),
+                  if (exercise.targetMuscleGroup.trim().isNotEmpty)
+                    PositionedDirectional(
+                      top: 2.5.w,
+                      start: 2.5.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2.6.w,
+                          vertical: 0.4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          exercise.targetMuscleGroup,
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(3.5.w, 1.4.h, 3.5.w, 1.6.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exercise.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        height: 1.25,
+                      ),
+                    ),
+                    SizedBox(height: 0.4.h),
+                    Text(
+                      hasVideo
+                          ? L.t('Tap to watch the form',
+                              'اضغط لمشاهدة الأداء')
+                          // Said plainly rather than showing a play button
+                          // that does nothing.
+                          : L.t('No video for this one',
+                              'لا يوجد فيديو لهذه الحركة'),
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The player's fitness score, under a bot message about their progress.
+///
+/// Reads [fitnessScoreProvider] — the same figure the dashboard's radar shows,
+/// so the assistant and the chart can never disagree.
+class ChatScoreCard extends ConsumerWidget {
+  const ChatScoreCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final score = ref.watch(fitnessScoreProvider);
+    final measured = score.measured.toList();
+
+    // overall is null below three measured axes — see FitnessScore. Rather
+    // than print a number averaged over one reading, say what's missing.
+    if (score.overall == null) {
+      return _shell(
+        child: Row(
+          children: [
+            Icon(
+              Icons.insights_rounded,
+              size: 18.sp,
+              color: NexusPalette.muted,
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                L.t(
+                  'Not enough data for a score yet — log meals, water or a scan.',
+                  'البيانات لا تكفي لحساب درجة بعد — سجّل وجبات أو ماءً أو قياساً.',
+                ),
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: NexusPalette.muted,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _shell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${score.overall}',
+                style: TextStyle(
+                  fontSize: 26.sp,
+                  fontWeight: FontWeight.w900,
+                  color: kBrandOrange,
+                  letterSpacing: -1,
+                ),
+                // Tajawal ships no Latin digits, and the strut MUST carry its
+                // own fontSize — without it the line box is pinned to the
+                // ambient default and the glyphs paint outside it.
+                strutStyle: StrutStyle(
+                  fontSize: 26.sp,
+                  forceStrutHeight: true,
+                  height: 1.0,
+                  leading: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+              SizedBox(width: 1.5.w),
+              Padding(
+                padding: EdgeInsets.only(bottom: 0.4.h),
+                child: Text(
+                  L.t('/ 100 fitness score', '/ ١٠٠ درجة لياقة'),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: NexusPalette.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.4.h),
+          // One bar per measured axis. Axes with no data are left out
+          // entirely rather than drawn at zero — an empty bar reads as "you
+          // scored nothing", which is a different statement.
+          ...measured.map(
+            (a) => Padding(
+              padding: EdgeInsets.only(bottom: 0.9.h),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 22.w,
+                    child: Text(
+                      _axisLabel(a.axis),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: NexusPalette.muted,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: a.ratio!.clamp(0.0, 1.0),
+                        minHeight: 0.8.h,
+                        backgroundColor: Colors.white,
+                        color: kBrandOrange,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 2.5.w),
+                  SizedBox(
+                    width: 14.w,
+                    child: Text(
+                      a.display,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w800,
+                        color: NexusPalette.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shell({required Widget child}) => Padding(
+    padding: EdgeInsets.only(top: 1.2.h),
+    child: Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(4.w),
+      ),
+      child: child,
+    ),
+  );
+
+  String _axisLabel(ScoreAxis a) => switch (a) {
+    ScoreAxis.calorie => L.t('Calories', 'السعرات'),
+    ScoreAxis.bmi => L.t('BMI', 'الكتلة'),
+    ScoreAxis.bpm => L.t('Heart', 'النبض'),
+    ScoreAxis.hydration => L.t('Water', 'الماء'),
+    ScoreAxis.sleep => L.t('Sleep', 'النوم'),
+    ScoreAxis.steps => L.t('Steps', 'الخطوات'),
+  };
+}
+
+/// The muscle-group photo used when there is no video thumbnail.
+///
+/// Was written out twice — once as the no-thumbnail case and once as the
+/// network image's errorBuilder — with the same three-line comment copied
+/// alongside it and the indentation already drifting apart. One copy is
+/// enough, and it means the decode cap below can't be added to one and
+/// forgotten on the other.
+Widget _fallbackImage(BuildContext context, ExerciseModel exercise) {
+  // exerciseImageFor returns the bare NAME ("chest"); the folder and extension
+  // are added here, exactly as exerciseHeroProvider does.
+  return Image.asset(
+    'assets/images/muscles/${exerciseImageFor(exercise)}.jpg',
+    fit: BoxFit.cover,
+    // Full bubble width; the slot is 18.h tall but cover is driven by width.
+    cacheWidth: decodePx(context, 78.w),
+    errorBuilder: (_, _, _) => ColoredBox(color: NexusPalette.ink),
+  );
+}

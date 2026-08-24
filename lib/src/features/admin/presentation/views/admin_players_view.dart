@@ -24,6 +24,7 @@ import '../screens/admin_dashboard_screen.dart';
 import '../screens/archived_players_screen.dart';
 import '../screens/import_players_screen.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../profile/data/avatar_catalog.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -1203,17 +1204,11 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
               final c = coaches[i];
               final cName = '${c.firstName ?? ''} ${c.lastName ?? ''}'.trim();
               return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: const Color(
-                    0xFF5BA8FF,
-                  ).withValues(alpha: 0.15),
-                  child: Text(
-                    cName.isNotEmpty ? cName[0].toUpperCase() : '?',
-                    style: const TextStyle(
-                      color: Color(0xFF5BA8FF),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                leading: UserAvatar(
+                  size: 11.w,
+                  photoUrl: c.photoUrl,
+                  avatarId: c.avatarId,
+                  initials: cName.isNotEmpty ? cName[0].toUpperCase() : '',
                 ),
                 title: Text(
                   cName.isEmpty ? c.email : cName,

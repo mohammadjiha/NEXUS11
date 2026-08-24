@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
@@ -7,21 +8,37 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../providers/body_metrics_provider.dart';
+import '../../data/avatar_catalog.dart';
+import '../../data/profile_photo_service.dart';
 import '../../providers/profile_provider.dart';
+import 'avatar_picker_screen.dart';
 import '../../services/inbody_ai_service.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header is dark and runs under the status bar, so its icons flip
+      // to white. Scoped here so the rest of the app keeps dark ones.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+      backgroundColor: Colors.white,
+      // No SafeArea at the top: the dark panel absorbs the inset itself, the
+      // way the workout and hub headers do. SafeArea would have reserved a
+      // white strip above it.
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           children: [
-            _buildTopBar(context),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
@@ -39,64 +56,77 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
+  /// The row that sits ON the dark header panel.
+  ///
+  /// Title on the START edge beside the back button, not centred: the
+  /// reference puts it there, and it leaves the settings button alone on the
+  /// far side instead of squeezing a centred title between two controls.
   Widget _buildTopBar(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.5.h),
-      color: Colors.white,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          GestureDetector(
-            onTap: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-            child: Container(
-              width: 8.w,
-              height: 8.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA)),
-              ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 14.sp,
-                color: const Color(0xFF1C1C1E),
-              ),
+    return Row(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            }
+          },
+          child: Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(
+              // Translucent white on the dark panel, so one widget works
+              // whatever the panel's exact shade.
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              // Carries matchTextDirection and flips in Arabic. The old
+              // arrow_back_ios_new_rounded does NOT.
+              Icons.arrow_back_rounded,
+              size: 15.sp,
+              color: Colors.white,
             ),
           ),
-          Text(
+        ),
+        SizedBox(width: 3.w),
+        Expanded(
+          child: Text(
             'nav_profile'.tr(context),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 18.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              letterSpacing: -0.4,
             ),
           ),
-          GestureDetector(
-            onTap: () => context.push('/profile_settings'),
-            child: Container(
-              width: 8.w,
-              height: 8.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA)),
-              ),
-              child: Icon(
-                Icons.settings_outlined,
-                size: 16.sp,
-                color: const Color(0xFF1C1C1E),
-              ),
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.push('/profile_settings'),
+          child: Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.tune_rounded,
+              size: 15.sp,
+              color: Colors.white,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -115,21 +145,35 @@ class ProfileScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Cover Image
+              // One dark panel holding the header row, with rounded bottom
+              // corners — the avatar straddles its lower edge.
+              //
+              // The bar and the cover used to be two separate widgets: a
+              // white row, then a black strip under it. Merging them is what
+              // the reference shows, and it removes a seam that existed for
+              // no reason.
+              //
+              // The old cover was a gradient from #1C1C1E to #2C2C2E and back
+              // — stops 16 units apart, which is not a visible gradient. Flat
+              // ink says the same thing honestly.
               Container(
                 width: double.infinity,
-                height: 10.h,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xFF1C1C1E),
-                      Color(0xFF2C2C2E),
-                      Color(0xFF1C1C1E),
-                    ],
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                  ),
+                padding: EdgeInsetsDirectional.only(
+                  start: 4.8.w,
+                  end: 4.8.w,
+                  top: MediaQuery.paddingOf(context).top + 1.5.h,
+                  // Deep enough that the avatar can sit half on the panel and
+                  // half on the white below it.
+                  bottom: 6.h,
                 ),
-                // We can add a pattern here if we want using CustomPaint, but keeping it simple gradient for now
+                decoration: BoxDecoration(
+                  color: NexusPalette.ink,
+                  borderRadius: BorderRadiusDirectional.only(
+                    bottomStart: Radius.circular(7.w),
+                    bottomEnd: Radius.circular(7.w),
+                  ).resolve(Directionality.of(context)),
+                ),
+                child: _buildTopBar(context),
               ),
               // Avatar and Info
               Padding(
@@ -138,72 +182,26 @@ class ProfileScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Transform.translate(
-                      offset: Offset(0, -3.h),
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 20.w,
-                            height: 20.w,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1C1C1E),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
-                              image:
-                                  (user['photoUrl'] as String?)?.isNotEmpty ??
-                                      false
-                                  ? DecorationImage(
-                                      image: NetworkImage(
-                                        user['photoUrl'] as String,
-                                      ),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : null,
-                            ),
-                            alignment: Alignment.center,
-                            child:
-                                (user['photoUrl'] as String?)?.isNotEmpty ??
-                                    false
-                                ? null
-                                : Text(
-                                    user['initials'] as String,
-                                    style: TextStyle(
-                                      fontSize: 24.sp,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          ),
-                          PositionedDirectional(
-                            bottom: 4,
-                            end: 0,
-                            child: Container(
-                              width: 4.w,
-                              height: 4.w,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF34C759),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                      // Half the frame's height, so it straddles the panel's
+                      // bottom edge instead of hanging below it.
+                      offset: Offset(0, -5.h),
+                      child: _avatarFrame(context, ref, user),
                     ),
                     Transform.translate(
-                      offset: Offset(0, -2.h),
+                      offset: Offset(0, -3.5.h),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             user['name'] as String,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 23.sp,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1C1C1E),
-                              letterSpacing: -0.4,
+                              fontSize: 24.sp,
+                              fontWeight: FontWeight.w900,
+                              color: NexusPalette.ink,
+                              letterSpacing: -0.8,
+                              height: 1.2,
                             ),
                           ),
                           SizedBox(height: 0.2.h),
@@ -211,7 +209,7 @@ class ProfileScreen extends ConsumerWidget {
                             '${user['handle']} · ${user['gym']}',
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: const Color(0xFF8E8E93),
+                              color: NexusPalette.muted,
                             ),
                           ),
                           SizedBox(height: 1.h),
@@ -219,7 +217,7 @@ class ProfileScreen extends ConsumerWidget {
                             user['bio'] as String,
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: const Color(0xFF3A3A3C),
+                              color: NexusPalette.ink,
                               height: 1.4,
                             ),
                           ),
@@ -259,12 +257,12 @@ class ProfileScreen extends ConsumerWidget {
                                   onPressed: () =>
                                       context.push('/profile_settings'),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF1C1C1E),
+                                    backgroundColor: kBrandOrange,
                                     padding: EdgeInsets.symmetric(
-                                      vertical: 1.5.h,
+                                      vertical: 1.8.h,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(3.w),
+                                      borderRadius: BorderRadius.circular(99),
                                     ),
                                     elevation: 0,
                                   ),
@@ -272,7 +270,7 @@ class ProfileScreen extends ConsumerWidget {
                                     'edit_profile'.tr(context),
                                     style: TextStyle(
                                       fontSize: 16.sp,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w900,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -290,20 +288,13 @@ class ProfileScreen extends ConsumerWidget {
                                     width: 12.w,
                                     height: 12.w,
                                     decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF007AFF,
-                                      ).withValues(alpha: 0.15),
+                                      color: NexusPalette.fill,
                                       borderRadius: BorderRadius.circular(3.w),
-                                      border: Border.all(
-                                        color: const Color(
-                                          0xFF007AFF,
-                                        ).withValues(alpha: 0.5),
-                                      ),
                                     ),
                                     child: Icon(
                                       Icons.people_alt_rounded,
-                                      color: const Color(0xFF005BB5),
-                                      size: 20.sp,
+                                      color: kBrandOrange,
+                                      size: 19.sp,
                                     ),
                                   ),
                                 ),
@@ -331,8 +322,8 @@ class ProfileScreen extends ConsumerWidget {
               Container(
                 decoration: const BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Color(0xFFF0F0F5)),
-                    bottom: BorderSide(color: Color(0xFFF0F0F5)),
+                    top: BorderSide(color: NexusPalette.line),
+                    bottom: BorderSide(color: NexusPalette.line),
                   ),
                 ),
                 child: Row(
@@ -346,7 +337,7 @@ class ProfileScreen extends ConsumerWidget {
                     _buildStatItem(
                       user['progress'] as String,
                       L.t('Progress', 'تقدّم'),
-                      valColor: const Color(0xFF34C759),
+                      valColor: NexusPalette.good,
                     ),
                     _buildDivider(),
                     _buildStatItem(user['thisWeek'] as String,
@@ -396,16 +387,170 @@ class ProfileScreen extends ConsumerWidget {
     context.push('/payment');
   }
 
+  /// The avatar, set in a white squircle that cuts into the dark header.
+  ///
+  /// The frame is a rounded SQUARE, not a ring — that's what makes the shape
+  /// read as a notch carved out of the panel rather than as a circle with a
+  /// thick white outline. It's also why the avatar can't just carry a
+  /// `borderWidth`: a circular border of any thickness is still a circle.
+  ///
+  /// The photo is a SQUIRCLE too, not a circle.
+  ///
+  /// That's what closes the gap. A circle inside a rounded square leaves four
+  /// crescents of white at the corners that no amount of scaling removes —
+  /// growing the circle to cover them makes it overflow the flat edges first.
+  /// Matching the two shapes means the photo tracks the frame all the way
+  /// round, and the white becomes an even border instead of four gaps.
+  ///
+  /// The corner radius is 34% of the side. Much lower and it looks like a
+  /// square with rounded corners; at 50% it becomes a circle and the effect
+  /// disappears entirely.
+  Widget _avatarFrame(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> user,
+  ) {
+    final frame = 24.w;
+    // A thin, even orange border — the same width on the flats AND in the
+    // corners, which only works because both shapes are squircles.
+    final inset = 1.2.w;
+    final inner = frame - inset * 2;
+
+    return SizedBox(
+      width: frame,
+      height: frame,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          // The border itself, drawn as a filled shape rather than a
+          // Border.all: a border is painted INSIDE the box, so the photo
+          // stacked on top would cover it. A filled squircle with the photo
+          // inset on top leaves exactly `inset` of orange showing all round.
+          Container(
+            width: frame,
+            height: frame,
+            decoration: BoxDecoration(
+              color: kBrandOrange,
+              borderRadius: BorderRadius.circular(frame * 0.34),
+            ),
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // Tapping the avatar opens the picker. Before, the only way to
+            // change it was Settings -> Profile photo, and nothing on the
+            // avatar said so.
+            onTap: () => _openAvatarPicker(context, ref, user),
+            child: ClipRRect(
+              // Clipped to the frame's own curve, inset by the border. Using
+              // UserAvatar's circle here is what left the corner gaps.
+              borderRadius: BorderRadius.circular(
+                frame * 0.34 - inset,
+              ),
+              child: SizedBox(
+                width: inner,
+                height: inner,
+                child: UserAvatar(
+                  // Square, not round: the ClipRRect above supplies the shape,
+                  // and a circle inside it would clip twice and shrink again.
+                  size: inner,
+                  shape: BoxShape.rectangle,
+                  photoUrl: user['photoUrl'] as String?,
+                  avatarId: user['avatarId'] as String?,
+                  initials: user['initials'] as String,
+                ),
+              ),
+            ),
+          ),
+
+          // Edit badge, hanging off the frame's bottom-start corner.
+          //
+          // IgnorePointer: the badge sits INSIDE the tap target, so without it
+          // a tap that lands on the badge would miss the GestureDetector
+          // behind it and do nothing.
+          PositionedDirectional(
+            bottom: -1.2.w,
+            start: -1.2.w,
+            child: IgnorePointer(
+              child: Container(
+                width: 8.w,
+                height: 8.w,
+                decoration: BoxDecoration(
+                  color: kBrandOrange,
+                  shape: BoxShape.circle,
+                  // White. Ink was tried and read as a black outline against
+                  // the orange frame — see the reference, where the badge has
+                  // a white ring.
+                  border: Border.all(color: Colors.white, width: 2.5),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.edit_rounded,
+                  color: Colors.white,
+                  size: 12.sp,
+                ),
+              ),
+            ),
+          ),
+
+          // Online dot, on the opposite corner so the two never collide.
+          PositionedDirectional(
+            bottom: 0.4.w,
+            end: 0.4.w,
+            child: IgnorePointer(
+              child: Container(
+                width: 4.5.w,
+                height: 4.5.w,
+                decoration: BoxDecoration(
+                  color: NexusPalette.good,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opens the avatar picker, and refreshes the profile when it saves.
+  ///
+  /// The picker writes `avatarId` itself; this only has to invalidate the
+  /// aggregate provider so the header redraws.
+  Future<void> _openAvatarPicker(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> user,
+  ) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AvatarPickerScreen(
+          currentAvatarId: user['avatarId'] as String?,
+          hasPhoto: ((user['photoUrl'] as String?) ?? '').isNotEmpty,
+          onUpload: () async {
+            final ok = await pickCropAndUploadProfilePhoto(context, ref);
+            // Close the picker on success — the uploaded photo outranks any
+            // avatar, so there is nothing left to choose here.
+            if (ok && context.mounted) Navigator.pop(context, true);
+          },
+        ),
+      ),
+    );
+    if (saved == true) ref.invalidate(profileUserProvider);
+  }
+
   Widget _buildIconButton(IconData icon) {
     return Container(
-      width: 12.w,
-      height: 12.w,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
-        borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+      width: 11.w,
+      height: 11.w,
+      decoration: const BoxDecoration(
+        color: NexusPalette.fill,
+        shape: BoxShape.circle,
       ),
-      child: Icon(icon, color: const Color(0xFF3A3A3C), size: 18.sp),
+      alignment: Alignment.center,
+      child: Icon(icon, color: NexusPalette.ink, size: 16.sp),
     );
   }
 
@@ -422,7 +567,7 @@ class ProfileScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: valColor ?? const Color(0xFF1C1C1E),
+                  color: valColor ?? NexusPalette.ink,
                 ),
               ),
             ),
@@ -434,7 +579,7 @@ class ProfileScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF8E8E93),
+                  color: NexusPalette.muted,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -446,7 +591,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildDivider() {
-    return Container(width: 1, height: 5.h, color: const Color(0xFFF0F0F5));
+    return Container(width: 1, height: 5.h, color: NexusPalette.fill);
   }
 
   Widget _buildSegmentTabs(WidgetRef ref) {
@@ -455,8 +600,8 @@ class ProfileScreen extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 4.8.w),
       padding: EdgeInsets.all(0.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFE5E5EA),
-        borderRadius: BorderRadius.circular(3.w),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Row(
         children: [
@@ -485,27 +630,20 @@ class ProfileScreen extends ConsumerWidget {
           duration: const Duration(milliseconds: 150),
           padding: EdgeInsets.symmetric(vertical: 1.2.h),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(2.5.w),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : [],
+            // Orange pill, no shadow. The white-on-grey pill was the only
+            // raised surface left on a page of flat cards.
+            color: isSelected ? kBrandOrange : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
-              color: isSelected
-                  ? const Color(0xFF1C1C1E)
-                  : const Color(0xFF8E8E93),
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w900,
+              color: isSelected ? Colors.white : NexusPalette.muted,
             ),
           ),
         ),
@@ -553,10 +691,10 @@ class ProfileScreen extends ConsumerWidget {
                       border: Border(
                         right: isRightEdge
                             ? BorderSide.none
-                            : const BorderSide(color: Color(0xFFF0F0F5)),
+                            : const BorderSide(color: NexusPalette.line),
                         bottom: isBottomEdge
                             ? BorderSide.none
-                            : const BorderSide(color: Color(0xFFF0F0F5)),
+                            : const BorderSide(color: NexusPalette.line),
                       ),
                     ),
                     padding: EdgeInsets.all(2.5.w),
@@ -572,7 +710,7 @@ class ProfileScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 20.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF1C1C1E),
+                                  color: NexusPalette.ink,
                                 ),
                               ),
                               TextSpan(
@@ -580,7 +718,7 @@ class ProfileScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF8E8E93),
+                                  color: NexusPalette.muted,
                                 ),
                               ),
                             ],
@@ -591,7 +729,7 @@ class ProfileScreen extends ConsumerWidget {
                           m['label'] as String,
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: NexusPalette.muted,
                           ),
                         ),
                         SizedBox(height: 0.5.h),
@@ -601,10 +739,10 @@ class ProfileScreen extends ConsumerWidget {
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w800,
                             color: m['isNeutral'] as bool
-                                ? const Color(0xFF8E8E93)
+                                ? NexusPalette.muted
                                 : (m['isUp'] as bool
-                                      ? const Color(0xFF34C759)
-                                      : const Color(0xFFFF3B30)),
+                                      ? NexusPalette.good
+                                      : NexusPalette.bad),
                           ),
                         ),
                       ],
@@ -669,7 +807,7 @@ class ProfileScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF34C759),
+                      color: NexusPalette.good,
                     ),
                   ),
                 ],
@@ -686,10 +824,10 @@ class ProfileScreen extends ConsumerWidget {
       width: 20.w,
       height: 26.w,
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: NexusPalette.fill,
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
-          color: const Color(0xFFD1D1D6),
+          color: NexusPalette.line,
         ), // Dashboard dash pattern requires custom painter
       ),
       child: Column(
@@ -698,12 +836,12 @@ class ProfileScreen extends ConsumerWidget {
           Container(
             padding: EdgeInsets.all(1.5.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFE5E5EA),
+              color: NexusPalette.line,
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Icon(
               Icons.add_rounded,
-              color: const Color(0xFF8E8E93),
+              color: NexusPalette.muted,
               size: 16.sp,
             ),
           ),
@@ -713,7 +851,7 @@ class ProfileScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF8E8E93),
+              color: NexusPalette.muted,
             ),
           ),
         ],
@@ -751,7 +889,7 @@ class ProfileScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF3A3A3C),
+                color: NexusPalette.ink,
                 height: 1.2,
               ),
             ),
@@ -780,43 +918,43 @@ class ProfileScreen extends ConsumerWidget {
                 _buildActivityBar(
                   'S',
                   activity[5],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 6,
                 ),
                 _buildActivityBar(
                   'S',
                   activity[6],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 7,
                 ),
                 _buildActivityBar(
                   'M',
                   activity[0],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 1,
                 ),
                 _buildActivityBar(
                   'T',
                   activity[1],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 2,
                 ),
                 _buildActivityBar(
                   'W',
                   activity[2],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 3,
                 ),
                 _buildActivityBar(
                   'T',
                   activity[3],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 4,
                 ),
                 _buildActivityBar(
                   'F',
                   activity[4],
-                  const Color(0xFF1C1C1E),
+                  NexusPalette.ink,
                   isToday: DateTime.now().weekday == 5,
                 ),
               ],
@@ -860,7 +998,7 @@ class ProfileScreen extends ConsumerWidget {
                       padding: EdgeInsets.all(4.w),
                       child: Text(
                         'no_data_yet'.tr(context),
-                        style: const TextStyle(color: Color(0xFF8E8E93)),
+                        style: const TextStyle(color: NexusPalette.muted),
                       ),
                     ),
                   )
@@ -886,7 +1024,7 @@ class ProfileScreen extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF3A3A3C),
+                                      color: NexusPalette.ink,
                                     ),
                                   ),
                                 ),
@@ -894,7 +1032,7 @@ class ProfileScreen extends ConsumerWidget {
                                   child: Container(
                                     height: 0.8.h,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF0F0F5),
+                                      color: NexusPalette.fill,
                                       borderRadius: BorderRadius.circular(1.w),
                                     ),
                                     alignment: AlignmentDirectional.centerStart,
@@ -920,7 +1058,7 @@ class ProfileScreen extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF3A3A3C),
+                                      color: NexusPalette.ink,
                                     ),
                                   ),
                                 ),
@@ -947,8 +1085,8 @@ class ProfileScreen extends ConsumerWidget {
     return Container(
       decoration: const BoxDecoration(
         border: Border(
-          right: BorderSide(color: Color(0xFFF0F0F5)),
-          bottom: BorderSide(color: Color(0xFFF0F0F5)),
+          right: BorderSide(color: NexusPalette.line),
+          bottom: BorderSide(color: NexusPalette.line),
         ),
       ),
       padding: EdgeInsets.all(2.5.w),
@@ -961,13 +1099,13 @@ class ProfileScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: valSize ?? 20.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: NexusPalette.ink,
             ),
           ),
           SizedBox(height: 0.3.h),
           Text(
             lbl,
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
           ),
           SizedBox(height: 0.5.h),
           Text(
@@ -976,8 +1114,8 @@ class ProfileScreen extends ConsumerWidget {
               fontSize: 12.sp,
               fontWeight: FontWeight.w800,
               color: neutral
-                  ? const Color(0xFF8E8E93)
-                  : const Color(0xFF34C759),
+                  ? NexusPalette.muted
+                  : NexusPalette.good,
             ),
           ),
         ],
@@ -1006,7 +1144,7 @@ class ProfileScreen extends ConsumerWidget {
                 margin: EdgeInsets.symmetric(horizontal: 0.5.w),
                 decoration: BoxDecoration(
                   color: isToday
-                      ? const Color(0xFF007AFF)
+                      ? kBrandOrange
                       : color.withValues(alpha: val == 0 ? 0.2 : 1.0),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(1.w),
@@ -1022,8 +1160,8 @@ class ProfileScreen extends ConsumerWidget {
               fontSize: 11.sp,
               fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
               color: isToday
-                  ? const Color(0xFF1C1C1E)
-                  : const Color(0xFFC7C7CC),
+                  ? NexusPalette.ink
+                  : NexusPalette.faint,
             ),
           ),
         ],
@@ -1044,7 +1182,7 @@ class ProfileScreen extends ConsumerWidget {
                   padding: EdgeInsets.all(4.w),
                   child: Text(
                     'no_records_yet_go_lift'.tr(context),
-                    style: const TextStyle(color: Color(0xFF8E8E93)),
+                    style: const TextStyle(color: NexusPalette.muted),
                   ),
                 ),
               )
@@ -1054,7 +1192,7 @@ class ProfileScreen extends ConsumerWidget {
                     margin: EdgeInsets.only(bottom: 1.h),
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9F9FB),
+                      color: NexusPalette.fill,
                       borderRadius: BorderRadius.circular(3.w),
                     ),
                     child: Row(
@@ -1086,7 +1224,7 @@ class ProfileScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 15.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF1C1C1E),
+                                  color: NexusPalette.ink,
                                 ),
                               ),
                               SizedBox(height: 0.2.h),
@@ -1094,7 +1232,7 @@ class ProfileScreen extends ConsumerWidget {
                                 r['date'] as String,
                                 style: TextStyle(
                                   fontSize: 12.sp,
-                                  color: const Color(0xFF8E8E93),
+                                  color: NexusPalette.muted,
                                 ),
                               ),
                             ],
@@ -1108,7 +1246,7 @@ class ProfileScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 17.sp,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1C1C1E),
+                                color: NexusPalette.ink,
                               ),
                             ),
                             SizedBox(height: 0.3.h),
@@ -1118,7 +1256,7 @@ class ProfileScreen extends ConsumerWidget {
                                 vertical: 0.3.h,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE8FFF0),
+                                color: NexusPalette.good.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(1.5.w),
                               ),
                               child: Text(
@@ -1126,7 +1264,7 @@ class ProfileScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 11.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF1A7A30),
+                                  color: NexusPalette.good,
                                 ),
                               ),
                             ),
@@ -1166,7 +1304,7 @@ class ProfileScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: NexusPalette.ink,
                   ),
                 ),
                 if (actionText != null)
@@ -1177,7 +1315,7 @@ class ProfileScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF007AFF),
+                        color: kBrandOrange,
                       ),
                     ),
                   ),
@@ -1323,7 +1461,7 @@ class ProfileScreen extends ConsumerWidget {
                       width: 12.w,
                       height: 0.6.h,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
+                        color: NexusPalette.line,
                         borderRadius: BorderRadius.circular(1.w),
                       ),
                     ),
@@ -1334,7 +1472,7 @@ class ProfileScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 20.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: NexusPalette.ink,
                     ),
                   ),
                   SizedBox(height: 3.h),
@@ -1346,12 +1484,10 @@ class ProfileScreen extends ConsumerWidget {
                       width: double.infinity,
                       padding: EdgeInsets.symmetric(vertical: 2.h),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF007AFF), Color(0xFF5856D6)],
-                          begin: AlignmentDirectional.topStart,
-                          end: AlignmentDirectional.bottomEnd,
-                        ),
-                        borderRadius: BorderRadius.circular(3.w),
+                        // Was a blue-to-violet gradient — a colour pair that
+                        // appears nowhere else in the app.
+                        color: kBrandOrange,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                       child: isAnalyzing
                           ? const Center(
@@ -1386,7 +1522,7 @@ class ProfileScreen extends ConsumerWidget {
                       'extracts_scan_file_desc'.tr(context),
                       style: TextStyle(
                         fontSize: 15.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: NexusPalette.muted,
                       ),
                     ),
                   ),
@@ -1532,7 +1668,7 @@ class ProfileScreen extends ConsumerWidget {
                         if (context.mounted) context.pop();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
+                        backgroundColor: NexusPalette.ink,
                         padding: EdgeInsets.symmetric(vertical: 1.8.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
@@ -1567,7 +1703,7 @@ class ProfileScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF8E8E93),
+            color: NexusPalette.muted,
           ),
         ),
         SizedBox(height: 0.8.h),
@@ -1577,11 +1713,11 @@ class ProfileScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 20.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: NexusPalette.ink,
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: const Color(0xFFF5F5F7),
+            fillColor: NexusPalette.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide: BorderSide.none,

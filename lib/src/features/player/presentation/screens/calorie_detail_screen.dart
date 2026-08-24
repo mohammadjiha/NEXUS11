@@ -9,7 +9,6 @@ import '../../../wearables/providers/wearables_provider.dart';
 import '../../providers/dashboard_providers.dart';
 import '../widgets/metric_detail_scaffold.dart';
 import 'macro_detail_screen.dart';
-import 'player_dashboard_screen.dart' show nutritionTodayProvider;
 
 /// Calories eaten, over time.
 ///

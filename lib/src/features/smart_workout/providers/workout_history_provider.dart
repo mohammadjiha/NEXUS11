@@ -111,15 +111,21 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
   @override
   List<CompletedSession> build() {
     ref.onDispose(() => _sub?.cancel());
-    ref.listen(authStateProvider, (previous, next) {
-      _sub?.cancel();
-      final user = next.asData?.value;
-      if (user != null) {
-        _listen(user.uid);
-      } else {
-        state = [];
-      }
-    }, fireImmediately: true);
+    ref.listen(
+      authStateProvider,
+      (previous, next) {
+        _sub?.cancel();
+        final user = next.asData?.value;
+        if (user != null) {
+          _listen(user.uid);
+        } else {
+          state = [];
+        }
+      },
+      fireImmediately: true,
+      onError: (error, _) =>
+          debugPrint('WorkoutHistory: auth stream failed: $error'),
+    );
     return [];
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import '../../../core/utils/image_decode.dart';
 
 /// Brand orange, sampled from the design (#F97316).
 ///
@@ -100,6 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
                     'assets/images/nexus_logo.png',
                     width: 28.w,
                     height: 28.w,
+                    cacheWidth: decodePx(context, 28.w),
                     // The mark is drawn white so it reads as a cut-out of the
                     // orange, matching the reference.
                     color: Colors.white,

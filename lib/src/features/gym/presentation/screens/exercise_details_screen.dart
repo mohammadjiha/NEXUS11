@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
@@ -7,11 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/plan/providers/my_plan_provider.dart';
+import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/utils/image_decode.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -24,6 +28,21 @@ class ExerciseDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
+  // ── Type scale ────────────────────────────────────────────────────────────
+  static const double _kTitle = 20.0; // exercise name
+  static const double _kSubtitle = 13.5; // muscle • guide
+  static const double _kSection = 15.0; // "Steps", "Tips & warnings"
+  static const double _kBody = 14.0; // step text, warning text
+  static const double _kChip = 12.5; // tag pills
+  static const double _kCardLabel = 11.5; // info-grid caption
+  static const double _kCardValue = 14.0; // info-grid value
+  static const double _kButton = 15.0; // CTA labels
+
+  /// The soft warm tint the warning panel sits on. Derived from the palette's
+  /// carbs amber rather than picked separately, so it belongs to the same
+  /// family as everything else on the page.
+  static const _kWarnTint = Color(0xFFFDF5E9);
+
   YoutubePlayerController? _ytController;
   bool _isWebViewSupported = false;
   bool _isYouTube = false;
@@ -32,6 +51,17 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   @override
   void initState() {
     super.initState();
+
+    // Every third exercise opened carries an interstitial; the two in between
+    // open clean. Counted in AdManager, not here, so the cadence survives this
+    // screen being disposed and rebuilt on every open.
+    //
+    // After the first frame, so the ad goes up over a screen that has already
+    // drawn — not over a white flash mid-transition.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AdManager().showInterstitialOnExerciseOpen();
+    });
 
     _isWebViewSupported =
         kIsWeb ||
@@ -60,6 +90,10 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
     super.dispose();
   }
 
+  bool get _hasVideo =>
+      widget.exercise.videoLink.isNotEmpty &&
+      widget.exercise.videoLink != 'None';
+
   @override
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
@@ -78,492 +112,357 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         .watch(myPlanProvider.notifier)
         .isFavorite(exercise.name);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The top of the screen is white now that the controls sit above the
+      // video, so the clock and battery have to be dark to be seen at all.
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
         backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: AppBackButton(onPressed: () => context.pop()),
-        actions: [
-          IconButton(
-            icon: Icon(
-              isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isSaved
-                  ? const Color(0xFFFF3B30)
-                  : const Color(0xFF1C1C1E),
-              size: 26,
+        // The hero sits OUTSIDE the scroll view, so it holds the top of the
+        // screen while everything under it moves. Scrolling a playing video
+        // off the screen also tears down its WebView surface, which is why a
+        // pinned player is worth the fixed height it costs.
+        body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _hero(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsetsDirectional.only(
+                      start: 5.5.w,
+                      end: 5.5.w,
+                      top: 2.h,
+                      bottom: 5.h,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_hasVideo) ...[
+                          const Center(child: AdNativeWidget()),
+                          SizedBox(height: 2.4.h),
+                        ],
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: _kTitle.sp,
+                            fontWeight: FontWeight.w800,
+                            color: NexusPalette.ink,
+                            letterSpacing: -0.4,
+                            height: 1.25,
+                          ),
+                        ),
+                        SizedBox(height: 0.5.h),
+                        Text(
+                          '$targetMuscle • ${'exercise_guide'.tr(context)}',
+                          style: TextStyle(
+                            fontSize: _kSubtitle.sp,
+                            color: NexusPalette.muted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+
+                        // The identity of the exercise: what it trains, what
+                        // it needs, what kind of movement it is.
+                        //
+                        // Force type and level used to be here AND in the grid
+                        // below — the same two words printed twice, a few
+                        // centimetres apart. The chips keep identity, the grid
+                        // keeps detail, and nothing is said twice.
+                        Wrap(
+                          spacing: 2.w,
+                          runSpacing: 1.2.h,
+                          children: [
+                            _chip(targetMuscle, accent: true),
+                            _chip(equipment),
+                            _chip(exerciseType),
+                          ],
+                        ),
+                        SizedBox(height: 2.6.h),
+
+                        _formCheckButton(context, exercise),
+                        SizedBox(height: 2.6.h),
+
+                        _infoGrid(
+                          context,
+                          mechanics: mechanics,
+                          forceType: forceType,
+                          level: experienceLevel,
+                          secondaryMuscles: secondaryMuscles,
+                        ),
+
+                        if (steps.isNotEmpty) ...[
+                          SizedBox(height: 3.2.h),
+                          _sectionHeader(
+                            Icons.format_list_numbered_rounded,
+                            'steps'.tr(context),
+                          ),
+                          SizedBox(height: 1.8.h),
+                          _steps(steps),
+                        ],
+
+                        if (warnings.isNotEmpty && warnings != 'None') ...[
+                          SizedBox(height: 3.2.h),
+                          _warningPanel(context, warnings),
+                        ],
+
+                        SizedBox(height: 3.2.h),
+                        _addToPlanButton(context, exercise, isSaved),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            onPressed: () {
-              ref.read(myPlanProvider.notifier).toggleFavorite(exercise);
+      ),
+    );
+  }
+
+  // ── Hero ──────────────────────────────────────────────────────────────────
+
+  /// The video, or — when an exercise has none — the muscle-group photo.
+  ///
+  /// The old layout dropped the whole video block when videoLink was empty,
+  /// which left the page starting on a bare white app bar. Every exercise has
+  /// a target muscle, so every exercise can have a hero.
+  Widget _hero(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return Column(
+      children: [
+        // The status bar area is a toolbar, not a margin.
+        //
+        // It exists because the video no longer runs up under the notch —
+        // doing that cropped the top of every thumbnail with the clock and the
+        // battery, and on a video the top edge is usually where the subject
+        // is. That left a white band; putting the controls in it turns the
+        // leftover into the header, and the video keeps a clean frame with
+        // nothing floating on top of it.
+        SizedBox(height: topInset),
+        _topBar(context),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w),
+          child: ClipRRect(
+          borderRadius: BorderRadius.circular(6.w),
+          child: _hasVideo
+              // 16:9 exactly, because that is the shape of the thing being
+              // shown. A fixed 28.h box was taller than the frame, so cover
+              // cropped the top and bottom off the thumbnail — and once the
+              // player started, the same box letterboxed it back with black
+              // bars. Both were the box arguing with the video's own shape.
+              ? AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: ColoredBox(
+                    color: NexusPalette.ink,
+                    child: _videoHero(context),
+                  ),
+                )
+              // The muscle photos are portrait, so they keep a tall box.
+              : SizedBox(
+                  width: double.infinity,
+                  height: 28.h,
+                  child: ColoredBox(
+                    color: NexusPalette.ink,
+                    child: _photoHero(context),
+                  ),
+                ),
+        ),
+        ),
+      ],
+    );
+  }
+
+  /// Back, favourite — on white, above the video.
+  Widget _topBar(BuildContext context) {
+    final isSaved = ref
+        .watch(myPlanProvider.notifier)
+        .isFavorite(widget.exercise.name);
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: 4.w,
+        end: 4.w,
+        top: 0.6.h,
+        bottom: 1.4.h,
+      ),
+      child: Row(
+        children: [
+          _barButton(
+            icon: Icons.arrow_back_rounded,
+            onTap: () => context.pop(),
+          ),
+          const Spacer(),
+          _barButton(
+            icon: isSaved
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
+            // Red only once it means something. An always-red outline is
+            // decoration; red on a filled heart is a state.
+            iconColor: isSaved ? NexusPalette.bad : NexusPalette.ink,
+            onTap: () {
+              ref.read(myPlanProvider.notifier).toggleFavorite(widget.exercise);
               setState(() {});
             },
           ),
-          IconButton(
-            icon: const Icon(
-              Icons.more_horiz_rounded,
-              color: Color(0xFF1C1C1E),
-              size: 26,
-            ),
-            onPressed: () {},
-          ),
         ],
       ),
-      body: Column(
+    );
+  }
+
+  Widget _barButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color iconColor = NexusPalette.ink,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(
+          color: NexusPalette.fill,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: iconColor, size: 18.sp),
+      ),
+    );
+  }
+
+  Widget _photoHero(BuildContext context) {
+    return Image.asset(
+      'assets/images/muscles/${exerciseImageFor(widget.exercise)}.jpg',
+      fit: BoxFit.cover,
+      // Full-bleed, so the screen width IS the drawn width.
+      cacheWidth: decodePx(context, 100.w),
+      alignment: Alignment.center,
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _videoHero(BuildContext context) {
+    if (!_isYouTube || _ytController == null) {
+      return _unsupportedVideo(context);
+    }
+    if (_isVideoVisible) {
+      return YoutubePlayer(
+        controller: _ytController!,
+        // Fills the 16:9 hero exactly rather than sizing itself and sitting
+        // centred in whatever is left over.
+        width: double.infinity,
+        aspectRatio: 16 / 9,
+        showVideoProgressIndicator: true,
+        progressIndicatorColor: NexusPalette.brand,
+        progressColors: const ProgressBarColors(
+          playedColor: NexusPalette.brand,
+          handleColor: NexusPalette.brand,
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => setState(() => _isVideoVisible = true),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          // VIDEO AREA (Padded and curved)
-          if (exercise.videoLink.isNotEmpty && exercise.videoLink != 'None')
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4.w),
-                child: Container(
-                  width: double.infinity,
-                  height: 25.h,
-                  color: const Color(0xFF0A0A0E),
-                  child: _isYouTube && _ytController != null
-                      ? (!_isVideoVisible
-                            ? GestureDetector(
-                                onTap: () =>
-                                    setState(() => _isVideoVisible = true),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Image.network(
-                                      YoutubePlayer.getThumbnail(
-                                        videoId: _ytController!.initialVideoId,
-                                      ),
-                                      fit: BoxFit.cover,
-                                      // maxres thumbnails are 1280px wide.
-                                      cacheWidth: 720,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                            return Container(
-                                              color: const Color(0xFF1C1C1E),
-                                              child: Center(
-                                                child: Icon(
-                                                  Icons.ondemand_video_rounded,
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.2),
-                                                  size: 40.sp,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                    ),
-                                    Center(
-                                      child: Container(
-                                        padding: EdgeInsets.all(3.w),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.6,
-                                          ),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          Icons.play_arrow_rounded,
-                                          color: Colors.white,
-                                          size: 30.sp,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : YoutubePlayer(
-                                controller: _ytController!,
-                                showVideoProgressIndicator: true,
-                                progressIndicatorColor: const Color(0xFF8CFB17),
-                                progressColors: const ProgressBarColors(
-                                  playedColor: Color(0xFF8CFB17),
-                                  handleColor: Color(0xFF8CFB17),
-                                ),
-                              ))
-                      : Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.ondemand_video_rounded,
-                                color: Colors.white54,
-                                size: 30.sp,
-                              ),
-                              SizedBox(height: 1.h),
-                              Text(
-                                'video_preview_not_supported'.tr(context),
-                                style: TextStyle(
-                                  color: const Color(0xFF8E8E93),
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                              SizedBox(height: 1.5.h),
-                              ElevatedButton.icon(
-                                onPressed: () async {
-                                  final url = Uri.parse(exercise.videoLink);
-                                  if (await canLaunchUrl(url)) {
-                                    await launchUrl(url);
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  'watch_in_browser'.tr(context),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF2C2C2E),
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 5.w,
-                                    vertical: 1.5.h,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(3.w),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+          Image.network(
+            YoutubePlayer.getThumbnail(
+              videoId: _ytController!.initialVideoId,
+            ),
+            fit: BoxFit.cover,
+            // maxres thumbnails are 1280px wide.
+            cacheWidth: 720,
+            errorBuilder: (context, error, stackTrace) => ColoredBox(
+              color: NexusPalette.ink,
+              child: Center(
+                child: Icon(
+                  Icons.ondemand_video_rounded,
+                  color: Colors.white.withValues(alpha: 0.2),
+                  size: 40.sp,
                 ),
               ),
             ),
+          ),
+          // Darkens the top of the frame so the floating buttons have
+          // something to sit on whatever the thumbnail happens to be.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x730A0A0C), Color(0x000A0A0C)],
+                stops: [0.0, 0.35],
+              ),
+            ),
+          ),
+          Center(
+            child: Container(
+              width: 16.w,
+              height: 16.w,
+              decoration: const BoxDecoration(
+                color: NexusPalette.brand,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white,
+                size: 26.sp,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _unsupportedVideo(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.ondemand_video_rounded,
+            color: Colors.white.withValues(alpha: 0.35),
+            size: 30.sp,
+          ),
+          SizedBox(height: 1.2.h),
+          Text(
+            'video_preview_not_supported'.tr(context),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.6),
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(height: 2.h),
+          GestureDetector(
+            onTap: () async {
+              final url = Uri.parse(widget.exercise.videoLink);
+              if (await canLaunchUrl(url)) {
+                await launchUrl(url);
+              }
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.3.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // AD CARD — directly under the exercise video, styled to
-                  // match the app (white rounded card, blue CTA).
-                  if (exercise.videoLink.isNotEmpty &&
-                      exercise.videoLink != 'None') ...[
-                    const Center(child: AdNativeWidget()),
-                    SizedBox(height: 2.5.h),
-                  ],
-
-                  // NAME + SUBTITLE
+                  Icon(Icons.open_in_new_rounded, size: 15.sp,
+                      color: Colors.white),
+                  SizedBox(width: 2.w),
                   Text(
-                    name,
+                    'watch_in_browser'.tr(context),
                     style: TextStyle(
-                      fontSize: 19.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
-                      letterSpacing: -0.4,
-                      height: 1.25,
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(height: 0.8.h),
-                  Text(
-                    "$targetMuscle • ${'exercise_guide'.tr(context)}",
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      color: const Color(0xFF8E8E93),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  SizedBox(height: 2.5.h),
-
-                  // TAG CHIPS
-                  Wrap(
-                    spacing: 2.5.w,
-                    runSpacing: 1.5.h,
-                    children: [
-                      _buildTagChip(
-                        label: targetMuscle,
-                        bgColor: const Color(0xFFEBF5FF),
-                        textColor: const Color(0xFF0A64B0),
-                        borderColor: const Color(0xFFC5DFFF),
-                        dotColor: const Color(0xFF0A64B0),
-                      ),
-                      _buildTagChip(
-                        label: equipment,
-                        bgColor: const Color(0xFFF0FFF4),
-                        textColor: const Color(0xFF1A7A30),
-                        borderColor: const Color(0xFFB8EFC8),
-                        dotColor: const Color(0xFF1A7A30),
-                      ),
-                      _buildTagChip(
-                        label: exerciseType,
-                        bgColor: const Color(0xFFF5F5F7),
-                        textColor: const Color(0xFF3A3A3C),
-                        borderColor: const Color(0xFFD1D1D6),
-                        isSquare: true,
-                      ),
-                      _buildTagChip(
-                        label: forceType,
-                        bgColor: const Color(0xFFFFF8E8),
-                        textColor: const Color(0xFF7A4D0A),
-                        borderColor: const Color(0xFFFADDAD),
-                        isSquare: true,
-                      ),
-                      _buildTagChip(
-                        label: experienceLevel,
-                        bgColor: const Color(0xFFFFF5F5),
-                        textColor: const Color(0xFFA0220A),
-                        borderColor: const Color(0xFFFFBFB0),
-                        isSquare: true,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 3.h),
-
-                  // AI FORM CHECK BTN
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              AICoachLiveScreen(exerciseName: exercise.name),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.w,
-                        vertical: 2.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFA4D5E),
-                        borderRadius: BorderRadius.circular(4.w),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFFFA4D5E,
-                            ).withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.camera_alt_rounded,
-                            color: Colors.white,
-                            size: 22.sp,
-                          ),
-                          SizedBox(width: 3.w),
-                          Text(
-                            'check_form_with_ai'.tr(context),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 3.h),
-
-                  // INFO GRID
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 2.0,
-                    crossAxisSpacing: 3.w,
-                    mainAxisSpacing: 1.5.h,
-                    children: [
-                      _buildInfoCard('mechanics'.tr(context), mechanics),
-                      _buildInfoCard('force_type'.tr(context), forceType),
-                      _buildInfoCard('level'.tr(context), experienceLevel),
-                      _buildInfoCard(
-                        'secondary_muscles'.tr(context),
-                        secondaryMuscles.isEmpty || secondaryMuscles == 'None'
-                            ? 'None'
-                            : secondaryMuscles,
-                        isFaded:
-                            secondaryMuscles.isEmpty ||
-                            secondaryMuscles == 'None',
-                      ),
-                    ],
-                  ),
-                  // DIVIDER
-                  Container(height: 0.5, color: const Color(0xFFD1D1D6)),
-                  SizedBox(height: 3.h),
-
-                  // STEPS
-                  if (steps.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        Container(
-                          width: 8.w,
-                          height: 8.w,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0F0F5),
-                            borderRadius: BorderRadius.circular(2.w),
-                          ),
-                          child: Icon(
-                            Icons.format_list_numbered_rounded,
-                            size: 16.sp,
-                            color: const Color(0xFF3A3A3C),
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        Text(
-                          'steps'.tr(context).toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF3A3A3C),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 2.5.h),
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: steps.length,
-                      separatorBuilder: (context, index) =>
-                          const Divider(color: Color(0xFFF5F5F7), height: 1),
-                      itemBuilder: (context, index) {
-                        return Padding(
-                          padding: EdgeInsets.symmetric(vertical: 2.h),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 8.w,
-                                height: 8.w,
-                                margin: EdgeInsets.only(top: 0.2.h),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: const Color(0xFFD1D1D6),
-                                    width: 1.5,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '${index + 1}',
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF3A3A3C),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 4.w),
-                              Expanded(
-                                child: Text(
-                                  steps[index],
-                                  style: TextStyle(
-                                    fontSize: 14.sp,
-                                    color: const Color(0xFF1C1C1E),
-                                    height: 1.6,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                    Container(height: 0.5, color: const Color(0xFFD1D1D6)),
-                    SizedBox(height: 3.h),
-                  ],
-
-                  // WARNING BOX
-                  if (warnings.isNotEmpty && warnings != 'None') ...[
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF9EC),
-                        borderRadius: BorderRadius.circular(4.w),
-                        border: Border.all(
-                          color: const Color(0xFFF5D78E),
-                        ),
-                      ),
-                      padding: EdgeInsets.all(5.w),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.warning_rounded,
-                                color: const Color(0xFFB07D10),
-                                size: 16.sp,
-                              ),
-                              SizedBox(width: 2.w),
-                              Text(
-                                'tips_warnings'.tr(context).toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFB07D10),
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 1.5.h),
-                          Text(
-                            warnings,
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              color: const Color(0xFF7A5C0A),
-                              height: 1.6,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: 5.h),
-                  ],
-
-                  // ADD TO PLAN BTN
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        ref
-                            .read(myPlanProvider.notifier)
-                            .toggleFavorite(exercise);
-                        setState(() {});
-                      },
-                      icon: Icon(
-                        isSaved ? Icons.check_rounded : Icons.add_rounded,
-                        size: 22,
-                      ),
-                      label: Text(
-                        isSaved
-                            ? 'added_to_plan'.tr(context)
-                            : 'add_to_my_plan'.tr(context),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFA4D5E),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: EdgeInsets.symmetric(vertical: 2.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4.w),
-                        ),
-                        textStyle: TextStyle(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 5.h),
                 ],
               ),
             ),
@@ -573,65 +472,129 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
     );
   }
 
-  Widget _buildTagChip({
-    required String label,
-    required Color bgColor,
-    required Color textColor,
-    required Color borderColor,
-    Color? dotColor,
-    bool isSquare = false,
-  }) {
+  // ── Pieces ────────────────────────────────────────────────────────────────
+
+  /// A tag pill.
+  ///
+  /// One accent, not five. The page used to carry a blue chip, a green chip, a
+  /// grey chip, an amber chip and a red chip in a single row — five colours
+  /// that each looked like they meant something, and none of which did. Only
+  /// the muscle group is coloured now; the rest are quiet.
+  Widget _chip(String label, {bool accent = false}) {
     if (label.isEmpty || label == 'None') return const SizedBox.shrink();
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 0.85.h),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(5.w),
-        border: Border.all(color: borderColor, width: 0.5),
+        color: accent
+            ? NexusPalette.brand.withValues(alpha: 0.12)
+            : NexusPalette.fill,
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dotColor != null) ...[
-            Container(
-              width: 1.8.w,
-              height: 1.8.w,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-            SizedBox(width: 1.5.w),
-          ] else if (isSquare) ...[
-            Container(
-              width: 2.2.w,
-              height: 2.2.w,
-              decoration: BoxDecoration(
-                border: Border.all(color: textColor, width: 1.2),
-                borderRadius: BorderRadius.circular(0.5.w),
-              ),
-            ),
-            SizedBox(width: 1.5.w),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: textColor,
-            ),
-          ),
-        ],
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: _kChip.sp,
+          fontWeight: FontWeight.w700,
+          color: accent ? const Color(0xFFB4530A) : NexusPalette.ink,
+        ),
       ),
     );
   }
 
-  Widget _buildInfoCard(String label, String value, {bool isFaded = false}) {
+  Widget _formCheckButton(BuildContext context, ExerciseModel exercise) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AICoachLiveScreen(exerciseName: exercise.name),
+          ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+        decoration: BoxDecoration(
+          color: NexusPalette.fill,
+          borderRadius: BorderRadius.circular(4.w),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: const BoxDecoration(
+                color: NexusPalette.brand,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.camera_alt_rounded,
+                color: Colors.white,
+                size: 17.sp,
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                'check_form_with_ai'.tr(context),
+                style: TextStyle(
+                  color: NexusPalette.ink,
+                  fontSize: _kButton.sp,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_left_rounded,
+              color: NexusPalette.faint,
+              size: 20.sp,
+              // Points at the destination in both directions; the plain
+              // chevron does not flip on its own.
+              textDirection: Directionality.of(context) == TextDirection.rtl
+                  ? TextDirection.ltr
+                  : TextDirection.rtl,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoGrid(
+    BuildContext context, {
+    required String mechanics,
+    required String forceType,
+    required String level,
+    required String secondaryMuscles,
+  }) {
+    final hasSecondary =
+        secondaryMuscles.isNotEmpty && secondaryMuscles != 'None';
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 2.2,
+      crossAxisSpacing: 3.w,
+      mainAxisSpacing: 1.4.h,
+      children: [
+        _infoCard('mechanics'.tr(context), mechanics),
+        _infoCard('force_type'.tr(context), forceType),
+        _infoCard('level'.tr(context), level),
+        _infoCard(
+          'secondary_muscles'.tr(context),
+          hasSecondary ? secondaryMuscles : '—',
+          isFaded: !hasSecondary,
+        ),
+      ],
+    );
+  }
+
+  Widget _infoCard(String label, String value, {bool isFaded = false}) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F9FB),
-        borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFEBEBF0), width: 0.8),
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(4.w),
       ),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       child: Column(
@@ -641,27 +604,193 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 14.sp,
+              fontSize: _kCardLabel.sp,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF8E8E93),
-              letterSpacing: 0.3,
+              color: NexusPalette.muted,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(height: 0.8.h),
+          SizedBox(height: 0.4.h),
           Text(
             value,
             style: TextStyle(
-              fontSize: 14.sp,
+              fontSize: _kCardValue.sp,
               fontWeight: FontWeight.w800,
-              color: isFaded
-                  ? const Color(0xFF8E8E93)
-                  : const Color(0xFF1C1C1E),
+              color: isFaded ? NexusPalette.faint : NexusPalette.ink,
               letterSpacing: -0.2,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _sectionHeader(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, size: 17.sp, color: NexusPalette.ink),
+        SizedBox(width: 2.5.w),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: _kSection.sp,
+            fontWeight: FontWeight.w800,
+            color: NexusPalette.ink,
+            letterSpacing: -0.2,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _steps(List<String> steps) {
+    return Column(
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: 1.2.h),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+              decoration: BoxDecoration(
+                color: NexusPalette.fill,
+                borderRadius: BorderRadius.circular(4.w),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 7.w,
+                    height: 7.w,
+                    decoration: const BoxDecoration(
+                      color: NexusPalette.brand,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.0,
+                      ),
+                      strutStyle: StrutStyle(
+                        fontSize: 11.sp,
+                        height: 1.0,
+                        forceStrutHeight: true,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 3.5.w),
+                  Expanded(
+                    child: Text(
+                      steps[i],
+                      style: TextStyle(
+                        fontSize: _kBody.sp,
+                        color: NexusPalette.ink,
+                        height: 1.65,
+                        // Was FontWeight.bold on every step — a whole
+                        // paragraph in bold has no emphasis left to give.
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _warningPanel(BuildContext context, String warnings) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _kWarnTint,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      padding: EdgeInsets.all(4.5.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                color: NexusPalette.carbs,
+                size: 17.sp,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                'tips_warnings'.tr(context),
+                style: TextStyle(
+                  fontSize: _kSection.sp,
+                  fontWeight: FontWeight.w800,
+                  color: NexusPalette.carbs,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.2.h),
+          Text(
+            warnings,
+            style: TextStyle(
+              fontSize: _kBody.sp,
+              color: const Color(0xFF7A5410),
+              height: 1.7,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _addToPlanButton(
+    BuildContext context,
+    ExerciseModel exercise,
+    bool isSaved,
+  ) {
+    return GestureDetector(
+      onTap: () {
+        ref.read(myPlanProvider.notifier).toggleFavorite(exercise);
+        setState(() {});
+      },
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(vertical: 2.h),
+        decoration: BoxDecoration(
+          // Green once it's done, brand while it's still an invitation. The
+          // old screen kept the same red in both states, so the button looked
+          // identical whether or not you'd already pressed it.
+          color: isSaved ? NexusPalette.good : NexusPalette.brand,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isSaved ? Icons.check_rounded : Icons.add_rounded,
+              size: 19.sp,
+              color: Colors.white,
+            ),
+            SizedBox(width: 2.5.w),
+            Text(
+              isSaved
+                  ? 'added_to_plan'.tr(context)
+                  : 'add_to_my_plan'.tr(context),
+              style: TextStyle(
+                fontSize: _kButton.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

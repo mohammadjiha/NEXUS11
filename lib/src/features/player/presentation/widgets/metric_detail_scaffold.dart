@@ -161,10 +161,13 @@ class MetricRangeTabs extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    // No 1d by default, for the same reason the dashboard dropped it: these
+    // charts plot one point per day, so a single-day window is a lone dot.
+    // A screen that genuinely wants it can still pass it in `ranges`.
     this.ranges = const [
-      KcalRange.day,
       KcalRange.week,
       KcalRange.month,
+      KcalRange.year,
       KcalRange.all,
     ],
   });

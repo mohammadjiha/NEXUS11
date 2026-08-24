@@ -4,8 +4,7 @@ import '../../profile/providers/body_metrics_provider.dart';
 import '../../wearables/providers/wearables_provider.dart';
 import '../../nutrition/data/water_repository.dart';
 import '../../wearables/services/health_service.dart';
-import '../presentation/screens/player_dashboard_screen.dart'
-    show nutritionTodayProvider;
+import 'dashboard_providers.dart' show nutritionTodayProvider;
 
 /// The six axes of the fitness radar.
 enum ScoreAxis { calorie, bmi, bpm, hydration, sleep, steps }

@@ -11,6 +11,7 @@ import '../../../../core/utils/role_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../domain/models/post_model.dart';
 
 /// Create a community post, in two steps: pick a category, then write it.
@@ -50,6 +51,36 @@ class CreatePostScreen extends ConsumerStatefulWidget {
 }
 
 class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
+  // ── Type scale ─────────────────────────────────────────────────────────────
+  // Written out here rather than scattered through the widgets, because the
+  // sizes only mean anything relative to each other.
+  //
+  //   _tPage    27 / _sPage 14.5   the screen's title and the line under it
+  //   _tSection 18.5               "Post content", "Attach"
+  //   _tCard  15.5 / _sCard 12.5   a row's title and its explanation
+  //   _tBody      15               what you type, and its placeholder
+  //   _tChip      13.5             category tiles, attach chips, badges
+  //   _tOption    14               a poll option
+  //   _tButton    17               the footer button
+  //   _tDialog  20 / _sDialog 14   the success dialog
+  //
+  // Every tier holds its subtitle near 0.8x its title. Two things were off
+  // before: "Attach" sat at 15 while "Post content" sat at 18, though both are
+  // section headings; and the category tiles were 13 — smaller than the
+  // explanations under the toggles, while being the one choice step 1 exists
+  // to make.
+  static const _tPage = 27.0;
+  static const _sPage = 14.5;
+  static const _tSection = 18.5;
+  static const _tCard = 15.5;
+  static const _sCard = 12.5;
+  static const _tBody = 15.0;
+  static const _tChip = 13.5;
+  static const _tOption = 14.0;
+  static const _tButton = 17.0;
+  static const _tDialog = 20.0;
+  static const _sDialog = 14.0;
+
   final _controller = TextEditingController();
 
   int _step = 0;
@@ -160,7 +191,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       gymId: widget.gymId,
       userId: widget.authorUid,
       userName: widget.authorName,
-      userAvatar: widget.user.photoUrl ?? '',
+      // The REF, not just the photo URL — so a user who picked a bundled
+      // avatar has it travel with the post instead of showing initials to
+      // everyone else. See avatarRef().
+      userAvatar: avatarRef(
+        photoUrl: widget.user.photoUrl,
+        avatarId: widget.user.avatarId,
+      ),
       userRole: widget.user.role,
       content: text,
       createdAt: DateTime.now(),
@@ -242,7 +279,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 L.t('Post published', 'تم النشر'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 19.sp,
+                  fontSize: _tDialog.sp,
                   fontWeight: FontWeight.w900,
                   color: NexusPalette.ink,
                   letterSpacing: -0.5,
@@ -261,7 +298,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13.5.sp,
+                  fontSize: _sDialog.sp,
                   fontWeight: FontWeight.w600,
                   color: NexusPalette.muted,
                   height: 1.5,
@@ -288,7 +325,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   child: Text(
                     L.t('See my post', 'شاهد منشوري'),
                     style: TextStyle(
-                      fontSize: 15.sp,
+                      fontSize: _tButton.sp,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
                     ),
@@ -369,7 +406,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             child: Text(
               L.t('Community post', 'منشور مجتمع'),
               style: TextStyle(
-                fontSize: 11.5.sp,
+                fontSize: _sCard.sp,
                 fontWeight: FontWeight.w900,
                 color: kBrandOrange,
               ),
@@ -389,7 +426,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         Text(
           L.t('Add new post', 'منشور جديد'),
           style: TextStyle(
-            fontSize: 25.sp,
+            fontSize: _tPage.sp,
             fontWeight: FontWeight.w900,
             color: NexusPalette.ink,
             letterSpacing: -0.9,
@@ -399,7 +436,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         Text(
           L.t('Select a category', 'اختر قسماً'),
           style: TextStyle(
-            fontSize: 13.5.sp,
+            fontSize: _sPage.sp,
             fontWeight: FontWeight.w600,
             color: NexusPalette.muted,
           ),
@@ -440,7 +477,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: _tChip.sp,
                           fontWeight: FontWeight.w800,
                           color: on ? Colors.white : NexusPalette.ink,
                           height: 1.2,
@@ -468,7 +505,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             Text(
               L.t('Post content', 'محتوى المنشور'),
               style: TextStyle(
-                fontSize: 18.sp,
+                fontSize: _tSection.sp,
                 fontWeight: FontWeight.w900,
                 color: NexusPalette.ink,
                 letterSpacing: -0.5,
@@ -488,7 +525,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 child: Text(
                   _categoryLabel(_category!),
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: _sCard.sp,
                     fontWeight: FontWeight.w900,
                     color: NexusPalette.ink,
                   ),
@@ -509,19 +546,15 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 5.w,
-                    backgroundColor: Colors.white,
-                    backgroundImage: (widget.user.photoUrl ?? '').isNotEmpty
-                        ? NetworkImage(widget.user.photoUrl!)
-                        : null,
-                    child: (widget.user.photoUrl ?? '').isEmpty
-                        ? Icon(
-                            Icons.person_rounded,
-                            color: kBrandOrange,
-                            size: 17.sp,
-                          )
-                        : null,
+                  UserAvatar(
+                    size: 10.w,
+                    photoUrl: widget.user.photoUrl,
+                    avatarId: widget.user.avatarId,
+                    initials: widget.authorName.trim().isEmpty
+                        ? ''
+                        : String.fromCharCode(
+                            widget.authorName.trim().runes.first,
+                          ),
                   ),
                   SizedBox(width: 3.w),
                   Expanded(
@@ -533,7 +566,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14.5.sp,
+                            fontSize: _tCard.sp,
                             fontWeight: FontWeight.w900,
                             color: NexusPalette.ink,
                           ),
@@ -543,7 +576,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                           Text(
                             _roleLabel(widget.user.role),
                             style: TextStyle(
-                              fontSize: 11.5.sp,
+                              fontSize: _sCard.sp,
                               fontWeight: FontWeight.w700,
                               color: kBrandOrange,
                             ),
@@ -567,7 +600,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   maxLines: 8,
                   textCapitalization: TextCapitalization.sentences,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: _tBody.sp,
                     fontWeight: FontWeight.w600,
                     color: NexusPalette.ink,
                     height: 1.6,
@@ -575,7 +608,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   decoration: InputDecoration(
                     hintText: 'whats_on_your_mind'.tr(context),
                     hintStyle: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: _tBody.sp,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFAEAEB2),
                     ),
@@ -597,7 +630,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 child: Text(
                   '$count/$_maxChars',
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: _sCard.sp,
                     fontWeight: FontWeight.w800,
                     color: over ? NexusPalette.bad : NexusPalette.muted,
                   ),
@@ -611,9 +644,12 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         Text(
           L.t('Attach', 'أرفِق'),
           style: TextStyle(
-            fontSize: 15.sp,
+            // Same tier as "Post content" above it — both are section
+            // headings, and 15 vs 18 made this one look like a caption.
+            fontSize: _tSection.sp,
             fontWeight: FontWeight.w900,
             color: NexusPalette.ink,
+            letterSpacing: -0.5,
           ),
         ),
         SizedBox(height: 1.2.h),
@@ -741,7 +777,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 child: Text(
                   '${i + 1}',
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: _sCard.sp,
                     fontWeight: FontWeight.w900,
                     color: kBrandOrange,
                   ),
@@ -759,14 +795,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     controller: _pollOptions[i],
                     maxLength: 60,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: _tOption.sp,
                       fontWeight: FontWeight.w700,
                       color: NexusPalette.ink,
                     ),
                     decoration: InputDecoration(
                       hintText: L.t('Option ${i + 1}', 'خيار ${i + 1}'),
                       hintStyle: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: _tOption.sp,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFFAEAEB2),
                       ),
@@ -815,7 +851,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 Text(
                   L.t('Add option', 'أضِف خياراً'),
                   style: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: _tChip.sp,
                     fontWeight: FontWeight.w900,
                     color: kBrandOrange,
                   ),
@@ -869,7 +905,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                           ? L.t('Continue', 'متابعة')
                           : 'post_capital'.tr(context),
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: _tButton.sp,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
@@ -913,7 +949,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5.sp,
+                fontSize: _tChip.sp,
                 fontWeight: FontWeight.w900,
                 color: active ? Colors.white : kBrandOrange,
               ),
@@ -958,7 +994,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 13.5.sp,
+                        fontSize: _tCard.sp,
                         fontWeight: FontWeight.w800,
                         color: NexusPalette.ink,
                       ),
@@ -967,7 +1003,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: _sCard.sp,
                         fontWeight: FontWeight.w600,
                         color: NexusPalette.muted,
                       ),

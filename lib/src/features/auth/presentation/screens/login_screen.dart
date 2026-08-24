@@ -15,6 +15,7 @@ import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show AccountLockedException, DeviceLockedException, WrongCredentialsException;
 import '../controllers/auth_controller.dart';
+import '../../../../core/utils/image_decode.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final String? initialEmail;
@@ -26,6 +27,27 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  // ── Type scale ─────────────────────────────────────────────────────────────
+  // Written out here rather than scattered through the widgets, because the
+  // sizes only mean anything relative to each other.
+  //
+  //   _tTitle  28 / _sTitle 14.5   "Welcome back" and the line under it
+  //   _tField    15.5              what you type, and its placeholder
+  //   _tLabel    12.5              the label above a field
+  //   _tMeta     13                "Remember me", "Forgot password?"
+  //   _tButton   17                Sign In
+  //
+  // Every tier keeps its subtitle near 0.8x its title. Before, the headline
+  // was 24 over a 13 subtitle — a ratio of 0.54 — while the field labels sat
+  // at 11, smaller than anything else on a screen with only six elements on
+  // it. There was room to be bigger everywhere.
+  static const _tTitle = 28.0;
+  static const _sTitle = 14.5;
+  static const _tField = 15.5;
+  static const _tLabel = 12.5;
+  static const _tMeta = 13.0;
+  static const _tButton = 17.0;
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -139,10 +161,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Text(
             label.toUpperCase(),
             style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: _tLabel.sp,
+              fontWeight: FontWeight.w800,
               color: const Color(0xFF3A3A3C),
-              letterSpacing: 0.5,
+              letterSpacing: 0.4,
             ),
           ),
         ),
@@ -176,7 +198,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: controller,
                   obscureText: obscureText,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: _tField.sp,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF0D0D0F),
                   ),
@@ -185,7 +207,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     hintText: hint,
                     hintStyle: TextStyle(
                       color: const Color(0xFFB0B0B5),
-                      fontSize: 14.sp,
+                      fontSize: _tField.sp,
                       fontWeight: FontWeight.w500,
                     ),
                     border: InputBorder.none,
@@ -355,6 +377,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: EdgeInsets.all(4.w),
                     child: Image.asset(
                       'assets/images/nexus_logo_white.png',
+                      // 20.w box less 4.w padding on each side.
+                      cacheWidth: decodePx(context, 12.w),
                       errorBuilder: (c, e, s) => Icon(
                         Icons.fitness_center_rounded,
                         color: Colors.white,
@@ -370,7 +394,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   'auth_welcome_back'.tr(context),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 24.sp,
+                    fontSize: _tTitle.sp,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF0D0D0F),
                     letterSpacing: -0.3,
@@ -381,7 +405,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   'auth_sign_in_desc'.tr(context),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: _sTitle.sp,
                     fontWeight: FontWeight.w500,
                     color: const Color(0xFF6E6E73),
                     height: 1.5,
@@ -455,7 +479,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           'auth_remember_me'.tr(context),
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: _tMeta.sp,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFF3A3A3C),
                           ),
@@ -472,7 +496,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Text(
                         'auth_forgot_password'.tr(context),
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: _tMeta.sp,
                           fontWeight: FontWeight.w700,
                           color: kBrandOrange,
                         ),
@@ -506,7 +530,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : Text(
                               'auth_sign_in'.tr(context),
                               style: TextStyle(
-                                fontSize: 15.sp,
+                                fontSize: _tButton.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),

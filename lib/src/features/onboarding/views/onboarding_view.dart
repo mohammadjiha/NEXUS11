@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import 'splash_screen.dart' show kBrandOrange;
+import '../../../core/utils/image_decode.dart';
 
 /// One onboarding page: a full-bleed photo with copy over its dark lower half.
 class _Slide {
@@ -184,6 +185,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                       'assets/images/nexus_logo_white.png',
                       width: 16.w,
                       height: 16.w,
+                      cacheWidth: decodePx(context, 16.w),
                       errorBuilder: (_, _, _) => Icon(
                         Icons.fitness_center_rounded,
                         size: 14.w,
@@ -378,39 +380,37 @@ class _WelcomeActions extends StatelessWidget {
                 Text(
                   'onboarding_get_started'.tr(context),
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 18.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(width: 2.w),
-                Icon(Icons.arrow_forward_rounded, size: 16.sp),
               ],
             ),
           ),
         ),
         SizedBox(height: 2.h),
-        TextButton(
-          onPressed: () => context.push('/login'),
-          style: TextButton.styleFrom(foregroundColor: Colors.white70),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: 'onboarding_have_account'.tr(context)),
-                const TextSpan(text: '  '),
-                TextSpan(
-                  text: 'onboarding_sign_in'.tr(context),
-                  style: const TextStyle(
-                    color: kBrandOrange,
-                    fontWeight: FontWeight.w800,
-                    decoration: TextDecoration.underline,
-                    decorationColor: kBrandOrange,
-                  ),
-                ),
-              ],
-            ),
-            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
-          ),
-        ),
+        // TextButton(
+        //   onPressed: () => context.push('/login'),
+        //   style: TextButton.styleFrom(foregroundColor: Colors.white70),
+        //   child: Text.rich(
+        //     TextSpan(
+        //       children: [
+        //         TextSpan(text: 'onboarding_have_account'.tr(context)),
+        //         const TextSpan(text: '  '),
+        //         TextSpan(
+        //           text: 'onboarding_sign_in'.tr(context),
+        //           style: const TextStyle(
+        //             color: kBrandOrange,
+        //             fontWeight: FontWeight.w800,
+        //             decoration: TextDecoration.underline,
+        //             decorationColor: kBrandOrange,
+        //           ),
+        //         ),
+        //       ],
+        //     ),
+        //     style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
+        //   ),
+        // ),
       ],
     );
   }
@@ -463,7 +463,7 @@ class _PagerControls extends StatelessWidget {
                     ? 'onboarding_get_started'.tr(context)
                     : 'onboarding_next'.tr(context),
                 style: TextStyle(
-                  fontSize: 14.sp,
+                  fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),

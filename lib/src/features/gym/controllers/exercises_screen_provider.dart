@@ -26,6 +26,36 @@ final filtersProvider = StateProvider<ExerciseFilters>(
   (ref) => ExerciseFilters(),
 );
 
+/// How the results list is ordered.
+///
+/// The Figma reference put a "Popularity" dropdown here. Nothing in the app
+/// counts a view, a start or a favourite for an exercise, so a popularity
+/// order would have been an arbitrary sort wearing a label that claims to
+/// mean something. These three are orders the data can actually support.
+enum ExerciseSort { name, level, muscle }
+
+final exerciseSortProvider = StateProvider<ExerciseSort>(
+  (ref) => ExerciseSort.name,
+);
+
+/// Beginner → Intermediate → Advanced, so the level sort reads as a ramp
+/// rather than alphabetically (which would give Advanced, Beginner,
+/// Intermediate — a meaningless order that still looks sorted).
+int _levelRank(String level) {
+  switch (level.toLowerCase().trim()) {
+    case 'beginner':
+      return 0;
+    case 'intermediate':
+      return 1;
+    case 'advanced':
+      return 2;
+    default:
+      // Anything unlabelled sorts last rather than silently joining the
+      // beginners.
+      return 3;
+  }
+}
+
 final filteredExercisesProvider = Provider<AsyncValue<List<ExerciseModel>>>((
   ref,
 ) {
@@ -65,6 +95,28 @@ final filteredExercisesProvider = Provider<AsyncValue<List<ExerciseModel>>>((
                 ex.experienceLevel.toLowerCase() == filters.level.toLowerCase(),
           )
           .toList();
+    }
+
+    // Sorted last, after every filter, so the order is over what is actually
+    // on screen. compareTo on the raw English name (not the localized one)
+    // keeps the order stable when the app language changes mid-session.
+    switch (ref.watch(exerciseSortProvider)) {
+      case ExerciseSort.name:
+        allExs.sort((a, b) => a.name.compareTo(b.name));
+      case ExerciseSort.level:
+        allExs.sort((a, b) {
+          final byLevel = _levelRank(
+            a.experienceLevel,
+          ).compareTo(_levelRank(b.experienceLevel));
+          // Ties broken by name, otherwise the order inside a level shuffles
+          // on every rebuild.
+          return byLevel != 0 ? byLevel : a.name.compareTo(b.name);
+        });
+      case ExerciseSort.muscle:
+        allExs.sort((a, b) {
+          final byMuscle = a.targetMuscleGroup.compareTo(b.targetMuscleGroup);
+          return byMuscle != 0 ? byMuscle : a.name.compareTo(b.name);
+        });
     }
 
     return allExs;

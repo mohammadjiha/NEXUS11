@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +12,6 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
@@ -35,11 +34,12 @@ import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
-import '../../../../features/user/models/user_model.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/dashboard_providers.dart';
 import 'fitness_score_screen.dart';
+import '../../../profile/data/avatar_catalog.dart';
+import '../../providers/metric_history_provider.dart';
 
 // ── Dashboard palette ────────────────────────────────────────────────────────
 // The screen used to be built on #FA4D5E (red) over an #F5F5F7 page. The
@@ -62,57 +62,6 @@ class BottomNavIndexNotifier extends Notifier<int> {
 final bottomNavIndexProvider = NotifierProvider<BottomNavIndexNotifier, int>(
   BottomNavIndexNotifier.new,
 );
-
-final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final historyStr = prefs.getString('nutrition_history');
-  if (historyStr == null) return {'cKcal': 0, 'tKcal': 0};
-
-  final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-  try {
-    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
-    for (final entry in historyJson) {
-      if (entry is Map && entry['date'] == todayStr) {
-        // Values may be stored as int or double — accept both (BUG-1 fix).
-        return {
-          'cKcal': ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
-              .round(),
-          'tKcal': ((entry['targetKcal'] ?? 0) as num).round(),
-        };
-      }
-    }
-  } catch (_) {}
-  return {'cKcal': 0, 'tKcal': 0};
-});
-
-// Sum of consumed kcal over the last 7 days (today included) — read from the
-// same `nutrition_history` prefs blob nutritionTodayProvider uses.
-final weeklyKcalTotalProvider = Provider<int>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final historyStr = prefs.getString('nutrition_history');
-  if (historyStr == null) return 0;
-
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  var total = 0;
-  try {
-    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
-    for (final entry in historyJson) {
-      if (entry is! Map) continue;
-      final dateStr = entry['date'];
-      if (dateStr is! String) continue;
-      final date = DateTime.tryParse(dateStr);
-      if (date == null) continue;
-      final diff = today
-          .difference(DateTime(date.year, date.month, date.day))
-          .inDays;
-      if (diff < 0 || diff > 6) continue;
-      total += ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
-          .round();
-    }
-  } catch (_) {}
-  return total;
-});
 
 final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   final planPrefs = ref.watch(planSourceProvider).asData?.value;
@@ -198,10 +147,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   /// Number of bottom-nav destinations. Must match _buildNavBarContent.
   static const int _tabCount = 5;
 
-  /// Which span the Activities chart is showing. View state only — nothing
-  /// outside that one card reads it, so it stays off the provider graph.
-  KcalRange _range = KcalRange.week;
-
   /// Tabs the user has opened at least once. Everything in here stays mounted
   /// for the rest of the session; everything else is still an empty box, so a
   /// player who never opens Community never pays for building it.
@@ -227,28 +172,19 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     });
   }
 
-  Widget _getTab(
-    int index, {
-    required String? firstName,
-    required String initials,
-    required BodyMetrics metrics,
-    required Map<String, int> nutrition,
-    required RoutineModel? todaysRoutine,
-    required UserModel? userModel,
-    required UserModel? coach,
-  }) {
+  Widget _getTab(int index) {
     return switch (index) {
-      0 => _buildDashboardView(
-        context: context,
-        firstName: firstName,
-        initials: initials,
-        ref: ref,
-        metrics: metrics,
-        nutrition: nutrition,
-        todaysRoutine: todaysRoutine,
-        userModel: userModel,
-        coach: coach,
-      ),
+      // Nothing is watched here, and nothing is watched in the screen's root
+      // build either. Every provider is watched inside the one section that
+      // uses it (see _buildDashboardView), so the home tab is a tree of small
+      // independent boxes rather than one block that redraws whole.
+      //
+      // Before: the seven providers were read at the root and handed down as
+      // arguments. That made each of them a dependency of the entire screen —
+      // one Firestore tick on the user document, or one nutrition write,
+      // rebuilt the Scaffold, the Stack, the FadeIndexedStack, all five tab
+      // slots and the bottom navigation bar, to redraw a number in one card.
+      0 => _buildDashboardView(context: context, ref: ref),
       1 => const AiCoachFlowCoordinator(),
       2 => const HubScreen(),
       3 => const NutritionFlowCoordinator(),
@@ -259,14 +195,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final firstName = ref.watch(currentUserFirstNameProvider);
-    final initials = ref.watch(currentUserInitialsProvider);
-    final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
-    final nutrition = ref.watch(nutritionTodayProvider);
-    final todaysRoutine = ref.watch(todaysRoutineProvider);
-    final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final coach = ref.watch(assignedCoachProvider).asData?.value;
-
+    // ONE watch. See _getTab: everything the home tab reads is watched inside
+    // the home tab now, so nothing but a tab change can reach this build.
     final tabIndex = ref.watch(bottomNavIndexProvider);
     // Mark the current tab as visited so it starts being built (and stays
     // built). Safe to mutate during build: this build is already happening for
@@ -308,16 +238,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             index: tabIndex,
             children: List.generate(_tabCount, (i) {
               if (!_visitedTabs.contains(i)) return const SizedBox.shrink();
-              return _getTab(
-                i,
-                firstName: firstName,
-                initials: initials,
-                metrics: metrics,
-                nutrition: nutrition,
-                todaysRoutine: todaysRoutine,
-                userModel: userModel,
-                coach: coach,
-              );
+              return _getTab(i);
             }),
           ),
           _buildBottomNav(context, ref),
@@ -326,29 +247,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
+  /// The home tab.
+  ///
+  /// Takes no data — each section below watches what it needs and nothing
+  /// more, inside its own Consumer. `ref` is here only for the `ref.read`
+  /// calls in the section headers, which register no dependency.
   Widget _buildDashboardView({
     required BuildContext context,
-    String? firstName,
-    String initials = '?',
     required WidgetRef ref,
-    required BodyMetrics metrics,
-    required Map<String, int> nutrition,
-    RoutineModel? todaysRoutine,
-    UserModel? userModel,
-    UserModel? coach,
   }) {
-    // Subscription Logic
-    final now = DateTime.now();
-    final subEnd = userModel?.subscriptionEnd;
-    final owes = userModel?.amountRemaining ?? 0.0;
-
-    int? daysLeft;
-    if (subEnd != null) {
-      // difference().inDays truncates toward zero, so a sub that expired a few
-      // hours ago reported "0 days left" while the expired overlay was already
-      // showing (BUG-5 fix): anything before now counts as expired.
-      daysLeft = subEnd.isBefore(now) ? -1 : subEnd.difference(now).inDays;
-    }
     // No SafeArea here any more: the header is a dark panel that deliberately
     // runs behind the status bar, so it has to receive the top inset itself
     // rather than have a SafeArea eat it first. Everything below the header is
@@ -357,12 +264,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildTopBar(
-            context: context,
-            ref: ref,
-            metrics: metrics,
-            firstName: firstName,
-            initials: initials,
+          // Name, initials and body metrics — the header's business alone.
+          Consumer(
+            builder: (context, ref, _) => _buildTopBar(
+              context: context,
+              ref: ref,
+              metrics:
+                  ref.watch(bodyMetricsProvider).value ?? const BodyMetrics(),
+              firstName: ref.watch(currentUserFirstNameProvider),
+              initials: ref.watch(currentUserInitialsProvider),
+            ),
           ),
           Padding(
             padding: EdgeInsetsDirectional.only(
@@ -374,6 +285,30 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+            // Both banners read the user document, and only the user
+            // document. Wrapped together so one Firestore tick redraws these
+            // two boxes instead of the page.
+            Consumer(
+              builder: (context, ref, _) {
+                final userModel =
+                    ref.watch(currentUserModelProvider).asData?.value;
+                final now = DateTime.now();
+                final subEnd = userModel?.subscriptionEnd;
+                final owes = userModel?.amountRemaining ?? 0.0;
+
+                int? daysLeft;
+                if (subEnd != null) {
+                  // difference().inDays truncates toward zero, so a sub that
+                  // expired a few hours ago reported "0 days left" while the
+                  // expired overlay was already showing (BUG-5 fix): anything
+                  // before now counts as expired.
+                  daysLeft =
+                      subEnd.isBefore(now) ? -1 : subEnd.difference(now).inDays;
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             if (daysLeft != null && daysLeft <= 7)
               Container(
                 margin: EdgeInsets.only(bottom: 2.h),
@@ -450,6 +385,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   ],
                 ),
               ),
+                  ],
+                );
+              },
+            ),
             SizedBox(height: 1.3.h),
 
             // ── Fitness metrics ─────────────────────────────────────────────
@@ -465,7 +404,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               ),
             ),
             SizedBox(height: 1.7.h),
-            _buildTodayStatsCard(context, ref, metrics, nutrition),
+            Consumer(
+              builder: (context, ref, _) => _buildTodayStatsCard(
+                context,
+                ref,
+                ref.watch(bodyMetricsProvider).value ?? const BodyMetrics(),
+                ref.watch(nutritionTodayProvider),
+              ),
+            ),
             SizedBox(height: 3.3.h),
 
             // ── Today's workout ─────────────────────────────────────────────
@@ -476,26 +422,39 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   ref.read(bottomNavIndexProvider.notifier).setIndex(1),
             ),
             SizedBox(height: 1.7.h),
-            _buildTodayWorkoutCard(context, todaysRoutine, ref),
+            Consumer(
+              builder: (context, ref, _) => _buildTodayWorkoutCard(
+                context,
+                ref.watch(todaysRoutineProvider),
+                ref,
+              ),
+            ),
             SizedBox(height: 3.3.h),
 
             // ── Diet & nutrition ────────────────────────────────────────────
             // Heading and strip appear together or not at all.
-            ...() {
-              final strip = _buildMealsStrip(context, ref);
-              if (strip == null) return <Widget>[];
-              return <Widget>[
-                _buildSectionHeader(
-                  title: L.t('Diet & Nutrition', 'التغذية'),
-                  linkText: 'details'.tr(context),
-                  onTap: () =>
-                      ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-                ),
-                SizedBox(height: 1.7.h),
-                strip,
-                SizedBox(height: 3.3.h),
-              ];
-            }(),
+            // The strip watches today's meals; the heading only exists when
+            // the strip does, so both live under the same Consumer.
+            Consumer(
+              builder: (context, ref, _) {
+                final strip = _buildMealsStrip(context, ref);
+                if (strip == null) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSectionHeader(
+                      title: L.t('Diet & Nutrition', 'التغذية'),
+                      linkText: 'details'.tr(context),
+                      onTap: () =>
+                          ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+                    ),
+                    SizedBox(height: 1.7.h),
+                    strip,
+                    SizedBox(height: 3.3.h),
+                  ],
+                );
+              },
+            ),
 
             // ── Activities ──────────────────────────────────────────────────
             _buildSectionHeader(
@@ -505,7 +464,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   ref.read(bottomNavIndexProvider.notifier).setIndex(3),
             ),
             SizedBox(height: 1.7.h),
-            _buildActivitySection(context, ref),
+            // const, so Flutter reuses the same widget instance and skips
+            // this subtree entirely unless its own state or providers change.
+            const _ActivitySection(),
             SizedBox(height: 3.3.h),
 
             // ── Coaches ─────────────────────────────────────────────────────
@@ -518,8 +479,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               ),
             ),
             SizedBox(height: 1.7.h),
-            Builder(
-              builder: (context) {
+            // Was a Builder — which gave it a context but no ref, so the
+            // coach and user documents had to be watched at the root and
+            // passed in. A Consumer gives it both.
+            Consumer(
+              builder: (context, ref, _) {
+                final coach = ref.watch(assignedCoachProvider).asData?.value;
+                final userModel =
+                    ref.watch(currentUserModelProvider).asData?.value;
+
                 // Derive live name: prefer streaming coach doc, fall back to
                 // cached field.
                 final coachFirstName = coach?.firstName?.trim() ?? '';
@@ -619,6 +587,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     String? firstName,
     String initials = '?',
   }) {
+    // Read here rather than threaded down through _getTab and
+    // _buildDashboardView: the header already receives `ref`, and adding a
+    // parameter to three signatures to carry one string is churn for nothing.
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+    final photoRef = avatarRef(
+      photoUrl: me?.photoUrl,
+      avatarId: me?.avatarId,
+    );
+
     // L.t (inline strings) instead of new .tr keys — immune to the
     // static-translation-map cache that only refreshes on full restart.
     final greeting = firstName != null
@@ -787,22 +764,21 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     onTap: openProfile,
                     child: Row(
                       children: [
-                        // Initials avatar — the app has no photo upload for
-                        // players, so the reference's portrait becomes a disc.
-                        Container(
-                          width: 15.w,
-                          height: 15.w,
-                          decoration: BoxDecoration(
-                            color: kBrandOrange,
-                            borderRadius: BorderRadius.circular(4.5.w),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            initials,
-                            style: TextStyle(
-                              fontSize: 17.sp,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                        // The comment this replaces said "the app has no photo
+                        // upload for players" — it does now, and it has
+                        // bundled avatars too. Squircle rather than a circle,
+                        // so it matches the frame on the profile header.
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4.5.w),
+                          child: SizedBox(
+                            width: 15.w,
+                            height: 15.w,
+                            child: UserAvatar(
+                              size: 15.w,
+                              // rectangle: the ClipRRect above owns the shape.
+                              shape: BoxShape.rectangle,
+                              imageRef: photoRef,
+                              initials: initials,
                             ),
                           ),
                         ),
@@ -1029,6 +1005,22 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final weekKcal = ref.watch(weeklyKcalTotalProvider);
     final week = ref.watch(kcalSeriesProvider(KcalRange.week));
 
+    // The comparisons. Every card that CAN be compared now is — that was the
+    // gap: a card showed one day's figure with nothing to judge it against.
+    final kcalDelta = ref.watch(caloriesVsWeekProvider);
+    final weekDelta = ref.watch(weekVsLastWeekProvider);
+
+    // A REAL weight series, from the dated snapshots body_metrics_provider
+    // writes. The sparkline used to be _SparklinePainter(upward: …) — a canned
+    // zigzag whose only real input was whether the last change was up or down.
+    // It drew the same shape for everyone.
+    final weightHistory = ref.watch(metricHistoryProvider).asData?.value ?? const [];
+    final weightPoints = weightHistory
+        .where((d) => d.weight > 0)
+        .map((d) => d.weight)
+        .toList();
+
+
     return SizedBox(
       height: 21.h,
       child: ListView(
@@ -1056,6 +1048,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ? 'dash_over'.tr(context)
                 : 'dash_on_track'.tr(context),
             progress: kcalFraction.toDouble(),
+            // vs the average of the earlier days this week — see
+            // caloriesVsWeekProvider for why it's an average, not yesterday.
+            delta: kcalDelta,
+            deltaAsPercent: true,
             onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(3),
           ),
           SizedBox(width: 3.w),
@@ -1066,15 +1062,22 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             fg: Colors.white,
             label: 'dash_body_weight'.tr(context),
             icon: Icons.monitor_weight_rounded,
-            chart: CustomPaint(
-              painter: _SparklinePainter(
-                upward: delta >= 0,
-                color: Colors.white,
-              ),
-              size: Size.infinite,
-            ),
+            chart: weightPoints.length >= 2
+                ? CustomPaint(
+                    painter: _WeightLinePainter(
+                      values: weightPoints,
+                      color: Colors.white,
+                    ),
+                    size: Size.infinite,
+                  )
+                // One reading is not a line. Rather than draw a fake trend,
+                // the card simply shows nothing until there are two.
+                : const SizedBox.shrink(),
             value: weightStr,
             unit: kgUnit,
+            delta: hasDelta
+                ? MetricDelta(value: delta, hasBase: true)
+                : const MetricDelta.none(),
             footer: hasChange
                 ? '${'dash_weight_change'.tr(context)}  $changeStr $kgUnit'
                 : 'dash_updated'.tr(context),
@@ -1098,6 +1101,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             ),
             value: NumberFormat('#,##0').format(weekKcal),
             unit: kcalUnit,
+            // This week against the seven days before it.
+            delta: weekDelta,
+            deltaAsPercent: true,
             onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(3),
           ),
           SizedBox(width: 3.w),
@@ -1155,6 +1161,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     String? footer,
     double? progress,
     bool dim = false,
+    MetricDelta? delta,
+    bool deltaAsPercent = false,
+    int deltaDecimals = 1,
     VoidCallback? onTap,
   }) {
     final subtle = fg.withValues(alpha: 0.65);
@@ -1185,6 +1194,57 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     ),
                   ),
                 ),
+                // The comparison badge, beside the icon.
+                //
+                // Hidden entirely when there is no earlier period — an arrow
+                // pointing at nothing is worse than no arrow, and "0%" would
+                // claim the figure held steady when in fact nothing was
+                // measured before it.
+                if (delta != null && delta.hasBase) ...[
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 1.8.w,
+                      vertical: 0.2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      // On a COLOURED card this is a translucent white pill.
+                      // On a light one, alpha-18 of ink gave a washed grey
+                      // that the ink text then sat on almost invisibly — so
+                      // the light case gets solid white instead.
+                      color: bg.computeLuminance() > 0.5
+                          ? Colors.white
+                          : fg.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          delta.isFlat
+                              ? Icons.remove_rounded
+                              : delta.isUp
+                              ? Icons.arrow_upward_rounded
+                              : Icons.arrow_downward_rounded,
+                          size: 10.sp,
+                          color: fg,
+                        ),
+                        SizedBox(width: 0.6.w),
+                        Text(
+                          delta.label(
+                            asPercent: deltaAsPercent,
+                            decimals: deltaDecimals,
+                          ),
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w900,
+                            color: fg,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 1.5.w),
+                ],
                 Icon(icon, size: 16.sp, color: iconColor ?? subtle),
               ],
             ),
@@ -1690,123 +1750,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     );
   }
 
-  // ── Activities ─────────────────────────────────────────────────────────────
-
-  /// Calorie history with a range selector (reference: "Activities").
-  ///
-  /// [_range] is pure view state — which span the user is looking at. It is
-  /// held on the State rather than in a provider precisely because nothing
-  /// outside this card cares about it.
-  Widget _buildActivitySection(BuildContext context, WidgetRef ref) {
-    final series = ref.watch(kcalSeriesProvider(_range));
-    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
-
-    const labels = <KcalRange, String>{
-      KcalRange.day: '1d',
-      KcalRange.week: '1w',
-      KcalRange.month: '1m',
-      KcalRange.year: '1y',
-      KcalRange.all: 'All',
-    };
-
-    return Container(
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: _kFill,
-        borderRadius: BorderRadius.circular(5.w),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Range tabs.
-          //
-          // Forced LTR: the labels are a left-to-right time axis (1d → All) in
-          // Latin script, and under the app's RTL Directionality the row came
-          // out reversed — "All" first, "1d" last — which reads as a different
-          // control. The strip is pinned; the Arabic text around it is not.
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(
-              children: [
-                for (final entry in labels.entries)
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _range = entry.key),
-                      child: Container(
-                        margin: EdgeInsets.symmetric(horizontal: 0.6.w),
-                        padding: EdgeInsets.symmetric(vertical: 1.1.h),
-                        decoration: BoxDecoration(
-                          color: _range == entry.key
-                              ? _kInk
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(3.2.w),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          entry.value,
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w800,
-                            color: _range == entry.key ? Colors.white : _kMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SizedBox(height: 2.h),
-
-          SizedBox(
-            height: 13.h,
-            width: double.infinity,
-            child: series.isEmpty
-                ? Center(
-                    child: Text(
-                      L.t('No meals logged yet', 'لم تُسجَّل وجبات بعد'),
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w600,
-                        color: _kMuted,
-                      ),
-                    ),
-                  )
-                : CustomPaint(
-                    painter: _AreaChartPainter(
-                      values: series.points,
-                      color: kBrandOrange,
-                    ),
-                  ),
-          ),
-          SizedBox(height: 1.6.h),
-
-          Text.rich(
-            TextSpan(
-              text: NumberFormat('#,##0').format(series.total),
-              style: TextStyle(
-                fontSize: 22.sp,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.6,
-                color: _kInk,
-              ),
-              children: [
-                TextSpan(
-                  text: ' $kcalUnit',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w700,
-                    color: _kMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // ── Coaches ────────────────────────────────────────────────────────────────
 
   Widget _buildCoachCard({
     required String aiTitle,
@@ -2245,41 +2189,66 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 // vertically when the latest weight delta points down. Still a decorative
 // shape, not a plot: BodyMetrics keeps only the current and previous weights,
 // so there is no series to draw. It says "down since last time", nothing more.
-class _SparklinePainter extends CustomPainter {
-  final bool upward;
-  final Color color;
+/// The weight trend, drawn from the player's ACTUAL readings.
+///
+/// Replaces _SparklinePainter, which held a hard-coded seven-point zigzag and
+/// flipped it upside down when the last change was negative. Two players with
+/// completely different histories got the same picture, and a player whose
+/// weight had moved once got a full trend line out of a single data point.
+///
+/// Values arrive oldest-first. The Y scale is the window's own min..max, not
+/// zero-based: body weight varies by a couple of kilos against a value near
+/// 80, so a zero-based axis would render every history as a flat line.
+class _WeightLinePainter extends CustomPainter {
+  _WeightLinePainter({required this.values, required this.color});
 
-  _SparklinePainter({required this.upward, this.color = const Color(0xFF159B8F)});
+  final List<double> values;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const xs = [0.0, 0.167, 0.333, 0.5, 0.667, 0.833, 1.0];
-    const upYs = [0.73, 0.59, 0.68, 0.41, 0.5, 0.27, 0.36];
-    final ys = upward ? upYs : [for (final y in upYs) 1.0 - y];
+    if (values.length < 2) return;
 
-    final path = Path()..moveTo(0, ys.first * size.height);
-    for (var i = 1; i < xs.length; i++) {
-      path.lineTo(xs[i] * size.width, ys[i] * size.height);
+    final lo = values.reduce((a, b) => a < b ? a : b);
+    final hi = values.reduce((a, b) => a > b ? a : b);
+    // A perfectly flat history has hi == lo; dividing by that range is a
+    // divide-by-zero, so it's drawn as a centred straight line instead.
+    final range = hi - lo;
+
+    // Inset top and bottom so the peak and trough aren't clipped by the
+    // card's own edges.
+    const pad = 4.0;
+    final h = size.height - pad * 2;
+    double yFor(double v) =>
+        range == 0 ? pad + h / 2 : pad + h * (1 - (v - lo) / range);
+
+    final dx = size.width / (values.length - 1);
+    final path = Path()..moveTo(0, yFor(values.first));
+    for (var i = 1; i < values.length; i++) {
+      path.lineTo(dx * i, yFor(values[i]));
     }
 
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, paint);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
 
+    // A dot on the latest reading, so "where am I now" is unambiguous.
     canvas.drawCircle(
-      Offset(size.width - 3, ys.last * size.height),
+      Offset(size.width - 3, yFor(values.last)),
       2.6,
       Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _SparklinePainter old) =>
-      old.upward != upward || old.color != color;
+  bool shouldRepaint(covariant _WeightLinePainter old) =>
+      old.color != color || !listEquals(old.values, values);
 }
 
 /// Seven-bar mini chart for the metric cards.
@@ -2299,37 +2268,78 @@ class _MetricBars extends StatelessWidget {
   final Color color;
   final Color dimColor;
 
+  /// How many columns to draw, regardless of how many values arrived.
+  ///
+  /// REQUIRED for the shape to hold. Each bar is an Expanded, so with two
+  /// values each one took half the card — and a wide, short rectangle with a
+  /// 99 corner radius is a circle. That is exactly what the two big blobs
+  /// were: not a rendering glitch, a pill so wide it closed into an ellipse.
+  ///
+  /// Short series are left-padded with empty slots, so a player with two
+  /// logged days sees two bars at the right-hand end of a week rather than
+  /// two shapes filling the card.
+  ///
+  /// Seven, fixed: both cards that use this show a week, and a parameter no
+  /// caller ever supplies is just a knob to be misread later.
+  static const int slots = 7;
+
   @override
   Widget build(BuildContext context) {
     if (values.isEmpty) return const SizedBox.shrink();
 
-    final maxValue = values.reduce((a, b) => a > b ? a : b);
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 1.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < values.length; i++) ...[
-            if (i > 0) SizedBox(width: 1.2.w),
-            Expanded(
-              child: FractionallySizedBox(
-                alignment: Alignment.bottomCenter,
-                // Never fully zero: a 0-height bar is invisible and the week
-                // silently loses a column.
-                heightFactor: maxValue <= 0
-                    ? 0.12
-                    : (values[i] / maxValue).clamp(0.12, 1.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: values[i] > 0 ? color : dimColor,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
+    // Keep the last `slots` values, then pad the front with -1 markers for
+    // "no column here" — distinct from 0, which means "a logged day of zero".
+    final tail = values.length > slots
+        ? values.sublist(values.length - slots)
+        : values;
+    final cells = <int>[
+      for (var i = 0; i < slots - tail.length; i++) -1,
+      ...tail,
+    ];
+
+    final maxValue = tail.isEmpty ? 0 : tail.reduce((a, b) => a > b ? a : b);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 1.2.w;
+        final barWidth =
+            (constraints.maxWidth - gap * (cells.length - 1)) / cells.length;
+        // Half the bar's width is the widest a radius can be before the
+        // rectangle becomes a capsule — and beyond that, a circle.
+        final radius = barWidth / 2;
+
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: 1.h),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < cells.length; i++) ...[
+                if (i > 0) SizedBox(width: gap),
+                Expanded(
+                  child: cells[i] < 0
+                      // An empty slot: nothing drawn, but the column still
+                      // holds its width so the bars stay the right size.
+                      ? const SizedBox.shrink()
+                      : FractionallySizedBox(
+                          alignment: Alignment.bottomCenter,
+                          // Never fully zero: a 0-height bar is invisible and
+                          // the week silently loses a column.
+                          heightFactor: maxValue <= 0
+                              ? 0.12
+                              : (cells[i] / maxValue).clamp(0.12, 1.0),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: cells[i] > 0 ? color : dimColor,
+                              borderRadius: BorderRadius.circular(radius),
+                            ),
+                          ),
+                        ),
                 ),
-              ),
-            ),
-          ],
-        ],
-      ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -2339,6 +2349,219 @@ class _MetricBars extends StatelessWidget {
 /// Plots the real per-day series from kcalSeriesProvider. The baseline is zero
 /// rather than the minimum value, so a flat week looks flat instead of being
 /// stretched into dramatic peaks by auto-scaling.
+/// The Activities card, with its own range selector.
+///
+/// Extracted from the dashboard State for one reason: `_range` lived there,
+/// so `setState(() => _range = ...)` rebuilt _PlayerDashboardScreenState —
+/// which rebuilds every visited tab's widget tree and every Consumer inside
+/// the home tab. Tapping "1m" on one small chart redrew the whole page.
+///
+/// The state is view-only and nothing outside this card reads it, so it stays
+/// off the provider graph; it just needed to live at the same level as the
+/// thing it controls.
+class _ActivitySection extends ConsumerStatefulWidget {
+  const _ActivitySection();
+
+  @override
+  ConsumerState<_ActivitySection> createState() => _ActivitySectionState();
+}
+
+class _ActivitySectionState extends ConsumerState<_ActivitySection> {
+  /// Which span the chart is showing.
+  KcalRange _range = KcalRange.week;
+
+  @override
+  Widget build(BuildContext context) {
+    final series = ref.watch(kcalSeriesProvider(_range));
+    final rangeDelta = ref.watch(rangeVsPreviousProvider(_range));
+    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
+
+
+    // 1d is deliberately absent.
+    //
+    // This series is ONE POINT PER DAY, so a one-day window is a single value
+    // — it drew as a lone dot floating in an empty card, which is not a chart
+    // and told you nothing the big number underneath didn't already say.
+    //
+    // Today's figure has its own home: the Calories card at the top of the
+    // dashboard, where a single number belongs.
+    const labels = <KcalRange, String>{
+      KcalRange.week: '1w',
+      KcalRange.month: '1m',
+      KcalRange.year: '1y',
+      KcalRange.all: 'All',
+    };
+
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: _kFill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The comparison — the thing this card was missing. It showed one
+          // total with nothing to judge it against, so a big number meant
+          // neither "good week" nor "bad week".
+          if (rangeDelta.hasBase || series.loggedDays > 1) ...[
+            Row(
+              children: [
+                if (rangeDelta.hasBase)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 2.4.w,
+                      vertical: 0.4.h,
+                    ),
+                    decoration: BoxDecoration(
+                      // Neither direction is "good" on its own — eating more
+                      // is right for a bulk and wrong for a cut — so this
+                      // stays brand orange rather than green/red.
+                      color: kBrandOrange.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          rangeDelta.isFlat
+                              ? Icons.remove_rounded
+                              : rangeDelta.isUp
+                              ? Icons.arrow_upward_rounded
+                              : Icons.arrow_downward_rounded,
+                          size: 11.sp,
+                          color: kBrandOrange,
+                        ),
+                        SizedBox(width: 1.w),
+                        Text(
+                          rangeDelta.label(asPercent: true),
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: kBrandOrange,
+                          ),
+                        ),
+                        SizedBox(width: 1.2.w),
+                        Text(
+                          L.t('vs previous', 'عن السابقة'),
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: kBrandOrange.withValues(alpha: 0.75),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const Spacer(),
+                if (series.loggedDays > 1)
+                  Text(
+                    L.t(
+                      'avg ${NumberFormat('#,##0').format(series.dailyAverage)}',
+                      'المتوسط ${NumberFormat('#,##0').format(series.dailyAverage)}',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: _kMuted,
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: 1.6.h),
+          ],
+
+          // Range tabs.
+          //
+          // Forced LTR: the labels are a left-to-right time axis (1d → All) in
+          // Latin script, and under the app's RTL Directionality the row came
+          // out reversed — "All" first, "1d" last — which reads as a different
+          // control. The strip is pinned; the Arabic text around it is not.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
+              children: [
+                for (final entry in labels.entries)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _range = entry.key),
+                      child: Container(
+                        margin: EdgeInsets.symmetric(horizontal: 0.6.w),
+                        padding: EdgeInsets.symmetric(vertical: 1.1.h),
+                        decoration: BoxDecoration(
+                          color: _range == entry.key
+                              ? _kInk
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(3.2.w),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          entry.value,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: _range == entry.key ? Colors.white : _kMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(height: 2.h),
+
+          SizedBox(
+            height: 13.h,
+            width: double.infinity,
+            child: series.isEmpty
+                ? Center(
+                    child: Text(
+                      L.t('No meals logged yet', 'لم تُسجَّل وجبات بعد'),
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _kMuted,
+                      ),
+                    ),
+                  )
+                : CustomPaint(
+                    painter: _AreaChartPainter(
+                      values: series.points,
+                      color: kBrandOrange,
+                    ),
+                  ),
+          ),
+          SizedBox(height: 1.6.h),
+
+          Text.rich(
+            TextSpan(
+              text: NumberFormat('#,##0').format(series.total),
+              style: TextStyle(
+                fontSize: 22.sp,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.6,
+                color: _kInk,
+              ),
+              children: [
+                TextSpan(
+                  text: ' $kcalUnit',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    color: _kMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AreaChartPainter extends CustomPainter {
   _AreaChartPainter({required this.values, required this.color});
 

@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
+import '../../models/exercise_model.dart';
+import '../../../../core/utils/image_decode.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   /// When true, tapping an exercise returns it via `Navigator.pop` instead of
@@ -28,6 +33,23 @@ class ExercisesScreen extends ConsumerStatefulWidget {
 }
 
 class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
+  // ── Type scale ────────────────────────────────────────────────────────────
+  // Written out rather than sprinkled inline, so the relationships between
+  // sizes are visible in one place instead of having to be reverse-engineered
+  // from thirty call sites.
+  static const double _kTitle = 23.0; // "Exercises"
+  static const double _kField = 14.0; // search input + hint
+  static const double _kSectionTitle = 15.0; // "87 results"
+  static const double _kCardTitle = 16.5; // exercise name
+  static const double _kMeta = 11.5; // level / type rows
+  static const double _kChip = 10.5; // muscle-group tag on the card
+  static const double _kFilterChip = 12.5; // category strip
+
+  /// One notch darker than the panel it sits on, so the field reads as a well
+  /// cut into the header rather than a box floating on it.
+  static const _kFieldFill = Color(0xFF1C1C21);
+  static const _kPanelButton = Color(0xFF26262C);
+
   @override
   void initState() {
     super.initState();
@@ -43,258 +65,509 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   @override
   Widget build(BuildContext context) {
     final filteredExercisesAsync = ref.watch(filteredExercisesProvider);
-    final allGroupsAsync = ref.watch(allExercisesProvider);
-    final selectedCategory = ref.watch(selectedCategoryProvider);
     final locale = Localizations.localeOf(context).languageCode;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
-        elevation: 0,
-        title: Text(
-          'exercises'.tr(context),
-          style: TextStyle(
-            fontSize: 22.sp,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
-            letterSpacing: -0.5,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header is near-black and runs behind the status bar, so the clock
+      // and battery have to be light or they vanish into it.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            _header(context),
+            SizedBox(height: 2.2.h),
+            _resultsBar(context, filteredExercisesAsync),
+            SizedBox(height: 1.6.h),
+            _categoryStrip(context, locale),
+            SizedBox(height: 1.8.h),
+            Expanded(child: _resultsList(context, filteredExercisesAsync, locale)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Header ────────────────────────────────────────────────────────────────
+
+  Widget _header(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsetsDirectional.only(
+        top: topInset + 1.2.h,
+        start: 5.5.w,
+        end: 5.5.w,
+        bottom: 3.h,
+      ),
+      decoration: BoxDecoration(
+        color: NexusPalette.ink,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Only offered when there is somewhere to go back to. In selection
+          // mode this screen is pushed; as a tab destination it is not, and a
+          // back arrow that pops nothing is worse than no arrow.
+          if (Navigator.of(context).canPop()) ...[
+            _circleButton(
+              icon: Icons.arrow_back_rounded,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+            SizedBox(height: 2.h),
+          ],
+          Text(
+            'exercises'.tr(context),
+            style: TextStyle(
+              fontSize: _kTitle.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.5,
+              height: 1.2,
+            ),
+            strutStyle: StrutStyle(
+              fontSize: _kTitle.sp,
+              height: 1.2,
+              forceStrutHeight: true,
+            ),
+          ),
+          SizedBox(height: 1.8.h),
+          Row(
+            children: [
+              Expanded(child: _searchField(context)),
+              SizedBox(width: 2.5.w),
+              _circleButton(
+                icon: Icons.tune_rounded,
+                onTap: () => _showFilterBottomSheet(context, ref),
+                size: 12.w,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _circleButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    double? size,
+  }) {
+    final side = size ?? 10.w;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: side,
+        height: side,
+        decoration: const BoxDecoration(
+          color: _kPanelButton,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: Colors.white, size: 18.sp),
+      ),
+    );
+  }
+
+  Widget _searchField(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _kFieldFill,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: NexusPalette.brand, width: 1.4),
+      ),
+      child: TextField(
+        onChanged: (value) =>
+            ref.read(searchQueryProvider.notifier).state = value,
+        cursorColor: NexusPalette.brand,
+        style: TextStyle(
+          fontSize: _kField.sp,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        decoration: InputDecoration(
+          hintText: 'search_exercises'.tr(context),
+          hintStyle: TextStyle(
+            color: const Color(0xFF8A8A93),
+            fontSize: _kField.sp,
+            fontWeight: FontWeight.w500,
+          ),
+          // AppTheme's global inputDecorationTheme sets filled:true with a
+          // WHITE fillColor, which would paint a white slab over the dark
+          // field. Turned off here so the Container's own colour shows.
+          filled: false,
+          suffixIcon: Icon(
+            Icons.search_rounded,
+            color: Colors.white,
+            size: 19.sp,
+          ),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsetsDirectional.only(
+            start: 4.w,
+            top: 1.6.h,
+            bottom: 1.6.h,
           ),
         ),
-        centerTitle: false,
       ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Search Bar & Filter
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(3.w),
-                        border: Border.all(color: const Color(0xFFE5E5EA)),
-                      ),
-                      child: TextField(
-                        onChanged: (value) =>
-                            ref.read(searchQueryProvider.notifier).state =
-                                value,
-                        decoration: InputDecoration(
-                          hintText: 'search_exercises'.tr(context),
-                          hintStyle: TextStyle(
-                            color: const Color(0xFF8E8E93),
-                            fontSize: 14.sp,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search,
-                            color: Color(0xFF8E8E93),
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  GestureDetector(
-                    onTap: () => _showFilterBottomSheet(context, ref),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 1.4.h,
-                        horizontal: 3.5.w,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(3.w),
-                      ),
-                      child: Icon(
-                        Icons.tune_rounded,
-                        color: Colors.white,
-                        size: 22.sp,
-                      ),
-                    ),
-                  ),
-                ],
+    );
+  }
+
+  // ── Results count + sort ──────────────────────────────────────────────────
+
+  Widget _resultsBar(
+    BuildContext context,
+    AsyncValue<List<ExerciseModel>> async,
+  ) {
+    final count = async.asData?.value.length;
+    final sort = ref.watch(exerciseSortProvider);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 5.5.w),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              // Nothing is claimed while the library is still parsing — an
+              // empty string, not a "0 results" that is about to be wrong.
+              count == null
+                  ? ''
+                  : count == 1
+                  ? 'exercise_result_found'.tr(context)
+                  : '$count ${'exercises_results_found'.tr(context)}',
+              style: TextStyle(
+                fontSize: _kSectionTitle.sp,
+                fontWeight: FontWeight.w800,
+                color: NexusPalette.ink,
+                letterSpacing: -0.2,
               ),
             ),
-            SizedBox(height: 2.h),
+          ),
+          _sortButton(context, sort),
+        ],
+      ),
+    );
+  }
 
-            // Categories
-            allGroupsAsync.when(
-              data: (groups) {
-                final categories = ['All', ...groups.map((g) => g.muscleGroup)];
-                return SizedBox(
-                  height: 4.5.h,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-                    itemCount: categories.length,
-                    itemBuilder: (context, index) {
-                      final category = categories[index];
-                      final isSelected = selectedCategory == category;
-                      final categoryLabel = category == 'All'
-                          ? 'all'.tr(context)
-                          : groups
-                                .firstWhere((g) => g.muscleGroup == category)
-                                .localizedMuscleGroup(locale);
-                      return GestureDetector(
-                        onTap: () =>
-                            ref.read(selectedCategoryProvider.notifier).state =
-                                category,
-                        child: Container(
-                          margin: EdgeInsetsDirectional.only(end: 2.w),
-                          padding: EdgeInsets.symmetric(horizontal: 5.w),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF1C1C1E)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(4.w),
-                            border: Border.all(
-                              color: isSelected
-                                  ? const Color(0xFF1C1C1E)
-                                  : const Color(0xFFE5E5EA),
-                            ),
-                          ),
-                          child: Text(
-                            categoryLabel,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w700,
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF3A3A3C),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-              loading: () => const SizedBox(),
-              error: (err, stack) => const SizedBox(),
-            ),
-            SizedBox(height: 2.h),
-
-            // Exercises List
-            Expanded(
-              child: filteredExercisesAsync.when(
-                data: (exercises) {
-                  if (exercises.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'no_exercises_found'.tr(context),
-                        style: TextStyle(
-                          color: const Color(0xFF8E8E93),
-                          fontSize: 14.sp,
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView.builder(
-                    padding: EdgeInsetsDirectional.only(
-                      start: 4.4.w,
-                      end: 4.4.w,
-                      bottom: 12.h,
+  Widget _sortButton(BuildContext context, ExerciseSort sort) {
+    return PopupMenuButton<ExerciseSort>(
+      onSelected: (value) =>
+          ref.read(exerciseSortProvider.notifier).state = value,
+      initialValue: sort,
+      color: Colors.white,
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(4.w),
+      ),
+      position: PopupMenuPosition.under,
+      // Without this the menu is as wide as its widest label allows, which
+      // for "المجموعة العضلية" is most of the screen.
+      constraints: BoxConstraints(minWidth: 42.w, maxWidth: 60.w),
+      itemBuilder: (context) => [
+        for (final option in ExerciseSort.values)
+          PopupMenuItem<ExerciseSort>(
+            value: option,
+            height: 5.h,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _sortLabel(context, option),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      // The chosen row carries its weight and colour; the
+                      // others stay quiet. A list where every row is bold has
+                      // no selected row.
+                      fontWeight: option == sort
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: option == sort
+                          ? NexusPalette.ink
+                          : NexusPalette.muted,
                     ),
-                    itemCount: exercises.length,
-                    itemBuilder: (context, index) {
-                      final exercise = exercises[index];
-                      final name = exercise.localizedName(locale);
-                      final targetMuscle = exercise.localizedTargetMuscleGroup(
-                        locale,
-                      );
-                      final equipment = exercise.localizedEquipmentRequired(
-                        locale,
-                      );
-                      return GestureDetector(
-                        onTap: () {
-                          if (widget.selectionMode) {
-                            Navigator.of(context).pop(exercise);
-                          } else {
-                            context.push('/exercise_details', extra: exercise);
-                          }
-                        },
-                        child: Container(
-                          margin: EdgeInsets.only(bottom: 1.5.h),
-                          padding: EdgeInsets.all(3.5.w),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(4.w),
-                            border: Border.all(
-                              color: const Color(0xFFE5E5EA),
-                              width: 0.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.02),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 14.w,
-                                height: 14.w,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF9F9FB),
-                                  borderRadius: BorderRadius.circular(3.w),
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.fitness_center_rounded,
-                                  size: 22.sp,
-                                  color: const Color(0xFF1C1C1E),
-                                ),
-                              ),
-                              SizedBox(width: 3.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      name,
-                                      style: TextStyle(
-                                        fontSize: 15.sp,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1C1C1E),
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    SizedBox(height: 0.5.h),
-                                    Text(
-                                      '$targetMuscle • $equipment',
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.w500,
-                                        color: const Color(0xFF8E8E93),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: Color(0xFFC7C7CC),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) =>
-                    Center(child: Text('${'error'.tr(context)}: $err')),
+                  ),
+                ),
+                // A tick on the chosen row only. Three radio circles made the
+                // menu look like a form to fill in rather than a choice
+                // already made.
+                if (option == sort)
+                  Icon(
+                    Icons.check_rounded,
+                    size: 16.sp,
+                    color: NexusPalette.brand,
+                  ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.9.h),
+        decoration: BoxDecoration(
+          color: NexusPalette.fill,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.sort_rounded,
+              size: 15.sp,
+              color: NexusPalette.ink,
+            ),
+            SizedBox(width: 1.8.w),
+            Text(
+              _sortLabel(context, sort),
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: NexusPalette.ink,
+              ),
+            ),
+            SizedBox(width: 1.w),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16.sp,
+              color: NexusPalette.muted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _sortLabel(BuildContext context, ExerciseSort sort) {
+    switch (sort) {
+      case ExerciseSort.name:
+        return 'sort_name'.tr(context);
+      case ExerciseSort.level:
+        return 'sort_level'.tr(context);
+      case ExerciseSort.muscle:
+        return 'sort_muscle'.tr(context);
+    }
+  }
+
+  // ── Category strip ────────────────────────────────────────────────────────
+
+  Widget _categoryStrip(BuildContext context, String locale) {
+    final allGroupsAsync = ref.watch(allExercisesProvider);
+    final selectedCategory = ref.watch(selectedCategoryProvider);
+
+    return allGroupsAsync.when(
+      data: (groups) {
+        final categories = ['All', ...groups.map((g) => g.muscleGroup)];
+        return SizedBox(
+          height: 4.4.h,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 5.5.w),
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              final isSelected = selectedCategory == category;
+              final categoryLabel = category == 'All'
+                  ? 'all'.tr(context)
+                  : groups
+                        .firstWhere((g) => g.muscleGroup == category)
+                        .localizedMuscleGroup(locale);
+              return GestureDetector(
+                onTap: () => ref
+                        .read(selectedCategoryProvider.notifier)
+                        .state =
+                    category,
+                child: Container(
+                  margin: EdgeInsetsDirectional.only(end: 2.w),
+                  padding: EdgeInsets.symmetric(horizontal: 4.5.w),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? NexusPalette.ink : NexusPalette.fill,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    categoryLabel,
+                    style: TextStyle(
+                      fontSize: _kFilterChip.sp,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? Colors.white : NexusPalette.muted,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+      loading: () => const SizedBox(),
+      error: (err, stack) => const SizedBox(),
+    );
+  }
+
+  // ── List ──────────────────────────────────────────────────────────────────
+
+  Widget _resultsList(
+    BuildContext context,
+    AsyncValue<List<ExerciseModel>> async,
+    String locale,
+  ) {
+    return async.when(
+      data: (exercises) {
+        if (exercises.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.search_off_rounded,
+                  size: 40.sp,
+                  color: NexusPalette.faint,
+                ),
+                SizedBox(height: 1.5.h),
+                Text(
+                  'no_exercises_found'.tr(context),
+                  style: TextStyle(
+                    color: NexusPalette.muted,
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: EdgeInsetsDirectional.only(
+            start: 5.5.w,
+            end: 5.5.w,
+            bottom: 12.h,
+          ),
+          itemCount: exercises.length,
+          itemBuilder: (context, index) =>
+              _exerciseCard(context, exercises[index], locale),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) =>
+          Center(child: Text('${'error'.tr(context)}: $err')),
+    );
+  }
+
+  Widget _exerciseCard(
+    BuildContext context,
+    ExerciseModel exercise,
+    String locale,
+  ) {
+    final name = exercise.localizedName(locale);
+    final muscle = exercise.localizedTargetMuscleGroup(locale);
+    final equipment = exercise.localizedEquipmentRequired(locale);
+    final level = exercise.localizedExperienceLevel(locale);
+    final type = exercise.localizedExerciseType(locale);
+
+    // Nine images cover the whole 1,189-entry library, keyed by muscle group —
+    // the same mapping the workout session header already uses, so a card and
+    // the screen it opens show the same picture.
+    final image = 'assets/images/muscles/${exerciseImageFor(exercise)}.jpg';
+
+    return GestureDetector(
+      onTap: () {
+        if (widget.selectionMode) {
+          Navigator.of(context).pop(exercise);
+        } else {
+          context.push('/exercise_details', extra: exercise);
+        }
+      },
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.6.h),
+        // Tall enough for the photo to be the point. Below about 18.h the
+        // subject is cropped to a band and the card reads as a strip with a
+        // texture on it rather than a picture.
+        height: 21.h,
+        decoration: BoxDecoration(
+          color: NexusPalette.ink,
+          borderRadius: BorderRadius.circular(5.w),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              image,
+              fit: BoxFit.cover,
+              // The card spans the list width less its 5.5.w gutters. Without
+              // this, a list of 1,189 exercises decodes a full-size photo for
+              // every visible row.
+              cacheWidth: decodePx(context, 89.w),
+              // Centre, not topCenter: these are full-body photos and
+              // anchoring to the top cropped the subject off at the waist.
+              alignment: Alignment.center,
+              // A missing muscle image must not take the whole row down with
+              // it — the ink card underneath still reads fine on its own.
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+            // The photo is now the card, so the text has to carry its own
+            // legibility rather than borrow it from a light background. Opaque
+            // at the bottom where the words are, clearing by the top so the
+            // picture is still a picture.
+            //
+            // No fade on the inner edge anywhere: that was the milky band. A
+            // scrim that runs the full width and varies only vertically has no
+            // edge to show.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Color(0xEB0A0A0C),
+                    Color(0x8C0A0A0C),
+                    Color(0x000A0A0C),
+                  ],
+                  stops: [0.0, 0.34, 0.78],
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: 1.8.h,
+              start: 4.w,
+              child: _muscleTag(muscle),
+            ),
+            PositionedDirectional(
+              start: 4.w,
+              end: 4.w,
+              bottom: 2.h,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: _kCardTitle.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: -0.2,
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  // One line, not three stacked rows. Over a photo every extra
+                  // line is another thing competing with the image; separated
+                  // by middots they read as one caption.
+                  Row(
+                    children: [
+                      _metaChip(Icons.fitness_center_rounded, equipment),
+                      _metaDot(),
+                      _metaChip(Icons.signal_cellular_alt_rounded, level),
+                      _metaDot(),
+                      Flexible(
+                        child: _metaChip(Icons.bolt_rounded, type),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -303,13 +576,72 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     );
   }
 
+  Widget _metaDot() => Padding(
+    padding: EdgeInsets.symmetric(horizontal: 1.6.w),
+    child: Container(
+      width: 0.8.w,
+      height: 0.8.w,
+      decoration: const BoxDecoration(
+        color: Color(0x99FFFFFF),
+        shape: BoxShape.circle,
+      ),
+    ),
+  );
+
+  Widget _metaChip(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12.sp, color: const Color(0xCCFFFFFF)),
+        SizedBox(width: 1.2.w),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: _kMeta.sp,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xCCFFFFFF),
+              height: 1.2,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _muscleTag(String muscle) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.4.h),
+      decoration: BoxDecoration(
+        // Translucent white rather than a solid pill: it takes the colour of
+        // whatever muscle photo is behind it, so nine different backgrounds
+        // don't need nine different tag colours.
+        color: const Color(0x3DFFFFFF),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        muscle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: _kChip.sp,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
   void _showFilterBottomSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
       ),
       builder: (context) => _FilterBottomSheet(),
     );
@@ -342,14 +674,40 @@ class _FilterBottomSheet extends ConsumerWidget {
     }
   }
 
+  Widget _optionChip({
+    required BuildContext context,
+    required String value,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.1.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NexusPalette.ink : NexusPalette.fill,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          _filterOptionLabel(context, value),
+          style: TextStyle(
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w700,
+            color: isSelected ? Colors.white : NexusPalette.muted,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filters = ref.watch(filtersProvider);
 
     return Container(
       padding: EdgeInsetsDirectional.only(
-        start: 5.w,
-        end: 5.w,
+        start: 5.5.w,
+        end: 5.5.w,
         bottom: MediaQuery.of(context).padding.bottom + 3.h,
         top: 2.h,
       ),
@@ -359,11 +717,11 @@ class _FilterBottomSheet extends ConsumerWidget {
         children: [
           Center(
             child: Container(
-              width: 12.w,
-              height: 0.6.h,
+              width: 11.w,
+              height: 0.55.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
-                borderRadius: BorderRadius.circular(1.w),
+                color: NexusPalette.line,
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
@@ -376,7 +734,8 @@ class _FilterBottomSheet extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: NexusPalette.ink,
+                  letterSpacing: -0.3,
                 ),
               ),
               TextButton(
@@ -387,27 +746,27 @@ class _FilterBottomSheet extends ConsumerWidget {
                 child: Text(
                   'reset'.tr(context),
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF007AFF),
+                    color: NexusPalette.brand,
                   ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 3.h),
+          SizedBox(height: 2.5.h),
           Text(
             'equipment'.tr(context),
             style: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF3A3A3C),
+              color: NexusPalette.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
-            runSpacing: 1.5.h,
+            runSpacing: 1.2.h,
             children:
                 [
                   'All',
@@ -417,35 +776,13 @@ class _FilterBottomSheet extends ConsumerWidget {
                   'Machine',
                   'Bodyweight',
                 ].map((eq) {
-                  final isSelected =
-                      filters.equipment.toLowerCase() == eq.toLowerCase();
-                  return GestureDetector(
-                    onTap: () {
-                      ref.read(filtersProvider.notifier).state = filters
-                          .copyWith(equipment: eq);
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 4.w,
-                        vertical: 1.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFFF0F0F5),
-                        borderRadius: BorderRadius.circular(4.w),
-                      ),
-                      child: Text(
-                        _filterOptionLabel(context, eq),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF8E8E93),
-                        ),
-                      ),
-                    ),
+                  return _optionChip(
+                    context: context,
+                    value: eq,
+                    isSelected:
+                        filters.equipment.toLowerCase() == eq.toLowerCase(),
+                    onTap: () => ref.read(filtersProvider.notifier).state =
+                        filters.copyWith(equipment: eq),
                   );
                 }).toList(),
           ),
@@ -453,45 +790,24 @@ class _FilterBottomSheet extends ConsumerWidget {
           Text(
             'experience_level'.tr(context),
             style: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF3A3A3C),
+              color: NexusPalette.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
-            runSpacing: 1.5.h,
+            runSpacing: 1.2.h,
             children: ['All', 'Beginner', 'Intermediate', 'Advanced'].map((
               lvl,
             ) {
-              final isSelected =
-                  filters.level.toLowerCase() == lvl.toLowerCase();
-              return GestureDetector(
-                onTap: () {
-                  ref.read(filtersProvider.notifier).state = filters.copyWith(
-                    level: lvl,
-                  );
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF1C1C1E)
-                        : const Color(0xFFF0F0F5),
-                    borderRadius: BorderRadius.circular(4.w),
-                  ),
-                  child: Text(
-                    _filterOptionLabel(context, lvl),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF8E8E93),
-                    ),
-                  ),
-                ),
+              return _optionChip(
+                context: context,
+                value: lvl,
+                isSelected: filters.level.toLowerCase() == lvl.toLowerCase(),
+                onTap: () => ref.read(filtersProvider.notifier).state =
+                    filters.copyWith(level: lvl),
               );
             }).toList(),
           ),
@@ -501,17 +817,18 @@ class _FilterBottomSheet extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () => context.pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1C1C1E),
+                backgroundColor: NexusPalette.ink,
+                elevation: 0,
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(3.w),
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
               child: Text(
                 'apply_filters'.tr(context),
                 style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 14.5.sp,
+                  fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
               ),

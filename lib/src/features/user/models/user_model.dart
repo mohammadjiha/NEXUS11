@@ -30,6 +30,13 @@ class UserModel {
   final String? gymCode;
   final String? role; // 'player', 'coach', 'owner', 'independent'
   final String? photoUrl;
+
+  /// One of the bundled avatar ids ("avatar_07"), or null.
+  ///
+  /// Ranks BELOW [photoUrl] everywhere it's drawn: an uploaded photo is a
+  /// picture of the actual person, and picking an avatar must not silently
+  /// discard a photo they cropped and uploaded. See UserAvatar.
+  final String? avatarId;
   final String? authProvider;
   final double? weight;
   final double? height;
@@ -109,6 +116,7 @@ class UserModel {
     this.gymCode,
     this.role,
     this.photoUrl,
+    this.avatarId,
     this.authProvider,
     this.weight,
     this.height,
@@ -170,6 +178,7 @@ class UserModel {
     'gymCode': gymCode,
     'role': role,
     'photoUrl': photoUrl,
+    'avatarId': avatarId,
     'authProvider': authProvider,
     'weight': weight,
     'height': height,
@@ -240,6 +249,7 @@ class UserModel {
         gymCode: map['gymCode']?.toString(),
         role: map['role'] as String?,
         photoUrl: map['photoUrl'] as String?,
+        avatarId: map['avatarId'] as String?,
         authProvider: map['authProvider'] as String?,
         weight: (map['weight'] as num?)?.toDouble(),
         height: (map['height'] as num?)?.toDouble(),
@@ -336,6 +346,7 @@ class UserModel {
     String? gymCode,
     String? role,
     String? photoUrl,
+    String? avatarId,
     String? authProvider,
     double? weight,
     double? height,
@@ -394,6 +405,7 @@ class UserModel {
       gymCode: gymCode ?? this.gymCode,
       role: role ?? this.role,
       photoUrl: photoUrl ?? this.photoUrl,
+      avatarId: avatarId ?? this.avatarId,
       authProvider: authProvider ?? this.authProvider,
       weight: weight ?? this.weight,
       height: height ?? this.height,

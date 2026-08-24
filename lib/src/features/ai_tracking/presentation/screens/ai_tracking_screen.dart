@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
@@ -37,14 +39,23 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   bool _generatingMeals = false;
   String? _applyingSuggestionId;
 
-  static const _bg = Color(0xFFF5F5F7);
-  static const _ink = Color(0xFF1C1C1E);
-  static const _gray = Color(0xFF8E8E93);
-  static const _accent = Color(0xFF8E2DE2);
-  static const _green = Color(0xFF34C759);
-  static const _orange = Color(0xFFFF9500);
-  static const _red = Color(0xFFFF3B30);
-  static const _blue = Color(0xFF007AFF);
+  // Every colour now comes from NexusPalette.
+  //
+  // This screen was the last one still running its own scheme: a #8E2DE2
+  // purple accent that appears nowhere else in the app, plus the four iOS
+  // system colours at full saturation. The purple did not read as "AI" — it
+  // read as a different app, opened by accident, in the middle of this one.
+  //
+  // Orange is what the app uses when the app itself is speaking, which is
+  // exactly what an analysis is.
+  static const _card = NexusPalette.fill;
+  static const _ink = NexusPalette.ink;
+  static const _gray = NexusPalette.muted;
+  static const _accent = NexusPalette.brand;
+  static const _green = NexusPalette.good;
+  static const _orange = NexusPalette.carbs;
+  static const _red = NexusPalette.bad;
+  static const _blue = NexusPalette.protein;
 
   @override
   void initState() {
@@ -92,45 +103,20 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     final analysisAsync = ref.watch(latestAiAnalysisProvider);
     final analysis = analysisAsync.asData?.value;
 
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: _ink),
-        title: Text(
-          'ai_tracking'.tr(context),
-          style: TextStyle(
-            color: _ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 18.sp,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'ai_analyze_now'.tr(context),
-            onPressed: _analyzing ? null : _analyzeNow,
-            icon: _analyzing
-                ? SizedBox(
-                    width: 5.w,
-                    height: 5.w,
-                    child: const CircularProgressIndicator(
-                        strokeWidth: 2, color: _accent),
-                  )
-                : const Icon(Icons.autorenew_rounded, color: _accent),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        bottom: false,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          _header(context),
+          Expanded(
         child: SingleChildScrollView(
           padding: EdgeInsetsDirectional.only(
-              start: 5.w, end: 5.w, top: 1.h, bottom: 15.h),
+              start: 5.w, end: 5.w, top: 2.2.h, bottom: 15.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _isolationNote(context),
-              SizedBox(height: 2.h),
               _overviewSection(context, analysis),
               SizedBox(height: 3.h),
               if (_analyzing) ...[
@@ -188,59 +174,138 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
             ],
           ),
         ),
+          ),
+        ],
+      ),
       ),
     );
   }
 
-  // ── Pieces ──────────────────────────────────────────────────────────────────
+  // ── Header ────────────────────────────────────────────────────────────────
 
-  Widget _sectionTitle(String title) => Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
-          color: _gray,
-          letterSpacing: 1.2,
-        ),
-      );
+  Widget _header(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
 
-  BoxDecoration get _cardDeco => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      );
-
-  Widget _isolationNote(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(3.w),
+      width: double.infinity,
+      padding: EdgeInsetsDirectional.only(
+        top: topInset + 1.2.h,
+        start: 5.w,
+        end: 5.w,
+        bottom: 3.h,
       ),
-      child: Row(
+      decoration: BoxDecoration(
+        color: NexusPalette.ink,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_outline_rounded, color: _accent, size: 18),
-          SizedBox(width: 2.5.w),
-          Expanded(
-            child: Text(
-              'ai_isolated_note'.tr(context),
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                color: _accent,
-                fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              _panelButton(
+                icon: Icons.arrow_back_rounded,
+                onTap: () => Navigator.of(context).maybePop(),
               ),
+              const Spacer(),
+              // The refresh control, as a button rather than a bare glyph in
+              // an app bar — it is the one thing on this page that costs a
+              // model call, so it should look like something you press.
+              _panelButton(
+                icon: Icons.autorenew_rounded,
+                onTap: _analyzing ? null : _analyzeNow,
+                busy: _analyzing,
+                filled: true,
+              ),
+            ],
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            'ai_tracking'.tr(context),
+            style: TextStyle(
+              fontSize: 23.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.5,
+              height: 1.2,
+            ),
+            strutStyle: StrutStyle(
+              fontSize: 23.sp,
+              height: 1.2,
+              forceStrutHeight: true,
+            ),
+          ),
+          SizedBox(height: 0.6.h),
+          Text(
+            'ai_isolated_note'.tr(context),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.6),
+              height: 1.5,
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _panelButton({
+    required IconData icon,
+    required VoidCallback? onTap,
+    bool busy = false,
+    bool filled = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: BoxDecoration(
+          color: filled ? NexusPalette.brand : const Color(0xFF26262C),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: busy
+            ? SizedBox(
+                width: 4.5.w,
+                height: 4.5.w,
+                child: const CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+            : Icon(icon, color: Colors.white, size: 18.sp),
+      ),
+    );
+  }
+
+  // ── Pieces ──────────────────────────────────────────────────────────────────
+
+  /// Was `title.toUpperCase()` in grey with 1.2 letter-spacing.
+  ///
+  /// Arabic has no upper case, so toUpperCase() did nothing to the Arabic
+  /// strings and stretched only the Latin ones — the headings on this page
+  /// were inconsistent by language. And letter-spacing on Arabic pulls the
+  /// joined letters apart, which is why the headings looked broken.
+  Widget _sectionTitle(String title) => Text(
+        title,
+        style: TextStyle(
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w800,
+          color: _ink,
+          letterSpacing: -0.2,
+        ),
+      );
+
+  /// Flat grey card on a white page — no border, no shadow.
+  ///
+  /// The old white-card-on-grey-page with a drop shadow is the pattern the
+  /// rest of the redesign dropped: on a grey page a white card needs the
+  /// shadow to separate, and once the page is white the card separates by
+  /// tone alone and the shadow is just soot.
+  BoxDecoration get _cardDeco => BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(5.w),
+      );
 
   Widget _overviewSection(BuildContext context, AiTrackingAnalysis? analysis) {
     final workouts = ref.watch(workoutHistoryProvider);
@@ -262,7 +327,10 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
       return Expanded(
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 1.8.h, horizontal: 2.w),
-          decoration: _cardDeco,
+          decoration: BoxDecoration(
+            color: _card,
+            borderRadius: BorderRadius.circular(4.w),
+          ),
           child: Column(
             children: [
               Icon(icon, color: color, size: 20.sp),
@@ -384,9 +452,10 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: _accent,
               foregroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(3.w)),
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.4.h),
+                  borderRadius: BorderRadius.circular(99)),
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
             ),
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
             label: Text(
@@ -402,13 +471,12 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   Widget _summaryCard(BuildContext context, AiTrackingAnalysis analysis) {
     return Container(
       padding: EdgeInsets.all(5.w),
+      // Flat ink, not a two-stop purple gradient. The gradient was the
+      // loudest thing on the page and it marked the one block that is just
+      // prose; ink gives the summary the same weight without the shouting.
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF8E2DE2), Color(0xFF4A00E0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(4.5.w),
+        color: NexusPalette.ink,
+        borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,8 +716,9 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
                       elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w)),
+                          borderRadius: BorderRadius.circular(99)),
                     ),
                     child: applying
                         ? SizedBox(
@@ -669,11 +738,16 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: applying ? null : () => respond(false),
+                    // Filled with a tint rather than outlined: a hairline
+                    // border is the only thing on this page that draws one,
+                    // and next to a solid green button it read as disabled.
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _red,
-                      side: BorderSide(color: _red.withValues(alpha: 0.4)),
+                      backgroundColor: _red.withValues(alpha: 0.09),
+                      side: BorderSide.none,
+                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w)),
+                          borderRadius: BorderRadius.circular(99)),
                     ),
                     child: Text(
                       'ai_reject'.tr(context),
@@ -689,8 +763,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
               decoration: BoxDecoration(
                 color: (suggestion.isAccepted ? _green : _red)
-                    .withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(2.w),
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
                 (suggestion.isAccepted ? 'ai_accepted' : 'ai_rejected')
@@ -755,8 +829,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
         decoration: BoxDecoration(
-          color: _accent.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(2.5.w),
+          color: _accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -854,8 +928,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     padding: EdgeInsets.symmetric(
                         horizontal: 2.5.w, vertical: 0.5.h),
                     decoration: BoxDecoration(
-                      color: _accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(2.w),
+                      color: _accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
                       day,
@@ -898,8 +972,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     ? Container(
                         padding: EdgeInsets.symmetric(vertical: 1.3.h),
                         decoration: BoxDecoration(
-                          color: _gray.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(3.w),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(99),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -922,8 +996,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         ? Container(
                             padding: EdgeInsets.symmetric(vertical: 1.3.h),
                             decoration: BoxDecoration(
-                              color: _green.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(3.w),
+                              color: _green.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(99),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -957,8 +1031,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(3.w)),
-                              padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                                  borderRadius: BorderRadius.circular(99)),
+                              padding: EdgeInsets.symmetric(vertical: 1.5.h),
                             ),
                             icon: const Icon(Icons.play_arrow_rounded),
                             label: Text(
@@ -1019,8 +1093,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
-                  color: _orange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(2.w),
+                  color: _orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   '${plan.totalCalories} kcal',
@@ -1036,8 +1110,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
-                  color: _blue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(2.w),
+                  color: _blue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   '${plan.totalProtein}g ${'ai_protein'.tr(context)}',
@@ -1107,11 +1181,12 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               child: Container(
                 margin: EdgeInsets.only(bottom: 1.h),
                 padding: EdgeInsets.all(3.w),
+                // White inside a grey card, not grey on grey. The row used
+                // to reuse the page background, which was the same value as
+                // the card it sits in — so the meals had no edges at all.
                 decoration: BoxDecoration(
-                  color: done
-                      ? _green.withValues(alpha: 0.07)
-                      : _bg,
-                  borderRadius: BorderRadius.circular(3.w),
+                  color: done ? _green.withValues(alpha: 0.10) : Colors.white,
+                  borderRadius: BorderRadius.circular(4.w),
                 ),
                 child: Row(
                   children: [

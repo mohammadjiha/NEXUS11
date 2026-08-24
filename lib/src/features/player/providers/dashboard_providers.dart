@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// Came with nutritionTodayProvider when it moved out of the screen file.
+import 'package:intl/intl.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
 import '../../auth/data/auth_repository.dart';
@@ -13,6 +15,106 @@ import '../../nutrition/domain/models/diet_template_model.dart';
 /// provider in this file mutates anything, opens a new Firestore listener that
 /// wasn't already open, or replaces an existing provider — the redesign needed
 /// the dashboard to *see* data it previously had no access to, nothing more.
+
+// ── Cache invalidation ───────────────────────────────────────────────────────
+
+/// Drops every cached read of the `nutrition_history` blob.
+///
+/// **Call this after any write to `nutrition_history`.**
+///
+/// Ten providers parse that key, none of them is `autoDispose`, and the thing
+/// they all watch — `sharedPreferencesProvider` — is a fixed
+/// `overrideWithValue` set once in main.dart. A fixed Provider never notifies,
+/// so `ref.watch` on it registers a dependency that can never fire. The result
+/// is that all ten compute once and then hold that answer for the rest of the
+/// process.
+///
+/// The write itself lives in daily_meal_plan_screen and goes through
+/// `SharedPreferences.getInstance()` directly — outside the provider graph
+/// entirely. So a player could finish their meals, watch the value save
+/// correctly to disk, and see every calorie figure on the dashboard keep
+/// showing yesterday's number until the app was killed and relaunched.
+///
+/// This lives HERE, next to the providers, rather than being spelled out at
+/// the call site. Whoever adds an eleventh reader of this blob will be editing
+/// this file and will find the list they need to join. A row of ten
+/// `ref.invalidate` calls buried in a nutrition screen would be forgotten by
+/// the second one.
+void invalidateNutritionHistory(WidgetRef ref) {
+  ref.invalidate(todaysMealsProvider);
+  ref.invalidate(kcalSeriesProvider);
+  ref.invalidate(macroTotalsProvider);
+  // caloriesVsWeekProvider, weekVsLastWeekProvider and rangeVsPreviousProvider
+  // all derive from kcalSeriesProvider, so invalidating it takes them too —
+  // but they are named here so the dependency is not something a reader has to
+  // reconstruct.
+  ref.invalidate(caloriesVsWeekProvider);
+  ref.invalidate(weekVsLastWeekProvider);
+  ref.invalidate(rangeVsPreviousProvider);
+  ref.invalidate(nutritionTodayProvider);
+  ref.invalidate(weeklyKcalTotalProvider);
+}
+
+// ── Today's calories ─────────────────────────────────────────────────────────
+
+// Moved here from player_dashboard_screen.dart.
+//
+// They were declared in a screen file but read from four others — the fitness
+// radar, the calorie detail screen and the AI chat all had to import a SCREEN
+// to get at them. And once invalidateNutritionHistory() above needed to name
+// them, the providers file had to import the screen that imports it: a cycle
+// created purely by where two `final`s happened to be typed.
+
+final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final historyStr = prefs.getString('nutrition_history');
+  if (historyStr == null) return {'cKcal': 0, 'tKcal': 0};
+
+  final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  try {
+    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
+    for (final entry in historyJson) {
+      if (entry is Map && entry['date'] == todayStr) {
+        // Values may be stored as int or double — accept both (BUG-1 fix).
+        return {
+          'cKcal': ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
+              .round(),
+          'tKcal': ((entry['targetKcal'] ?? 0) as num).round(),
+        };
+      }
+    }
+  } catch (_) {}
+  return {'cKcal': 0, 'tKcal': 0};
+});
+
+// Sum of consumed kcal over the last 7 days (today included) — read from the
+// same `nutrition_history` prefs blob nutritionTodayProvider uses.
+final weeklyKcalTotalProvider = Provider<int>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final historyStr = prefs.getString('nutrition_history');
+  if (historyStr == null) return 0;
+
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  var total = 0;
+  try {
+    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
+    for (final entry in historyJson) {
+      if (entry is! Map) continue;
+      final dateStr = entry['date'];
+      if (dateStr is! String) continue;
+      final date = DateTime.tryParse(dateStr);
+      if (date == null) continue;
+      final diff = today
+          .difference(DateTime(date.year, date.month, date.day))
+          .inDays;
+      if (diff < 0 || diff > 6) continue;
+      total += ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
+          .round();
+    }
+  } catch (_) {}
+  return total;
+});
 
 // ── Today's meals ────────────────────────────────────────────────────────────
 
@@ -141,6 +243,11 @@ String mealImageFor(String mealName) {
 
 /// Time spans offered by the Activities chart's tab strip.
 enum KcalRange {
+  /// Kept, but no tab strip offers it any more: this series is one point per
+  /// day, so a one-day window is a single value and draws as a lone dot.
+  /// Left in the enum because callers may still ask for "just today" as a
+  /// TOTAL — kcalSeriesProvider(day).total is a perfectly good number, it is
+  /// only the chart that has nothing to draw.
   day(1),
   week(7),
   month(30),
@@ -155,12 +262,26 @@ enum KcalRange {
 
 /// One point per day, oldest first, plus the total across the span.
 class KcalSeries {
-  const KcalSeries({required this.points, required this.total});
+  const KcalSeries({
+    required this.points,
+    required this.total,
+    this.loggedDays = 0,
+  });
 
   final List<int> points;
   final int total;
 
+  /// How many days in the window actually have a record.
+  ///
+  /// Needed because [points] can contain zeros for skipped days, so
+  /// `points.length` overstates the sample — and an average over it would be
+  /// wrong.
+  final int loggedDays;
+
   bool get isEmpty => points.isEmpty || total == 0;
+
+  /// Mean kcal across the days that were LOGGED, ignoring skipped ones.
+  int get dailyAverage => loggedDays == 0 ? 0 : (total / loggedDays).round();
 }
 
 /// Calories consumed over [range], read from the same `nutrition_history` blob
@@ -180,7 +301,22 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
 
-  // Bucket by day so duplicate rows for one date sum instead of overwriting.
+  // Bucket by day, keeping the LAST row for a date — not the sum.
+  //
+  // This was `+=` and it was wrong. Each row in `nutrition_history` is a
+  // SNAPSHOT of that whole day's running total, not an increment: the writer
+  // in daily_meal_plan_screen.dart does
+  //
+  //     if (existingIndex != -1) history[existingIndex] = dayRecord;
+  //
+  // — it REPLACES the day's row. So two rows for one date are the same day
+  // counted twice, and summing them doubled the figure. Finishing the day
+  // twice produced 2,700 where the day was 1,350.
+  //
+  // Last-wins matches every other reader of this blob:
+  // nutritionTodayProvider returns on the first match, and
+  // weeklyKcalTotalProvider does the same — this provider was the only one
+  // adding them up.
   final byDay = <int, int>{}; // days-ago → kcal
   var oldestSeen = 0;
 
@@ -202,7 +338,7 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
 
       final kcal = ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
           .round();
-      byDay[daysAgo] = (byDay[daysAgo] ?? 0) + kcal;
+      byDay[daysAgo] = kcal;
       if (daysAgo > oldestSeen) oldestSeen = daysAgo;
     }
   } catch (_) {
@@ -212,10 +348,31 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
   if (byDay.isEmpty) return const KcalSeries(points: [], total: 0);
 
   final span = range.days > 0 ? range.days : oldestSeen + 1;
-  final points = List<int>.generate(span, (i) => byDay[span - 1 - i] ?? 0);
-  final total = byDay.values.fold<int>(0, (s, v) => s + v);
 
-  return KcalSeries(points: points, total: total);
+  // Trim the days BEFORE the first logged one.
+  //
+  // A brand-new account with two logged days used to render "1y" as 363
+  // zeros followed by a spike — a flat line hugging the floor for 99% of the
+  // width, which says nothing except that the range is longer than the
+  // history. Starting at the first real reading makes every range show the
+  // data it actually has.
+  //
+  // Trailing gaps are KEPT: a day you skipped after you started logging is
+  // real information, and a zero is the honest way to draw it.
+  final firstLogged = byDay.keys.isEmpty
+      ? 0
+      : byDay.keys.reduce((a, b) => a > b ? a : b);
+  final startAt = span - 1 - firstLogged;
+
+  final points = <int>[];
+  for (var i = startAt; i < span; i++) {
+    points.add(byDay[span - 1 - i] ?? 0);
+  }
+
+  final total = byDay.values.fold<int>(0, (s, v) => s + v);
+  final loggedDays = byDay.length;
+
+  return KcalSeries(points: points, total: total, loggedDays: loggedDays);
 });
 
 /// "SAT 22 AUG" style label for the header chip.
@@ -350,5 +507,141 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
     carbs: carbs,
     fat: fat,
     days: seenDays.length,
+  );
+});
+
+/// A metric's change against the period before it.
+///
+/// Added because the cards showed one day's figure and nothing to judge it
+/// against — 50.0 kg and 0 kcal are facts with no direction. Every field is
+/// nullable-by-`hasBase` rather than defaulting to zero: "no earlier data to
+/// compare with" and "no change since last week" look identical as a number
+/// and mean completely different things.
+class MetricDelta {
+  const MetricDelta({required this.value, required this.hasBase});
+
+  const MetricDelta.none() : value = 0, hasBase = false;
+
+  /// current − previous. Sign carries the direction.
+  final double value;
+
+  /// False when there is no earlier period to compare against.
+  final bool hasBase;
+
+  bool get isUp => value > 0;
+  bool get isFlat => value == 0;
+
+  /// e.g. "+12%" or "−0.4". [asPercent] formats the ratio; otherwise the raw
+  /// difference is shown to one decimal.
+  String label({bool asPercent = false, int decimals = 1}) {
+    if (!hasBase) return '';
+    final sign = value > 0 ? '+' : (value < 0 ? '−' : '');
+    final n = value.abs();
+    return asPercent
+        ? '$sign${n.round()}%'
+        : '$sign${n.toStringAsFixed(decimals)}';
+  }
+}
+
+/// Today's calories against the average of the preceding days in the week.
+///
+/// Average, not "yesterday": a single previous day is noisy enough that the
+/// arrow would flip daily for no real reason. The comparison is expressed as a
+/// PERCENT because the absolute kcal difference means little without knowing
+/// the target.
+final caloriesVsWeekProvider = Provider<MetricDelta>((ref) {
+  final series = ref.watch(kcalSeriesProvider(KcalRange.week));
+  final pts = series.points;
+  // Needs today plus at least two earlier days to average.
+  if (pts.length < 3) return const MetricDelta.none();
+
+  final today = pts.last.toDouble();
+  final earlier = pts.sublist(0, pts.length - 1);
+  final logged = earlier.where((v) => v > 0).toList();
+  if (logged.isEmpty) return const MetricDelta.none();
+
+  final base = logged.reduce((a, b) => a + b) / logged.length;
+  if (base <= 0) return const MetricDelta.none();
+  return MetricDelta(value: (today - base) / base * 100, hasBase: true);
+});
+
+/// This week's calorie total against the seven days before it.
+///
+/// Reads the 14-day window once and splits it, rather than subscribing to two
+/// ranges — one read, and the two halves are guaranteed to come from the same
+/// snapshot.
+final weekVsLastWeekProvider = Provider<MetricDelta>((ref) {
+  final month = ref.watch(kcalSeriesProvider(KcalRange.month));
+  final pts = month.points;
+  if (pts.length < 14) return const MetricDelta.none();
+
+  int sum(Iterable<int> xs) => xs.fold(0, (a, b) => a + b);
+  final thisWeek = sum(pts.sublist(pts.length - 7));
+  final lastWeek = sum(pts.sublist(pts.length - 14, pts.length - 7));
+  if (lastWeek <= 0) return const MetricDelta.none();
+  return MetricDelta(
+    value: (thisWeek - lastWeek) / lastWeek * 100,
+    hasBase: true,
+  );
+});
+
+/// The selected range against the SAME-LENGTH span immediately before it.
+///
+/// Week vs the previous week, month vs the previous month, and so on — so the
+/// Activities card can say whether the period is up or down, which it could
+/// not before. It showed one total and nothing to judge it against.
+///
+/// `all` has no "period before" by definition, and `day` compared against a
+/// single previous day is noise, so both return no-base rather than a number
+/// dressed up as a comparison.
+final rangeVsPreviousProvider =
+    Provider.family<MetricDelta, KcalRange>((ref, range) {
+  if (range == KcalRange.all || range == KcalRange.day) {
+    return const MetricDelta.none();
+  }
+
+  final raw =
+      ref.watch(sharedPreferencesProvider).getString('nutrition_history');
+  if (raw == null || raw.isEmpty) return const MetricDelta.none();
+
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final span = range.days;
+
+  // Read the blob once and bucket it, rather than watching two ranges: the
+  // two halves then come from one snapshot and cannot disagree.
+  final byDay = <int, int>{};
+  try {
+    for (final entry in jsonDecode(raw) as List<dynamic>) {
+      if (entry is! Map) continue;
+      final date = DateTime.tryParse('${entry['date']}');
+      if (date == null) continue;
+      final daysAgo =
+          today.difference(DateTime(date.year, date.month, date.day)).inDays;
+      if (daysAgo < 0 || daysAgo >= span * 2) continue;
+      // Last-wins, matching kcalSeriesProvider — each row is a snapshot of a
+      // whole day, not an increment.
+      byDay[daysAgo] =
+          ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num).round();
+    }
+  } catch (_) {
+    return const MetricDelta.none();
+  }
+
+  var current = 0;
+  var previous = 0;
+  byDay.forEach((daysAgo, kcal) {
+    if (daysAgo < span) {
+      current += kcal;
+    } else {
+      previous += kcal;
+    }
+  });
+
+  // No earlier period on record — say nothing rather than "+100%".
+  if (previous <= 0) return const MetricDelta.none();
+  return MetricDelta(
+    value: (current - previous) / previous * 100,
+    hasBase: true,
   );
 });

@@ -15,6 +15,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../profile/data/avatar_catalog.dart';
 
 class MembersManagementScreen extends ConsumerStatefulWidget {
   const MembersManagementScreen({super.key});
@@ -159,10 +160,19 @@ class _MembersManagementScreenState
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 3.w,
-                    backgroundColor: statusColor,
-                    child: Icon(Icons.person, size: 6.w, color: Colors.white),
+                  // Was a coloured disc with a generic person glyph — the
+                  // same picture for every member. Now their own photo or
+                  // chosen avatar, with the status colour kept as a ring so
+                  // nothing is lost.
+                  UserAvatar(
+                    size: 8.w,
+                    photoUrl: member.photoUrl,
+                    avatarId: member.avatarId,
+                    initials: '${member.firstName ?? ''}'.trim().isEmpty
+                        ? ''
+                        : member.firstName!.trim()[0].toUpperCase(),
+                    borderColor: statusColor,
+                    borderWidth: 2,
                   ),
                   SizedBox(width: 2.w),
                   Text(

@@ -78,7 +78,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // Coach-assigned session (different device than the coach's, so the
     // reminder has to be (re)scheduled locally here whenever it changes).
     final coachSession = ref.watch(coachSessionStreamProvider).asData?.value;
-    ref.listen(coachSessionStreamProvider, (previous, next) {
+    ref.listen(coachSessionStreamProvider, onError: (error, _) =>
+        debugPrint('SmartWorkoutHome: coach session stream failed: $error'),
+        (previous, next) {
       final session = next.asData?.value;
       if (session == null) {
         AlarmService().cancelAlarm(CoachSession.alarmId);

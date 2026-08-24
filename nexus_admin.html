@@ -255,6 +255,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-messages" onclick="showPage('messages')"><span class="nav-icon">📨</span>الرسائل المرسلة</button>
     <button class="nav-item" id="nav-feedback" onclick="showPage('feedback')"><span class="nav-icon">🎧</span>الملاحظات والدعم</button>
     <div class="sidebar-section">المتجر</div>
+    <button class="nav-item" id="nav-resources" onclick="showPage('resources')"><span class="nav-icon">📚</span>المكتبة</button>
     <button class="nav-item" id="nav-shopproducts" onclick="showPage('shopproducts')"><span class="nav-icon">🛍️</span>منتجات المتجر</button>
     <button class="nav-item" id="nav-shoporders" onclick="showPage('shoporders')"><span class="nav-icon">📦</span>طلبات المتجر</button>
     <div class="sidebar-section">إدارة</div>
@@ -509,6 +510,17 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     </div>
 
     <!-- Shop Products -->
+    <!-- Resources library — the "المكتبة" tab in the app -->
+    <div class="page" id="page-resources">
+      <div class="page-title">مكتبة المحتوى 📚</div>
+      <div class="page-sub">مقالات وورش تظهر لكل اللاعبين في كل الأندية — تنشرها أنت وحدك</div>
+      <div class="section-header">
+        <div class="section-title" id="res-count">0 مادة</div>
+        <button class="btn-add" onclick="openResourceEditor()">➕ مادة جديدة</button>
+      </div>
+      <div id="resources-list"></div>
+    </div>
+
     <div class="page" id="page-shopproducts">
       <div class="page-title">منتجات متجر Nexus 🛍️</div>
       <div class="page-sub">يظهر هذا المتجر لكل اللاعبين من أي نادٍ — الدفع عبر Stripe والتوصيل لعنوان اللاعب</div>
@@ -1130,6 +1142,54 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
 </div>
 
 <!-- ══════════ SHOP PRODUCT EDITOR MODAL ══════════ -->
+<!-- Resource editor — writes to /resources, which firestore.rules opens to
+     isSuperAdmin() only. The app's Resources tab reads the same collection.
+     Class names copied from the product editor below, so this modal inherits
+     the panel's existing styles instead of needing new CSS. -->
+<div class="modal-overlay" id="resource-editor-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="re-title">➕ مادة جديدة</div>
+      <button class="modal-close" onclick="closeModal('resource-editor-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-wrap">
+        <div class="field-label">الغلاف</div>
+        <div class="img-upload-grid" id="re-cover"></div>
+        <input type="file" id="re-file-input" accept="image/*" style="display:none" onchange="onResourceCoverSelected(event)"/>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">النوع</div>
+        <select class="field-input" id="re-type">
+          <option value="article">مقال — article</option>
+          <option value="workshop">ورشة — workshop</option>
+          <option value="tip">نصيحة — tip</option>
+          <option value="video">فيديو — video</option>
+          <option value="course">دورة — course</option>
+        </select>
+      </div>
+      <div class="field-wrap"><div class="field-label">العنوان</div><input class="field-input" id="re-title-input" placeholder="مثال: كيف تبني عادة التمرين"/></div>
+      <div class="field-wrap"><div class="field-label">المقتطف — سطر أو سطران يظهران على البطاقة</div><textarea class="field-input" id="re-excerpt" rows="2" style="resize:vertical"></textarea></div>
+      <div class="field-wrap"><div class="field-label">النصّ — افصل الفقرات بسطر فارغ</div><textarea class="field-input" id="re-body" rows="10" style="resize:vertical"></textarea></div>
+      <div class="form-row">
+        <div class="field-wrap"><div class="field-label">اسم الكاتب</div><input class="field-input" id="re-author"/></div>
+        <div class="field-wrap"><div class="field-label">صفة الكاتب</div><input class="field-input" id="re-authortitle" placeholder="أخصائي تغذية"/></div>
+      </div>
+      <div class="form-row">
+        <div class="field-wrap"><div class="field-label">الوسوم — مفصولة بفاصلة</div><input class="field-input" id="re-tags" placeholder="صحة, تغذية"/></div>
+        <div class="field-wrap"><div class="field-label">دقائق القراءة</div><input class="field-input" id="re-minutes" type="number" min="0"/></div>
+      </div>
+      <label class="toggle-wrap"><input type="checkbox" id="re-featured"/> مميّزة — تظهر كبيرة في أعلى التبويب</label>
+      <label class="toggle-wrap"><input type="checkbox" id="re-published" checked/> منشورة — أطفئها لتبقى مسوّدة</label>
+      <div class="err-box" id="re-error"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('resource-editor-modal')">إلغاء</button>
+      <button class="btn-save" id="re-save-btn" onclick="saveResource()">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="product-editor-modal">
   <div class="modal">
     <div class="modal-header">
@@ -1428,7 +1488,8 @@ function showPage(page) {
     players:renderPlayers,coaches:renderCoaches,
     payments:loadPaymentsPage,messages:loadMessagesPage,
     invoices:loadInvoicesPage,feedback:renderFeedback,
-    shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage})[page]?.();
+    shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage,
+    resources:loadResourcesPage})[page]?.();
 }
 
 // updateStats defined below (new version)
@@ -3804,6 +3865,180 @@ async function saveProduct() {
   }
 }
 
+
+// ── Resources library ────────────────────────────────────────────────────────
+// The "المكتبة" tab in the app reads this same /resources collection.
+// firestore.rules allows create/update/delete to isSuperAdmin() only, so this
+// panel is the write path and the app is read-only.
+let _allResources = [];
+let _reEditingId  = null;
+let _reCover      = '';
+
+async function loadResourcesPage() {
+  const list = document.getElementById('resources-list');
+  list.innerHTML = `<div class="no-data">⏳ جارٍ التحميل...</div>`;
+  try {
+    const snap = await getDocs(
+      query(collection(db,'resources'), orderBy('createdAt','desc'), limit(300)));
+    _allResources = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    renderResources();
+  } catch(e) {
+    list.innerHTML =
+      `<div class="no-data" style="color:var(--red)">خطأ: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderResources() {
+  const list = document.getElementById('resources-list');
+  document.getElementById('res-count').textContent = `${_allResources.length} مادة`;
+  if (!_allResources.length) {
+    list.innerHTML = `<div class="no-data">لا توجد مواد بعد — اضغط «مادة جديدة»</div>`;
+    return;
+  }
+  list.innerHTML = _allResources.map(r => {
+    // isPublished absent means published: documents written before the field
+    // existed must not all vanish at once.
+    const draft = r.isPublished === false;
+    const cover = r.coverUrl
+      ? `<img src="${esc(r.coverUrl)}" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`
+      : `<div style="width:84px;height:56px;border-radius:8px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;flex:none">📄</div>`;
+    return `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center">
+        ${cover}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:800;font-size:15px;margin-bottom:4px">${esc(r.title||'—')}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="badge badge-gray">${esc(r.type||'article')}</span>
+            ${r.isFeatured ? '<span class="badge" style="background:rgba(249,115,22,.15);color:var(--orange)">مميّزة</span>' : ''}
+            ${draft ? '<span class="badge" style="background:rgba(255,59,48,.15);color:var(--red)">مسوّدة</span>' : ''}
+            <span class="td-mono" style="color:var(--text3);font-size:12px">${fmtDate(r.createdAt)}</span>
+          </div>
+        </div>
+        <button class="btn-cancel" onclick="openResourceEditor('${r.id}')">✏️ تعديل</button>
+        <button class="btn-cancel" style="color:var(--red)" onclick="deleteResource('${r.id}')">🗑</button>
+      </div>`;
+  }).join('');
+}
+
+function openResourceEditor(id) {
+  _reEditingId = id || null;
+  const e = id ? _allResources.find(r=>r.id===id) : null;
+  document.getElementById('re-title').textContent        = e ? '✏️ تعديل المادة' : '➕ مادة جديدة';
+  document.getElementById('re-type').value               = e?.type || 'article';
+  document.getElementById('re-title-input').value        = e?.title || '';
+  document.getElementById('re-excerpt').value            = e?.excerpt || '';
+  document.getElementById('re-body').value               = e?.body || '';
+  document.getElementById('re-author').value             = e?.authorName || '';
+  document.getElementById('re-authortitle').value        = e?.authorTitle || '';
+  document.getElementById('re-tags').value               = (e?.tags||[]).join(', ');
+  document.getElementById('re-minutes').value            = e?.readMinutes || '';
+  document.getElementById('re-featured').checked         = e?.isFeatured === true;
+  document.getElementById('re-published').checked        = e ? e.isPublished !== false : true;
+  document.getElementById('re-error').style.display      = 'none';
+  _reCover = e?.coverUrl || '';
+  renderReCover();
+  document.getElementById('resource-editor-modal').classList.add('open');
+}
+
+function renderReCover() {
+  const wrap = document.getElementById('re-cover');
+  wrap.innerHTML = (_reCover
+    ? `<div class="img-upload-thumb"><img src="${esc(_reCover)}"/>
+         <button class="img-upload-remove" onclick="removeReCover()">✕</button></div>`
+    : '') +
+    `<div class="img-upload-add" id="re-add-btn"
+          onclick="document.getElementById('re-file-input').click()">＋</div>`;
+}
+
+function removeReCover() { _reCover = ''; renderReCover(); }
+
+async function onResourceCoverSelected(event) {
+  const file = (event.target.files || [])[0];
+  event.target.value = '';
+  if (!file) return;
+  const addBtn = document.getElementById('re-add-btn');
+  if (addBtn) addBtn.textContent = '⏳';
+  try {
+    // assets/ — storage.rules already grants write to isSuperAdmin() and read
+    // to everyone, which is exactly what a global library needs. A new path
+    // would have meant a new rules block.
+    const path = `assets/resources/${Date.now()}_${file.name}`;
+    const snap = await uploadBytes(storageRef(storage, path), file);
+    _reCover   = await getDownloadURL(snap.ref);
+    renderReCover();
+  } catch(e) {
+    _reErr('فشل رفع الصورة: ' + e.message);
+    renderReCover();
+  }
+}
+
+function _reErr(msg) {
+  const el = document.getElementById('re-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+async function saveResource() {
+  const title   = document.getElementById('re-title-input').value.trim();
+  const excerpt = document.getElementById('re-excerpt').value.trim();
+  const body    = document.getElementById('re-body').value.trim();
+  document.getElementById('re-error').style.display = 'none';
+  if (!title)   return _reErr('العنوان مطلوب');
+  if (!excerpt) return _reErr('المقتطف مطلوب');
+  if (!body)    return _reErr('النصّ مطلوب');
+
+  const btn = document.getElementById('re-save-btn');
+  btn.disabled = true; btn.innerHTML = 'جارٍ الحفظ… <span class="spinner"></span>';
+  try {
+    // Field names match ResourceItem.toMap() in the Flutter app exactly — a
+    // typo here shows up as an empty field there, not as an error.
+    const data = {
+      type:        document.getElementById('re-type').value,
+      title, excerpt, body,
+      coverUrl:    _reCover,
+      authorName:  document.getElementById('re-author').value.trim(),
+      authorTitle: document.getElementById('re-authortitle').value.trim(),
+      authorPhotoUrl: (_reEditingId
+        ? (_allResources.find(r=>r.id===_reEditingId)?.authorPhotoUrl || '') : ''),
+      tags: document.getElementById('re-tags').value
+              .split(',').map(t=>t.trim()).filter(Boolean),
+      readMinutes: parseInt(document.getElementById('re-minutes').value) || 0,
+      isFeatured:  document.getElementById('re-featured').checked,
+      isPublished: document.getElementById('re-published').checked,
+      updatedAt:   serverTimestamp(),
+    };
+    if (_reEditingId) {
+      // createdAt deliberately untouched — an edit must not reset the
+      // publish date and jump the article to the top of the list.
+      await updateDoc(doc(db,'resources',_reEditingId), data);
+    } else {
+      await addDoc(collection(db,'resources'), {
+        ...data,
+        likesCount: 0,
+        likedBy: [],
+        createdAt: serverTimestamp(),
+      });
+    }
+    closeModal('resource-editor-modal');
+    showToast('✅ تم حفظ المادة','success');
+    loadResourcesPage();
+  } catch(e) {
+    _reErr('فشل الحفظ: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '💾 حفظ';
+  }
+}
+
+async function deleteResource(id) {
+  if (!confirm('حذف هذه المادة نهائياً؟')) return;
+  try {
+    await deleteDoc(doc(db,'resources',id));
+    showToast('🗑 تم الحذف','success');
+    loadResourcesPage();
+  } catch(e) {
+    showToast('فشل الحذف: ' + e.message,'error');
+  }
+}
+
 // ── Nexus Shop: Orders ──────────────────────────────────────────────────────
 let _allShopOrders = [];
 async function loadShopOrdersPage() {
@@ -3982,6 +4217,20 @@ window.addPayment          = addPayment;
 window.loadInvoicesPage    = loadInvoicesPage;
 window.loadMessagesPage    = loadMessagesPage;
 window.loadPaymentsPage    = loadPaymentsPage;
+// Resources library.
+//
+// REQUIRED, not optional: this whole script is a <script type="module">, so
+// its functions live in module scope and an inline onclick="" in the HTML
+// cannot see them. Every other handler in this file is exported the same way
+// — missing these is what produced
+// "Uncaught ReferenceError: openResourceEditor is not defined".
+window.loadResourcesPage        = loadResourcesPage;
+window.openResourceEditor       = openResourceEditor;
+window.saveResource             = saveResource;
+window.deleteResource           = deleteResource;
+window.onResourceCoverSelected  = onResourceCoverSelected;
+window.removeReCover            = removeReCover;
+
 window.loadShopProductsPage   = loadShopProductsPage;
 window.openProductEditor      = openProductEditor;
 window.saveProduct            = saveProduct;

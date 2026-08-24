@@ -11,10 +11,13 @@ import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../domain/models/post_model.dart';
 import 'create_post_screen.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import '../../../resources/presentation/screens/resources_tab.dart';
+import '../../../resources/presentation/screens/resources_admin_screen.dart';
+import '../../../../core/utils/role_utils.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
@@ -90,10 +93,31 @@ class CommunityScreen extends ConsumerWidget {
           ],
         ),
       ),
-      // Hidden on Resources: only the super admin can publish there, and they
-      // publish from the console, not from a player's phone.
+      // On Resources the button belongs to the super admin — it opens the
+      // library manager. Everyone else gets no button there, because only
+      // isSuperAdmin() can write to `resources` and offering a control that
+      // is certain to be refused is worse than offering none.
       floatingActionButton: showResources
-          ? null
+          ? (AppRole.isSuperAdmin(userModel?.role)
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: 9.h),
+                  child: FloatingActionButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ResourcesAdminScreen(),
+                      ),
+                    ),
+                    backgroundColor: kBrandOrange,
+                    elevation: 0,
+                    child: Icon(
+                      Icons.edit_note_rounded,
+                      color: Colors.white,
+                      size: 24.sp,
+                    ),
+                  ),
+                )
+              : null)
           : Padding(
         padding: EdgeInsets.only(bottom: 9.h),
         child: FloatingActionButton(
@@ -770,19 +794,16 @@ class CommunityScreen extends ConsumerWidget {
                           ),
                         ),
                         SizedBox(width: 3.w),
-                        CircleAvatar(
-                          radius: 5.w,
-                          backgroundColor: NexusPalette.line,
-                          backgroundImage:
-                              user.photoUrl != null && user.photoUrl!.isNotEmpty
-                              ? NetworkImage(user.photoUrl!)
-                              : null,
-                          child: user.photoUrl == null || user.photoUrl!.isEmpty
-                              ? Text(
-                                  name[0].toString().toUpperCase(),
-                                  style: const TextStyle(color: Colors.black),
-                                )
-                              : null,
+                        UserAvatar(
+                          size: 10.w,
+                          photoUrl: user.photoUrl,
+                          avatarId: user.avatarId,
+                          // name[0] on an empty name threw here too.
+                          initials: name.trim().isEmpty
+                              ? ''
+                              : String.fromCharCode(
+                                  name.trim().runes.first,
+                                ).toUpperCase(),
                         ),
                         SizedBox(width: 3.w),
                         Expanded(
@@ -975,34 +996,17 @@ class CommunityScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 6.w,
-                  backgroundColor: Colors.white,
-                  backgroundImage: post.userAvatar.isNotEmpty
-                      ? NetworkImage(post.userAvatar)
-                      : null,
-                  child: post.userAvatar.isEmpty
-                      // `post.userName[0]` threw a RangeError on an empty
-                      // name and took the whole feed down with it — and a
-                      // name of only spaces is empty too, which is why the
-                      // trim comes BEFORE the check, not after.
-                      //
-                      // runes, not [0]: a name starting with an emoji or a
-                      // character outside the BMP is two code units, and a
-                      // substring would cut it in half.
-                      ? Text(
-                          post.userName.trim().isEmpty
-                              ? '?'
-                              : String.fromCharCode(
-                                  post.userName.trim().runes.first,
-                                ),
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w900,
-                            color: kBrandOrange,
-                          ),
-                        )
-                      : null,
+                // UserAvatar, not a bare CircleAvatar: post.userAvatar may
+                // now hold an ASSET path (a chosen avatar) as well as a URL,
+                // and NetworkImage cannot load the first. It also handles the
+                // initials fallback, including the empty/whitespace-name case
+                // that used to throw a RangeError here.
+                UserAvatar(
+                  size: 12.w,
+                  imageRef: post.userAvatar,
+                  initials: post.userName.trim().isEmpty
+                      ? ''
+                      : String.fromCharCode(post.userName.trim().runes.first),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
@@ -2094,24 +2098,14 @@ class CommunityScreen extends ConsumerWidget {
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  CircleAvatar(
-                                    radius: 4.5.w,
-                                    backgroundColor: NexusPalette.line,
-                                    backgroundImage:
-                                        comment.userAvatar.isNotEmpty
-                                        ? NetworkImage(comment.userAvatar)
-                                        : null,
-                                    child: comment.userAvatar.isEmpty
-                                        ? Text(
-                                            comment.userName.isEmpty
-                                                ? '?'
-                                                : comment.userName[0],
-                                            style: TextStyle(
-                                              fontSize: 12.sp,
-                                              color: Colors.black,
-                                            ),
-                                          )
-                                        : null,
+                                  UserAvatar(
+                                    size: 9.w,
+                                    imageRef: comment.userAvatar,
+                                    initials: comment.userName.trim().isEmpty
+                                        ? ''
+                                        : String.fromCharCode(
+                                            comment.userName.trim().runes.first,
+                                          ),
                                   ),
                                   SizedBox(width: 3.w),
                                   Expanded(
@@ -2289,7 +2283,12 @@ class CommunityScreen extends ConsumerWidget {
                                 postId: post.id,
                                 userId: authUser.uid,
                                 userName: _displayName(userModel),
-                                userAvatar: userModel.photoUrl ?? '',
+                                // The ref, so a chosen avatar travels with the
+                                // comment the same way it does with a post.
+                                userAvatar: avatarRef(
+                                  photoUrl: userModel.photoUrl,
+                                  avatarId: userModel.avatarId,
+                                ),
                                 content: content,
                                 createdAt: now,
                               );

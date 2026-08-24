@@ -11,6 +11,7 @@ import '../../providers/diet_templates_provider.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'daily_meal_plan_screen.dart';
 import 'template_applying_screen.dart';
+import '../../../../core/utils/image_decode.dart';
 
 class TemplatesScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -357,11 +358,17 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     final g = goal.toLowerCase();
     if (g.contains('cut') || g.contains('fat')) {
       return Image.asset('assets/images/burn.png',
-          width: 6.w, height: 6.w, fit: BoxFit.contain);
+          width: 6.w,
+          height: 6.w,
+          cacheWidth: decodePxNoContext(6.w),
+          fit: BoxFit.contain);
     }
     if (g.contains('bulk') || g.contains('muscle')) {
       return Image.asset('assets/images/gym.png',
-          width: 6.w, height: 6.w, fit: BoxFit.contain);
+          width: 6.w,
+          height: 6.w,
+          cacheWidth: decodePxNoContext(6.w),
+          fit: BoxFit.contain);
     }
     if (g.contains('maintain')) {
       return Icon(Icons.balance_rounded,

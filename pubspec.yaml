@@ -128,9 +128,10 @@ flutter:
     # has no fixed size and grows whenever someone scans a barcode. Falls back
     # to drawing the emoji itself, so this entry is safe while empty.
     - assets/images/food/
-    # Backdrop behind the food-detail hero. The header paints a code-drawn
-    # orange gradient underneath it, so a missing file changes nothing.
-    - assets/images/nutrition/
+    # The 23 bundled profile avatars (see AVATAR_IMAGE_PROMPTS.md). Falls
+    # back to the user's initials for any missing file, so this entry is safe
+    # while the folder fills up.
+    - assets/images/avatars/
     - assets/icons/
     - assets/data/
     - assets/90_detailed_diet_plans.json

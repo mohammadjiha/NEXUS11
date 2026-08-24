@@ -68,10 +68,15 @@ void main() async {
 
   RemoteConfigService? initializedRemoteConfig;
 
+  // Seeded from the bundled default so Stripe is usable from the first line —
+  // Remote Config has not been fetched yet at this point, and on a fresh
+  // install there is nothing cached to read. It is re-assigned below once the
+  // fetch lands, which is what allows the key to be rotated from the Firebase
+  // Console instead of requiring a new release.
+  //
   // Assigning the key is local and instant; applySettings() is the slow part
   // and is deferred.
-  Stripe.publishableKey =
-      'pk_live_51RKHZNBqKa2BwKTgsD74sVkAIuZGYAF2hJIBqO904ALfLlwuXBRmMLVsnyqqN5gHvvpaDhHEk5eSlnyxD731nfuy00yhrEYACK';
+  Stripe.publishableKey = kDefaultStripePublishableKey;
 
   try {
     // Required before the router: auth state drives the very first redirect.
@@ -117,6 +122,15 @@ void main() async {
           .timeout(const Duration(seconds: 3));
     } on TimeoutException {
       debugPrint('Startup: remote config slow — continuing with cached values');
+    }
+
+    // Now that Remote Config has answered (or timed out onto its cache), take
+    // the key it holds. Unchanged in the common case — this only matters on
+    // the run after somebody rotates the key in the console.
+    final configuredKey = initializedRemoteConfig.stripePublishableKey;
+    if (configuredKey != Stripe.publishableKey) {
+      Stripe.publishableKey = configuredKey;
+      debugPrint('Startup: Stripe key taken from Remote Config');
     }
   } catch (e) {
     debugPrint('Firebase init failed: $e');
@@ -227,9 +241,17 @@ class NexusApp extends ConsumerWidget {
 
     // Keep AdManager's cached user fresh so globally-triggered ads (App Open on
     // resume, interstitial on any tap) correctly skip premium subscribers.
-    ref.listen(currentUserModelProvider, (previous, next) {
-      AdManager().updateCachedUser(next.asData?.value);
-    });
+    ref.listen(
+      currentUserModelProvider,
+      (previous, next) {
+        AdManager().updateCachedUser(next.asData?.value);
+      },
+      // Without this a failure on the user stream is swallowed whole: the ad
+      // manager keeps whatever user it last cached, and nothing anywhere says
+      // the stream stopped.
+      onError: (error, stack) =>
+          debugPrint('main: currentUserModelProvider stream error: $error'),
+    );
 
     return Sizer(
       builder: (context, orientation, deviceType) {
