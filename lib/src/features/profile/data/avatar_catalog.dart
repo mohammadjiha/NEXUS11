@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexus_palette.dart';
-import '../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../core/utils/image_decode.dart';
+import '../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 /// The bundled avatar set.
 ///
@@ -124,14 +124,13 @@ class UserAvatar extends StatelessWidget {
         errorBuilder: (_, _, _) => _initialsBox(),
       );
     } else {
-      inner = Image.network(
-        ref,
+      inner = Image(
+        // Cached to disk: a roster re-downloaded every member's photo on
+        // every cold start before this.
+        image: netImage(ref, cacheWidth: (size * 3).round()),
         fit: BoxFit.cover,
         width: size,
         height: size,
-        // Caps decoded pixels — a 3000px upload decoded at full size for a
-        // 60pt circle is megabytes of memory per avatar on screen.
-        cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => _initialsBox(),
       );
     }

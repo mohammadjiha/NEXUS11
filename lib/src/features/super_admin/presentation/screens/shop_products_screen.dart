@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/utils/image_decode.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
 
@@ -92,9 +93,9 @@ class _ProductRow extends StatelessWidget {
                 height: 15.w,
                 color: Colors.white.withValues(alpha: 0.05),
                 child: product.primaryImage.isNotEmpty
-                    ? Image.network(product.primaryImage,
+                    ? Image(
+                        image: netImage(product.primaryImage, cacheWidth: 400),
                         fit: BoxFit.cover,
-                        cacheWidth: 400,
                         errorBuilder: (_, __, ___) =>
                             const Icon(Icons.image_not_supported_rounded, color: Colors.white24))
                     : const Icon(Icons.shopping_bag_rounded, color: Colors.white24),
@@ -351,9 +352,9 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3.w),
-                      child: Image.network(url,
+                      child: Image(
+                          image: netImage(url, cacheWidth: 300),
                           width: 22.w, height: 22.w, fit: BoxFit.cover,
-                          cacheWidth: 300,
                           errorBuilder: (_, __, ___) => Container(
                               width: 22.w, height: 22.w, color: Colors.white10,
                               child: const Icon(Icons.broken_image, color: Colors.white24))),

@@ -205,11 +205,49 @@ class AdManager {
     _cachedUser = user;
   }
 
+  /// Whether the player's GYM has been switched to ad-free by the super admin.
+  ///
+  /// Cached rather than read here, because this class is a plain singleton with
+  /// no Firestore access and is called from paint paths that must not await.
+  /// Fed by AuthNotifier's existing gym-doc listener in app_router.dart — the
+  /// same stream that already watches `isActive`, so this costs no extra read.
+  ///
+  /// Defaults to false: until the gym doc has actually answered, ads show. The
+  /// wrong default in the other direction would hand every gym a free ad-free
+  /// window on every cold start.
+  bool _gymAdsDisabled = false;
+
+  /// Called by AuthNotifier whenever the player's gym document changes.
+  void setGymAdsDisabled(bool disabled) {
+    if (_gymAdsDisabled == disabled) return;
+    _gymAdsDisabled = disabled;
+    debugPrint('AdManager: gym ads disabled = $disabled');
+  }
+
   /// Whether this user should be excluded from ads entirely.
-  /// See [showAdsToSubscribedMembers] — by default nobody is excluded.
+  ///
+  /// Three independent reasons, any one of which is enough:
+  ///
+  ///  1. The super admin marked THIS PLAYER ad-free (`user.adsDisabled`).
+  ///  2. The super admin marked their WHOLE GYM ad-free ([_gymAdsDisabled]).
+  ///  3. The legacy gym-membership rule — off by default, see
+  ///     [showAdsToSubscribedMembers].
+  ///
+  /// The two switches are checked BEFORE [showAdsToSubscribedMembers] returns.
+  /// That constant answers a different question ("does paying gym dues remove
+  /// ads?") and returning early on it would have made both new switches dead
+  /// code the moment they were added.
   bool isUserPremium(UserModel? user) {
-    if (showAdsToSubscribedMembers) return false;
     if (user == null) return false;
+
+    if (user.adsDisabled) return true;
+
+    // Gym-wide. Only trusted once the user is actually in a gym: the cached
+    // flag belongs to whichever gym the listener last saw, and an independent
+    // user (no gymId) must not inherit it.
+    if (_gymAdsDisabled && (user.gymId?.isNotEmpty ?? false)) return true;
+
+    if (showAdsToSubscribedMembers) return false;
     if (user.subscriptionEnd != null &&
         user.subscriptionEnd!.isAfter(DateTime.now())) {
       return true;

@@ -10,12 +10,12 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/utils/image_decode.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -365,13 +365,15 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            YoutubePlayer.getThumbnail(
-              videoId: _ytController!.initialVideoId,
+          Image(
+            // maxres thumbnails are 1280px wide.
+            image: netImage(
+              YoutubePlayer.getThumbnail(
+                videoId: _ytController!.initialVideoId,
+              ),
+              cacheWidth: 720,
             ),
             fit: BoxFit.cover,
-            // maxres thumbnails are 1280px wide.
-            cacheWidth: 720,
             errorBuilder: (context, error, stackTrace) => ColoredBox(
               color: NexusPalette.ink,
               child: Center(

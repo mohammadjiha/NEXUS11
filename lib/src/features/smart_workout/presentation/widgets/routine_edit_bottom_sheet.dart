@@ -522,7 +522,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
       String lastTrained = 'never'.tr(context);
       DateTime? lastDate;
       if (mHistory.isNotEmpty && mHistory.first.timestampIso != null) {
-        lastDate = DateTime.parse(mHistory.first.timestampIso!);
+        lastDate = mHistory.first.timestamp!;
         final days = DateTime.now().difference(lastDate).inDays;
         lastTrained = days == 0
             ? 'today'.tr(context)

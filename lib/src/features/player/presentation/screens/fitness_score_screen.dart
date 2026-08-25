@@ -5,17 +5,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../wearables/presentation/screens/connect_device_screen.dart';
 import '../../providers/fitness_score_provider.dart';
 import 'bmi_detail_screen.dart';
 import 'calorie_detail_screen.dart';
+import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
 
 const Color _kInk = Color(0xFF0D0D0F);
 const Color _kMuted = Color(0xFF8A8A90);
 const Color _kFill = Color(0xFFF5F5F7);
 const Color _kGrid = Color(0xFFE5E5EA);
+
+/// One colour per axis, used everywhere that axis appears.
+///
+/// The reference sheet overlays three coloured polygons. That is three SERIES
+/// — three different subjects measured on the same axes — and this app measures
+/// one subject. Drawing two more would be inventing data to fill a shape.
+///
+/// So the colour does the other job the reference uses it for: telling the six
+/// axes apart. Each one keeps its colour on its label, its vertex, its
+/// progress bar and its row, so a glance at the chart and a glance at the list
+/// below are reading the same key.
+///
+/// The assignments are not arbitrary — each axis borrows the colour that
+/// already means that thing elsewhere in the app: calories are the brand
+/// orange the dashboard uses, hydration is the water blue, heart rate is the
+/// red already used for the pulse, and so on.
+const Map<ScoreAxis, Color> _kAxisColors = {
+  ScoreAxis.calorie: kBrandOrange,
+  ScoreAxis.bmi: NexusPalette.ink,
+  ScoreAxis.bpm: NexusPalette.bad,
+  ScoreAxis.hydration: NexusPalette.water,
+  ScoreAxis.sleep: NexusPalette.protein,
+  ScoreAxis.steps: NexusPalette.good,
+};
+
+Color _axisColor(ScoreAxis axis) => _kAxisColors[axis] ?? kBrandOrange;
 
 /// The six-axis fitness radar.
 ///
@@ -138,13 +166,27 @@ class FitnessScoreScreen extends ConsumerWidget {
                     SizedBox(height: 3.h),
 
                     // ── Legend ───────────────────────────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _legendDot(kBrandOrange, L.t('You', 'قيمك')),
-                        SizedBox(width: 5.w),
-                        _legendDot(_kGrid, L.t('Ideal range', 'المدى المثالي')),
-                      ],
+                    //
+                    // Was two dots reading "You" and "Ideal range". The second
+                    // was a promise the chart never kept: every ratio is
+                    // already normalised so that 1.0 IS the ideal, which means
+                    // the ideal is the outer ring — it was never a separate
+                    // polygon to give a colour to.
+                    //
+                    // What the six axes needed instead was a key of their own,
+                    // and the breakdown list below already is one. So this
+                    // says the one thing left to say about the shape.
+                    Text(
+                      L.t(
+                        'The outer ring is ideal on every axis.',
+                        'الحلقة الخارجية هي المثالي على كل محور.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _kMuted,
+                      ),
                     ),
                     SizedBox(height: 3.h),
 
@@ -178,28 +220,6 @@ class FitnessScoreScreen extends ConsumerWidget {
     return L.t("Let's work on the basics.", 'لنبدأ بالأساسيات.');
   }
 
-  static Widget _legendDot(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 2.2.w,
-          height: 2.2.w,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        SizedBox(width: 1.6.w),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5.sp,
-            fontWeight: FontWeight.w800,
-            color: _kMuted,
-            letterSpacing: 0.4,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// Shown instead of the big number when too few axes have data.
@@ -278,9 +298,8 @@ class _NotEnoughData extends StatelessWidget {
 
 /// One row of the breakdown list under the radar.
 ///
-/// Four of the six axes have a detail screen behind them; the other two (BPM
-/// and steps) have no screen yet, so their rows stay inert rather than pretend
-/// to be tappable.
+/// Five of the six axes have a detail screen behind them; sleep and BPM have
+/// no screen yet, so their rows stay inert rather than pretend to be tappable.
 class _AxisRow extends StatelessWidget {
   const _AxisRow({required this.axis});
 
@@ -293,7 +312,10 @@ class _AxisRow extends StatelessWidget {
     ScoreAxis.hydration => const WaterDetailScreen(),
     ScoreAxis.sleep => null,
     ScoreAxis.bpm => null,
-    ScoreAxis.steps => null,
+    // Opens even when the axis has no data: the screen's own empty states
+    // explain what is missing and how to fix it, which is more use than a row
+    // that reads '--' and refuses to be tapped.
+    ScoreAxis.steps => const StepsDetailScreen(),
   };
 
   @override
@@ -313,6 +335,17 @@ class _AxisRow extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 1.2.h),
       child: Row(
         children: [
+          // The same colour the vertex and the label carry on the chart, so
+          // this list doubles as the chart's key.
+          Container(
+            width: 2.4.w,
+            height: 2.4.w,
+            decoration: BoxDecoration(
+              color: axis.hasData ? _axisColor(axis.axis) : _kGrid,
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(width: 2.6.w),
           Expanded(
             child: Text(
               label,
@@ -325,14 +358,15 @@ class _AxisRow extends StatelessWidget {
           ),
           if (axis.hasData)
             SizedBox(
-              width: 30.w,
+              width: 26.w,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(99),
                 child: LinearProgressIndicator(
                   value: axis.ratio,
                   minHeight: 0.7.h,
                   backgroundColor: _kGrid,
-                  valueColor: const AlwaysStoppedAnimation<Color>(kBrandOrange),
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(_axisColor(axis.axis)),
                 ),
               ),
             ),
@@ -433,13 +467,16 @@ class _RadarPainter extends CustomPainter {
     );
 
     // ── Vertex dots ──────────────────────────────────────────────────────────
+    //
+    // Each vertex carries its own axis colour, which is what lets the shape be
+    // read one axis at a time instead of only as a whole. Drawn as a filled
+    // disc on a white ring so a dot never disappears into the polygon fill it
+    // sits on.
     for (var i = 0; i < n; i++) {
       if (!axes[i].hasData) continue;
-      canvas.drawCircle(
-        pointAt(i, radius * axes[i].ratio!),
-        3.2,
-        Paint()..color = kBrandOrange,
-      );
+      final p = pointAt(i, radius * axes[i].ratio!);
+      canvas.drawCircle(p, 5.6, Paint()..color = Colors.white);
+      canvas.drawCircle(p, 4.2, Paint()..color = _axisColor(axes[i].axis));
     }
 
     // ── Labels ───────────────────────────────────────────────────────────────
@@ -450,8 +487,11 @@ class _RadarPainter extends CustomPainter {
           text: labels[axis.axis] ?? '',
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: axis.hasData ? _kMuted : _kGrid,
+            fontWeight: FontWeight.w800,
+            // The label wears its axis colour, so the name and the vertex are
+            // tied together without a legend to consult. An axis with no data
+            // stays grey — colour here means "this was measured".
+            color: axis.hasData ? _axisColor(axis.axis) : _kGrid,
           ),
         ),
         textDirection: TextDirection.ltr,

@@ -11,9 +11,6 @@ import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../widgets/nutrition_settings_sheet.dart';
-import '../../../../core/providers/shared_preferences_provider.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../domain/models/diet_template_model.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../auth/data/auth_repository.dart';
 

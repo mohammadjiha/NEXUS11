@@ -356,7 +356,20 @@ service cloud.firestore {
       allow list: if true;
       allow read, write: if isSuperAdmin();
       // Only owner / admin can edit gym settings — coach excluded.
-      allow write: if canAdminGym() && gymId == currentUserGymId();
+      //
+      // …but NOT `adsDisabled`. That is the gym-wide ad kill switch, and a gym
+      // owner who can flip it will, which zeroes ad revenue across the product.
+      // It is deliberately super-admin-only (they still pass via the rule
+      // above), so this branch has to exclude it explicitly — `allow write`
+      // otherwise hands an owner every field on the document.
+      //
+      // The null guards keep create and delete behaving exactly as before:
+      // `resource` is null on create and `request.resource` is null on delete,
+      // and reading .data off either would error, which reads as a denial.
+      allow write: if canAdminGym() && gymId == currentUserGymId() &&
+        (request.resource == null || resource == null ||
+         !request.resource.data.diff(resource.data)
+            .affectedKeys().hasAny(['adsDisabled']));
 
       // Owner PII (email, etc.) — NEVER put these on the parent /gyms doc,
       // which is publicly listable above. Super admin only; nothing in the

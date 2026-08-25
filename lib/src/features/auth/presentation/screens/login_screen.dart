@@ -9,13 +9,13 @@ import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/router/app_router.dart'
     show prepareLogin2FA, isLogin2FAPending;
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show AccountLockedException, DeviceLockedException, WrongCredentialsException;
 import '../controllers/auth_controller.dart';
-import '../../../../core/utils/image_decode.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final String? initialEmail;

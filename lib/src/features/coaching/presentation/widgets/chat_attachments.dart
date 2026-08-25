@@ -4,13 +4,13 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/providers/fitness_score_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
-import '../../../../core/utils/image_decode.dart';
 
 /// Finds an exercise the assistant named in its reply.
 ///
@@ -103,12 +103,12 @@ class ChatVideoCard extends ConsumerWidget {
                     width: double.infinity,
                     child: thumb == null
                         ? _fallbackImage(context, exercise)
-                        : Image.network(
-                            thumb,
-                            fit: BoxFit.cover,
+                        : Image(
                             // Caps decoded pixels; hqdefault is 480x360 but the
-                            // slot is a fraction of that.
-                            cacheHeight: 480,
+                            // slot is a fraction of that. Cached to disk, so a
+                            // scrolled-back chat does not re-fetch YouTube.
+                            image: netImage(thumb, cacheHeight: 480),
+                            fit: BoxFit.cover,
                             errorBuilder: (_, _, _) =>
                                 _fallbackImage(context, exercise),
                           ),

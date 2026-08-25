@@ -6,11 +6,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/utils/image_decode.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   /// When true, tapping an exercise returns it via `Navigator.pop` instead of

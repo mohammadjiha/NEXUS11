@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
     show todaysRoutineProvider;
@@ -17,7 +18,6 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../services/ai_coach_service.dart';
 import '../widgets/chat_attachments.dart';
-import '../../../../core/utils/image_decode.dart';
 
 class AiCoachChatScreen extends ConsumerStatefulWidget {
   const AiCoachChatScreen({super.key});

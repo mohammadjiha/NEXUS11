@@ -119,7 +119,18 @@ class _AuthChangeNotifier extends ChangeNotifier {
                     .doc(newGymId)
                     .snapshots()
                     .listen((gymDoc) {
-                      final isActive = gymDoc.data()?['isActive'];
+                      final data = gymDoc.data();
+
+                      // Gym-wide ad kill switch, set by the super admin. Read
+                      // off THIS stream rather than its own, because the doc
+                      // is already being watched here for isActive — and
+                      // because a live listener means flipping the switch in
+                      // the panel takes effect without the player relaunching.
+                      AdManager().setGymAdsDisabled(
+                        data?['adsDisabled'] == true,
+                      );
+
+                      final isActive = data?['isActive'];
                       final nowInactive = isActive == false;
                       if (nowInactive != _gymInactive) {
                         _gymInactive = nowInactive;
@@ -212,6 +223,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _gymSub?.cancel();
         _gymSub = null;
         _currentGymId = null;
+        // Reset with the listener, or the flag outlives the sign-out: sign out
+        // of an ad-free gym and into a paying one on the same device, and the
+        // second player would be ad-free until their own gym doc arrived.
+        AdManager().setGymAdsDisabled(false);
         _sessionLastLoginDone = false; // reset so next sign-in stamps again
         if (_role != null ||
             _temporaryPasswordSet ||

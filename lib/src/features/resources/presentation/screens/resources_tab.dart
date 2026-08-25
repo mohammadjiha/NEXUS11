@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
@@ -228,15 +229,15 @@ class ResourceCover extends StatelessWidget {
       borderRadius: radius ?? BorderRadius.zero,
       child: item.coverUrl.isEmpty
           ? fallback
-          : Image.network(
-              item.coverUrl,
-              height: height,
-              width: double.infinity,
-              fit: BoxFit.cover,
+          : Image(
               // Caps decoded pixels. Without it a 4000px photo is decoded at
               // full size into memory for a 200px slot, several times over in
               // a scrolling list.
-              cacheHeight: (height * 3).round(),
+              image: netImage(item.coverUrl,
+                  cacheHeight: (height * 3).round()),
+              height: height,
+              width: double.infinity,
+              fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
               loadingBuilder: (_, child, progress) =>
                   progress == null ? child : fallback,

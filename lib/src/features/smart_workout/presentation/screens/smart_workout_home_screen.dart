@@ -32,7 +32,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       final last = history.first;
       if (last.timestampIso != null) {
         try {
-          final t = DateTime.parse(last.timestampIso!).toLocal();
+          final t = last.timestamp!.toLocal();
           final now = DateTime.now();
           if (t.year == now.year && t.month == now.month && t.day == now.day) {
             completedSessionToday = last;
@@ -1189,8 +1189,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final Set<String> seenRoutines = {};
 
     for (final item in history) {
-      if (item.timestampIso != null) {
-        final sDate = DateTime.parse(item.timestampIso!);
+      if (item.timestamp != null) {
+        final sDate = item.timestamp!;
         final sDay = DateTime(sDate.year, sDate.month, sDate.day);
 
         // Include only sessions from the current week
@@ -1280,7 +1280,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         {
           'type': 'done',
           'session': s,
-          'day': DateTime.parse(s.timestampIso!),
+          'day': s.timestamp!,
         },
       for (final m in missed) {'type': 'missed', ...m},
     ]..sort((a, b) => (b['day'] as DateTime).compareTo(a['day'] as DateTime));
@@ -1359,7 +1359,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             final item = entry['session'] as CompletedSession;
             // The one place in this screen with a genuinely per-row time: the
             // moment the session was actually finished.
-            final finishedAt = DateTime.parse(item.timestampIso!).toLocal();
+            final finishedAt = item.timestamp!.toLocal();
 
             return _timelineRow(
               context: context,

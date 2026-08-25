@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
@@ -148,7 +149,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           shape: BoxShape.circle,
                           image: hasPhoto
                               ? DecorationImage(
-                                  image: NetworkImage(photoUrl),
+                                  image: netImage(photoUrl, cacheWidth: 240),
                                   fit: BoxFit.cover,
                                 )
                               : null,

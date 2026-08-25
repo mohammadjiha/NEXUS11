@@ -7,12 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../providers/exercise_media_provider.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/ad_manager.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../models/routine_model.dart';
@@ -975,8 +975,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   errorBuilder: (c, e, st) {
                     final url = hero.thumbnailUrl;
                     if (url == null) return const SizedBox.shrink();
-                    return Image.network(
-                      url,
+                    return Image(
+                      image: netImage(url, cacheWidth: 1000),
                       fit: BoxFit.cover,
                       // A dead image must not leave a broken box over the one
                       // screen the player is actively using.

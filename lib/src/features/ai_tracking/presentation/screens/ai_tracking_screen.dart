@@ -314,7 +314,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
     final weekCutoff = DateTime.now().subtract(const Duration(days: 7));
     final workouts7d = workouts.where((w) {
-      final t = DateTime.tryParse(w.timestampIso ?? '');
+      final t = w.timestamp;
       return t != null && t.isAfter(weekCutoff);
     }).length;
 

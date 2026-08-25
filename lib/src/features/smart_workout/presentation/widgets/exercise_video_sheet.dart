@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
@@ -244,16 +245,18 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                         child: Stack(
                                           fit: StackFit.expand,
                                           children: [
-                                            Image.network(
-                                              YoutubePlayer.getThumbnail(
-                                                videoId: _ytController!
-                                                    .initialVideoId,
-                                              ),
-                                              fit: BoxFit.cover,
+                                            Image(
                                               // YouTube maxres thumbnails are
                                               // 1280px wide; this box is a
                                               // fraction of that.
-                                              cacheWidth: 720,
+                                              image: netImage(
+                                                YoutubePlayer.getThumbnail(
+                                                  videoId: _ytController!
+                                                      .initialVideoId,
+                                                ),
+                                                cacheWidth: 720,
+                                              ),
+                                              fit: BoxFit.cover,
                                             ),
                                             Center(
                                               child: Container(

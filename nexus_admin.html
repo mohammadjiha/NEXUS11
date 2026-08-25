@@ -1681,6 +1681,10 @@ function renderUsers() {
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proCameraAnalysis===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proCameraAnalysis===true?'var(--green)':'var(--text2)'}">
             ${x.proCameraAnalysis===true?'Pro ✓':'Pro ✗'}
           </button>
+          <button onclick="toggleUserAds('${x.uid}',${x.adsDisabled===true})" title="إظهار/إيقاف الإعلانات لهذا المستخدم"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${x.adsDisabled===true?'var(--red)':'var(--text2)'}">
+            ${x.adsDisabled===true?'🚫 إعلانات':'📺 إعلانات'}
+          </button>
           <button class="icon-btn edit" onclick="openEditUser('${x.uid}')" title="تعديل">✏️</button>
           <button class="icon-btn danger" onclick="confirmDelete('user','${x.uid}','${esc(fullName(x))}')" title="حذف">🗑️</button>
         </div>
@@ -1720,6 +1724,10 @@ function renderPlayers() {
       <td>${active?'<span class="badge badge-green">نشط</span>':'<span class="badge badge-red">منتهي</span>'}</td>
       <td>
         <div style="display:flex;gap:4px">
+          <button onclick="toggleUserAds('${u.uid}',${u.adsDisabled===true})" title="إظهار/إيقاف الإعلانات"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${u.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${u.adsDisabled===true?'var(--red)':'var(--text2)'}">
+            ${u.adsDisabled===true?'🚫':'📺'}
+          </button>
           <button class="icon-btn edit" onclick="openEditUser('${u.uid}')" title="تعديل">✏️</button>
           <button class="icon-btn" onclick="openAddPayment('${u.uid}')" title="إضافة دفعة">💰</button>
           <button class="icon-btn danger" onclick="confirmDelete('user','${u.uid}','${esc(fullName(u))}')" title="حذف">🗑️</button>
@@ -2834,6 +2842,49 @@ async function toggleProCamera(uid, currentlyOn) {
   });
 }
 
+// ── Toggle Ads OFF for ONE player ──
+//
+// Written to users/{uid}.adsDisabled. Kept out of firestore.rules'
+// selfEditableFields(), so only this panel (super admin) can set it — a player
+// who could grant it to themselves would simply grant it to themselves.
+async function toggleUserAds(uid, currentlyDisabled) {
+  const newState = !currentlyDisabled;
+  const label = newState ? 'إيقاف' : 'إرجاع';
+  const user = allUsers.find(u=>u.uid===uid);
+  confirmAction(`${label} الإعلانات للمستخدم "${user?fullName(user):uid}"؟`, async()=>{
+    try {
+      await updateDoc(doc(db,'users',uid),{adsDisabled:newState,updatedAt:serverTimestamp()});
+      const u = allUsers.find(x=>x.uid===uid);
+      if (u) u.adsDisabled = newState;
+      showToast(newState ? '🚫 تم إيقاف الإعلانات لهذا المستخدم' : '📺 رجعت الإعلانات لهذا المستخدم','success');
+      renderUsers(); renderPlayers();
+    } catch(e){showToast('❌ '+e.message,'error');}
+  });
+}
+
+// ── Toggle Ads OFF for a WHOLE gym ──
+//
+// Confirmed rather than instant, unlike the commission toggle beside it: this
+// one silences ads for every member at once, so a mis-click is expensive and
+// invisible — nobody complains about ads they never saw.
+async function toggleGymAds(gymId, currentlyDisabled) {
+  const newState = !currentlyDisabled;
+  const gym = allGyms.find(g=>g.id===gymId);
+  const count = allUsers.filter(u=>u.gymId===gymId).length;
+  const msg = newState
+    ? `إيقاف الإعلانات عن نادي "${gym?.name||gymId}" بالكامل؟ (${count} مستخدم)`
+    : `إرجاع الإعلانات لنادي "${gym?.name||gymId}"؟`;
+  confirmAction(msg, async()=>{
+    try {
+      await updateDoc(doc(db,'gyms',gymId),{adsDisabled:newState,updatedAt:serverTimestamp()});
+      const g = allGyms.find(x=>x.id===gymId);
+      if (g) g.adsDisabled = newState;
+      showToast(newState ? '🚫 تم إيقاف الإعلانات عن النادي' : '📺 رجعت الإعلانات للنادي','success');
+      renderGyms();
+    } catch(e){showToast('❌ '+e.message,'error');}
+  });
+}
+
 // ── Toggle Gym Active ──
 async function toggleGym(gymId, currentlyActive) {
   const newState = !currentlyActive;
@@ -3131,6 +3182,11 @@ function renderGyms() {
             title="تفعيل/إيقاف العمولة لهذا النادي"
             style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.commissionEnabled!==false?'rgba(91,168,255,.15)':'rgba(255,149,0,.15)'};color:${g.commissionEnabled!==false?'var(--blue)':'var(--orange)'}">
             ${g.commissionEnabled!==false?'💳 عمولة ON':'🎁 تجربة مجانية'}
+          </button>
+          <button onclick="event.stopPropagation();toggleGymAds('${gid}',${g.adsDisabled===true})"
+            title="إيقاف/إرجاع الإعلانات لكل أعضاء هذا النادي"
+            style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${g.adsDisabled===true?'var(--red)':'var(--text2)'}">
+            ${g.adsDisabled===true?'🚫 بلا إعلانات':'📺 إعلانات ON'}
           </button>
         </div>
       </div>
@@ -4196,6 +4252,8 @@ window.toggleGym           = toggleGym;
 window.toggleCommission    = toggleCommission;
 window.toggleUser          = toggleUser;
 window.toggleProCamera     = toggleProCamera;
+window.toggleUserAds       = toggleUserAds;
+window.toggleGymAds        = toggleGymAds;
 window.confirmDelete       = confirmDelete;
 window.doConfirm           = doConfirm;
 window.closeModal          = closeModal;

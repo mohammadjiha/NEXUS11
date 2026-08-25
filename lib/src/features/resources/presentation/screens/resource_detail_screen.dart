@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
@@ -315,12 +316,11 @@ class ResourceDetailScreen extends ConsumerWidget {
                     size: 20.sp,
                     color: kBrandOrange,
                   )
-                : Image.network(
-                    item.authorPhotoUrl,
+                : Image(
+                    image: netImage(item.authorPhotoUrl, cacheWidth: 200),
                     fit: BoxFit.cover,
                     width: 12.w,
                     height: 12.w,
-                    cacheWidth: 200,
                     errorBuilder: (_, _, _) => Icon(
                       Icons.person_rounded,
                       size: 20.sp,

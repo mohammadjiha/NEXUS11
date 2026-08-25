@@ -88,7 +88,7 @@ class _AiCoachDashboardScreenState
       final last = history.first;
       if (last.timestampIso != null) {
         try {
-          final t = DateTime.parse(last.timestampIso!).toLocal();
+          final t = last.timestamp!.toLocal();
           if (DateTime.now().difference(t).inHours < 16 &&
               t.day == DateTime.now().day) {
             completedSessionToday = last;

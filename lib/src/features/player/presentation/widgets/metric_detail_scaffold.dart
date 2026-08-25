@@ -89,6 +89,11 @@ class MetricDetailScaffold extends StatelessWidget {
 
             Expanded(
               child: SingleChildScrollView(
+                // Not the PrimaryScrollController. These screens are
+                // pushed on top of other scrollables that are still
+                // mounted; sharing a controller hands the new page the
+                // old page's scroll offset.
+                primary: false,
                 padding: EdgeInsets.fromLTRB(5.w, 3.h, 5.w, 4.h),
                 child: Column(
                   children: [

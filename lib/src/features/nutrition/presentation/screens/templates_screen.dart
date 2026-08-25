@@ -6,12 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../providers/diet_templates_provider.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'daily_meal_plan_screen.dart';
 import 'template_applying_screen.dart';
-import '../../../../core/utils/image_decode.dart';
 
 class TemplatesScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;

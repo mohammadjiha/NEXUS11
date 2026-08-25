@@ -222,7 +222,9 @@ AxisScore _stepsAxis(int? steps) {
   }
   return AxisScore(
     axis: ScoreAxis.steps,
-    ratio: (steps / 10000).clamp(0.0, 1.0).toDouble(),
+    // The same goal the steps detail ring fills against, so the two cannot
+    // disagree about what "100%" means.
+    ratio: (steps / kDailyStepGoal).clamp(0.0, 1.0).toDouble(),
     display: '$steps',
   );
 }

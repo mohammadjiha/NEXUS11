@@ -21,17 +21,23 @@ final achievementsProvider = Provider<List<AchievementBadge>>((ref) {
   final history = ref.watch(workoutHistoryProvider);
   final exerciseHist = ref.watch(exerciseHistoryProvider).value ?? {};
 
-  final int workouts = history.length;
+  // Lifetime, not history.length: the history stream is windowed to
+  // kWorkoutHistoryWindow, so its length stops being the career total once a
+  // player passes it. Falls back to the window while the count is in flight
+  // or unavailable — right for everyone below the window, and an undercount
+  // rather than a wrong number above it.
+  final int workouts =
+      ref.watch(lifetimeWorkoutsProvider).asData?.value ?? history.length;
   
   // Calculate streak (consecutive days)
   int streak = 0;
   if (history.isNotEmpty) {
     streak = 1;
     final now = DateTime.now();
-    DateTime lastDate = DateTime.parse(history.first.timestampIso ?? now.toIso8601String());
+    DateTime lastDate = history.first.timestamp ?? now;
     if (now.difference(lastDate).inDays <= 1) { // active streak
        for (int i = 1; i < history.length; i++) {
-         final date = DateTime.parse(history[i].timestampIso ?? now.toIso8601String());
+         final date = history[i].timestamp ?? now;
          if (lastDate.difference(date).inDays == 1) {
            streak++;
            lastDate = date;
@@ -46,6 +52,10 @@ final achievementsProvider = Provider<List<AchievementBadge>>((ref) {
     }
   }
 
+  // Windowed, unlike `workouts` above, and deliberately so: this only feeds
+  // the "100 Sets Done" badge, and anyone who has passed the 200-session
+  // window has logged thousands of sets. A second count query to make a
+  // long-unlocked badge unlock again would buy nothing.
   int totalSets = 0;
   for (final h in history) {
     totalSets += h.completedSets;

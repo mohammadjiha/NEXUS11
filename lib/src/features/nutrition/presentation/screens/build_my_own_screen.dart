@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../utils/meal_labels.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../data/food_repository.dart';
@@ -24,7 +25,6 @@ import '../../../../core/services/ad_manager.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/theme/nexus_palette.dart';
-import '../../../../core/utils/image_decode.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.

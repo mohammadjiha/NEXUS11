@@ -6,7 +6,6 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
-import '../../providers/workout_history_provider.dart';
 import '../../services/exercise_substitution_service.dart';
 import '../../../../core/widgets/app_back_button.dart';
 
@@ -26,7 +25,10 @@ class ExerciseSelectionScreen extends ConsumerWidget {
     final substitutionInfo = ExerciseSubstitutionService.getAlternatives(
       originalExercise.name,
     );
-    final history = ref.watch(workoutHistoryProvider);
+    // NOT watched. This screen read the player's entire workout history and
+    // then never used it — a live subscription that rebuilt the picker every
+    // time any session changed, to no effect. Flagged by the analyzer as an
+    // unused local; it was really an unused dependency.
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),

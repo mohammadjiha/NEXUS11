@@ -1,3 +1,22 @@
+/// Strips the boilerplate suffix every English exercise name carries.
+///
+/// All 1,189 entries in all_exercises.json end with " Video Exercise Guide" —
+/// it came from whatever scraped the source and says nothing about the
+/// exercise. On a card it is most of the visible width; in the workout log it
+/// pushed real names onto two lines.
+///
+/// Top-level, and applied at DISPLAY time only. [ExerciseModel.name] keeps the
+/// raw string, because that is the key everything matches on — favourites,
+/// exerciseByNameProvider, saved routines. Rewriting the stored name would
+/// break the link between a logged set and the exercise it belongs to.
+String cleanExerciseName(String raw) {
+  const suffix = ' Video Exercise Guide';
+  final trimmed = raw.trim();
+  return trimmed.endsWith(suffix)
+      ? trimmed.substring(0, trimmed.length - suffix.length).trim()
+      : trimmed;
+}
+
 class ExerciseModel {
   final String name;
   final String targetMuscleGroup;
@@ -97,7 +116,9 @@ class ExerciseModel {
     return fallback;
   }
 
-  String localizedName(String locale) => _localized(locale, name, nameAr);
+  /// The name to SHOW. Never the name to match on — see [cleanExerciseName].
+  String localizedName(String locale) =>
+      cleanExerciseName(_localized(locale, name, nameAr));
 
   String localizedTargetMuscleGroup(String locale) =>
       _localized(locale, targetMuscleGroup, targetMuscleGroupAr);

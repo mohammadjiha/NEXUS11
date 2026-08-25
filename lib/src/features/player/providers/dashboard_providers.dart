@@ -475,8 +475,18 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  var protein = 0, carbs = 0, fat = 0;
-  final seenDays = <int>{};
+
+  // Bucketed by day, LAST row wins — not summed.
+  //
+  // This was `protein += ...` and it was the same mistake kcalSeriesProvider
+  // carried until it was fixed: every row in `nutrition_history` is a SNAPSHOT
+  // of that whole day, not an increment. The writer in daily_meal_plan_screen
+  // does `history[existingIndex] = dayRecord` — it REPLACES the day.
+  //
+  // So two rows sharing a date are one day counted twice. Worse, `days` came
+  // from a Set and stayed correct while the grams doubled, which means the
+  // per-day average was wrong with nothing on screen to suggest it.
+  final byDay = <int, ({int protein, int carbs, int fat})>{};
 
   try {
     final entries = jsonDecode(raw) as List<dynamic>;
@@ -493,20 +503,29 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
       if (daysAgo < 0) continue;
       if (range.days > 0 && daysAgo >= range.days) continue;
 
-      protein += ((entry['protein'] ?? 0) as num).round();
-      carbs += ((entry['carbs'] ?? 0) as num).round();
-      fat += ((entry['fat'] ?? 0) as num).round();
-      seenDays.add(daysAgo);
+      byDay[daysAgo] = (
+        protein: ((entry['protein'] ?? 0) as num).round(),
+        carbs: ((entry['carbs'] ?? 0) as num).round(),
+        fat: ((entry['fat'] ?? 0) as num).round(),
+      );
     }
   } catch (_) {
     return const MacroTotals(protein: 0, carbs: 0, fat: 0, days: 0);
+  }
+
+  var protein = 0, carbs = 0, fat = 0;
+  for (final day in byDay.values) {
+    protein += day.protein;
+    carbs += day.carbs;
+    fat += day.fat;
   }
 
   return MacroTotals(
     protein: protein,
     carbs: carbs,
     fat: fat,
-    days: seenDays.length,
+    // Now guaranteed to be the same set of days the grams came from.
+    days: byDay.length,
   );
 });
 

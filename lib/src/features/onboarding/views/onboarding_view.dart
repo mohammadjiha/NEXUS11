@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import 'splash_screen.dart' show kBrandOrange;
 import '../../../core/utils/image_decode.dart';
+import 'splash_screen.dart' show kBrandOrange;
 
 /// One onboarding page: a full-bleed photo with copy over its dark lower half.
 class _Slide {

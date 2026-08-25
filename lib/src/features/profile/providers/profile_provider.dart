@@ -90,22 +90,24 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
 
   // Stats from History
   final history = ref.watch(workoutHistoryProvider);
-  final workoutsCount = history.length;
+  // Lifetime, not history.length: the history stream is windowed to
+  // kWorkoutHistoryWindow, so its length stops being the career total once a
+  // player passes it. Falls back to the window while the count is in flight
+  // or unavailable — right for everyone below the window, and an undercount
+  // rather than a wrong number above it.
+  final workoutsCount =
+      ref.watch(lifetimeWorkoutsProvider).asData?.value ?? history.length;
 
   // Calculate streak (consecutive days)
   int streak = 0;
   if (history.isNotEmpty) {
     streak = 1;
     final now = DateTime.now();
-    DateTime lastDate = DateTime.parse(
-      history.first.timestampIso ?? now.toIso8601String(),
-    );
+    DateTime lastDate = history.first.timestamp ?? now;
     if (now.difference(lastDate).inDays <= 1) {
       // active streak
       for (int i = 1; i < history.length; i++) {
-        final date = DateTime.parse(
-          history[i].timestampIso ?? now.toIso8601String(),
-        );
+        final date = history[i].timestamp ?? now;
         if (lastDate.difference(date).inDays == 1) {
           streak++;
           lastDate = date;
@@ -126,7 +128,7 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final weekStart = now.subtract(Duration(days: offsetFromSaturday));
   int thisWeekCount = 0;
   for (final h in history) {
-    final d = DateTime.parse(h.timestampIso ?? now.toIso8601String());
+    final d = h.timestamp ?? now;
     if (d.isAfter(weekStart)) thisWeekCount++;
   }
 
@@ -337,8 +339,8 @@ final weeklyActivityProvider = Provider<List<int>>((ref) {
   );
 
   for (final h in history) {
-    if (h.timestampIso == null) continue;
-    final d = DateTime.parse(h.timestampIso!);
+    final d = h.timestamp;
+    if (d == null) continue;
     if (d.isAfter(weekStartStartOfDay) ||
         d.isAtSameMomentAs(weekStartStartOfDay)) {
       counts[d.weekday - 1] += h.completedSets;
@@ -358,8 +360,8 @@ final monthlyVolumeProvider = Provider<Map<String, dynamic>>((ref) {
   int durationMins = 0;
 
   for (final h in history) {
-    if (h.timestampIso == null) continue;
-    final d = DateTime.parse(h.timestampIso!);
+    final d = h.timestamp;
+    if (d == null) continue;
     if (d.isAfter(thirtyDaysAgo)) {
       sessions++;
       totalSets += h.completedSets;
@@ -382,8 +384,8 @@ final muscleFreqProvider = Provider<List<Map<String, dynamic>>>((ref) {
 
   Map<String, int> counts = {};
   for (final h in history) {
-    if (h.timestampIso == null) continue;
-    final d = DateTime.parse(h.timestampIso!);
+    final d = h.timestamp;
+    if (d == null) continue;
     if (d.isAfter(sevenDaysAgo)) {
       counts[h.category] = (counts[h.category] ?? 0) + h.completedSets;
     }

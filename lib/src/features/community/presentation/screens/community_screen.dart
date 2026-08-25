@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
@@ -1152,7 +1153,10 @@ class CommunityScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: NexusPalette.line,
                 image: DecorationImage(
-                  image: NetworkImage(post.imageUrl!),
+                  // Was a bare NetworkImage: no disk cache, and no decode cap
+                  // either — a 4000px phone photo was decoded at full size
+                  // into a 35%-height slot, for every post in the feed.
+                  image: netImage(post.imageUrl!, cacheWidth: 1080),
                   fit: BoxFit.cover,
                 ),
               ),

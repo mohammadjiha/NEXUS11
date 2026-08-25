@@ -99,6 +99,17 @@ class UserModel {
   // enables it per player from the web panel. Gated in-app with an upsell.
   final bool proCameraAnalysis;
 
+  /// Ad-free for THIS player, set by the super admin from the web panel.
+  ///
+  /// Deliberately absent from firestore.rules' selfEditableFields(), so a
+  /// player cannot grant it to themselves — every other field they can write
+  /// only describes them, whereas this one decides whether the app earns
+  /// anything from them.
+  ///
+  /// Distinct from the gym-wide switch on the gym doc: either one being true
+  /// hides ads. See AdManager.isUserPremium.
+  final bool adsDisabled;
+
   // Community moderation (App Store Guideline 1.2): UIDs this user has blocked.
   // Their posts/comments are hidden from this user's community feed.
   final List<String> blockedUsers;
@@ -165,6 +176,7 @@ class UserModel {
     this.freezeReason,
     this.commissionPaid,
     this.proCameraAnalysis = false,
+    this.adsDisabled = false,
     this.blockedUsers = const [],
   });
 
@@ -234,6 +246,7 @@ class UserModel {
     'freezeReason': freezeReason,
     'commissionPaid': commissionPaid,
     'proCameraAnalysis': proCameraAnalysis,
+    'adsDisabled': adsDisabled,
     'blockedUsers': blockedUsers,
   };
 
@@ -304,6 +317,9 @@ class UserModel {
         freezeReason: map['freezeReason'] as String?,
         commissionPaid: (map['commissionPaid'] as num?)?.toDouble(),
         proCameraAnalysis: map['proCameraAnalysis'] as bool? ?? false,
+        // Absent on every account created before this shipped, and absent
+        // means "shows ads" — the safe default is the revenue-preserving one.
+        adsDisabled: map['adsDisabled'] as bool? ?? false,
         blockedUsers: (map['blockedUsers'] as List?)
                 ?.map((e) => e.toString())
                 .toList() ??
@@ -393,6 +409,7 @@ class UserModel {
     int? freezeDays,
     String? freezeReason,
     bool? proCameraAnalysis,
+    bool? adsDisabled,
     List<String>? blockedUsers,
   }) {
     return UserModel(
@@ -452,6 +469,7 @@ class UserModel {
       freezeDays: freezeDays ?? this.freezeDays,
       freezeReason: freezeReason ?? this.freezeReason,
       proCameraAnalysis: proCameraAnalysis ?? this.proCameraAnalysis,
+      adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
     );
   }

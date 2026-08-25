@@ -21,6 +21,11 @@ class BmiDetailScreen extends ConsumerWidget {
   static const _under = Color(0xFF2563EB);
   static const _normal = Color(0xFF141416);
 
+  /// Exposed so _BandLegend can name the same colours the bar paints — one
+  /// source, so the dot beside "Normal" can never drift from the segment.
+  static const underColor = _under;
+  static const normalColor = _normal;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
@@ -37,7 +42,36 @@ class BmiDetailScreen extends ConsumerWidget {
       children: [
         // ── Scale ────────────────────────────────────────────────────────────
         _BandScale(bmi: bmi),
-        SizedBox(height: 3.h),
+        SizedBox(height: 2.4.h),
+
+        // What the number is, before anything is asked of it.
+        //
+        // The page opened on a bare "21.8 pt" and a coloured bar. "pt" is not
+        // a unit of anything — BMI is dimensionless — and nothing said what
+        // was being measured or against what. A number nobody can interpret
+        // is decoration.
+        _explainer(context),
+        SizedBox(height: 2.h),
+
+        // The four bands, named, with their ranges, and the player's own one
+        // marked. This replaces three legend dots that carried a colour and a
+        // word but never a number — and that omitted obesity entirely, even
+        // though the bar drew it.
+        _BandLegend(bmi: bmi),
+        SizedBox(height: 2.h),
+
+        // The healthy weight range for THIS player's height.
+        //
+        // "You are in a healthy range" is a verdict; this is the arithmetic
+        // behind it, in the unit they actually weigh themselves in. Only shown
+        // when a height exists, because without one there is nothing to
+        // compute from.
+        if (metrics.height > 0) ...[
+          _healthyWeightCard(metrics.height, metrics.weight),
+          SizedBox(height: 2.h),
+        ],
+
+        SizedBox(height: 1.h),
 
         // ── Calendar ─────────────────────────────────────────────────────────
         if (history.isEmpty)
@@ -50,26 +84,27 @@ class BmiDetailScreen extends ConsumerWidget {
               'في كل مرة يُحدَّث وزنك يُضاف ذلك اليوم هنا. يبدأ سجلّك من القياس القادم.',
             ),
           )
-        else ...[
+        else
           _HistoryGrid(days: history),
-          SizedBox(height: 2.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _legend(_under, L.t('Underweight', 'نقص وزن')),
-              SizedBox(width: 4.w),
-              _legend(_normal, L.t('Normal', 'طبيعي')),
-              SizedBox(width: 4.w),
-              _legend(kBrandOrange, L.t('Overweight', 'زيادة وزن')),
-            ],
-          ),
-        ],
 
+        SizedBox(height: 3.h),
+        // Logging lives HERE, on the page that shows what logging produces.
+        //
+        // The only way to record a weight used to be the "Edit profile" sheet
+        // in Settings — six fields (height, age, goal, gender, level) to write
+        // one number. That is why the history below is empty: the cost of
+        // adding a point was out of all proportion to the point.
+        _LogWeightButton(metrics: metrics),
         SizedBox(height: 3.h),
         _row(L.t('Weight', 'الوزن'),
             metrics.weight > 0 ? '${metrics.weight.toStringAsFixed(1)} kg' : '--'),
-        _row(L.t('Height', 'الطول'),
-            metrics.height > 0 ? '${metrics.height.toStringAsFixed(0)} cm' : '--'),
+        _row(
+          L.t('Height', 'الطول'),
+          metrics.height > 0 ? '${metrics.height.toStringAsFixed(0)} cm' : '--',
+          // Height is a correction, not a daily question — so it is editable
+          // from its own row rather than being asked for at every weigh-in.
+          onEdit: () => _showHeightSheet(context, ref, metrics),
+        ),
         _row(L.t('Recorded days', 'الأيام المسجّلة'), '${history.length}'),
       ],
     );
@@ -95,29 +130,151 @@ class BmiDetailScreen extends ConsumerWidget {
     return L.t('You are overweight.', 'وزنك زائد.');
   }
 
-  static Widget _legend(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 2.2.w,
-          height: 2.2.w,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        SizedBox(width: 1.4.w),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10.5.sp,
-            fontWeight: FontWeight.w700,
-            color: kMdMuted,
+  /// Two sentences: what the number is, and what it is not.
+  ///
+  /// The second half matters more here than in a general health app. This is a
+  /// GYM app — a player carrying real muscle can read "overweight" while being
+  /// nothing of the sort, because BMI only knows total mass and height. Saying
+  /// so is not a disclaimer; it is the difference between a useful number and
+  /// a discouraging one.
+  static Widget _explainer(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: kMdFill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 16.sp, color: kMdInk),
+              SizedBox(width: 2.w),
+              Text(
+                L.t('What is this number?', 'ما هو هذا الرقم؟'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: kMdInk,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          SizedBox(height: 1.2.h),
+          Text(
+            L.t(
+              'Body Mass Index — your weight divided by your height squared. '
+                  'It places your weight against your height on a standard '
+                  'scale, which is what the bar above shows.',
+              'مؤشر كتلة الجسم — وزنك مقسوماً على مربّع طولك. بيقيس وزنك '
+                  'نسبةً لطولك على مقياس موحّد، وهو المقياس المرسوم فوق.',
+            ),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: kMdMuted,
+              height: 1.6,
+            ),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            L.t(
+              'It does not tell muscle from fat. If you train with weights, '
+                  'expect it to read higher than your build suggests.',
+              'لا يفرّق بين العضل والدهن. إذا كنت تتمرّن بالأثقال، توقّع أن '
+                  'يقرأ أعلى مما يوحي به شكل جسمك.',
+            ),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w600,
+              color: kMdInk,
+              height: 1.6,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  static Widget _row(String label, String value) {
+  /// The weight range that would put this player in the healthy band.
+  ///
+  /// Inverts the BMI formula at 18.5 and 24.9 for their own height, so the
+  /// verdict at the top of the page stops being an opinion and becomes two
+  /// numbers on the scale they already stand on.
+  static Widget _healthyWeightCard(double heightCm, double weightKg) {
+    final m = heightCm / 100;
+    final low = 18.5 * m * m;
+    final high = 24.9 * m * m;
+    final inRange = weightKg >= low && weightKg <= high;
+    final delta = weightKg < low ? low - weightKg : weightKg - high;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: kMdFill,
+        borderRadius: BorderRadius.circular(5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            L.t('Healthy range for your height',
+                'المدى الصحي لطولك'),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w600,
+              color: kMdMuted,
+            ),
+          ),
+          SizedBox(height: 0.6.h),
+          Directionality(
+            // A range reads low → high in both languages.
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '${low.toStringAsFixed(1)} – ${high.toStringAsFixed(1)} kg',
+              style: TextStyle(
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w800,
+                color: kMdInk,
+                letterSpacing: -0.4,
+              ),
+              strutStyle: StrutStyle(
+                fontSize: 19.sp,
+                height: 1.2,
+                forceStrutHeight: true,
+              ),
+            ),
+          ),
+          if (weightKg > 0) ...[
+            SizedBox(height: 0.8.h),
+            Text(
+              inRange
+                  ? L.t('Your weight is inside this range.',
+                      'وزنك داخل هذا المدى.')
+                  : weightKg < low
+                      ? L.t(
+                          '${delta.toStringAsFixed(1)} kg below the range.',
+                          'أقل من المدى بـ${delta.toStringAsFixed(1)} كغم.')
+                      : L.t(
+                          '${delta.toStringAsFixed(1)} kg above the range.',
+                          'أعلى من المدى بـ${delta.toStringAsFixed(1)} كغم.'),
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: inRange ? const Color(0xFF2E9E5B) : kBrandOrange,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static Widget _row(String label, String value, {VoidCallback? onEdit}) {
     return Padding(
       padding: EdgeInsets.only(bottom: 1.6.h),
       child: Row(
@@ -140,10 +297,134 @@ class BmiDetailScreen extends ConsumerWidget {
               color: kMdInk,
             ),
           ),
+          if (onEdit != null) ...[
+            SizedBox(width: 2.w),
+            GestureDetector(
+              onTap: onEdit,
+              behavior: HitTestBehavior.opaque,
+              child: Icon(
+                Icons.edit_rounded,
+                size: 14.sp,
+                color: kBrandOrange,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// The four bands as named rows, each with its numeric range.
+///
+/// Replaces a row of three coloured dots. A dot and a word tell you a colour
+/// means "normal"; they never tell you where normal ends, which is the only
+/// thing somebody looking at their own number wants to know. And the dots
+/// listed three bands while the bar drew four — obesity had a colour on the
+/// scale and no name anywhere.
+class _BandLegend extends StatelessWidget {
+  const _BandLegend({required this.bmi});
+
+  final double bmi;
+
+  @override
+  Widget build(BuildContext context) {
+    final bands = <_Band>[
+      _Band(BmiDetailScreen.underColor, L.t('Underweight', 'نقص وزن'),
+          'under 18.5', 'أقل من 18.5', bmi > 0 && bmi < 18.5),
+      _Band(BmiDetailScreen.normalColor, L.t('Normal', 'طبيعي'),
+          '18.5 – 24.9', '18.5 – 24.9', bmi >= 18.5 && bmi < 25),
+      _Band(kBrandOrange, L.t('Overweight', 'زيادة وزن'),
+          '25 – 29.9', '25 – 29.9', bmi >= 25 && bmi < 30),
+      _Band(kBrandOrange.withValues(alpha: 0.55), L.t('Obese', 'سمنة'),
+          '30 and above', '30 فأعلى', bmi >= 30),
+    ];
+
+    return Column(
+      children: [
+        for (final band in bands)
+          Container(
+            margin: EdgeInsets.only(bottom: 0.8.h),
+            padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+            decoration: BoxDecoration(
+              // Only the player's own band is filled. Filling all four would
+              // be four highlights, which is none.
+              color: band.isCurrent ? kMdFill : Colors.transparent,
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 2.6.w,
+                  height: 2.6.w,
+                  decoration:
+                      BoxDecoration(color: band.color, shape: BoxShape.circle),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Text(
+                    band.label,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight:
+                          band.isCurrent ? FontWeight.w800 : FontWeight.w600,
+                      color: band.isCurrent ? kMdInk : kMdMuted,
+                    ),
+                  ),
+                ),
+                if (band.isCurrent) ...[
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 2.4.w, vertical: 0.3.h),
+                    decoration: BoxDecoration(
+                      color: kBrandOrange,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      L.t('You', 'أنت'),
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 2.w),
+                ],
+                Directionality(
+                  // Ranges read low → high in both languages.
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    L.isAr ? band.rangeAr : band.rangeEn,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: band.isCurrent ? kMdInk : kMdMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Band {
+  const _Band(
+    this.color,
+    this.label,
+    this.rangeEn,
+    this.rangeAr,
+    this.isCurrent,
+  );
+
+  final Color color;
+  final String label;
+  final String rangeEn;
+  final String rangeAr;
+  final bool isCurrent;
 }
 
 /// The WHO bands as one bar, with a marker at the player's position.
@@ -295,6 +576,357 @@ class _HistoryGrid extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Logging ──────────────────────────────────────────────────────────────────
+
+/// "Log today's weight" — one field, one save.
+///
+/// Calls `updateWeight`, which already existed on BodyMetricsNotifier and which
+/// nothing in the app had ever called. It writes body_composition AND appends
+/// the dated document that metricHistoryProvider reads, so a single tap both
+/// updates the number at the top of this page and adds a point to the grid.
+class _LogWeightButton extends ConsumerWidget {
+  const _LogWeightButton({required this.metrics});
+
+  final BodyMetrics metrics;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return GestureDetector(
+      onTap: () => _showWeightSheet(context, ref, metrics),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(vertical: 1.9.h),
+        decoration: BoxDecoration(
+          color: kBrandOrange,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_rounded, color: Colors.white, size: 18.sp),
+            SizedBox(width: 2.5.w),
+            Text(
+              L.t("Log today's weight", 'سجّل وزن اليوم'),
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showWeightSheet(
+  BuildContext context,
+  WidgetRef ref,
+  BodyMetrics metrics,
+) {
+  return _showNumberSheet(
+    context: context,
+    title: L.t("Today's weight", 'وزن اليوم'),
+    // Only shown when it's missing: BMI cannot be computed without a height,
+    // so the page would keep saying "--" no matter how many weights were
+    // logged. Asking for it every time instead would be asking a question
+    // whose answer never changes, which is how a field stops being read.
+    note: metrics.height <= 0
+        ? L.t(
+            'Add your height from the row below so the index can be computed.',
+            'أضف طولك من السطر أدناه ليُحسب المؤشر.',
+          )
+        : null,
+    unit: 'kg',
+    initial: metrics.weight > 0 ? metrics.weight.toStringAsFixed(1) : '',
+    min: 20,
+    max: 400,
+    onSave: (value) =>
+        ref.read(bodyMetricsProvider.notifier).updateWeight(value),
+  );
+}
+
+Future<void> _showHeightSheet(
+  BuildContext context,
+  WidgetRef ref,
+  BodyMetrics metrics,
+) {
+  return _showNumberSheet(
+    context: context,
+    title: L.t('Height', 'الطول'),
+    unit: 'cm',
+    initial: metrics.height > 0 ? metrics.height.toStringAsFixed(0) : '',
+    min: 80,
+    max: 260,
+    decimals: false,
+    // replaceEntireMetrics rather than updateProfileMetrics: the latter takes
+    // all nine profile fields and would need every one of them restated here
+    // just to move one. copyWith keeps the other eight exactly as they are.
+    onSave: (value) => ref
+        .read(bodyMetricsProvider.notifier)
+        .replaceEntireMetrics(metrics.copyWith(height: value)),
+  );
+}
+
+/// A bottom sheet holding exactly one number.
+Future<void> _showNumberSheet({
+  required BuildContext context,
+  required String title,
+  required String unit,
+  required String initial,
+  required double min,
+  required double max,
+  required Future<void> Function(double) onSave,
+  String? note,
+  bool decimals = true,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
+    ),
+    builder: (_) => _NumberSheet(
+      title: title,
+      unit: unit,
+      initial: initial,
+      min: min,
+      max: max,
+      onSave: onSave,
+      note: note,
+      decimals: decimals,
+    ),
+  );
+}
+
+/// A real StatefulWidget, not a StatefulBuilder with a controller created
+/// outside it.
+///
+/// The first version built the TextEditingController in _showNumberSheet and
+/// released it with `.whenComplete(controller.dispose)`. That future completes
+/// the moment Navigator.pop is called — while the sheet is still animating out
+/// and its TextField is still mounted and still listening. Tearing the
+/// controller out from under a live field is what tripped
+/// `'_dependents.isEmpty': is not true`.
+///
+/// Owning the controller here means Flutter decides when it dies: dispose()
+/// runs after the field is gone, every time, with no ordering to reason about.
+class _NumberSheet extends StatefulWidget {
+  const _NumberSheet({
+    required this.title,
+    required this.unit,
+    required this.initial,
+    required this.min,
+    required this.max,
+    required this.onSave,
+    this.note,
+    this.decimals = true,
+  });
+
+  final String title;
+  final String unit;
+  final String initial;
+  final double min;
+  final double max;
+  final Future<void> Function(double) onSave;
+  final String? note;
+  final bool decimals;
+
+  @override
+  State<_NumberSheet> createState() => _NumberSheetState();
+}
+
+class _NumberSheetState extends State<_NumberSheet> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+  String _error = '';
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final parsed = double.tryParse(_controller.text.trim());
+    if (parsed == null || parsed < widget.min || parsed > widget.max) {
+      setState(() => _error = L.t(
+            'Enter a value between ${widget.min.toStringAsFixed(0)} and '
+                '${widget.max.toStringAsFixed(0)}.',
+            'أدخل قيمة بين ${widget.min.toStringAsFixed(0)} و'
+                '${widget.max.toStringAsFixed(0)}.',
+          ));
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = '';
+    });
+    try {
+      await widget.onSave(parsed);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error =
+            L.t('Could not save. Try again.', 'تعذّر الحفظ. حاول مرة أخرى.');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 5.5.w,
+        right: 5.5.w,
+        top: 2.h,
+        // Lifts the sheet clear of the keyboard, which otherwise covers the
+        // save button on every phone.
+        bottom: MediaQuery.of(context).viewInsets.bottom + 3.h,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 11.w,
+              height: 0.55.h,
+              decoration: BoxDecoration(
+                color: kMdLine,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          SizedBox(height: 3.h),
+          Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w800,
+              color: kMdInk,
+              letterSpacing: -0.3,
+            ),
+          ),
+          if (widget.note != null) ...[
+            SizedBox(height: 0.8.h),
+            Text(
+              widget.note!,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w500,
+                color: kMdMuted,
+                height: 1.5,
+              ),
+            ),
+          ],
+          SizedBox(height: 2.5.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            decoration: BoxDecoration(
+              color: kMdFill,
+              borderRadius: BorderRadius.circular(4.w),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: widget.decimals,
+                    ),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _save(),
+                    cursorColor: kBrandOrange,
+                    style: TextStyle(
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.w800,
+                      color: kMdInk,
+                    ),
+                    decoration: InputDecoration(
+                      // AppTheme's global inputDecorationTheme fills every
+                      // field white; that would paint over the container's
+                      // own fill.
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintText: '0',
+                      hintStyle: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w800,
+                        color: kMdLine,
+                      ),
+                      contentPadding: EdgeInsets.symmetric(vertical: 1.8.h),
+                    ),
+                  ),
+                ),
+                Text(
+                  widget.unit,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: kMdMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_error.isNotEmpty) ...[
+            SizedBox(height: 1.2.h),
+            Text(
+              _error,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFFC7433F),
+              ),
+            ),
+          ],
+          SizedBox(height: 3.h),
+          GestureDetector(
+            onTap: _saving ? null : _save,
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 1.9.h),
+              decoration: BoxDecoration(
+                color: _saving ? kMdLine : kBrandOrange,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              alignment: Alignment.center,
+              child: _saving
+                  ? SizedBox(
+                      width: 5.w,
+                      height: 5.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      L.t('Save', 'حفظ'),
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+            ),
+          ),
         ],
       ),
     );

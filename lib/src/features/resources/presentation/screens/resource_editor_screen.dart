@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
@@ -256,7 +257,7 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
                           image: _coverUrl.isEmpty
                               ? null
                               : DecorationImage(
-                                  image: NetworkImage(_coverUrl),
+                                  image: netImage(_coverUrl, cacheWidth: 1080),
                                   fit: BoxFit.cover,
                                 ),
                         ),

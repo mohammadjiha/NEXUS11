@@ -110,6 +110,42 @@ class HealthService {
     }
   }
 
+  /// Steps per day for the last [days] days, ending today.
+  ///
+  /// Keyed 'YYYY-MM-DD'. Days the platform has no data for are ABSENT from the
+  /// map rather than present as 0 — a day before the player owned the watch is
+  /// not a day they took no steps, and the chart draws the two differently.
+  ///
+  /// One platform query per day, because getTotalStepsInInterval aggregates
+  /// over whatever window it is given and there is no bucketed variant exposed
+  /// by the package. That is why [days] is capped: at 365 this would be 365
+  /// round trips to HealthKit and the screen would sit spinning.
+  Future<Map<String, int>> getStepsPerDay({int days = 30}) async {
+    final capped = days.clamp(1, 31);
+    final now = DateTime.now();
+    final result = <String, int>{};
+
+    for (int i = 0; i < capped; i++) {
+      final day = DateTime(now.year, now.month, now.day - i);
+      final start = day;
+      // Today's bucket ends now, not at a midnight that hasn't happened.
+      final end = i == 0 ? now : day.add(const Duration(days: 1));
+
+      try {
+        final steps = await _health.getTotalStepsInInterval(start, end);
+        if (steps != null && steps > 0) {
+          final key =
+              '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+              '${day.day.toString().padLeft(2, '0')}';
+          result[key] = steps;
+        }
+      } catch (_) {
+        // One unreadable day should not empty the whole chart.
+      }
+    }
+    return result;
+  }
+
   /// Calories the player has actively burned today, from the watch.
   ///
   /// ACTIVE_ENERGY_BURNED was already in requestPermissions()'s type list but

@@ -28,7 +28,6 @@ import 'src/core/services/remote_config_service.dart';
 import 'src/core/services/ad_consent_service.dart';
 import 'src/core/services/ad_manager.dart';
 import 'src/core/theme/app_theme.dart';
-import 'src/core/theme/theme_provider.dart';
 import 'src/core/widgets/app_error_boundary.dart';
 import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';

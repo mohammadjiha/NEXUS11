@@ -36,6 +36,24 @@ class CompletedSession {
 
   bool get isFromCoach => source == 'coach';
 
+  /// [timestampIso] parsed once, and only if somebody asks.
+  ///
+  /// WHY THIS IS A FIELD AND NOT A METHOD
+  /// ────────────────────────────────────
+  /// Five providers walk the player's ENTIRE history on every rebuild —
+  /// streaks, weekly activity, monthly volume, muscle frequency, achievements
+  /// — and each of them called DateTime.parse on every session's string as it
+  /// went. A player with 400 sessions therefore re-parsed 2,000 date strings
+  /// for a single frame, and again for the next one. `late final` computes it
+  /// on first access and keeps it for the object's life.
+  ///
+  /// tryParse, not parse: a malformed or legacy timestamp now yields null and
+  /// the caller skips that session, instead of throwing inside a provider and
+  /// blanking the whole screen over one bad row.
+  late final DateTime? timestamp = timestampIso == null
+      ? null
+      : DateTime.tryParse(timestampIso!);
+
   Map<String, dynamic> toJson() {
     return {
       'date': date,
@@ -76,12 +94,11 @@ class CompletedSession {
 /// the display-string comparison remains only as a legacy fallback.
 extension CompletedSessionDay on CompletedSession {
   bool isOnLocalDate(DateTime day) {
-    final iso = timestampIso;
-    if (iso != null) {
-      final t = DateTime.tryParse(iso);
-      if (t != null) {
-        return t.year == day.year && t.month == day.month && t.day == day.day;
-      }
+    // The cached parse, not a fresh one: a coach's calendar calls this once
+    // per session per painted day.
+    final t = timestamp;
+    if (t != null) {
+      return t.year == day.year && t.month == day.month && t.day == day.day;
     }
     // Legacy doc without a parseable timestamp — fall back to the old
     // display-string comparison (works when both devices share a locale).
@@ -94,16 +111,30 @@ extension CompletedSessionDay on CompletedSession {
   /// showed Arabic day names to an English coach (and vice versa) — and even
   /// the player's own old entries kept the previous app language.
   String localDayLabel(String localeTag) {
-    final iso = timestampIso;
-    if (iso != null) {
-      final t = DateTime.tryParse(iso);
-      if (t != null) {
-        return DateFormat('EEE d', localeTag).format(t).toUpperCase();
-      }
+    final t = timestamp;
+    if (t != null) {
+      return DateFormat('EEE d', localeTag).format(t).toUpperCase();
     }
     return dayName; // legacy fallback
   }
 }
+
+/// How many of the player's most recent sessions are kept live in memory.
+///
+/// The stream used to be unbounded, so it grew for the life of the account:
+/// every launch re-read, re-decoded and held every session the player had ever
+/// logged. A session doc is ~2 KB (the bulk of it `exercisesLog`), so three
+/// years of training is ~1.6 MB and ~780 objects pinned in a provider that
+/// never releases them — and it kept climbing.
+///
+/// 200 covers roughly a year at four sessions a week. Every consumer of this
+/// list works in windows far shorter than that: 30-day volume, 7-day muscle
+/// frequency, current-week activity, the 30-day log screen, and streaks (the
+/// longest badge is 30 days).
+///
+/// The ONE thing this window cannot answer is "how many workouts, ever" — see
+/// [lifetimeWorkoutsProvider], which asks Firestore to count instead.
+const int kWorkoutHistoryWindow = 200;
 
 class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
@@ -140,6 +171,7 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
         .doc(uid)
         .collection('workoutHistory')
         .orderBy('timestampIso', descending: true)
+        .limit(kWorkoutHistoryWindow)
         .snapshots()
         .listen((snapshot) {
       final sessions = <CompletedSession>[];
@@ -186,9 +218,59 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
       // instead of pretending the session saved.
       debugPrint('Failed to save workout session: $e');
       state = state.where((s) => s != session).toList();
+      return;
     }
+
+    // The lifetime count is a separate query and does not follow the stream,
+    // so it has to be told. Without this the profile still reads the old
+    // total until the next launch.
+    ref.invalidate(lifetimeWorkoutsProvider);
   }
 }
+
+/// How many workouts the player has EVER logged.
+///
+/// WHY THIS IS A SEPARATE QUERY
+/// ────────────────────────────
+/// [workoutHistoryProvider] is now windowed to [kWorkoutHistoryWindow], so
+/// `history.length` stops being the lifetime total the moment a player passes
+/// it — the profile counter and the 30/50-workout badges would freeze without
+/// anyone noticing they had.
+///
+/// WHY NOT A STORED COUNTER
+/// ────────────────────────
+/// The obvious fix is a `lifetimeWorkouts` field on the user doc, incremented
+/// in the batch above. It was rejected: users/{uid} updates are gated by
+/// `hasOnly(selfEditableFields())` in firestore.rules, so shipping it means
+/// making the field player-writable. Unlike `lastWorkoutLogAt` — which can
+/// only ever make spamming HARDER — a writable counter is a number the player
+/// can set to anything, and every achievement badge reads it. It would also
+/// need a backfill write for existing accounts that no rule could constrain.
+///
+/// count() derives the number from the documents themselves, so it cannot be
+/// forged, needs no new field, no rules change and no backfill. Firestore
+/// bills an aggregation at one read per 1,000 documents — so this replaces
+/// hundreds of document reads with one.
+final lifetimeWorkoutsProvider = FutureProvider<int?>((ref) async {
+  final user = ref.watch(authStateProvider).asData?.value;
+  if (user == null) return null;
+
+  try {
+    final snap = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('workoutHistory')
+        .count()
+        .get();
+    return snap.count;
+  } catch (e) {
+    // null, not 0: the callers fall back to the windowed length, which is
+    // correct for everyone below the window and merely conservative above it.
+    // A 0 here would tell a three-year player they have never trained.
+    debugPrint('lifetimeWorkouts count failed: $e');
+    return null;
+  }
+});
 
 final workoutHistoryProvider =
     NotifierProvider<WorkoutHistoryNotifier, List<CompletedSession>>(
@@ -200,15 +282,12 @@ final recoveryScoreProvider = Provider.family<int, String>((ref, category) {
   final categoryHistory = history.where((h) => h.category == category).toList();
   if (categoryHistory.isEmpty) return 100;
 
-  final lastSession = categoryHistory.first;
-  if (lastSession.timestampIso == null) return 84;
+  // .timestamp is already parsed and cached, and it is null for both a
+  // missing AND a malformed string — which is exactly the two cases the
+  // try/catch here was covering separately.
+  final lastTime = categoryHistory.first.timestamp;
+  if (lastTime == null) return 84;
 
-  try {
-    final lastTime = DateTime.parse(lastSession.timestampIso!);
-    final diffHours = DateTime.now().difference(lastTime).inHours;
-    final recovery = (diffHours * 2.08).round();
-    return recovery.clamp(0, 100);
-  } catch (e) {
-    return 84;
-  }
+  final diffHours = DateTime.now().difference(lastTime).inHours;
+  return (diffHours * 2.08).round().clamp(0, 100);
 });
