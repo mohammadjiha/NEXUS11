@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
@@ -20,7 +19,6 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/daily_reminder_provider.dart';
 import '../../data/avatar_catalog.dart';
-import '../../data/profile_photo_service.dart';
 import '../../providers/profile_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
@@ -123,74 +121,26 @@ class ProfileSettingsScreen extends ConsumerWidget {
       error: (error, stackTrace) =>
           _profileShell(child: Text('could_not_load_profile'.tr(context))),
       data: (profile) {
-        final photoUrl = profile['photoUrl'] as String?;
-        final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
         return _profileShell(
           child: Row(
             children: [
-              // The avatar carries the camera badge, the way the reference
-              // does. The old screen had the photo picker on the avatar AND a
-              // separate "Profile photo — upload" row in the list below, with
-              // nothing on the avatar to say it was tappable.
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _pickAndUploadPhoto(context, ref),
-                child: SizedBox(
-                  width: 17.w,
-                  height: 17.w,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 16.w,
-                        height: 16.w,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          image: hasPhoto
-                              ? DecorationImage(
-                                  image: netImage(photoUrl, cacheWidth: 240),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                        ),
-                        alignment: Alignment.center,
-                        child: hasPhoto
-                            ? null
-                            : Text(
-                                profile['initials'] as String,
-                                style: TextStyle(
-                                  fontSize: 17.sp,
-                                  fontWeight: FontWeight.w900,
-                                  color: kBrandOrange,
-                                ),
-                              ),
-                      ),
-                      PositionedDirectional(
-                        bottom: 0,
-                        end: 0,
-                        child: Container(
-                          width: 6.5.w,
-                          height: 6.5.w,
-                          decoration: BoxDecoration(
-                            color: kBrandOrange,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: NexusPalette.fill,
-                              width: 2,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.photo_camera_rounded,
-                            color: Colors.white,
-                            size: 11.sp,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              // UserAvatar, not a hand-rolled circle.
+              //
+              // The old one built its own Container and read ONLY photoUrl, so
+              // a user who picked one of the bundled avatars still saw their
+              // initials here — the picture was saved, this screen just had no
+              // idea the field existed. UserAvatar is the shared widget that
+              // already knows the precedence (uploaded photo > chosen avatar >
+              // initials) and is what every other screen draws.
+              //
+              // Display only: changing the picture lives in ONE place now, the
+              // profile screen's avatar, which opens a picker offering both an
+              // upload and the bundled set.
+              UserAvatar(
+                size: 16.w,
+                photoUrl: profile['photoUrl'] as String?,
+                avatarId: profile['avatarId'] as String?,
+                initials: (profile['initials'] as String?) ?? '',
               ),
               SizedBox(width: 3.5.w),
               Expanded(
@@ -292,14 +242,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
               iconColor: kBrandOrange,
               label: 'edit_profile'.tr(context),
               onTap: () => _showEditProfileSheet(context, ref),
-            ),
-            _buildSettingsRow(
-              icon: Icons.add_a_photo_outlined,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.good,
-              label: 'profile_photo'.tr(context),
-              val: 'upload'.tr(context),
-              onTap: () => _pickAndUploadPhoto(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.store_mall_directory_outlined,
@@ -884,12 +826,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
       },
     );
   }
-
-  /// Delegates to the shared service so the avatar picker and this screen
-  /// can never drift apart. The implementation used to live here as a private
-  /// method, which is why the picker had no way to reuse it.
-  Future<void> _pickAndUploadPhoto(BuildContext context, WidgetRef ref) =>
-      pickCropAndUploadProfilePhoto(context, ref);
 
   Future<void> _showDailyReminderSheet(BuildContext context, WidgetRef ref) async {
     final current = ref.read(dailyReminderProvider);
@@ -1602,47 +1538,18 @@ class ProfileSettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// The avatar at the top of the edit sheet, with the orange badge that
-  /// opens the picker.
+  /// The avatar at the top of the edit sheet. Display only.
+  ///
+  /// This sheet edits NAME and PHONE. The orange pencil badge that used to sit
+  /// on the avatar opened the photo uploader instead — a third route to the
+  /// same thing, inside a sheet that is not about the picture at all.
   Widget _sheetAvatar(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileUserProvider).asData?.value;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _pickAndUploadPhoto(context, ref),
-      child: SizedBox(
-        width: 22.w,
-        height: 22.w,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            UserAvatar(
-              size: 20.w,
-              photoUrl: profile?['photoUrl'] as String?,
-              avatarId: profile?['avatarId'] as String?,
-              initials: (profile?['initials'] as String?) ?? '',
-            ),
-            PositionedDirectional(
-              bottom: 0,
-              end: 0,
-              child: Container(
-                width: 7.5.w,
-                height: 7.5.w,
-                decoration: BoxDecoration(
-                  color: kBrandOrange,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.edit_rounded,
-                  color: Colors.white,
-                  size: 12.sp,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return UserAvatar(
+      size: 20.w,
+      photoUrl: profile?['photoUrl'] as String?,
+      avatarId: profile?['avatarId'] as String?,
+      initials: (profile?['initials'] as String?) ?? '',
     );
   }
 

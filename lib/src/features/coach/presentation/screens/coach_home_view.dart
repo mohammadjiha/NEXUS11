@@ -118,7 +118,14 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
               SizedBox(width: 2.w),
               _buildTopBtn(
                 icon: Icons.more_horiz_rounded,
-                onTap: () => context.push('/profile_settings'),
+                // /profile, not /profile_settings.
+                //
+                // The coach's only route into their own account skipped the
+                // profile screen entirely and landed on settings — which is
+                // now the ONE screen that cannot change their picture. The
+                // profile screen carries the avatar picker, and its own gear
+                // opens settings, so nothing is lost and the photo is gained.
+                onTap: () => context.push('/profile'),
               ),
             ],
           ),

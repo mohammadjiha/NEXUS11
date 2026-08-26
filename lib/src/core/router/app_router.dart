@@ -54,6 +54,21 @@ class _AuthChangeNotifier extends ChangeNotifier {
   _AuthChangeNotifier() {
     try {
       _role = app_main.globalSharedPrefs.getString('user_role');
+      // Restored alongside the role, and for the same reason.
+      //
+      // THE BUG THIS FIXES: the role came back from cache instantly, so the
+      // redirect below saw `role != null` and believed the user document had
+      // loaded — but _termsAccepted still defaulted to false, because only the
+      // Firestore snapshot sets it. So every relaunch redirected an
+      // already-consented user to /terms_consent, and bounced them home a
+      // moment later when the snapshot landed. That bounce IS the flash.
+      //
+      // Consent is permanent and one-way, so caching it cannot go stale in the
+      // dangerous direction: the worst case is a device that has accepted and
+      // forgets, which shows the screen again. Firestore remains the source of
+      // truth and overwrites this the moment it answers.
+      _termsAccepted =
+          app_main.globalSharedPrefs.getBool('terms_accepted') ?? false;
     } catch (_) {}
 
     _sub = FirebaseAuth.instance.authStateChanges().listen(
@@ -119,7 +134,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
                     .doc(newGymId)
                     .snapshots()
                     .listen((gymDoc) {
-                      final data = gymDoc.data();
+                      // Not `data` — that name already belongs to the USER
+                      // document in the enclosing closure, and shadowing it
+                      // here would make two different documents read alike.
+                      final gym = gymDoc.data();
 
                       // Gym-wide ad kill switch, set by the super admin. Read
                       // off THIS stream rather than its own, because the doc
@@ -127,10 +145,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
                       // because a live listener means flipping the switch in
                       // the panel takes effect without the player relaunching.
                       AdManager().setGymAdsDisabled(
-                        data?['adsDisabled'] == true,
+                        gym?['adsDisabled'] == true,
                       );
 
-                      final isActive = data?['isActive'];
+                      final isActive = gym?['isActive'];
                       final nowInactive = isActive == false;
                       if (nowInactive != _gymInactive) {
                         _gymInactive = nowInactive;
@@ -209,9 +227,21 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 }
               }
 
+              // The user document has now actually answered. Until this point
+              // every flag below is a default, NOT a fact — which is what the
+              // consent redirect has to wait for.
+              if (!_userDocLoaded) {
+                _userDocLoaded = true;
+                changed = true;
+              }
+
               // Applies to ALL roles (not just players).
               if (newTermsAccepted != _termsAccepted) {
                 _termsAccepted = newTermsAccepted;
+                try {
+                  app_main.globalSharedPrefs
+                      .setBool('terms_accepted', newTermsAccepted);
+                } catch (_) {}
                 changed = true;
               }
 
@@ -243,8 +273,12 @@ class _AuthChangeNotifier extends ChangeNotifier {
           _userFrozen           = false;
           _subscriptionExpired  = false;
           _termsAccepted        = false;
+          _userDocLoaded        = false;
           try {
             app_main.globalSharedPrefs.remove('user_role');
+            // Cleared with the role: the next person to sign in on this device
+            // is a different person, and must not inherit this one's consent.
+            app_main.globalSharedPrefs.remove('terms_accepted');
           } catch (_) {}
           notifyListeners();
         }
@@ -263,6 +297,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool _userFrozen          = false;
   bool _subscriptionExpired = false;
   bool _termsAccepted       = false;
+
+  /// Whether the user's Firestore document has been received at least once
+  /// this session. Distinct from `role != null`, which is satisfied by the
+  /// SharedPreferences cache before any network call completes.
+  bool _userDocLoaded       = false;
 
   /// Tracks whether we have already stamped lastLogin for this app session.
   /// Prevents repeated writes when the Firestore snapshot stream re-fires.
@@ -285,6 +324,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool get userFrozen           => _userFrozen;
   bool get subscriptionExpired  => _subscriptionExpired;
   bool get termsAccepted        => _termsAccepted;
+  bool get userDocLoaded        => _userDocLoaded;
 
   /// Called by the consent screen right after writing termsAccepted=true, so
   /// the router doesn't bounce back to /terms_consent while the Firestore
@@ -652,13 +692,19 @@ final appRouter = GoRouter(
     // deadlock it was moved to fix.
 
     // ── 1.7. Legal consent — every authenticated user must accept the terms
-    // & privacy policy once before using the app. `role != null` ensures the
-    // user's Firestore doc has loaded (so termsAccepted is accurate) and we
-    // don't flash the consent screen before the snapshot arrives.
+    // & privacy policy once before using the app.
+    //
+    // Gated on userDocLoaded, NOT on `role != null`. The old check was trying
+    // to say "wait until we know", but the role is restored from
+    // SharedPreferences before the app has spoken to Firestore at all, so it
+    // was true on the very first frame while termsAccepted was still its
+    // default false — which sent every returning user to the consent screen
+    // and then bounced them home. userDocLoaded is only ever set by the
+    // snapshot itself, so it cannot be satisfied by a cache.
     if (isAuthenticated &&
         !mustChangePassword &&
         !_authNotifier.needsPhone2FA &&
-        _authNotifier.role != null &&
+        _authNotifier.userDocLoaded &&
         !_authNotifier.termsAccepted &&
         loc != '/terms_consent') {
       return '/terms_consent';

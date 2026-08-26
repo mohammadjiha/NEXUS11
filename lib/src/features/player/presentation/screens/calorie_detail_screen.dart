@@ -8,7 +8,6 @@ import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../providers/dashboard_providers.dart';
 import '../widgets/metric_detail_scaffold.dart';
-import 'macro_detail_screen.dart';
 
 /// Calories eaten, over time.
 ///
@@ -118,44 +117,6 @@ class _CalorieDetailScreenState extends ConsumerState<CalorieDetailScreen> {
               ? '${NumberFormat('#,##0').format(burned)} $kcalUnit'
               : L.t('No device', 'لا يوجد جهاز'),
           dim: burned <= 0,
-        ),
-
-        SizedBox(height: 1.h),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const MacroDetailScreen()),
-          ),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-            decoration: BoxDecoration(
-              color: kMdFill,
-              borderRadius: BorderRadius.circular(4.w),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.pie_chart_rounded, size: 16.sp, color: kBrandOrange),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: Text(
-                    L.t('Macro breakdown', 'توزيع الماكروز'),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: kMdInk,
-                    ),
-                  ),
-                ),
-                Icon(
-                  // Mirrors itself under an RTL Directionality.
-                  Icons.arrow_forward_ios_rounded,
-                  size: 12.sp,
-                  color: kMdMuted,
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );

@@ -23,6 +23,10 @@
 //
 //   await NotificationService.init();
 
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -84,6 +88,9 @@ class NotificationService {
         },
     );
 
+    // ── Keep the device token alive ───────────────────────────────────────────
+    _watchToken();
+
     // ── Terminated → app launched via notification tap ────────────────────────
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) {
@@ -91,6 +98,73 @@ class NotificationService {
       Future.delayed(AppDurations.coldStartRouteDelay, () {
         _routeFromMessage(initial);
       });
+    }
+  }
+
+  // ── Device token ────────────────────────────────────────────────────────────
+
+  static StreamSubscription<String>? _tokenRefreshSub;
+  static StreamSubscription<User?>? _authSub;
+
+  /// Keeps `users/{uid}.fcmToken` pointing at a token that still works.
+  ///
+  /// WHY THIS EXISTS — this is what stopped pushes arriving
+  /// ──────────────────────────────────────────────────────
+  /// The token used to be written in exactly one place: auth_repository's
+  /// sign-in path. That is the one moment it is LEAST needed and the only
+  /// moment it was ever done.
+  ///
+  /// FCM tokens are not permanent. They rotate when the app is reinstalled,
+  /// when app data is cleared, when the device is restored from a backup, and
+  /// on Google's own schedule. A player signs in once and then stays signed in
+  /// for months — so the token in Firestore went stale and nothing ever
+  /// replaced it. The Cloud Function kept sending to a dead address, the send
+  /// kept "succeeding" as far as anyone could see, and the phone stayed quiet.
+  ///
+  /// So: re-register on EVERY launch, and again the instant FCM rotates it.
+  static void _watchToken() {
+    _authSub?.cancel();
+    _authSub = FirebaseAuth.instance.authStateChanges().listen(
+      (user) async {
+        await _tokenRefreshSub?.cancel();
+        _tokenRefreshSub = null;
+        if (user == null) return;
+
+        // On iOS this is what actually surfaces the OS permission sheet; on
+        // Android 13+ it surfaces POST_NOTIFICATIONS. Without a grant the
+        // token still exists but nothing is ever displayed, which is
+        // indistinguishable from "the backend never sent it".
+        final settings =
+            await FirebaseMessaging.instance.requestPermission();
+        if (settings.authorizationStatus == AuthorizationStatus.denied) {
+          debugPrint('NotificationService: notifications denied by the user');
+          return;
+        }
+
+        await _writeToken(user.uid, await FirebaseMessaging.instance.getToken());
+
+        // Rotation, mid-session. Without this the app would still be one
+        // relaunch behind every time Google reissued a token.
+        _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen(
+          (t) => _writeToken(user.uid, t),
+          onError: (Object e) =>
+              debugPrint('NotificationService: onTokenRefresh failed: $e'),
+        );
+      },
+      onError: (Object e) =>
+          debugPrint('NotificationService: auth stream failed: $e'),
+    );
+  }
+
+  static Future<void> _writeToken(String uid, String? token) async {
+    if (token == null || token.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'fcmToken': token,
+        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('NotificationService: could not save FCM token: $e');
     }
   }
 

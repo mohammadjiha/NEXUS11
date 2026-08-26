@@ -16,6 +16,42 @@ import '../../nutrition/domain/models/diet_template_model.dart';
 /// wasn't already open, or replaces an existing provider — the redesign needed
 /// the dashboard to *see* data it previously had no access to, nothing more.
 
+// ── The nutrition history blob, decoded once ─────────────────────────────────
+
+/// Every row ever written to the `nutrition_history` SharedPreferences blob,
+/// parsed a single time.
+///
+/// WHY THIS EXISTS
+/// ───────────────
+/// Six providers in this file used to call `jsonDecode` on that same string
+/// themselves, and the dashboard watches most of them at once. So opening the
+/// home screen parsed the player's entire nutrition history six times over —
+/// on the UI isolate, before the first frame. The blob holds one row per day
+/// and only grows, so this got slower every day the player used the app.
+///
+/// A plain Provider caches its value for as long as it is alive, which turns
+/// six decodes into one. Nothing else changes: each reader still does its own
+/// filtering and bucketing over these rows.
+///
+/// Rows that are not maps are dropped here rather than in six separate
+/// `if (entry is! Map) continue` guards.
+final nutritionHistoryProvider = Provider<List<Map<String, dynamic>>>((ref) {
+  final raw =
+      ref.watch(sharedPreferencesProvider).getString('nutrition_history');
+  if (raw == null || raw.isEmpty) return const [];
+
+  try {
+    return (jsonDecode(raw) as List<dynamic>)
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        .toList(growable: false);
+  } catch (_) {
+    // A corrupt blob reads as "no history", exactly as each of the six
+    // separate try/catches did before.
+    return const [];
+  }
+});
+
 // ── Cache invalidation ───────────────────────────────────────────────────────
 
 /// Drops every cached read of the `nutrition_history` blob.
@@ -41,6 +77,11 @@ import '../../nutrition/domain/models/diet_template_model.dart';
 /// `ref.invalidate` calls buried in a nutrition screen would be forgotten by
 /// the second one.
 void invalidateNutritionHistory(WidgetRef ref) {
+  // The shared decode. Every reader below now derives from it, so this line
+  // alone would be enough — Riverpod recomputes dependents. The explicit list
+  // is kept because todaysMealsProvider reads a DIFFERENT prefs key as well,
+  // and because a named list is what stops the eleventh reader being missed.
+  ref.invalidate(nutritionHistoryProvider);
   ref.invalidate(todaysMealsProvider);
   ref.invalidate(kcalSeriesProvider);
   ref.invalidate(macroTotalsProvider);
@@ -66,15 +107,13 @@ void invalidateNutritionHistory(WidgetRef ref) {
 // created purely by where two `final`s happened to be typed.
 
 final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final historyStr = prefs.getString('nutrition_history');
-  if (historyStr == null) return {'cKcal': 0, 'tKcal': 0};
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) return {'cKcal': 0, 'tKcal': 0};
 
   final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
   try {
-    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
-    for (final entry in historyJson) {
-      if (entry is Map && entry['date'] == todayStr) {
+    for (final entry in history) {
+      if (entry['date'] == todayStr) {
         // Values may be stored as int or double — accept both (BUG-1 fix).
         return {
           'cKcal': ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
@@ -90,17 +129,14 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
 // Sum of consumed kcal over the last 7 days (today included) — read from the
 // same `nutrition_history` prefs blob nutritionTodayProvider uses.
 final weeklyKcalTotalProvider = Provider<int>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final historyStr = prefs.getString('nutrition_history');
-  if (historyStr == null) return 0;
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) return 0;
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   var total = 0;
   try {
-    final List<dynamic> historyJson = jsonDecode(historyStr) as List<dynamic>;
-    for (final entry in historyJson) {
-      if (entry is! Map) continue;
+    for (final entry in history) {
       final dateStr = entry['date'];
       if (dateStr is! String) continue;
       final date = DateTime.tryParse(dateStr);
@@ -291,10 +327,8 @@ class KcalSeries {
 /// stats card uses, and rewiring a working provider for cosmetic reasons is how
 /// working code breaks. This is a superset alongside it.
 final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
-  final raw = ref.watch(sharedPreferencesProvider).getString(
-    'nutrition_history',
-  );
-  if (raw == null || raw.isEmpty) {
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) {
     return const KcalSeries(points: [], total: 0);
   }
 
@@ -321,9 +355,7 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
   var oldestSeen = 0;
 
   try {
-    final entries = jsonDecode(raw) as List<dynamic>;
-    for (final entry in entries) {
-      if (entry is! Map) continue;
+    for (final entry in history) {
       final dateStr = entry['date'];
       if (dateStr is! String) continue;
       final date = DateTime.tryParse(dateStr);
@@ -466,10 +498,8 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
   ref,
   range,
 ) {
-  final raw = ref.watch(sharedPreferencesProvider).getString(
-    'nutrition_history',
-  );
-  if (raw == null || raw.isEmpty) {
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) {
     return const MacroTotals(protein: 0, carbs: 0, fat: 0, days: 0);
   }
 
@@ -489,9 +519,7 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
   final byDay = <int, ({int protein, int carbs, int fat})>{};
 
   try {
-    final entries = jsonDecode(raw) as List<dynamic>;
-    for (final entry in entries) {
-      if (entry is! Map) continue;
+    for (final entry in history) {
       final dateStr = entry['date'];
       if (dateStr is! String) continue;
       final date = DateTime.tryParse(dateStr);
@@ -619,9 +647,8 @@ final rangeVsPreviousProvider =
     return const MetricDelta.none();
   }
 
-  final raw =
-      ref.watch(sharedPreferencesProvider).getString('nutrition_history');
-  if (raw == null || raw.isEmpty) return const MetricDelta.none();
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) return const MetricDelta.none();
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -631,8 +658,7 @@ final rangeVsPreviousProvider =
   // two halves then come from one snapshot and cannot disagree.
   final byDay = <int, int>{};
   try {
-    for (final entry in jsonDecode(raw) as List<dynamic>) {
-      if (entry is! Map) continue;
+    for (final entry in history) {
       final date = DateTime.tryParse('${entry['date']}');
       if (date == null) continue;
       final daysAgo =

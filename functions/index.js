@@ -1130,17 +1130,48 @@ async function sendFcmToUser(uid, title, body, data = {}) {
   const userSnap = await db.collection("users").doc(uid).get();
   if (!userSnap.exists) return;
   const token = userSnap.data().fcmToken;
-  if (!token) return;
+  if (!token) {
+    console.warn(`[FCM] uid=${uid} has no fcmToken — nothing sent`);
+    return;
+  }
   try {
     await admin.messaging().send({
       token,
       notification: { title, body },
+      // contentAvailable + a normal priority pair so the message wakes the
+      // device rather than waiting for the next time the user opens the app.
       data: { ...data },
       android: { priority: "high" },
-      apns: { payload: { aps: { sound: "default" } } },
+      apns: {
+        headers: { "apns-priority": "10" },
+        payload: { aps: { sound: "default", badge: 1 } },
+      },
     });
   } catch (e) {
-    console.warn(`[FCM] Failed to send to uid=${uid}: ${e.message}`);
+    // A token that FCM rejects as unregistered is DEAD — the app was
+    // uninstalled, its data cleared, or the token rotated while the device was
+    // offline. Leaving it in place means every future send to this user fails
+    // the same way, forever, in a log nobody reads.
+    //
+    // Deleting it is also what lets the app heal itself: the client rewrites
+    // the field on its next launch (see NotificationService._watchToken), so a
+    // reinstalled app starts receiving again instead of staying silently
+    // broken against a corpse of a token.
+    const dead =
+      e.code === "messaging/registration-token-not-registered" ||
+      e.code === "messaging/invalid-registration-token" ||
+      e.code === "messaging/invalid-argument";
+
+    if (dead) {
+      console.warn(`[FCM] uid=${uid} token is dead (${e.code}) — clearing it`);
+      await db
+        .collection("users")
+        .doc(uid)
+        .update({ fcmToken: FieldValue.delete() })
+        .catch(() => {});
+    } else {
+      console.warn(`[FCM] Failed to send to uid=${uid}: ${e.code} ${e.message}`);
+    }
   }
 }
 
@@ -1160,6 +1191,11 @@ exports.onNotificationCreated = functions.firestore
       alert: "⚠️",
       payment: "💰",
       event: "🎉",
+      // Written by the super-admin web panel (nexus_admin.html → doSendMsg).
+      // It fell through to the default bell before, which was harmless but
+      // made a message from the top of the product look like any other.
+      super_admin_message: "📣",
+      info: "ℹ️",
     })[type] || "🔔";
     const pushTitle = title.startsWith(emoji) ? title : `${emoji} ${title}`;
     await sendFcmToUser(userId, pushTitle, body, { type: type || "general" });

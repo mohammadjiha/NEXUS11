@@ -2158,7 +2158,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 16.w,
+        // 18.w, not 16.w. The label grew, and 'الرئيسية' is the longest of the
+        // four — at the old width it would have been the one to lose its tail
+        // to the ellipsis, which is the tab most people look for.
+        width: 18.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2168,14 +2171,21 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               color: color,
             ),
             SizedBox(height: 0.4.h),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: color,
+            // FittedBox rather than a bare ellipsis: on a narrow phone a long
+            // label shrinks a little instead of being cut, so the tab still
+            // reads as a whole word. Nothing shrinks at all on a normal
+            // screen — this only engages when the text would not otherwise
+            // fit.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
           ],
