@@ -83,8 +83,8 @@ void invalidateNutritionHistory(WidgetRef ref) {
   // and because a named list is what stops the eleventh reader being missed.
   ref.invalidate(nutritionHistoryProvider);
   ref.invalidate(todaysMealsProvider);
-  ref.invalidate(kcalSeriesProvider);
   ref.invalidate(macroTotalsProvider);
+  ref.invalidate(kcalSeriesProvider);
   // caloriesVsWeekProvider, weekVsLastWeekProvider and rangeVsPreviousProvider
   // all derive from kcalSeriesProvider, so invalidating it takes them too —
   // but they are named here so the dependency is not something a reader has to
@@ -405,6 +405,95 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
   final loggedDays = byDay.length;
 
   return KcalSeries(points: points, total: total, loggedDays: loggedDays);
+});
+
+/// One day's macros, in CALORIES rather than grams.
+///
+/// The chart stacks these, and a stack only means something when its parts
+/// share a unit. Grams do not: 40 g of fat is 360 kcal while 40 g of protein is
+/// 160, so a bar stacked by weight would draw fat at less than half the space
+/// it actually occupies in the day's energy.
+class MacroDayPoint {
+  const MacroDayPoint({
+    required this.proteinKcal,
+    required this.carbsKcal,
+    required this.fatKcal,
+  });
+
+  final double proteinKcal;
+  final double carbsKcal;
+  final double fatKcal;
+
+  double get total => proteinKcal + carbsKcal + fatKcal;
+}
+
+/// Atwater factors — the standard conversion from grams to calories.
+const double _kcalPerGramProtein = 4;
+const double _kcalPerGramCarb = 4;
+const double _kcalPerGramFat = 9;
+
+/// Per-day macro breakdown over [range], aligned point-for-point with
+/// [kcalSeriesProvider].
+///
+/// The bucketing below is a deliberate copy of that provider's, down to the
+/// last-row-wins rule and the "trim days before the first logged one" trim. It
+/// has to be: the two series are drawn on the same axis, and if one of them
+/// trimmed a different number of leading days the stack would sit beside the
+/// line it is supposed to decompose.
+///
+/// The stack will not always add up to the stored `consumedKcal` exactly.
+/// Rounded grams and a plan's own rounding both leak a few calories. It is
+/// close, and it is derived from the same rows, but it is a reconstruction —
+/// not the recorded figure.
+final macroSeriesProvider =
+    Provider.family<List<MacroDayPoint>, KcalRange>((ref, range) {
+  final history = ref.watch(nutritionHistoryProvider);
+  if (history.isEmpty) return const [];
+
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+
+  final byDay = <int, MacroDayPoint>{};
+  var oldestSeen = 0;
+
+  try {
+    for (final entry in history) {
+      final dateStr = entry['date'];
+      if (dateStr is! String) continue;
+      final date = DateTime.tryParse(dateStr);
+      if (date == null) continue;
+
+      final daysAgo = today
+          .difference(DateTime(date.year, date.month, date.day))
+          .inDays;
+      if (daysAgo < 0) continue;
+      if (range.days > 0 && daysAgo >= range.days) continue;
+
+      byDay[daysAgo] = MacroDayPoint(
+        proteinKcal:
+            ((entry['protein'] ?? 0) as num).toDouble() * _kcalPerGramProtein,
+        carbsKcal:
+            ((entry['carbs'] ?? 0) as num).toDouble() * _kcalPerGramCarb,
+        fatKcal: ((entry['fat'] ?? 0) as num).toDouble() * _kcalPerGramFat,
+      );
+      if (daysAgo > oldestSeen) oldestSeen = daysAgo;
+    }
+  } catch (_) {
+    return const [];
+  }
+
+  if (byDay.isEmpty) return const [];
+
+  final span = range.days > 0 ? range.days : oldestSeen + 1;
+  final firstLogged = byDay.keys.reduce((a, b) => a > b ? a : b);
+  final startAt = span - 1 - firstLogged;
+
+  const empty = MacroDayPoint(proteinKcal: 0, carbsKcal: 0, fatKcal: 0);
+  final points = <MacroDayPoint>[];
+  for (var i = startAt; i < span; i++) {
+    points.add(byDay[span - 1 - i] ?? empty);
+  }
+  return points;
 });
 
 /// "SAT 22 AUG" style label for the header chip.

@@ -16,7 +16,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 /// It is now filled in from the real bundle at startup by [initAppVersion], so
 /// it cannot drift again. The literal below is only the value used before that
 /// call completes (and in unit tests, where there is no platform to ask).
-String kAppVersion = '1.1.0';
+String kAppVersion = '1.2.0';
 
 /// Reads the true version out of the app bundle and publishes it to
 /// [kAppVersion]. Safe to call more than once; failures leave the fallback in

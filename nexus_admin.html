@@ -2769,48 +2769,51 @@ window.doSendMsg = async function doSendMsg() {
   errEl.style.display='none';
   const btn = document.getElementById('msg-send-btn');
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
-  const type = window._msgType||'info';
-  const superAdminUid = auth.currentUser?.uid||'';
-  const now = serverTimestamp();
+  const type = window._msgType||'super_admin_message';
+
+  // Routed through the broadcastToGym Cloud Function.
+  //
+  // This used to write straight from the browser, and it only ever wrote to
+  // the gym OWNER — players got nothing, so "بث لكل الأندية" reached a handful
+  // of people while this dialog reported success. It also skipped the write
+  // entirely for a gym with no ownerId, silently, and still said "تم الإرسال".
+  //
+  // The function writes the gym inbox copy AND a notification for every member,
+  // which is what fires the push (onNotificationCreated). It also carries the
+  // same 60-second rate gate as the global broadcast, so a double-click can no
+  // longer message a whole gym twice.
   try {
-    if(_sendMsgGymId) {
-      // Single gym
-      const gym = allGyms.find(g=>g.id===_sendMsgGymId)||{};
-      const batch = writeBatch(db);
-      // gym inbox
-      batch.set(doc(collection(db,'gyms',_sendMsgGymId,'super_admin_messages')),{
-        title,body,type,gymId:_sendMsgGymId,gymName:gym.name||'',
-        senderUid:superAdminUid,senderRole:'super_admin',read:false,sentAt:now
-      });
-      // owner notification
-      if(gym.ownerId){
-        batch.set(doc(collection(db,'users',gym.ownerId,'notifications')),{
-          title,body,type:'super_admin_message',senderId:superAdminUid,
-          gymId:_sendMsgGymId,isRead:false,createdAt:now
-        });
+    const idToken = await auth.currentUser.getIdToken();
+    const resp = await fetch(
+      'https://us-central1-nexus-90e55.cloudfunctions.net/broadcastToGym',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+        body: JSON.stringify({ data: { title, body, type, gymId: _sendMsgGymId || null } }),
       }
-      await batch.commit();
-    } else {
-      // Broadcast all gyms
-      for(const gym of allGyms){
-        const batch = writeBatch(db);
-        batch.set(doc(collection(db,'gyms',gym.id,'super_admin_messages')),{
-          title,body,type,gymId:gym.id,gymName:gym.name||'',
-          senderUid:superAdminUid,senderRole:'super_admin',read:false,sentAt:now
-        });
-        if(gym.ownerId){
-          batch.set(doc(collection(db,'users',gym.ownerId,'notifications')),{
-            title,body,type:'super_admin_message',senderId:superAdminUid,
-            gymId:gym.id,isRead:false,createdAt:now
-          });
-        }
-        await batch.commit();
-      }
+    );
+    const json = await resp.json();
+    if(json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+
+    const sent = json.result?.sent ?? 0;
+    const gyms = json.result?.gyms ?? 0;
+
+    // Reports the REAL number. A send that reached nobody now says so instead
+    // of showing a green tick — an empty gym is worth knowing about.
+    if (sent === 0) {
+      errEl.textContent = gyms === 0
+        ? 'لا يوجد نادٍ مطابق.'
+        : 'ما في أعضاء بهذا النادي — ما انبعت ولا إشعار.';
+      errEl.style.display = 'block';
+      return;
     }
+
     closeModal('send-msg-modal');
-    showToast('✅ تم الإرسال','success');
+    showToast(`✅ وصل ${sent} مستخدم` + (gyms > 1 ? ` في ${gyms} نادٍ` : ''), 'success');
+    document.getElementById('msg-title-input').value = '';
+    document.getElementById('msg-body-input').value  = '';
   } catch(e) {
-    errEl.textContent='خطأ: '+e.message;errEl.style.display='block';
+    errEl.textContent='خطأ: '+(e.message||e);errEl.style.display='block';
   } finally {
     btn.disabled=false;btn.innerHTML='إرسال';
   }

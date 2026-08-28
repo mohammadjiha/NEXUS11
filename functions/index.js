@@ -1196,6 +1196,12 @@ exports.onNotificationCreated = functions.firestore
       // made a message from the top of the product look like any other.
       super_admin_message: "📣",
       info: "ℹ️",
+      // The daily nudges. Listed so they do NOT fall through to the default
+      // bell — their titles already open with their own emoji, and the
+      // prefix check below only skips when the two match, so an unlisted type
+      // would ship "🔔 💪 …" with both.
+      workout_nudge: "💪",
+      meals_nudge: "🍽️",
     })[type] || "🔔";
     const pushTitle = title.startsWith(emoji) ? title : `${emoji} ${title}`;
     await sendFcmToUser(userId, pushTitle, body, { type: type || "general" });
@@ -2734,6 +2740,133 @@ exports.syncMyAccountRecovery = functions
 // never actually wired into the deployed functions/index.js, so this callable
 // did not exist in production until now (found while cleaning up the orphaned
 // TypeScript source).
+// ─── broadcastToGym ───────────────────────────────────────────────────────────
+//
+// Super admin → every member of one gym, or every member of every gym.
+//
+// WHAT THIS REPLACES
+// ──────────────────
+// The web panel used to do this itself, and it only ever notified the gym
+// OWNER: one write to gyms/{id}/super_admin_messages and one to
+// users/{ownerId}/notifications. Players never received anything — so "بث لكل
+// الأندية" reached a handful of owners while the panel reported success.
+//
+// Worse, the owner write was wrapped in `if (gym.ownerId)`. A gym with no owner
+// on file got NO notification at all, and the panel still said "تم الإرسال".
+// A send that quietly reaches nobody is the worst kind of bug in a broadcast
+// tool: you only find out when someone asks why they never heard.
+//
+// Done here rather than in the browser for the same reasons broadcastToAllUsers
+// is: the role check cannot be bypassed, the rate gate actually holds, and the
+// fan-out finishes even if the admin closes the tab mid-send.
+exports.broadcastToGym = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
+    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+
+    const title = String((data && data.title) || "").trim();
+    const body = String((data && data.body) || "").trim();
+    const type = String((data && data.type) || "super_admin_message").trim();
+    // Absent gymId means every gym — which is what the panel's "بث لكل
+    // الأندية" always claimed to do.
+    const gymId = data && data.gymId ? String(data.gymId).trim() : null;
+
+    if (!title || !body) {
+      throw new functions.https.HttpsError("invalid-argument", "title and body required.");
+    }
+
+    // Same 60s gate as broadcastToAllUsers, and the same doc — a gym broadcast
+    // and a global one are both "the super admin just messaged a crowd", and
+    // two of them inside a minute is a double-tap, not a plan.
+    const gateRef = db.collection("sa_broadcasts").doc("_rateGate");
+    await db.runTransaction(async (tx) => {
+      const gate = await tx.get(gateRef);
+      const last = gate.exists ? gate.data().lastSentAtMs || 0 : 0;
+      if (Date.now() - last < 60 * 1000) {
+        throw new functions.https.HttpsError(
+          "resource-exhausted",
+          "تم إرسال إشعار قبل قليل — انتظر دقيقة قبل الإرسال مرة أخرى.",
+        );
+      }
+      tx.set(gateRef, { lastSentAtMs: Date.now(), lastSentBy: context.auth.uid });
+    });
+
+    // The gym inbox copy the owner's panel reads. Written per gym, alongside
+    // the per-member notifications rather than instead of them.
+    const gymIds = [];
+    if (gymId) {
+      gymIds.push(gymId);
+    } else {
+      const gymsSnap = await db.collection("gyms").get();
+      for (const g of gymsSnap.docs) gymIds.push(g.id);
+    }
+
+    let batch = db.batch();
+    let ops = 0;
+    let sent = 0;
+    const flush = async () => {
+      if (ops > 0) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    };
+    const enqueue = async (ref, payload) => {
+      batch.set(ref, payload);
+      ops++;
+      if (ops >= 400) await flush();
+    };
+
+    for (const gid of gymIds) {
+      await enqueue(db.collection("gyms").doc(gid).collection("super_admin_messages").doc(), {
+        title,
+        body,
+        type,
+        gymId: gid,
+        senderUid: context.auth.uid,
+        senderRole: "super_admin",
+        read: false,
+        sentAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    // Members. One query per gym rather than reading the whole users
+    // collection — a where() on gymId is indexed and most sends target one gym.
+    for (const gid of gymIds) {
+      const members = await db.collection("users").where("gymId", "==", gid).get();
+      for (const m of members.docs) {
+        if (m.data().isDeleted === true) continue;
+        await enqueue(
+          db.collection("users").doc(m.id).collection("notifications").doc(),
+          {
+            title,
+            body,
+            type,
+            route: "/dashboard",
+            read: false,
+            senderId: context.auth.uid,
+            gymId: gid,
+            createdAt: FieldValue.serverTimestamp(),
+          },
+        );
+        sent++;
+      }
+    }
+
+    await flush();
+    console.log(`[broadcastToGym] gyms=${gymIds.length} recipients=${sent}`);
+    return { sent, gyms: gymIds.length };
+  });
+
 exports.broadcastToAllUsers = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
   .https.onCall(async (data, context) => {
@@ -2866,6 +2999,183 @@ function _buildExpiryMessage(daysLeft, name) {
       return { title: "تذكير الاشتراك", body: "" };
   }
 }
+
+// ─── sendDailyNudges ──────────────────────────────────────────────────────────
+//
+// Evening check-in: did the player train on a day they were meant to, and did
+// they finish the meals they logged against?
+//
+// WHY 20:00 AND NOT THE 08:00 SLOT THE SUBSCRIPTION REMINDER USES
+// ───────────────────────────────────────────────────────────────
+// "You haven't trained today" at 8am is not a reminder, it is a statement about
+// a day that has not happened. 20:00 is late enough for the absence to be real
+// and early enough that the player can still do something about it.
+//
+// WHAT IT WILL NOT DO
+// ───────────────────
+//  • It never nudges on a REST day. Which days are training days comes from
+//    whichever plan the player actually follows, and honours the day swaps they
+//    made themselves — telling someone off for skipping a day they deliberately
+//    moved is the fastest way to get an app muted.
+//  • It never nudges a player who turned reminders off (`nudgesEnabled`).
+//  • It writes at most one of each kind per player per day: the notification id
+//    is derived from the date, so a retry or a double schedule overwrites
+//    rather than duplicates.
+const _WD = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+/// 'yyyy-MM-dd' for a Date, in the gym's timezone rather than UTC.
+function _dayKey(d) {
+  return d.toLocaleDateString("en-CA", { timeZone: "Asia/Amman" });
+}
+
+/// Resolves a date through the player's swappedDates map, symmetric and
+/// single-hop — the same rule the app applies in effectiveWorkoutDate().
+function _effectiveDay(swaps, date) {
+  if (!swaps) return date;
+  const key = _dayKey(date);
+  const target = swaps[key];
+  if (!target) return date;
+  const parsed = new Date(`${target}T12:00:00`);
+  return isNaN(parsed.getTime()) ? date : parsed;
+}
+
+exports.sendDailyNudges = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .pubsub.schedule("0 20 * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const now = new Date();
+    const todayKey = _dayKey(now);
+
+    const snap = await db.collection("users").where("role", "==", "player").get();
+
+    let batch = db.batch();
+    let ops = 0;
+    let trained = 0;
+    let meals = 0;
+
+    const flush = async () => {
+      if (ops > 0) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    };
+    const enqueue = async (ref, data) => {
+      batch.set(ref, data);
+      ops++;
+      if (ops >= 400) await flush();
+    };
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data.isDeleted === true) continue;
+      if (data.isActive === false) continue;
+      // Default ON — absent means the player never touched the switch.
+      if (data.nudgesEnabled === false) continue;
+
+      const uid = doc.id;
+      const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || "";
+      const notifCol = db.collection("users").doc(uid).collection("notifications");
+
+      const appData = db.collection("users").doc(uid).collection("appData");
+      const [setupSnap, sourceSnap, coachSnap] = await Promise.all([
+        appData.doc("split_setup").get(),
+        // 'plan_prefs', not 'plan_source' — the provider is named
+        // planSourceProvider but the document it reads is plan_prefs. Getting
+        // this wrong is silent: the read succeeds, returns nothing, and every
+        // player looks like a self-plan follower.
+        appData.doc("plan_prefs").get(),
+        appData.doc("coach_plan").get(),
+      ]);
+
+      const swaps = setupSnap.data()?.swappedDates || {};
+      const effToday = _effectiveDay(swaps, now);
+      const effDayName = _WD[(effToday.getDay() + 6) % 7]; // JS: 0=Sun
+
+      // ── Is today a training day at all? ──────────────────────────────────
+      const followsCoach = (sourceSnap.data()?.source || "self") === "coach";
+      let isTrainingDay;
+      if (followsCoach) {
+        const days = coachSnap.data()?.days || {};
+        isTrainingDay = Boolean(days[effDayName]);
+      } else {
+        const trainingDays = setupSnap.data()?.trainingDays || [];
+        isTrainingDay = trainingDays.includes(effDayName);
+      }
+
+      // ── Workout nudge ────────────────────────────────────────────────────
+      if (isTrainingDay) {
+        // One doc is enough to answer "did they train": ordered by the same
+        // field the app writes, and capped at 1 so a long history costs one
+        // read rather than hundreds.
+        const lastSession = await db
+          .collection("users")
+          .doc(uid)
+          .collection("workoutHistory")
+          .orderBy("timestampIso", "desc")
+          .limit(1)
+          .get();
+
+        const lastIso = lastSession.docs[0]?.data()?.timestampIso || "";
+        const trainedToday = lastIso.startsWith(todayKey);
+
+        if (!trainedToday) {
+          trained++;
+          await enqueue(notifCol.doc(`nudge_workout_${todayKey}`), {
+            title: "💪 تمرينك لسّا مستنّيك",
+            body: name
+              ? `${name}، اليوم يوم تمرين. لسّا في وقت — ابدأ وخلّص.`
+              : "اليوم يوم تمرين. لسّا في وقت — ابدأ وخلّص.",
+            type: "workout_nudge",
+            route: "/dashboard",
+            read: false,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      // ── Meals nudge ──────────────────────────────────────────────────────
+      //
+      // Only for a player who HAS a plan for today. An empty tracking doc means
+      // no meals were ever assigned, not that the player skipped them — and
+      // "you didn't finish your 0 meals" is not a message worth sending.
+      const trackingSnap = await db
+        .collection("users")
+        .doc(uid)
+        .collection("daily_nutrition")
+        .doc(todayKey)
+        .get();
+
+      const tracking = trackingSnap.data()?.coachMealTracking;
+      if (Array.isArray(tracking) && tracking.length > 0) {
+        const done = tracking.filter((m) => m && m.completed === true).length;
+        const total = tracking.length;
+
+        if (done < total) {
+          meals++;
+          const left = total - done;
+          await enqueue(notifCol.doc(`nudge_meals_${todayKey}`), {
+            title: "🍽️ باقي عندك وجبات",
+            body:
+              done === 0
+                ? `ما سجّلت ولا وجبة اليوم من أصل ${total}. كمّل قبل ما ينتهي اليوم.`
+                : `خلّصت ${done} من ${total}. باقي ${left} — كمّلهم.`,
+            type: "meals_nudge",
+            route: "/dashboard",
+            read: false,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+        }
+      }
+    }
+
+    await flush();
+    console.log(
+      `[sendDailyNudges] ${snap.size} players · workout=${trained} · meals=${meals} · day=${todayKey}`,
+    );
+  });
 
 exports.sendSubscriptionReminders = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })

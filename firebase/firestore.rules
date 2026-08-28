@@ -568,6 +568,12 @@ service cloud.firestore {
         // to spam, never easier, so there's no privilege-escalation risk in
         // letting the player set them.
         'lastWorkoutLogAt', 'lastActivityLogAt',
+        // The daily-nudge opt-out, mirrored from the device switch in Profile
+        // Settings so the scheduled Cloud Function can honour it (it cannot
+        // read SharedPreferences). Self-editable by design and harmless: the
+        // only thing a player can do with it is send themselves FEWER
+        // notifications, never more, and never anyone else's.
+        'nudgesEnabled',
         // Bumped by trophy_service.dart alongside any trophies/cups change —
         // see trophyFieldsValid()/trophyCooldownPassed() below. Same
         // reasoning as the two fields above: only ever a real server

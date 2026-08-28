@@ -699,7 +699,22 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     RoutineModel? selectedRoutine;
     if (planPrefs.isCoach) {
       final coachPlan = ref.read(playerCoachPlanProvider(player.uid)).value;
-      selectedRoutine = coachPlan?.routineFor(selectedDayName);
+
+      // Resolved through the player's day swaps.
+      //
+      // The self-plan branch below has always honoured them — playerGenerated
+      // PlanProvider passes swappedDates into PlanGenerator. The coach branch
+      // read the raw weekday, so a player on a coach plan who moved Wednesday
+      // to Sunday showed the coach a Wednesday workout they had already
+      // agreed to move, and an empty Sunday. The two halves of this same
+      // screen disagreed about the same player's week.
+      final swaps =
+          ref.read(playerSplitSetupProvider(player.uid)).value?.swappedDates ??
+              const <String, String>{};
+      final effDate =
+          effectiveWorkoutDate(swaps, _selectedWorkoutDate);
+      selectedRoutine =
+          coachPlan?.routineFor(weekdays[effDate.weekday - 1]);
     } else if (planDay?.assignedRoutineId != null) {
       final generated = ref.read(playerGeneratedRoutinesProvider(player.uid));
       selectedRoutine = generated[planDay!.assignedRoutineId];

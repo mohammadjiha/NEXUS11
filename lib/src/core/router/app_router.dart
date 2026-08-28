@@ -111,9 +111,6 @@ class _AuthChangeNotifier extends ChangeNotifier {
               final newPhone      = (data?['phone'] as String?)?.trim();
               final newSuspended  = data?['isActive'] == false;
               final newFrozen     = data?['isFrozen'] as bool? ?? false;
-              // Durable backstop for the 2FA-pending flag — see block below.
-              final newPhone2FAPendingInFirestore =
-                  data?['phone2FAPending'] as bool? ?? false;
               // Subscription expiry — only relevant for player role
               final subEndTs = data?['subscriptionEnd'];
               final newSubExpired = subEndTs is Timestamp
@@ -184,28 +181,32 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 _freshLoginPending = false;
                 if (newPhone != null && newPhone.isNotEmpty) {
                   _needsPhone2FA = true;
-                  // Persist the pending flag so it survives an app restart —
-                  // the in-memory flag alone reset to false on every fresh
-                  // process, which let anyone with the password bypass 2FA by
-                  // force-closing the app on the OTP screen and reopening it
-                  // (Firebase Auth's own session survives restarts; this flag
-                  // did not). Fire-and-forget: if this write fails, the
-                  // in-memory flag still protects THIS session — only the
-                  // restart-survival guarantee is weakened, not this login.
-                  FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(user.uid)
-                      .update({'phone2FAPending': true})
-                      .ignore();
+                  _setLocal2FAPending(true);
                 }
                 changed = true;
               }
 
-              // ── Restart backstop: if the app process restarted while 2FA
-              // was still pending, `_freshLoginPending` above never fires
-              // (no prepareLogin2FA() call happened this process), but the
-              // durable Firestore flag still says pending — honor it.
-              if (newPhone2FAPendingInFirestore && !_needsPhone2FA) {
+              // ── Restart backstop ─────────────────────────────────────────
+              //
+              // If the process restarted mid-verification, `_freshLoginPending`
+              // above never fires (no prepareFreshLogin() call happened this
+              // process) — so a local flag is what remembers.
+              //
+              // THIS USED TO READ A FIRESTORE FIELD, AND THAT WAS THE BUG.
+              // `phone2FAPending` was one boolean on the SHARED user document,
+              // and both devices hold a live listener on it. Signing in on a
+              // second phone set the flag, the first phone's listener saw it,
+              // and the first phone redirected ITSELF to the OTP screen — where
+              // it had no verificationId, so it signed itself out. One login on
+              // a new device kicked the old device off the account.
+              //
+              // The flag could never have worked there: it said "someone is
+              // verifying" without saying WHICH DEVICE, which is the only part
+              // that mattered.
+              //
+              // Local storage is device-scoped by definition, and loses nothing
+              // — see _setLocal2FAPending.
+              if (!_needsPhone2FA && _readLocal2FAPending()) {
                 _needsPhone2FA = true;
                 changed = true;
               }
@@ -345,18 +346,51 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// abandoned attempt signs itself out — see _abortAndGoLogin).
   void markPhone2FADone() {
     _needsPhone2FA = false;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null) {
-      // Clear the durable backstop written in the auth-state listener above.
-      // Fire-and-forget: worst case on failure is the user is asked for OTP
-      // again next restart, which is the safe (fail-closed) direction.
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .update({'phone2FAPending': false})
-          .ignore();
-    }
+    _setLocal2FAPending(false);
     notifyListeners();
+  }
+
+  // ── The 2FA "still pending" flag, kept on THIS device ──────────────────────
+  //
+  /// Why local rather than Firestore:
+  ///
+  /// The threat this guards against is someone with the password force-closing
+  /// the app on the OTP screen and reopening it — Firebase Auth's own session
+  /// survives a restart, so without a durable flag they would land straight
+  /// inside. SharedPreferences survives exactly the same restart, so it covers
+  /// that case completely.
+  ///
+  /// The one thing Firestore survived and this does not is the user clearing
+  /// app data. That difference is imaginary: clearing app data also destroys
+  /// the Firebase Auth session, so they are signed out and must log in again,
+  /// which arms 2FA from scratch.
+  ///
+  /// And the Firestore field was never a real guarantee anyway — it sits in
+  /// firestore.rules' selfEditableFields(), so the account holder could always
+  /// write it themselves. It was a speed bump, not a lock. Moving it here
+  /// costs no security and fixes a bug that logged people out of their own
+  /// phones.
+  static const _k2FAPendingKey = 'phone_2fa_pending';
+
+  void _setLocal2FAPending(bool pending) {
+    try {
+      if (pending) {
+        app_main.globalSharedPrefs.setBool(_k2FAPendingKey, true);
+      } else {
+        app_main.globalSharedPrefs.remove(_k2FAPendingKey);
+      }
+    } catch (_) {
+      // Prefs unavailable → the in-memory flag still protects THIS session.
+      // Only restart-survival is weakened, and only on this device.
+    }
+  }
+
+  bool _readLocal2FAPending() {
+    try {
+      return app_main.globalSharedPrefs.getBool(_k2FAPendingKey) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Called immediately after ChangePasswordScreen clears the temporary

@@ -1,19 +1,30 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../player/providers/dashboard_providers.dart';
 
-class NutritionHistoryScreen extends StatefulWidget {
+/// ConsumerStatefulWidget, not StatefulWidget.
+///
+/// Deleting a day rewrites the `nutrition_history` blob, and six providers on
+/// the player dashboard read that blob and cache the result for the life of
+/// the process. Without a ref to call invalidateNutritionHistory() the day
+/// would vanish from this screen and keep counting toward the dashboard's
+/// calories, averages and weekly totals until the app was killed.
+class NutritionHistoryScreen extends ConsumerStatefulWidget {
   const NutritionHistoryScreen({super.key});
 
   @override
-  State<NutritionHistoryScreen> createState() => _NutritionHistoryScreenState();
+  ConsumerState<NutritionHistoryScreen> createState() =>
+      _NutritionHistoryScreenState();
 }
 
-class _NutritionHistoryScreenState extends State<NutritionHistoryScreen> {
+class _NutritionHistoryScreenState
+    extends ConsumerState<NutritionHistoryScreen> {
   List<dynamic> _history = [];
   bool _isLoading = true;
 
@@ -38,6 +49,100 @@ class _NutritionHistoryScreenState extends State<NutritionHistoryScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  /// Writes [_history] back and drops every cached read of the blob.
+  ///
+  /// The invalidate is not optional bookkeeping — see the class doc.
+  Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('nutrition_history', jsonEncode(_history));
+    if (mounted) invalidateNutritionHistory(ref);
+  }
+
+  Future<bool> _confirm(String title, String body) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5.w),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
+        ),
+        content: Text(
+          body,
+          style: TextStyle(fontSize: 13.5.sp, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'cancel'.tr(ctx),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF8E8E93),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'delete'.tr(ctx),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFFF3B30),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _deleteAt(int index) async {
+    final removed = _history[index];
+    setState(() => _history.removeAt(index));
+    await _persist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('day_deleted'.tr(context)),
+        action: SnackBarAction(
+          // Undo, because a swipe is easy to make by accident and the day it
+          // removes cannot be reconstructed from anywhere else — the blob is
+          // the only record.
+          label: 'undo'.tr(context),
+          onPressed: () async {
+            setState(() {
+              _history.insert(index.clamp(0, _history.length), removed);
+              _history.sort((a, b) => b['date'].compareTo(a['date']));
+            });
+            await _persist();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _clearAll() async {
+    if (!await _confirm(
+      'clear_history_title'.tr(context),
+      'clear_history_body'.tr(context),
+    )) {
+      return;
+    }
+    setState(() => _history = []);
+    await _persist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('history_cleared'.tr(context))),
+    );
   }
 
   @override
@@ -66,6 +171,18 @@ class _NutritionHistoryScreenState extends State<NutritionHistoryScreen> {
           ),
         ),
         centerTitle: true,
+        actions: [
+          if (_history.isNotEmpty)
+            IconButton(
+              onPressed: _clearAll,
+              tooltip: 'clear_all'.tr(context),
+              icon: Icon(
+                Icons.delete_sweep_outlined,
+                size: 19.sp,
+                color: const Color(0xFFFF3B30),
+              ),
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -78,10 +195,54 @@ class _NutritionHistoryScreenState extends State<NutritionHistoryScreen> {
                 )
               : ListView.builder(
                   padding: EdgeInsets.all(4.w),
-                  itemCount: _history.length,
+                  // +1 for the hint row: a swipe target with nothing saying it
+                  // can be swiped is a feature only the author knows about.
+                  itemCount: _history.length + 1,
                   itemBuilder: (context, index) {
-                    final record = _history[index];
-                    return _buildHistoryCard(record, context);
+                    if (index == 0) {
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 2.h),
+                        child: Text(
+                          'swipe_to_delete'.tr(context),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: const Color(0xFF8E8E93),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    }
+                    final i = index - 1;
+                    final record = _history[i];
+                    return Dismissible(
+                      // Keyed by DATE, not by list position. A ValueKey(index)
+                      // would let Flutter reuse the wrong card's state after a
+                      // delete shifts everything up, and the row that animated
+                      // away would not be the row that was removed.
+                      key: ValueKey(record['date']),
+                      direction: DismissDirection.endToStart,
+                      confirmDismiss: (_) => _confirm(
+                        'delete_day_title'.tr(context),
+                        'delete_day_body'.tr(context),
+                      ),
+                      onDismissed: (_) => _deleteAt(i),
+                      background: Container(
+                        margin: EdgeInsets.only(bottom: 3.h),
+                        padding: EdgeInsetsDirectional.only(end: 6.w),
+                        alignment: AlignmentDirectional.centerEnd,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF3B30),
+                          borderRadius: BorderRadius.circular(4.w),
+                        ),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.white,
+                          size: 22.sp,
+                        ),
+                      ),
+                      child: _buildHistoryCard(record, context),
+                    );
                   },
                 ),
     );

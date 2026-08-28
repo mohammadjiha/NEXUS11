@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/coach_plan_provider.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
@@ -198,7 +199,10 @@ class PlanSourceBanner extends ConsumerWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
+                // Brand orange, was near-black. On a #F5F5F7 card the dark pill
+                // read as a label rather than a control — the one thing on this
+                // banner you can actually press now looks pressable.
+                color: kBrandOrange,
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
               child: Text(

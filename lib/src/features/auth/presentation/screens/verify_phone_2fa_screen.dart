@@ -321,6 +321,57 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
   }
 
+  /// Asks before signing out.
+  ///
+  /// Only the ARROW routes through here. The explicit "Cancel & Sign Out"
+  /// button still calls _abortAndGoLogin directly — it already states the
+  /// consequence in its own label, and confirming a choice the user just read
+  /// out loud is noise.
+  Future<void> _confirmAbort() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5.w),
+        ),
+        title: Text(
+          'otp_abort_title'.tr(ctx),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
+        ),
+        content: Text(
+          'otp_abort_body'.tr(ctx),
+          style: TextStyle(fontSize: 13.5.sp, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'otp_abort_stay'.tr(ctx),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF6E6E73),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'otp_abort_leave'.tr(ctx),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFF97316),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (leave == true) await _abortAndGoLogin();
+  }
+
   Future<void> _abortAndGoLogin() async {
     completeLogin2FA();
     // AWAIT the sign-out: if we navigate before it propagates, the router still
@@ -376,8 +427,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // ── Cancel / go back ─────────────────────────────────────────
+                      //
+                      // Confirms first. This arrow is not a "back" — it signs
+                      // the user out. The text button lower down says so
+                      // ("Cancel & Sign Out"); the arrow said nothing, so a tap
+                      // meant to review the phone number ended the session
+                      // instead, and the code already sent became useless.
                       GestureDetector(
-                        onTap: _abortAndGoLogin,
+                        onTap: _confirmAbort,
                         child: Container(
                           width: 11.w,
                           height: 11.w,

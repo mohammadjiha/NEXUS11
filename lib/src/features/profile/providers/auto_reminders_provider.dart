@@ -1,3 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
@@ -23,6 +26,38 @@ class AutoRemindersNotifier extends Notifier<bool> {
     // any alarm cancellation happen right after.
     state = enabled;
     await AlarmService().setAutoRemindersEnabled(enabled);
+    await _mirrorToFirestore(enabled);
+  }
+
+  /// Copies the switch onto the player's user document.
+  ///
+  /// WHY BOTH PLACES
+  /// ───────────────
+  /// SharedPreferences is the right home for this: the alarms it governs are
+  /// scheduled ON THE DEVICE, and reading a local key is instant and works
+  /// offline. That does not change.
+  ///
+  /// But the daily nudges are sent by a Cloud Function, and a Cloud Function
+  /// cannot see SharedPreferences. Without a copy on the user document, a
+  /// player who switched reminders off would keep receiving pushes from the
+  /// server — the switch would look broken, and on iOS that is the kind of
+  /// thing App Review rejects.
+  ///
+  /// Local stays the source of truth for local alarms; this mirror exists so
+  /// the server can honour the same decision.
+  Future<void> _mirrorToFirestore(bool enabled) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'nudgesEnabled': enabled,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      // The local switch already applied. Worst case the server keeps sending
+      // until the next successful toggle — logged, not silent.
+      debugPrint('AutoReminders: could not mirror nudgesEnabled: $e');
+    }
   }
 
   Future<void> toggle() => setEnabled(!state);

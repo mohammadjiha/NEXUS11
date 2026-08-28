@@ -94,7 +94,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                       SizedBox(height: 1.6.h),
                       _estimateNote(estimate, watchKcal),
                       SizedBox(height: 3.h),
-                      _statsCard(),
+                      _statsCard(steps),
                     ],
                   ),
                 ),
@@ -363,7 +363,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
 
   // ── Stats ───────────────────────────────────────────────────────────────────
 
-  Widget _statsCard() {
+  Widget _statsCard(int liveSteps) {
     final historyAsync = ref.watch(stepsHistoryProvider(_days));
 
     return Container(
@@ -400,7 +400,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 ),
               ),
             ),
-            data: (history) => _chart(history),
+            data: (history) => _chart(history, liveSteps),
           ),
         ],
       ),
@@ -451,12 +451,27 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     );
   }
 
-  Widget _chart(Map<String, int> history) {
+  Widget _chart(Map<String, int> rawHistory, int liveSteps) {
+    final now = DateTime.now();
+
+    // Today's bar comes from the LIVE count, not from the stored history.
+    //
+    // The store is written at most once a minute (see stepsProvider), so
+    // without this the chart's last bar would visibly lag the big number
+    // above it — two figures for the same day, disagreeing on screen.
+    final history = Map<String, int>.from(rawHistory);
+    if (liveSteps > 0) {
+      final todayKey =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
+      final stored = history[todayKey] ?? 0;
+      if (liveSteps > stored) history[todayKey] = liveSteps;
+    }
+
     if (history.isEmpty) {
       return _emptyHistory();
     }
 
-    final now = DateTime.now();
     final bars = <_DayBar>[];
     for (int i = _days - 1; i >= 0; i--) {
       final day = DateTime(now.year, now.month, now.day - i);

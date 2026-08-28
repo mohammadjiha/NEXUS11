@@ -50,8 +50,6 @@ class PedometerService {
     if (!await ensurePermission()) return null;
 
     try {
-      // One reading, not a subscription: this is a snapshot for a chart, and
-      // an open stream would keep the sensor awake for the life of the app.
       final event = await Pedometer.stepCountStream.first.timeout(
         // Some devices deliver nothing until the user physically moves. A
         // pending future would leave the axis stuck loading, so it is capped.
@@ -64,13 +62,51 @@ class PedometerService {
     }
   }
 
+  /// Today's steps, re-emitted every time the sensor ticks.
+  ///
+  /// WHY A STREAM AND NOT THE SNAPSHOT ABOVE
+  /// ───────────────────────────────────────
+  /// getTodaySteps() takes ONE reading. Behind a FutureProvider that means the
+  /// number is computed once and then cached for the life of the provider — so
+  /// the screen showed whatever the count was the first time it was opened and
+  /// never moved again, no matter how far the player walked. Reopening the
+  /// screen did not help either; the cache outlives the route.
+  ///
+  /// The platform pedometer is already a stream. Listening to it is what makes
+  /// the figure live.
+  Stream<int> todayStepsStream() async* {
+    if (!await ensurePermission()) return;
+
+    yield* Pedometer.stepCountStream.asyncMap(
+      (event) => _todayFromCumulative(event.steps),
+    );
+  }
+
+  /// The resolved baseline, held in memory.
+  ///
+  /// The stream above can emit on every single step. Reopening
+  /// SharedPreferences that often would be disk I/O per footfall, so the
+  /// baseline is read from disk once per day and kept here after that.
+  int? _baseline;
+  String? _baselineDate;
+
   /// Turns the since-boot counter into a since-midnight one.
   Future<int> _todayFromCumulative(int cumulative) async {
-    final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
     final todayKey =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
+
+    // Fast path: same day, baseline already known. No disk, no await that
+    // matters — this is the branch almost every emission takes.
+    if (_baselineDate == todayKey && _baseline != null) {
+      final diff = cumulative - _baseline!;
+      if (diff >= 0) return diff;
+      // Counter went backwards → the device rebooted. Fall through and
+      // re-baseline against the new, smaller total.
+    }
+
+    final prefs = await SharedPreferences.getInstance();
 
     final savedDate = prefs.getString(_kBaselineDateKey);
     var baseline = prefs.getInt(_kBaselineKey);
@@ -84,6 +120,8 @@ class PedometerService {
     // itself at midnight.
     if (savedDate != todayKey || baseline == null) {
       baseline = cumulative;
+      _baseline = cumulative;
+      _baselineDate = todayKey;
       await prefs.setInt(_kBaselineKey, cumulative);
       await prefs.setString(_kBaselineDateKey, todayKey);
       return 0;
@@ -93,10 +131,14 @@ class PedometerService {
     // since-boot total restarted at zero. Re-baseline rather than return a
     // negative number.
     if (cumulative < baseline) {
+      _baseline = cumulative;
+      _baselineDate = todayKey;
       await prefs.setInt(_kBaselineKey, cumulative);
       return cumulative;
     }
 
+    _baseline = baseline;
+    _baselineDate = todayKey;
     return cumulative - baseline;
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../models/routine_model.dart';
+import 'routines_provider.dart';
 
 /// A coach-authored weekly plan: per-weekday routines the coach assigned to a
 /// player. It recurs weekly and stays until the coach updates it.
@@ -100,6 +101,42 @@ final coachPlanProvider = StreamProvider<CoachPlan>((ref) {
       .doc('coach_plan')
       .snapshots()
       .map((d) => CoachPlan.fromDoc(d.data()));
+});
+
+/// The coach plan the player actually SEES: the coach's own days with the
+/// player's saved edits laid over the top.
+///
+/// WHY THIS EXISTS
+/// ───────────────
+/// Every edit in the app — trim the sets, drop the intensity, swap an exercise
+/// — is written to `users/{uid}/appData/modified_routines`, keyed by routine
+/// id. That overlay was applied in exactly one place, generatedRoutinesProvider,
+/// which builds the player's OWN plan.
+///
+/// The coach plan never passed through it. So a player following their coach
+/// could open the editor, change something, watch it save successfully, and
+/// find the card unchanged — the write landed in Firestore and nothing on any
+/// screen ever read it back.
+///
+/// THE COACH'S DOCUMENT IS NOT TOUCHED. `appData/coach_plan` stays exactly as
+/// the coach wrote it; this composes a view on top of it. And the ids cannot
+/// collide with the self plan's `gen_*` ids, so an edit made on one plan can
+/// never leak onto the other.
+///
+/// A coach who does not want their plan edited already has the switch:
+/// `lockedByCoach` hides the pencil entirely.
+final effectiveCoachPlanProvider = Provider<CoachPlan>((ref) {
+  final plan = ref.watch(coachPlanProvider).asData?.value ?? const CoachPlan();
+  final mods = ref.watch(routineModificationsProvider).value ?? const {};
+  if (plan.days.isEmpty || mods.isEmpty) return plan;
+
+  final merged = <String, RoutineModel>{};
+  plan.days.forEach((day, routine) {
+    merged[day] = mods[routine.id] ?? routine;
+  });
+
+  // coachId carried through: the banner uses it to notify the right coach.
+  return CoachPlan(days: merged, coachId: plan.coachId);
 });
 
 /// A specific player's coach plan — used by the coach while authoring it.

@@ -14,33 +14,61 @@ final heartRateProvider = FutureProvider<int?>((ref) async {
   return healthService.getLatestHeartRate();
 });
 
-/// Today's steps, from whichever source can actually answer.
+/// Today's steps — LIVE.
 ///
-/// Health FIRST: a watch counts steps taken while the phone is on a desk, and
-/// Apple Health on iPhone already aggregates the phone's own sensor anyway. The
-/// pedometer is the fallback, not the preference.
+/// A StreamProvider, not a FutureProvider. That single word is what was wrong:
+/// a FutureProvider computes once and caches the answer for the life of the
+/// provider, so the screen showed whatever the sensor happened to say the first
+/// time it was opened and then never moved again. Walking did nothing.
+/// Reopening the screen did nothing either — the cache outlives the route.
 ///
-/// The fallback exists because Health Connect on Android is a store, not a
-/// sensor — it stays empty unless some other app writes to it, which left the
-/// Steps axis permanently blank for players without Google Fit or a watch.
+/// Health FIRST, then the sensor: a watch counts steps taken while the phone
+/// sits on a desk, and Apple Health already aggregates the iPhone's own sensor.
+/// But Health is a one-shot read, so once it has answered, this keeps listening
+/// to the phone's pedometer and emits whenever it ticks.
 ///
-/// Returns 0 only when a source answered and the answer was zero. When nothing
-/// can measure, this yields 0 as well — _stepsAxis treats 0 as "not measured"
-/// and greys the axis rather than scoring the player badly for it.
-final stepsProvider = FutureProvider<int>((ref) async {
-  final fromHealth = await healthService.getTodaySteps();
-  if (fromHealth > 0) {
-    // Written down before returning, so the steps chart has a yesterday
-    // tomorrow. Nothing else records daily step counts.
-    await StepsHistoryStore.instance.record(DateTime.now(), fromHealth);
-    return fromHealth;
+/// HIGHEST WINS, not latest. Both sources are running totals for the same day,
+/// so a smaller number arriving later means one of them lost data — not that
+/// the player un-walked. Latest-wins would let the counter visibly jump
+/// backwards.
+final stepsProvider = StreamProvider<int>((ref) async* {
+  var best = 0;
+
+  try {
+    best = await healthService.getTodaySteps();
+  } catch (_) {
+    // Health unavailable is not an error worth failing the whole stream over;
+    // the sensor below is the fallback that exists precisely for this.
   }
 
-  final fromSensor = await PedometerService.instance.getTodaySteps();
-  if (fromSensor != null && fromSensor > 0) {
-    await StepsHistoryStore.instance.record(DateTime.now(), fromSensor);
+  if (best > 0) {
+    await StepsHistoryStore.instance.record(DateTime.now(), best);
   }
-  return fromSensor ?? 0;
+  // Emit immediately either way, so the UI leaves its loading state even on a
+  // phone that will not report a step until the player physically moves.
+  yield best;
+
+  // The sensor can emit once per FOOTFALL. Writing the history blob on each
+  // one would re-encode a year of daily rows to disk every step the player
+  // takes, so persistence is throttled. Nothing is lost by waiting: every
+  // value is a running total for today and the store keeps the highest, so
+  // one write a minute records exactly what a write per step would have.
+  var lastPersist = DateTime.now();
+  const persistEvery = Duration(seconds: 60);
+
+  await for (final fromSensor in PedometerService.instance.todayStepsStream()) {
+    if (fromSensor <= best) continue;
+    best = fromSensor;
+
+    // The SCREEN updates on every tick — only the disk write is throttled.
+    yield best;
+
+    final now = DateTime.now();
+    if (now.difference(lastPersist) >= persistEvery) {
+      lastPersist = now;
+      await StepsHistoryStore.instance.record(now, best);
+    }
+  }
 });
 
 /// The step goal every ratio and ring on the screen is measured against.
@@ -63,10 +91,16 @@ const int kDailyStepGoal = 10000;
 /// "we weren't measuring" and "you didn't move" are different facts.
 final stepsHistoryProvider =
     FutureProvider.family<Map<String, int>, int>((ref, days) async {
-  // Depend on today's reading so the chart refreshes with it — and so today's
-  // value is recorded before the merge below goes looking for it.
-  await ref.watch(stepsProvider.future);
-
+  // Deliberately NOT watching stepsProvider.
+  //
+  // It used to `await ref.watch(stepsProvider.future)` so today's bar would be
+  // fresh. Once that provider became a live stream, the dependency turned into
+  // a trap: every emission — potentially every step — would rebuild this
+  // provider, and rebuilding it means up to 31 sequential HealthKit queries.
+  // Walking down a corridor would have fired hundreds of them.
+  //
+  // Today's live figure is merged into the chart by the screen instead, which
+  // costs nothing.
   final local = await StepsHistoryStore.instance.read();
   final fromHealth = await healthService.getStepsPerDay(days: days);
 

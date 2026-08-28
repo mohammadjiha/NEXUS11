@@ -478,6 +478,28 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     await _saveData(data);
   }
 
+  /// Undoes whatever swap [date] takes part in, from either end.
+  ///
+  /// addSwap() had no counterpart, so a swap was permanent. Once today became a
+  /// rest day there was no card to tap and no way back — the player had to wait
+  /// for the calendar to move past it. Removing both keys is what makes the
+  /// map symmetric again; deleting only one would leave a dangling half that
+  /// PlanGenerator would still act on from the other side.
+  void removeSwap(String date) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final partner = current.swappedDates[date];
+    if (partner == null) return;
+
+    final newSwaps = Map<String, String>.from(current.swappedDates)
+      ..remove(date)
+      ..remove(partner);
+
+    final data = current.copyWith(swappedDates: newSwaps);
+    state = AsyncData(data);
+    _saveData(data);
+  }
+
   void addSwap(String date1, String date2) {
     final current =
         state.value ?? SplitSetupData(planStartDate: DateTime.now());
@@ -488,6 +510,32 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     state = AsyncData(data);
     _saveData(data);
   }
+}
+
+/// The date whose workout should actually be shown ON [date].
+///
+/// WHY THIS EXISTS
+/// ───────────────
+/// `swappedDates` used to be consumed in exactly one place — PlanGenerator —
+/// which builds the player's OWN generated plan. The coach-plan branch of the
+/// home screen read `DateTime.now().weekday` directly and never looked at the
+/// map at all, so a player following their coach could reschedule a day, see
+/// "Swapped!", and watch the card not move. The swap was saved correctly the
+/// whole time; nothing on screen was reading it.
+///
+/// Both plans go through this now.
+///
+/// Returns [date] unchanged when it is not part of any swap. The map is
+/// symmetric (addSwap writes a→b AND b→a), so this resolves in one hop from
+/// either end and cannot loop.
+DateTime effectiveWorkoutDate(Map<String, String> swaps, DateTime date) {
+  if (swaps.isEmpty) return date;
+  final key = '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+  final target = swaps[key];
+  if (target == null) return date;
+  return DateTime.tryParse(target) ?? date;
 }
 
 final splitSetupDataProvider =

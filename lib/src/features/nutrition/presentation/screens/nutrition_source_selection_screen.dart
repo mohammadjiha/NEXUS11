@@ -47,8 +47,8 @@ class _NutritionSourceSelectionScreenState
   // Every tier moved up together on the second pass, so the ratios above are
   // unchanged — enlarging the titles alone would have flattened the very
   // hierarchy this table exists to hold.
-  static const _tHeader = 31.0;
-  static const _sHeader = 15.5;
+  static const _tHeader = 26.0;
+  static const _sHeader = 13.5;
   static const _tSection = 19.5;
   static const _tCardLg = 21.0;
   static const _sCardLg = 14.5;
@@ -282,11 +282,16 @@ class _NutritionSourceSelectionScreenState
           bottomEnd: Radius.circular(7.w),
         ),
       ),
+      // Tighter than it was: top 2.h → 1.2.h, bottom 3.h → 2.h.
+      //
+      // The panel is a header, not a hero. At the old padding it took a fifth
+      // of the screen to say one word, and the first card started below the
+      // fold on a small phone.
       padding: EdgeInsetsDirectional.only(
         start: 5.w,
         end: 5.w,
-        top: MediaQuery.paddingOf(context).top + 2.h,
-        bottom: 3.h,
+        top: MediaQuery.paddingOf(context).top + 1.2.h,
+        bottom: 2.h,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +306,7 @@ class _NutritionSourceSelectionScreenState
               height: 1.1,
             ),
           ),
-          SizedBox(height: 0.8.h),
+          SizedBox(height: 0.5.h),
           Text(
             'how_plan_meals'.tr(context),
             // Two lines: the English string is a full sentence and clipped to

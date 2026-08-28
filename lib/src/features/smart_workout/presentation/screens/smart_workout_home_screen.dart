@@ -348,11 +348,25 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // a coach workout hidden on the self plan's rest day, etc.).
                   if (planPrefs.isCoach) {
                     const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+                    // Resolved through the player's swaps, not the raw
+                    // calendar weekday. Rescheduling used to be invisible on a
+                    // coach plan: the sheet saved the swap and this line kept
+                    // asking for today's real weekday, so the card never moved.
+                    //
+                    // The coach's WORKOUTS are untouched — only which day they
+                    // land on moves, and only for this player.
+                    final coachSwaps = ref
+                            .watch(splitSetupDataProvider)
+                            .value
+                            ?.swappedDates ??
+                        const <String, String>{};
+                    final effToday =
+                        effectiveWorkoutDate(coachSwaps, DateTime.now());
+                    // effectiveCoachPlanProvider, not coachPlanProvider:
+                    // the player's own edits are laid over the coach's days.
                     final coachRoutine = ref
-                        .watch(coachPlanProvider)
-                        .asData
-                        ?.value
-                        .routineFor(wd[DateTime.now().weekday - 1]);
+                        .watch(effectiveCoachPlanProvider)
+                        .routineFor(wd[effToday.weekday - 1]);
                     if (coachRoutine != null) {
                       return _buildTodayCard(
                         context,
@@ -363,7 +377,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       );
                     }
                     // Coach didn't assign a workout for today → rest day.
-                    return _buildRestDayCard(context);
+                    return _buildRestDayCard(context, ref);
                   }
 
                   // ── SELF PLAN ──────────────────────────────────────────────
@@ -390,7 +404,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   if (today == null ||
                       today.isRest ||
                       today.assignedRoutineId == null) {
-                    return _buildRestDayCard(context);
+                    return _buildRestDayCard(context, ref);
                   }
 
                   // Custom: the player logs the day's chosen muscles through a
@@ -582,10 +596,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildRestDayCard(BuildContext context) {
+  Widget _buildRestDayCard(BuildContext context, WidgetRef ref) {
     // Same anatomy as a timeline row below — icon square, title, sub-line — so
     // today reads as part of the same schedule rather than a separate banner.
     // It is bigger and carries a "TODAY" tag; that is the only difference.
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return _todayShell(
       context: context,
       tag: 'today_ai_coach_plan'.tr(context),
@@ -593,6 +608,45 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       iconColor: const Color(0xFF34C759),
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
+      // A rest day used to carry no action whatsoever, which made the day swap
+      // a one-way door: the moment today became a rest day, the pencil that
+      // opens the scheduler went with the training card, and there was no way
+      // to move the workout back or send it somewhere else.
+      extra: Padding(
+        padding: EdgeInsets.only(top: 2.h),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => RoutineEditBottomSheet.showReschedule(context, ref),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(vertical: 1.6.h),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.swap_horiz_rounded,
+                  size: 17.sp,
+                  color: kBrandOrange,
+                ),
+                SizedBox(width: 2.w),
+                Text(
+                  isArabic ? 'تبديل اليوم' : 'Swap the day',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: kBrandOrange,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1211,7 +1265,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // big card above and is never "missed" until the day ends).
     final planPrefs =
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
-    final coachPlan = ref.watch(coachPlanProvider).asData?.value;
+    final coachPlan = ref.watch(effectiveCoachPlanProvider);
     final missed = <Map<String, dynamic>>[];
     const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     if (planPrefs.isCoach && coachPlan != null && coachPlan.isNotEmpty) {
@@ -1219,7 +1273,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         final d = now.subtract(Duration(days: i));
         final day = DateTime(d.year, d.month, d.day);
         if (day.isBefore(startOfWeekDate)) break;
-        final routine = coachPlan.routineFor(wd[day.weekday - 1]);
+        // Same resolution as the card above — otherwise a day the player
+        // deliberately moved would be reported back to them as missed.
+        final effDay = effectiveWorkoutDate(
+          ref.watch(splitSetupDataProvider).value?.swappedDates ??
+              const <String, String>{},
+          day,
+        );
+        final routine = coachPlan.routineFor(wd[effDay.weekday - 1]);
         if (routine == null) continue;
         final played = history.any((h) => h.isOnLocalDate(day));
         if (!played) {
@@ -1391,7 +1452,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // Coach mode: preview the coach's workouts for the upcoming days too.
     final planPrefs =
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
-    final coachPlan = ref.watch(coachPlanProvider).asData?.value;
+    // The coach's days WITH this player's edits over them, so the strip agrees
+    // with the card the player will actually open.
+    final coachPlan = ref.watch(effectiveCoachPlanProvider);
 
     // Future training days. The coach plan has its OWN weekly schedule, so in
     // coach mode we build the preview straight from the coach's assigned
@@ -1413,11 +1476,19 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       // this strip: its one home is the big playable card above — putting it
       // here too duplicated it, opened as view-only when tapped, and kept
       // showing after it was already played.
+      final stripSwaps =
+          ref.watch(splitSetupDataProvider).value?.swappedDates ??
+              const <String, String>{};
       for (int i = 1; i <= daysLeftThisWeek; i++) {
         final date = now.add(Duration(days: i));
-        final r = coachPlan?.routineFor(wd[date.weekday - 1]);
+        // The workout that will actually run on `date`…
+        final effDate = effectiveWorkoutDate(stripSwaps, date);
+        final r = coachPlan?.routineFor(wd[effDate.weekday - 1]);
         if (r != null) {
           out.add(WorkoutDay(
+            // …but still labelled with the REAL day, which is where the
+            // player will show up. Naming it after the swap source would put
+            // "WED" on a card sitting under Sunday's date.
             dayName: wd[date.weekday - 1],
             date: DateFormat('MMM d').format(date),
             title: r.routineName,

@@ -51,6 +51,15 @@ const Color _kMuted = Color(0xFF8A8A90); // secondary text
 const Color _kLine = Color(0xFFE9EBEE); // hairline borders
 const Color _kFill = Color(0xFFF5F5F7); // card / chip fill
 const Color _kDark = Color(0xFF141416); // dark hero cards
+const Color _kRest = Color(0xFF2E9E5B); // rest day — NexusPalette.good
+
+// Macro colours, mirroring NexusPalette.protein/carbs/fat. Copied rather than
+// imported for the same reason every other colour on this screen is a local
+// _k constant: the file defines its own palette block at the top, and one
+// stray import would leave two sources for the same three values.
+const Color _kProtein = Color(0xFF147C8C);
+const Color _kCarbs = Color(0xFFB8730E);
+const Color _kFat = Color(0xFFC7433F);
 
 class BottomNavIndexNotifier extends Notifier<int> {
   @override
@@ -128,6 +137,38 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
     },
     orElse: () => null,
   );
+});
+
+/// WHY there is no workout today.
+///
+/// todaysRoutineProvider returns null for three unrelated reasons, and the card
+/// used to print the same sentence for all of them — "No Workout Scheduled ·
+/// Tap to create a smart workout plan". For a player on a REST DAY that is
+/// simply wrong: they have a plan, today is deliberately off, and the app was
+/// telling them to go build the thing they already built.
+enum TodayWorkoutState {
+  /// A routine exists for today.
+  scheduled,
+
+  /// The player has never set up a plan.
+  noPlan,
+
+  /// They have a plan and today is a rest day in it.
+  restDay,
+
+  /// They follow a coach who left this weekday empty.
+  coachEmpty,
+}
+
+final todayWorkoutStateProvider = Provider<TodayWorkoutState>((ref) {
+  if (ref.watch(todaysRoutineProvider) != null) {
+    return TodayWorkoutState.scheduled;
+  }
+  final planPrefs = ref.watch(planSourceProvider).asData?.value;
+  if (planPrefs?.isCoach == true) return TodayWorkoutState.coachEmpty;
+
+  final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
+  return hasPlan ? TodayWorkoutState.restDay : TodayWorkoutState.noPlan;
 });
 
 String _weekdayCode(DateTime date) {
@@ -1347,10 +1388,62 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     WidgetRef ref,
   ) {
     // ── Nothing scheduled ─────────────────────────────────────────────────
+    //
+    // Three different situations used to share one card and one sentence:
+    // "No Workout Scheduled · Tap to create a smart workout plan". For a
+    // player on a REST DAY that was actively wrong — they have a plan, today
+    // is deliberately off, and the app was telling them to go build the thing
+    // they already built. The rest-day card in the workouts tab has said
+    // "recovery is part of the plan" all along; the dashboard contradicted it.
     if (todaysRoutine == null) {
+      final state = ref.watch(todayWorkoutStateProvider);
+
+      final (IconData icon, Color tint, String title, String body,
+              String cta, VoidCallback onTap) =
+          switch (state) {
+        // Rest is a state of the plan, not an absence of one. Green and a
+        // moon, matching the rest card the workouts tab already shows, so the
+        // two screens stop disagreeing about the same day.
+        TodayWorkoutState.restDay => (
+            Icons.nightlight_round,
+            // _kRest (NexusPalette.good), not the raw iOS #34C759 that was
+            // here. That green belongs to Apple's system palette and is far
+            // more saturated than anything else on this screen — beside the
+            // muted ink and the single brand orange it read as an alert,
+            // which is the opposite of what a rest day is.
+            _kRest,
+            'rest_day_today'.tr(context),
+            'rest_day_today_sub'.tr(context),
+            'see_the_week'.tr(context),
+            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+          ),
+
+        // Not the player's doing, so not the player's problem to solve. The
+        // action offers the way out rather than implying they forgot
+        // something.
+        TodayWorkoutState.coachEmpty => (
+            Icons.person_outline_rounded,
+            kBrandOrange,
+            'coach_no_workout_today'.tr(context),
+            'coach_no_workout_today_sub'.tr(context),
+            'go_to_workouts'.tr(context),
+            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+          ),
+
+        // The only case where "create a plan" was ever the right advice.
+        _ => (
+            Icons.auto_awesome_rounded,
+            kBrandOrange,
+            'no_plan_yet'.tr(context),
+            'no_plan_yet_sub'.tr(context),
+            'build_your_plan'.tr(context),
+            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+          ),
+      };
+
       return Container(
         width: double.infinity,
-        padding: EdgeInsets.all(5.w),
+        padding: EdgeInsets.fromLTRB(5.w, 4.h, 5.w, 4.h),
         decoration: BoxDecoration(
           color: _kFill,
           borderRadius: BorderRadius.circular(5.w),
@@ -1358,58 +1451,62 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         child: Column(
           children: [
             Container(
-              padding: EdgeInsets.all(4.w),
+              width: 16.w,
+              height: 16.w,
               decoration: BoxDecoration(
-                color: kBrandOrange.withValues(alpha: 0.12),
+                color: tint.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                color: kBrandOrange,
-                size: 26.sp,
-              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: tint, size: 26.sp),
             ),
-            SizedBox(height: 1.5.h),
+            SizedBox(height: 2.h),
             Text(
-              'no_workout_scheduled'.tr(context),
+              title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: 17.sp,
                 fontWeight: FontWeight.w800,
                 color: _kInk,
                 letterSpacing: -0.5,
               ),
             ),
-            SizedBox(height: 0.8.h),
+            SizedBox(height: 1.h),
             Text(
-              'tap_create_smart_workout_plan'.tr(context),
+              body,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5.sp,
                 color: _kMuted,
-                height: 1.4,
+                height: 1.5,
               ),
             ),
-            SizedBox(height: 2.5.h),
+            SizedBox(height: 2.8.h),
             SizedBox(
               width: double.infinity,
               height: 6.h,
               child: ElevatedButton(
-                onPressed: () =>
-                    ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+                onPressed: onTap,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: kBrandOrange,
+                  // A rest day's button is a quiet one: it leads somewhere
+                  // useful but nothing here needs doing, and a full-width
+                  // orange call to action would say otherwise.
+                  backgroundColor: state == TodayWorkoutState.restDay
+                      ? Colors.white
+                      : kBrandOrange,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
                 child: Text(
-                  'go_to_workouts'.tr(context),
+                  cta,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: state == TodayWorkoutState.restDay
+                        ? _kInk
+                        : Colors.white,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -2384,6 +2481,8 @@ class _ActivitySectionState extends ConsumerState<_ActivitySection> {
   Widget build(BuildContext context) {
     final series = ref.watch(kcalSeriesProvider(_range));
     final rangeDelta = ref.watch(rangeVsPreviousProvider(_range));
+    final macros = ref.watch(macroTotalsProvider(_range));
+    final macroPoints = ref.watch(macroSeriesProvider(_range));
     final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
 
 
@@ -2537,10 +2636,23 @@ class _ActivitySectionState extends ConsumerState<_ActivitySection> {
                     ),
                   )
                 : CustomPaint(
-                    painter: _AreaChartPainter(
-                      values: series.points,
-                      color: kBrandOrange,
-                    ),
+                    // Stacked by macro when the days carry macro data, plain
+                    // orange when they do not. Older rows predate the day the
+                    // writer started recording protein/carbs/fat, and drawing
+                    // an empty stack for them would show a flat floor where
+                    // the calorie line used to be.
+                    painter: macroPoints.length == series.points.length &&
+                            macroPoints.any((m) => m.total > 0)
+                        ? _StackedMacroPainter(
+                            points: macroPoints,
+                            protein: _kProtein,
+                            carbs: _kCarbs,
+                            fat: _kFat,
+                          )
+                        : _AreaChartPainter(
+                            values: series.points,
+                            color: kBrandOrange,
+                          ),
                   ),
           ),
           SizedBox(height: 1.6.h),
@@ -2566,10 +2678,219 @@ class _ActivitySectionState extends ConsumerState<_ActivitySection> {
               ],
             ),
           ),
+
+          // ── What those calories were made of ────────────────────────────
+          //
+          // The card used to end at the total. A calorie figure on its own
+          // cannot distinguish 2,300 kcal of protein and vegetables from
+          // 2,300 kcal of bread — which is most of what a player wants to
+          // know from it.
+          //
+          // Read from the same nutrition_history rows the chart above already
+          // uses: daily_meal_plan_screen writes protein/carbs/fat beside the
+          // calories on every day it records. No new storage, no new sync,
+          // and the two halves of this card cannot disagree.
+          if (!macros.isEmpty) ...[
+            SizedBox(height: 2.h),
+            _MacroBar(macros: macros),
+          ],
         ],
       ),
     );
   }
+}
+
+/// The protein / carbs / fat split under the calorie total.
+///
+/// One stacked bar plus three labelled figures, rather than three separate
+/// rings — the question being answered is "how was this divided", and a single
+/// bar shows division in a way three gauges do not.
+class _MacroBar extends StatelessWidget {
+  const _MacroBar({required this.macros});
+
+  final MacroTotals macros;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <({String label, int grams, Color color})>[
+      (label: L.t('Protein', 'بروتين'), grams: macros.protein,
+       color: _kProtein),
+      (label: L.t('Carbs', 'كربوهيدرات'), grams: macros.carbs,
+       color: _kCarbs),
+      (label: L.t('Fat', 'دهون'), grams: macros.fat,
+       color: _kFat),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The bar. Flex weights, so the three widths always sum to the full
+        // width without any rounding gap — a percentage-of-parent approach
+        // leaves a visible sliver when the shares do not divide evenly.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: SizedBox(
+            height: 1.1.h,
+            child: Row(
+              children: [
+                for (final p in parts)
+                  if (p.grams > 0)
+                    Expanded(
+                      flex: p.grams,
+                      child: ColoredBox(color: p.color),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 1.4.h),
+        Row(
+          children: [
+            for (final p in parts) ...[
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 2.2.w,
+                      height: 2.2.w,
+                      decoration: BoxDecoration(
+                        color: p.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 1.6.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              '${NumberFormat('#,##0').format(p.grams)}'
+                              '${L.t('g', 'غ')}',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w900,
+                                color: _kInk,
+                                height: 1.1,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            p.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w600,
+                              color: _kMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        SizedBox(height: 1.h),
+        // Said out loud, because the bar is drawn by WEIGHT and a reader will
+        // assume energy. Fat carries 9 kcal/g against 4 for the other two, so
+        // a third of the bar in fat is closer to half the calories.
+        Text(
+          L.t(
+            'Split by grams, not calories.',
+            'التقسيم بالغرامات، لا بالسعرات.',
+          ),
+          style: TextStyle(
+            fontSize: 10.5.sp,
+            fontWeight: FontWeight.w500,
+            color: _kMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The same day-by-day calorie area as [_AreaChartPainter], split into the
+/// three macros that made it up.
+///
+/// STACKED, NOT OVERLAID. Three separate lines would let a reader compare
+/// protein against fat but would say nothing about the day — and on this axis
+/// they would sit almost on top of each other. Stacked, the outline of the top
+/// band is still the calorie curve the card's total describes, and the bands
+/// beneath say what it was built from.
+///
+/// Everything is converted to CALORIES upstream (see MacroDayPoint): grams
+/// cannot be stacked, because a gram of fat is worth 9 and a gram of protein 4.
+class _StackedMacroPainter extends CustomPainter {
+  _StackedMacroPainter({
+    required this.points,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+  });
+
+  final List<MacroDayPoint> points;
+  final Color protein;
+  final Color carbs;
+  final Color fat;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+
+    // Scaled to the tallest DAY, not the tallest band, and never to zero.
+    final peak = points
+        .map((p) => p.total)
+        .reduce((a, b) => a > b ? a : b);
+    if (peak <= 0) return;
+
+    final dx = points.length == 1 ? 0.0 : size.width / (points.length - 1);
+    double x(int i) => points.length == 1 ? size.width / 2 : i * dx;
+    double y(double v) => size.height - (v / peak) * size.height;
+
+    // Bottom band first, then each one stacked on the running total, so a
+    // later band paints over the join rather than leaving a hairline.
+    final bands = <(Color, double Function(MacroDayPoint))>[
+      (protein, (p) => p.proteinKcal),
+      (carbs, (p) => p.proteinKcal + p.carbsKcal),
+      (fat, (p) => p.total),
+    ];
+
+    for (final (color, height) in bands.reversed) {
+      final path = Path()..moveTo(x(0), size.height);
+      for (var i = 0; i < points.length; i++) {
+        path.lineTo(x(i), y(height(points[i])));
+      }
+      path
+        ..lineTo(x(points.length - 1), size.height)
+        ..close();
+
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.85));
+    }
+
+    // A single point is a dot, not an area — the same fallback the calorie
+    // painter makes, so one logged day looks the same in both.
+    if (points.length == 1) {
+      canvas.drawCircle(
+        Offset(x(0), y(points.first.total)),
+        3,
+        Paint()..color = fat,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StackedMacroPainter old) =>
+      old.points.length != points.length ||
+      old.points.isNotEmpty &&
+          points.isNotEmpty &&
+          old.points.last.total != points.last.total;
 }
 
 class _AreaChartPainter extends CustomPainter {

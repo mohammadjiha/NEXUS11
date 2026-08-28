@@ -1234,6 +1234,18 @@ class AppLocalizations {
       'no_routines_found': 'No routines found',
       'no_video_available': 'No Video Available',
       'no_workout_scheduled': 'No Workout Scheduled',
+      'rest_day_today': 'Rest day',
+      'rest_day_today_sub':
+          'Your muscles grow on days like this one, not in the gym.',
+      'see_the_week': 'See my week',
+      'coach_no_workout_today': 'Nothing from your coach today',
+      'coach_no_workout_today_sub':
+          'Nothing set for today. Train on your own, or take the day.',
+      'build_your_plan': 'Build my plan',
+      'no_plan_yet': 'No plan yet',
+      'no_plan_yet_sub':
+          'A few questions, and your week is built around your days, your '
+          'level and your goal.',
       'none': 'None',
       'not_recommended_gym_score': ' · Not recommended · Gym Score ',
       'not_set': 'Not set',
@@ -1402,6 +1414,12 @@ class AppLocalizations {
       'otp_code_required': 'Enter the verification code',
       'otp_invalid_code': 'Invalid OTP code',
       'otp_session_expired': 'The code expired. Send a new one.',
+      'otp_abort_title': 'Cancel verification?',
+      'otp_abort_body':
+          'Going back signs you out. The code already sent will stop working '
+          'and you will have to log in again.',
+      'otp_abort_stay': 'Stay',
+      'otp_abort_leave': 'Sign out',
       'otp_too_many_requests':
           'Requests are temporarily blocked. Please wait a little.',
       'resend_otp': 'Resend OTP',
@@ -2019,6 +2037,17 @@ class AppLocalizations {
           'This permanently deletes the whole conversation for everyone. This cannot be undone.',
       'chat_deleted': 'Chat deleted',
       'clear_all': 'Clear all',
+      'undo': 'Undo',
+      'delete_day_title': 'Delete this day?',
+      'delete_day_body':
+          'Removes it from your history. Your calorie charts and averages '
+          'will be recalculated without it.',
+      'day_deleted': 'Day deleted.',
+      'clear_history_title': 'Clear the whole log?',
+      'clear_history_body':
+          'Every recorded day is removed. This cannot be undone.',
+      'history_cleared': 'History cleared.',
+      'swipe_to_delete': 'Swipe a day to delete it',
       'clear_all_notifications_q': 'Delete all notifications?',
       'error_with_detail': 'Error: {e}',
       'coach_assigned_success': 'Coach assigned successfully',
@@ -3528,6 +3557,17 @@ class AppLocalizations {
       'no_routines_found': 'لم يتم العثور على روتين',
       'no_video_available': 'لا يوجد فيديو متاح',
       'no_workout_scheduled': 'لا يوجد تمرين مجدول',
+      'rest_day_today': 'يوم راحة',
+      'rest_day_today_sub':
+          'عضلاتك بتكبر بأيام متل اليوم، مش بالنادي.',
+      'see_the_week': 'شوف الأسبوع',
+      'coach_no_workout_today': 'ما في شي من مدرّبك اليوم',
+      'coach_no_workout_today_sub':
+          'ما في شي محطوط لليوم. تمرّن على كيفك، أو خُد اليوم.',
+      'build_your_plan': 'ابنِ خطتي',
+      'no_plan_yet': 'لسّا ما في خطة',
+      'no_plan_yet_sub':
+          'كم سؤال، وبينبني أسبوعك على أيامك ومستواك وهدفك.',
       'none': 'لا يوجد',
       'not_recommended_gym_score': ' · غير موصى به · تقييم النادي ',
       'not_set': 'غير محدد',
@@ -3697,6 +3737,12 @@ class AppLocalizations {
       'otp_code_required': 'أدخل رمز التحقق',
       'otp_invalid_code': 'رمز OTP غير صحيح',
       'otp_session_expired': 'انتهت صلاحية الرمز. أرسل رمزاً جديداً.',
+      'otp_abort_title': 'إلغاء التحقّق؟',
+      'otp_abort_body':
+          'الرجوع بيسجّل خروجك. الرمز المُرسَل رح يبطل يشتغل، ولازم تسجّل '
+          'دخولك من جديد.',
+      'otp_abort_stay': 'البقاء',
+      'otp_abort_leave': 'تسجيل الخروج',
       'otp_too_many_requests': 'تم إيقاف الطلبات مؤقتاً. يرجى الانتظار قليلاً.',
       'resend_otp': 'إعادة إرسال OTP',
       'resend_otp_after': 'إعادة الإرسال بعد',
@@ -4230,6 +4276,17 @@ class AppLocalizations {
           'سيتم حذف المحادثة بالكامل للطرفين نهائياً. لا يمكن التراجع.',
       'chat_deleted': 'تم حذف المحادثة',
       'clear_all': 'حذف الكل',
+      'undo': 'تراجع',
+      'delete_day_title': 'حذف هذا اليوم؟',
+      'delete_day_body':
+          'رح ينشال من سجلّك، ورسوم السعرات والمعدّلات رح تنحسب من جديد '
+          'بدونه.',
+      'day_deleted': 'انحذف اليوم.',
+      'clear_history_title': 'حذف السجلّ كله؟',
+      'clear_history_body':
+          'كل يوم مسجّل رح ينشال. ما في تراجع عن هالخطوة.',
+      'history_cleared': 'انحذف السجلّ.',
+      'swipe_to_delete': 'اسحب اليوم لتحذفه',
       'clear_all_notifications_q': 'حذف كل التنبيهات؟',
       'error_with_detail': 'خطأ: {e}',
       'coach_assigned_success': 'تم تعيين المدرب بنجاح',
