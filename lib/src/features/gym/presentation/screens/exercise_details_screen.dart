@@ -29,14 +29,30 @@ class ExerciseDetailsScreen extends ConsumerStatefulWidget {
 
 class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   // ── Type scale ────────────────────────────────────────────────────────────
-  static const double _kTitle = 20.0; // exercise name
-  static const double _kSubtitle = 13.5; // muscle • guide
-  static const double _kSection = 15.0; // "Steps", "Tips & warnings"
-  static const double _kBody = 14.0; // step text, warning text
-  static const double _kChip = 12.5; // tag pills
-  static const double _kCardLabel = 11.5; // info-grid caption
-  static const double _kCardValue = 14.0; // info-grid value
-  static const double _kButton = 15.0; // CTA labels
+  //
+  // Raised as a set, keeping the steps between tiers. Bumping one size alone
+  // flattens the very hierarchy this table exists to hold, so every tier moved.
+  //
+  // The two that actually needed it:
+  //
+  //   _kSubtitle  13.5 → 14.5, and its weight w500 → w600. Against a 22 pt
+  //   bold title it read as a caption rather than the second line of a
+  //   heading — the ratio was 1.63, wide enough that the eye stops reading
+  //   after the name. At 1.52 with more weight the two hold together as one
+  //   block, which is what a title and subtitle are.
+  //
+  //   _kCardLabel 11.5 → 12.5, muted → ink at 60%. "Mechanics" and "Force
+  //   Type" were the smallest AND the faintest text on the page, and they are
+  //   the labels that say what the number beside them means. A caption you
+  //   have to lean in for is a caption nobody reads.
+  static const double _kTitle = 22.0; // exercise name
+  static const double _kSubtitle = 14.5; // muscle • guide
+  static const double _kSection = 16.0; // "Steps", "Tips & warnings"
+  static const double _kBody = 14.5; // step text, warning text
+  static const double _kChip = 13.0; // tag pills
+  static const double _kCardLabel = 12.5; // info-grid caption
+  static const double _kCardValue = 15.0; // info-grid value
+  static const double _kButton = 15.5; // CTA labels
 
   /// The soft warm tint the warning panel sits on. Derived from the palette's
   /// carbs amber rather than picked separately, so it belongs to the same
@@ -151,13 +167,13 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                             height: 1.25,
                           ),
                         ),
-                        SizedBox(height: 0.5.h),
+                        SizedBox(height: 0.4.h),
                         Text(
                           '$targetMuscle • ${'exercise_guide'.tr(context)}',
                           style: TextStyle(
                             fontSize: _kSubtitle.sp,
                             color: NexusPalette.muted,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         SizedBox(height: 2.h),
@@ -608,7 +624,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             style: TextStyle(
               fontSize: _kCardLabel.sp,
               fontWeight: FontWeight.w600,
-              color: NexusPalette.muted,
+              color: NexusPalette.ink.withValues(alpha: 0.6),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

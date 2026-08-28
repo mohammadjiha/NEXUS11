@@ -90,8 +90,15 @@
 		<string>Nexus reads your health data (steps, heart rate, calories) to track your fitness progress.</string>
 		<key>NSHealthUpdateUsageDescription</key>
 		<string>Nexus saves your workout data to Apple Health to keep your fitness records in sync.</string>
-		<key>NSBluetoothAlwaysUsageDescription</key>
-		<string>Nexus connects to Bluetooth fitness devices and wearables to track your workout metrics.</string>
+		<!-- NSBluetoothAlwaysUsageDescription removed alongside the Android
+		     Bluetooth permissions: no package in pubspec.yaml provides
+		     Bluetooth and nothing in lib/ uses it. Wearable data reaches the
+		     app through HealthKit, which is a different permission entirely.
+
+		     A purpose string is a promise shown to the user and a capability
+		     declared to App Review. Declaring one the app cannot honour is
+		     the kind of mismatch a reviewer asks about — for a feature that
+		     does not exist. -->
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UIStatusBarHidden</key>
