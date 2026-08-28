@@ -7,13 +7,23 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     
-    <!-- Bluetooth Permissions -->
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Bluetooth and location permissions were declared here and never used.
+         No package in pubspec.yaml provides either capability, and nothing in
+         lib/ referenced them — they were left over from a wearable integration
+         that reads through Health Connect instead.
+
+         Removed rather than kept "just in case":
+
+           • ACCESS_FINE_LOCATION is one of Google Play's sensitive
+             permissions. Declaring it obliges a justification in the Data
+             safety form and invites a manual policy review — for a capability
+             the app does not have.
+           • Every permission is shown to the user on the store listing, and a
+             gym app asking for precise location has to be explained.
+
+         If a real Bluetooth wearable is added later, the plugin that provides
+         it will declare its own permissions through manifest merging; they do
+         not need to be listed here by hand. -->
 
     <!-- Health Connect permissions -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
