@@ -38,6 +38,18 @@ abstract final class AppDurations {
   /// Fast in/out animation — 200 ms.
   static const fast = Duration(milliseconds: 200);
 
+  /// Touch feedback, finger going DOWN — 90 ms.
+  ///
+  /// Short on purpose. This is the acknowledgement of a touch, and anything a
+  /// person can perceive as a delay before their own finger registers reads as
+  /// lag, not polish.
+  static const pressIn = Duration(milliseconds: 90);
+
+  /// Touch feedback, springing back UP — 160 ms.
+  ///
+  /// Longer than [pressIn]: the press must be instant, the release can breathe.
+  static const pressOut = Duration(milliseconds: 160);
+
   /// Very fast micro-interaction — 150 ms.
   static const veryFast = Duration(milliseconds: 150);
 
