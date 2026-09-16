@@ -42,6 +42,17 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-5042589312000747~8140518899"/>
 
+        <!-- Fallback channel for any push that arrives WITHOUT a channel_id.
+             sendFcmToUser names this channel explicitly, but a message sent
+             from the Firebase console (or by any future code path that forgets)
+             would otherwise land in Android's own fallback channel, which has
+             DEFAULT importance: delivered silently, no heads-up banner.
+             The channel itself is created in NotificationService with
+             Importance.high. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="nexus_push_channel"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

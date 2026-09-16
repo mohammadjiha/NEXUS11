@@ -1138,10 +1138,35 @@ async function sendFcmToUser(uid, title, body, data = {}) {
     await admin.messaging().send({
       token,
       notification: { title, body },
-      // contentAvailable + a normal priority pair so the message wakes the
-      // device rather than waiting for the next time the user opens the app.
       data: { ...data },
-      android: { priority: "high" },
+      android: {
+        // Delivery speed. On its own this says nothing about sound.
+        priority: "high",
+        notification: {
+          // THE CHANNEL IS THE WHOLE THING ON ANDROID 8+.
+          //
+          // When the app is in the FOREGROUND the app draws the notification
+          // itself and picks this channel explicitly, so it was always loud.
+          // When the app is CLOSED, Android draws it — and looks for a channel
+          // in the payload, then for default_notification_channel_id in the
+          // manifest, and failing both drops the notification into a fallback
+          // channel with DEFAULT importance: no sound, no heads-up banner.
+          //
+          // That is why a message "arrived" but never rang. Naming the app's
+          // own high-importance channel is what makes the closed-app case
+          // behave like the open-app one.
+          channelId: "nexus_push_channel",
+          sound: "default",
+          // Heads-up banner rather than a silent row in the shade.
+          notificationPriority: "PRIORITY_MAX",
+          defaultVibrateTimings: true,
+          // No `icon` field on purpose. FCM resolves it against res/drawable,
+          // and ic_launcher lives in res/mipmap — naming it would simply fail
+          // to resolve and fall back to the manifest's app icon, which is what
+          // we want anyway. Leaving it out gets the same result without the
+          // silent lookup miss.
+        },
+      },
       apns: {
         headers: { "apns-priority": "10" },
         payload: { aps: { sound: "default", badge: 1 } },
