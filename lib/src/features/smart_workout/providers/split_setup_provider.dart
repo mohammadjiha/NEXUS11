@@ -622,9 +622,31 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
   if (catalog.isEmpty) return WorkoutPlanResult.empty;
 
   // Prefer a cached AI plan when it matches the CURRENT setup exactly.
+  //
+  // …but run it through the day swaps first.
+  //
+  // THIS LINE WAS THE BUG. The cached result is the plan as it was GENERATED,
+  // before the player moved anything. Returning it as-is meant swappedDates
+  // was silently ignored for every player on an AI plan: rescheduling saved
+  // to Firestore, showed "Swapped!", and the card did not move — because the
+  // card was being served from a cache the swap never reached.
+  //
+  // The swaps are NOT part of _planSignature on purpose. A swap is not a
+  // different plan, it is the same plan on rearranged days; putting it in the
+  // signature would invalidate the cache and silently drop the player's
+  // AI-generated plan back to the rule engine — losing the very thing they
+  // waited for Gemini to build.
   final ai = ref.watch(aiWorkoutPlanProvider);
   if (ai != null && ai.signature == _planSignature(setupData)) {
-    return ai.result;
+    if (setupData.swappedDates.isEmpty) return ai.result;
+    return WorkoutPlanResult(
+      days: WorkoutPlanEngine.applyDaySwaps(
+        ai.result.days,
+        setupData.planStartDate ?? DateTime.now(),
+        setupData.swappedDates,
+      ),
+      routines: ai.result.routines,
+    );
   }
 
   final profile = ref.watch(trainingProfileProvider);
