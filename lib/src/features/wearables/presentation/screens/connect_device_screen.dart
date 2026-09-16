@@ -25,21 +25,25 @@ class ConnectDeviceScreen extends ConsumerStatefulWidget {
 
 class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
   bool _connecting = false;
-  bool _failed = false;
+
+  /// null while nothing has been attempted. Three states, not a bool: see
+  /// HealthService.requestAccess — "we found no data" and "you refused" are
+  /// different facts, and on iOS the second one is unknowable.
+  HealthAccess? _result;
 
   String get _platformName => Platform.isIOS ? 'Apple Health' : 'Health Connect';
 
   Future<void> _connect() async {
     setState(() {
       _connecting = true;
-      _failed = false;
+      _result = null;
     });
     try {
-      final granted = await healthService.requestPermissions();
-      if (!granted) {
+      final result = await healthService.requestAccess();
+      if (result != HealthAccess.granted) {
         setState(() {
           _connecting = false;
-          _failed = true;
+          _result = result;
         });
         return;
       }
@@ -56,7 +60,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
       if (mounted) {
         setState(() {
           _connecting = false;
-          _failed = true;
+          _result = HealthAccess.denied;
         });
       }
     }
@@ -196,12 +200,44 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                             ),
                     ),
                   ),
-                  if (_failed) ...[
+                  // The message now depends on what actually happened.
+                  //
+                  // It always said "permission denied", which on iOS it could
+                  // not possibly know — and which is the WRONG advice in the
+                  // most common case: access is granted and Apple Health is
+                  // simply empty, because the watch's own app was never told
+                  // to write into it. Sending that user to re-check a
+                  // permission they already gave is a dead end.
+                  if (_result == HealthAccess.denied) ...[
                     SizedBox(height: 1.5.h),
                     Text(
                       'wearables_permission_denied'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.sp, color: const Color(0xFFFF3B30)),
+                    ),
+                  ],
+                  if (_result == HealthAccess.noData) ...[
+                    SizedBox(height: 1.5.h),
+                    Text(
+                      'wearables_no_data_title'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF1C1C1E),
+                      ),
+                    ),
+                    SizedBox(height: 0.6.h),
+                    Text(
+                      Platform.isIOS
+                          ? 'wearables_no_data_ios'.tr(context)
+                          : 'wearables_no_data_android'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.6,
+                        color: const Color(0xFF8E8E93),
+                      ),
                     ),
                   ],
                   if (connected) ...[

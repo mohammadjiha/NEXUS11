@@ -22,6 +22,7 @@ import '../../providers/exercise_history_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../widgets/exercise_video_sheet.dart';
 import '../widgets/plate_calculator_sheet.dart';
+import '../../../../core/widgets/celebration_burst.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -652,31 +653,56 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               // Green for a finished workout, brand orange for a partial save.
               // Green is this app's "done" colour everywhere else, so using it
               // on a 4-of-21 session would contradict the sentence beneath it.
-              Container(
-                width: 22.w,
-                height: 22.w,
-                decoration: BoxDecoration(
-                  color: isComplete
-                      ? const Color(0xFF34C759).withValues(alpha: 0.12)
-                      : kBrandOrange.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Container(
-                  width: 15.w,
-                  height: 15.w,
-                  decoration: BoxDecoration(
-                    color: isComplete ? const Color(0xFF34C759) : kBrandOrange,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isComplete
-                        ? Icons.check_rounded
-                        : Icons.bookmark_added_rounded,
-                    color: Colors.white,
-                    size: 30.sp,
-                  ),
-                ),
+              //
+              // The confetti follows the same rule, and that rule is the whole
+              // point: a burst fires ONLY when the player actually finished.
+              // Celebrating 4 sets of 21 the same way as 21 of 21 would make
+              // the celebration worthless on the day it is earned — and this
+              // dialog already refuses to call that "completed" in words, so
+              // it must not say otherwise in motion.
+              Builder(
+                builder: (context) {
+                  final badge = Container(
+                    width: 22.w,
+                    height: 22.w,
+                    decoration: BoxDecoration(
+                      color: isComplete
+                          ? const Color(0xFF34C759).withValues(alpha: 0.12)
+                          : kBrandOrange.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 15.w,
+                      height: 15.w,
+                      decoration: BoxDecoration(
+                        color:
+                            isComplete ? const Color(0xFF34C759) : kBrandOrange,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isComplete
+                            ? Icons.check_rounded
+                            : Icons.bookmark_added_rounded,
+                        color: Colors.white,
+                        size: 30.sp,
+                      ),
+                    ),
+                  );
+
+                  if (!isComplete) return badge;
+
+                  // Room for the particles to travel into. Without the extra
+                  // box they would be clipped to the badge's own bounds and
+                  // the burst would look like a shiver.
+                  return SizedBox(
+                    width: 44.w,
+                    height: 44.w,
+                    child: Center(
+                      child: CelebrationBurst(child: badge),
+                    ),
+                  );
+                },
               ),
               SizedBox(height: 3.h),
 
@@ -2158,32 +2184,44 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               progress: progress,
                               color: ringColor,
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _fmtRest(_restSeconds),
-                                  style: TextStyle(
-                                    fontSize: 34.sp,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -1,
-                                    height: 1,
-                                    color: const Color(0xFF0D0D0F),
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
+                            // The numeral alone, optically centred.
+                            //
+                            // The "Rest remaining" caption under it said what
+                            // the header two lines above already says ("REST
+                            // TIME") and what a counting-down clock inside a
+                            // draining ring could not possibly be mistaken for.
+                            // It also pushed the numeral off centre: a Column
+                            // centres the PAIR, so the number sat high inside
+                            // a ring that is perfectly symmetrical.
+                            child: Center(
+                              child: Text(
+                                _fmtRest(_restSeconds),
+                                style: TextStyle(
+                                  fontSize: 34.sp,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -1,
+                                  height: 1,
+                                  color: const Color(0xFF0D0D0F),
+                                  // Tabular figures so the digits keep their
+                                  // own column widths — without it the whole
+                                  // number shifts sideways every time a 1
+                                  // ticks past.
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
-                                SizedBox(height: 0.5.h),
-                                Text(
-                                  L.t('Rest remaining', 'وقت الراحة المتبقّي'),
-                                  style: TextStyle(
-                                    fontSize: 11.5.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF8A8A90),
-                                  ),
+                                // Forced strut: Tajawal ships no Latin digits,
+                                // so the numeral comes from a fallback face
+                                // whose own line metrics would otherwise
+                                // decide where it sits.
+                                strutStyle: StrutStyle(
+                                  fontSize: 34.sp,
+                                  height: 1,
+                                  forceStrutHeight: true,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),

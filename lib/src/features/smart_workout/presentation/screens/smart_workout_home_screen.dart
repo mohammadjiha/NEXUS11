@@ -20,6 +20,7 @@ import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/services/reminder_defaults.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
   const SmartWorkoutHomeScreen({super.key});
@@ -199,7 +200,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     Row(
                       children: [
                         // My Log — full workout history (always available).
-                        GestureDetector(
+                        Pressable(
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -223,7 +224,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         if (!planPrefs.lockedByCoach) ...[
                           SizedBox(width: 2.w),
                           // Edit Plan
-                          GestureDetector(
+                          Pressable(
                             onTap: () {
                               final setupData = ref
                                   .read(splitSetupDataProvider)
@@ -444,14 +445,20 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  /// Seven day chips across the top of the header.
+  /// The CURRENT CALENDAR WEEK across the top of the header, Saturday first.
   ///
-  /// Read-only. It shows the next seven days starting today, and marks which of
-  /// them the plan schedules a workout on — [generatedPlan] is already indexed
-  /// by "days since planStartDate, mod 7", so day N from now is plan index
-  /// (todayIndex + N) % 7. Nothing here is tappable: selecting a day would mean
-  /// introducing a "viewed day" separate from "today", and every card below is
-  /// built around today.
+  /// It used to be a rolling seven days starting today, which meant the row
+  /// re-flowed every morning and never matched a week anyone recognises: on a
+  /// Wednesday it read WED-THU-FRI-SAT-SUN-MON-TUE, with two different weeks
+  /// side by side and no visible boundary between them.
+  ///
+  /// Now it is one week, Saturday through Friday, the way the calendar runs
+  /// here. Today keeps its white highlight but no longer sits at the left
+  /// edge; it moves across the row as the week passes, and the row rolls over
+  /// to the next Saturday once Friday is done.
+  ///
+  /// Read-only. Selecting a day would mean introducing a "viewed day" separate
+  /// from "today", and every card below is built around today.
   Widget _buildWeekStrip(
     BuildContext context,
     List<WorkoutDay> generatedPlan,
@@ -460,21 +467,48 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     const daysEn = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     const daysAr = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
+
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Back up to this week's Saturday.
+    //
+    // DateTime.weekday is 1=Mon … 6=Sat, 7=Sun, so Saturday is 6 and the
+    // distance back to it is (weekday + 1) % 7: Sat→0, Sun→1, Mon→2 … Fri→6.
+    final weekStart = today.subtract(Duration(days: (today.weekday + 1) % 7));
+
+    // Where today sits inside the plan's own 7-day cycle. The strip's first
+    // chip is `daysFromToday` behind it, and the cycle wraps — so a chip for a
+    // past day this week still shows the right dot.
+    final planLen = generatedPlan.isEmpty ? 1 : generatedPlan.length;
 
     return SizedBox(
       height: 9.h,
       child: Row(
         children: List.generate(7, (offset) {
-          final date = now.add(Duration(days: offset));
-          final isToday = offset == 0;
+          final date = weekStart.add(Duration(days: offset));
+          final isToday = date == today;
+
+          // Signed distance from today, mapped onto the plan cycle. The extra
+          // `+ planLen` keeps the modulo non-negative for the days that have
+          // already passed — Dart's % on a negative left operand returns a
+          // non-negative result, but being explicit costs nothing and says so.
+          final daysFromToday = date.difference(today).inDays;
+          final planIndex =
+              ((todayIndex + daysFromToday) % planLen + planLen) % planLen;
 
           // Empty plan → no dots, but the dates still render. A player on a
           // coach plan has no generatedPlan at all and must not see a blank row.
-          final planDay = generatedPlan.isEmpty
-              ? null
-              : generatedPlan[(todayIndex + offset) % generatedPlan.length];
+          final planDay =
+              generatedPlan.isEmpty ? null : generatedPlan[planIndex];
           final trains = planDay != null && !planDay.isRest;
+
+          // Days already gone this week. The old strip started at today, so a
+          // past day could not appear in it at all; a fixed Sat–Fri week means
+          // half the row is behind the player by Wednesday, and a row where
+          // yesterday looks exactly like tomorrow is a row you have to read
+          // twice to find today in.
+          final isPast = date.isBefore(today);
 
           return Expanded(
             child: Container(
@@ -482,7 +516,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: isToday
                     ? Colors.white
-                    : Colors.white.withValues(alpha: 0.16),
+                    : Colors.white.withValues(alpha: isPast ? 0.07 : 0.16),
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
               child: Column(
@@ -497,7 +531,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       fontWeight: FontWeight.w700,
                       color: isToday
                           ? kBrandOrange.withValues(alpha: 0.75)
-                          : Colors.white.withValues(alpha: 0.75),
+                          : Colors.white.withValues(alpha: isPast ? 0.4 : 0.75),
                     ),
                   ),
                   SizedBox(height: 0.3.h),
@@ -518,7 +552,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       fontWeight: FontWeight.w900,
                       height: 1.0,
                       leadingDistribution: TextLeadingDistribution.even,
-                      color: isToday ? kBrandOrange : Colors.white,
+                      color: isToday
+                          ? kBrandOrange
+                          : Colors.white.withValues(alpha: isPast ? 0.45 : 1),
                     ),
                   ),
                   SizedBox(height: 0.5.h),
@@ -614,7 +650,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       // to move the workout back or send it somewhere else.
       extra: Padding(
         padding: EdgeInsets.only(top: 2.h),
-        child: GestureDetector(
+        child: Pressable(
           behavior: HitTestBehavior.opaque,
           onTap: () => RoutineEditBottomSheet.showReschedule(context, ref),
           child: Container(
@@ -970,7 +1006,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 ),
               ),
           if (routine.exercises.length > 1)
-            GestureDetector(
+            Pressable(
               onTap: () => _showRoutineDetails(context, routine),
               child: Padding(
                 padding: EdgeInsets.only(bottom: 1.4.h),
@@ -989,7 +1025,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
+                child: Pressable(
                   onTap: () {
                     runIfSubscriptionActive(ref, context, () {
                       context.push(
@@ -1030,27 +1066,43 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (canEditRoutine) ...[
-                SizedBox(width: 2.w),
-                GestureDetector(
-                  onTap: () {
+              // Editing the WORKOUT is what a coach lock forbids.
+              //
+              // Moving the workout to another DAY is not editing it — the
+              // exercises, sets and reps stay exactly as the coach wrote them;
+              // only which day the player does them on changes. A lock that
+              // also froze the calendar meant a player who could not train
+              // Wednesday had no option but to miss the session entirely,
+              // which serves nobody: the coach loses the workout, not just
+              // the day.
+              //
+              // So the pencil (full editor) still obeys the lock, and a
+              // dedicated swap button takes its place when locked.
+              SizedBox(width: 2.w),
+              Pressable(
+                onTap: () {
+                  if (canEditRoutine) {
                     RoutineEditBottomSheet.show(context, ref, routine);
-                  },
-                  child: Container(
-                    width: 13.w,
-                    height: 13.w,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.edit_outlined,
-                      color: const Color(0xFF3A3A3C),
-                      size: 16.sp,
-                    ),
+                  } else {
+                    RoutineEditBottomSheet.showReschedule(context, ref);
+                  }
+                },
+                child: Container(
+                  width: 13.w,
+                  height: 13.w,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    canEditRoutine
+                        ? Icons.edit_outlined
+                        : Icons.swap_horiz_rounded,
+                    color: const Color(0xFF3A3A3C),
+                    size: 16.sp,
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ],
@@ -1089,7 +1141,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final label = dayMuscles.isEmpty
         ? (isArabic ? 'يوم تمرين' : 'Workout')
         : dayMuscles.join(' + ');
-    return GestureDetector(
+    return Pressable(
       onTap: () => context.push('/quick-log', extra: dayMuscles),
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.4.w),
@@ -1155,7 +1207,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 
   Widget _buildQuickLog(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: () {
         // Need BuildContext, we are inside a widget that has it but we should pass it or use ConsumerWidget context
       },
@@ -1268,7 +1320,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final coachPlan = ref.watch(effectiveCoachPlanProvider);
     final missed = <Map<String, dynamic>>[];
     const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    if (planPrefs.isCoach && coachPlan != null && coachPlan.isNotEmpty) {
+    if (planPrefs.isCoach && coachPlan.isNotEmpty) {
       for (int i = 1; i <= 6; i++) {
         final d = now.subtract(Duration(days: i));
         final day = DateTime(d.year, d.month, d.day);
@@ -1483,7 +1535,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         final date = now.add(Duration(days: i));
         // The workout that will actually run on `date`…
         final effDate = effectiveWorkoutDate(stripSwaps, date);
-        final r = coachPlan?.routineFor(wd[effDate.weekday - 1]);
+        final r = coachPlan.routineFor(wd[effDate.weekday - 1]);
         if (r != null) {
           out.add(WorkoutDay(
             // …but still labelled with the REAL day, which is where the
@@ -1538,7 +1590,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             return routinesAsync.when(
               data: (routines) {
                 final coachRoutine = planPrefs.isCoach
-                    ? coachPlan?.routineFor(day.dayName)
+                    ? coachPlan.routineFor(day.dayName)
                     : null;
                 final routine =
                     coachRoutine ??
@@ -1700,7 +1752,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             width: 15.w,
             child: Column(
               children: [
-                GestureDetector(
+                Pressable(
                   behavior: HitTestBehavior.opaque,
                   onTap: onTimeTap,
                   child: Column(
@@ -1757,7 +1809,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
           // ── Card ──────────────────────────────────────────────────────────
           Expanded(
-            child: GestureDetector(
+            child: Pressable(
               behavior: HitTestBehavior.opaque,
               onTap: onTap,
               child: Container(
@@ -1933,7 +1985,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       ),
                     ),
                     SizedBox(width: 3.w),
-                    GestureDetector(
+                    Pressable(
                       onTap: () => Navigator.pop(context),
                       child: Container(
                         width: 10.w,

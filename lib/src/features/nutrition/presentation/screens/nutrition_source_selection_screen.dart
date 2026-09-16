@@ -8,6 +8,7 @@ import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/widgets/pressable.dart';
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -377,7 +378,7 @@ class _NutritionSourceSelectionScreenState
   // selected.
   Widget _buildFeaturedCard(BuildContext context) {
     final selected = _selected == 'ai';
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = 'ai'),
       child: Container(
@@ -523,7 +524,7 @@ class _NutritionSourceSelectionScreenState
     required String subtitle,
   }) {
     final selected = _selected == source;
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = source),
       child: Container(
@@ -600,7 +601,7 @@ class _NutritionSourceSelectionScreenState
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(

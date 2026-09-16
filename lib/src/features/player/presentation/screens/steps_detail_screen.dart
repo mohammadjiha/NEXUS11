@@ -11,6 +11,7 @@ import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../widgets/metric_detail_scaffold.dart';
+import '../../../../core/widgets/pressable.dart';
 
 /// Steps Taken — today's count against the goal, what it works out to, and how
 /// the last week or month looked.
@@ -113,7 +114,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
       child: Row(
         children: [
-          GestureDetector(
+          Pressable(
             // maybePop, not pop: if this is ever the first route in its
             // navigator, pop() throws and the button looks dead instead.
             onTap: () => Navigator.of(context).maybePop(),
@@ -413,7 +414,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     Widget tab(int days, String label) {
       final selected = _days == days;
       return Expanded(
-        child: GestureDetector(
+        child: Pressable(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _days = days),
           child: Container(

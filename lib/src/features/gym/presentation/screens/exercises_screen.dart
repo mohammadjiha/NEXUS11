@@ -11,6 +11,7 @@ import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
 import '../../models/exercise_model.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   /// When true, tapping an exercise returns it via `Navigator.pop` instead of
@@ -156,7 +157,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     double? size,
   }) {
     final side = size ?? 10.w;
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         width: side,
@@ -372,7 +373,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   : groups
                         .firstWhere((g) => g.muscleGroup == category)
                         .localizedMuscleGroup(locale);
-              return GestureDetector(
+              return Pressable(
                 onTap: () => ref
                         .read(selectedCategoryProvider.notifier)
                         .state =
@@ -469,7 +470,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     // the screen it opens show the same picture.
     final image = 'assets/images/muscles/${exerciseImageFor(exercise)}.jpg';
 
-    return GestureDetector(
+    return Pressable(
       onTap: () {
         if (widget.selectionMode) {
           Navigator.of(context).pop(exercise);
@@ -680,7 +681,7 @@ class _FilterBottomSheet extends ConsumerWidget {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.1.h),

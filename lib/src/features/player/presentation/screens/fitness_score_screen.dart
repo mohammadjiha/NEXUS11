@@ -13,6 +13,7 @@ import 'bmi_detail_screen.dart';
 import 'calorie_detail_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
+import '../../../../core/widgets/pressable.dart';
 
 const Color _kInk = Color(0xFF0D0D0F);
 const Color _kMuted = Color(0xFF8A8A90);
@@ -70,7 +71,7 @@ class FitnessScoreScreen extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
               child: Row(
                 children: [
-                  GestureDetector(
+                  Pressable(
                     onTap: () => Navigator.pop(context),
                     child: Container(
                       width: 11.w,
@@ -323,7 +324,7 @@ class _AxisRow extends StatelessWidget {
     final label = FitnessScoreScreen._axisLabel(axis.axis);
     final target = _detailScreen();
 
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: target == null
           ? null

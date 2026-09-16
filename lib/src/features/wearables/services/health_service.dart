@@ -1,7 +1,24 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:health/health.dart';
 import 'package:permission_handler/permission_handler.dart';
+
+/// The outcome of asking for health access.
+enum HealthAccess {
+  /// Data came back (or Health Connect said yes) — we are reading.
+  granted,
+
+  /// Explicitly refused. Only Android can ever report this; see
+  /// [HealthService.requestAccess] for why iOS cannot.
+  denied,
+
+  /// Access may well be granted, but there is nothing to read. On iOS this is
+  /// the common case for a non-Apple watch whose companion app has not been
+  /// set to write into Apple Health.
+  noData,
+}
 
 /// A single heart-rate reading at a point in time — used both for the
 /// live value and for building today's trend chart.
@@ -52,23 +69,86 @@ class HealthService {
     HealthDataType.SLEEP_IN_BED,
   ];
 
+  /// What actually happened when we asked for health access.
+  ///
+  /// Three outcomes, not two — see [requestAccess].
+  static const _types = [
+    HealthDataType.HEART_RATE,
+    HealthDataType.STEPS,
+    HealthDataType.ACTIVE_ENERGY_BURNED,
+    ..._sleepTypes,
+  ];
+
   Future<bool> requestPermissions() async {
-    final types = [
-      HealthDataType.HEART_RATE,
-      HealthDataType.STEPS,
-      HealthDataType.ACTIVE_ENERGY_BURNED,
-      ..._sleepTypes,
-    ];
+    final result = await requestAccess();
+    return result != HealthAccess.denied;
+  }
 
-    final permissions = types.map((e) => HealthDataAccess.READ).toList();
-
+  /// Asks for health access and reports which of THREE things happened.
+  ///
+  /// WHY THIS IS NOT A BOOLEAN
+  /// ─────────────────────────
+  /// On iOS, HealthKit NEVER tells an app whether READ access was granted.
+  /// That is deliberate: if an app could detect that you refused to share your
+  /// heart rate, the refusal itself would leak information about you. So
+  /// requestAuthorization() returns the same thing whether you tapped Allow or
+  /// Don't Allow.
+  ///
+  /// The screen used to treat `false` as "permission denied" and show a red
+  /// error saying so. It was wrong in both directions: it accused users who
+  /// had granted everything, and it stayed silent about the real, common
+  /// case — access granted, but Apple Health is EMPTY because the watch's own
+  /// app (Mi Fitness, Zepp, Garmin Connect…) has not been told to write there.
+  ///
+  /// So on iOS we ignore the return value and go read. Data coming back is the
+  /// only proof of access that platform offers.
+  Future<HealthAccess> requestAccess() async {
     if (Platform.isAndroid) {
+      // Health Connect DOES report the grant honestly, so Android keeps the
+      // straightforward answer.
       final activityPermission = await Permission.activityRecognition.request();
-      if (activityPermission.isDenied) return false;
+      if (activityPermission.isDenied) return HealthAccess.denied;
+
+      final ok = await _health.requestAuthorization(
+        _types,
+        permissions: _types.map((e) => HealthDataAccess.READ).toList(),
+      );
+      return ok ? HealthAccess.granted : HealthAccess.denied;
     }
 
-    bool requested = await _health.requestAuthorization(types, permissions: permissions);
-    return requested;
+    try {
+      await _health.requestAuthorization(
+        _types,
+        permissions: _types.map((e) => HealthDataAccess.READ).toList(),
+      );
+    } catch (e) {
+      debugPrint('HealthService: authorization request failed: $e');
+      return HealthAccess.denied;
+    }
+
+    // The read that stands in for a permission check. A week, not a day: a
+    // watch that syncs once every few days would look "empty" over 24 hours
+    // and send the user to fix a setting that was never broken.
+    final now = DateTime.now();
+    final weekAgo = now.subtract(const Duration(days: 7));
+    try {
+      final steps = await _health.getTotalStepsInInterval(weekAgo, now) ?? 0;
+      if (steps > 0) return HealthAccess.granted;
+
+      final other = await _health.getHealthDataFromTypes(
+        types: [HealthDataType.HEART_RATE, HealthDataType.SLEEP_ASLEEP],
+        startTime: weekAgo,
+        endTime: now,
+      );
+      if (other.isNotEmpty) return HealthAccess.granted;
+    } catch (e) {
+      debugPrint('HealthService: probe read failed: $e');
+    }
+
+    // Granted-but-empty and denied are indistinguishable here, and that is
+    // precisely the point: the honest thing to tell the user is "we found
+    // nothing", not "you refused".
+    return HealthAccess.noData;
   }
 
   Future<int?> getLatestHeartRate() async {

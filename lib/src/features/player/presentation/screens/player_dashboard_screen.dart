@@ -40,6 +40,7 @@ import '../../providers/dashboard_providers.dart';
 import 'fitness_score_screen.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../providers/metric_history_provider.dart';
+import '../../../../core/widgets/pressable.dart';
 
 // ── Dashboard palette ────────────────────────────────────────────────────────
 // The screen used to be built on #FA4D5E (red) over an #F5F5F7 page. The
@@ -800,7 +801,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                   SizedBox(height: 2.4.h),
 
                   // ── Greeting ─────────────────────────────────────────────
-                  GestureDetector(
+                  Pressable(
                     behavior: HitTestBehavior.opaque,
                     onTap: openProfile,
                     child: Row(
@@ -907,7 +908,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     required VoidCallback onTap,
     Widget? badge,
   }) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         width: 11.5.w,
@@ -976,7 +977,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             letterSpacing: -0.3,
           ),
         ),
-        GestureDetector(
+        Pressable(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: Row(
@@ -1208,7 +1209,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     VoidCallback? onTap,
   }) {
     final subtle = fg.withValues(alpha: 0.65);
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
@@ -1526,7 +1527,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final totalSets = exercises.fold<int>(0, (sum, e) => sum + e.sets);
     final image = _workoutImageFor(todaysRoutine.category);
 
-    return GestureDetector(
+    return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(5.w),
@@ -1710,7 +1711,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         separatorBuilder: (_, __) => SizedBox(width: 3.w),
         itemBuilder: (context, i) {
           final meal = meals[i];
-          return GestureDetector(
+          return Pressable(
             behavior: HitTestBehavior.opaque,
             onTap: () =>
                 ref.read(bottomNavIndexProvider.notifier).setIndex(3),
@@ -1941,7 +1942,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     bool showOnlineDot = false,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return Pressable(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
@@ -2026,7 +2027,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   }
 
   Widget _buildFormCheckerCard(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const AICoachLiveScreen()),
@@ -2224,7 +2225,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final isSelected = index == currentIndex;
 
     if (isCentre) {
-      return GestureDetector(
+      return Pressable(
         onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
         behavior: HitTestBehavior.opaque,
         child: Container(
@@ -2251,7 +2252,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     }
 
     final color = isSelected ? kBrandOrange : _kMuted;
-    return GestureDetector(
+    return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -2592,7 +2593,7 @@ class _ActivitySectionState extends ConsumerState<_ActivitySection> {
               children: [
                 for (final entry in labels.entries)
                   Expanded(
-                    child: GestureDetector(
+                    child: Pressable(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => setState(() => _range = entry.key),
                       child: Container(

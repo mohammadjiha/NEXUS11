@@ -105,6 +105,15 @@ class AppLocalizations {
       'wearables_connect_prefix': 'Connect ',
       'wearables_permission_denied':
           'Required permissions weren\'t granted — make sure you allowed health data sharing in device settings.',
+      'wearables_no_data_title': 'No health data found',
+      'wearables_no_data_ios':
+          'Apple Health has nothing to read yet. If you use a non-Apple '
+          'watch, open its own app (Mi Fitness, Zepp, Garmin Connect…) and '
+          'turn on writing to Apple Health, then open it once to sync.',
+      'wearables_no_data_android':
+          'Health Connect has nothing to read yet. Open your watch app and '
+          'allow it to write steps, heart rate and sleep into Health '
+          'Connect, then open it once to sync.',
       'wearables_continue_to_dashboard': 'Continue to Health Dashboard',
       'sync_updated': 'Updated',
       'sync_no_new_data': 'No new data found — check permissions',
@@ -2362,6 +2371,14 @@ class AppLocalizations {
       'wearables_connect_prefix': 'ربط ',
       'wearables_permission_denied':
           'ما انعطت الصلاحيات المطلوبة — تأكد إنك وافقت على مشاركة بيانات الصحة من إعدادات الجهاز.',
+      'wearables_no_data_title': 'ما لقينا بيانات صحية',
+      'wearables_no_data_ios':
+          'Apple Health لسّا فاضي. إذا ساعتك مش آبل، افتح تطبيقها '
+          '(Mi Fitness أو Zepp أو Garmin Connect…) وشغّل الكتابة إلى '
+          'Apple Health، وبعدها افتحه مرّة ليزامن.',
+      'wearables_no_data_android':
+          'Health Connect لسّا فاضي. افتح تطبيق ساعتك واسمحله يكتب الخطوات '
+          'والنبض والنوم في Health Connect، وبعدها افتحه مرّة ليزامن.',
       'wearables_continue_to_dashboard': 'المتابعة للوحة الصحة',
       'sync_updated': 'تم التحديث',
       'sync_no_new_data': 'ما لقينا بيانات جديدة — تأكد من الصلاحيات',

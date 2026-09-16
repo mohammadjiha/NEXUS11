@@ -188,7 +188,7 @@ class PlanSourceBanner extends ConsumerWidget {
             child: Text(
               '${isAr ? 'تتبع' : 'Following'}: $following',
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 14.5.sp,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -210,7 +210,9 @@ class PlanSourceBanner extends ConsumerWidget {
                     ? (prefs.isCoach ? 'خطتي' : 'خطة المدرّب')
                     : (prefs.isCoach ? 'My plan' : "Coach's"),
                 style: TextStyle(
-                  fontSize: 12.sp,
+                  // Kept a step below the label so the pill still reads as a
+                  // control next to the sentence, not as a second heading.
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),

@@ -16,6 +16,7 @@ import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -330,7 +331,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
     required VoidCallback onTap,
     Color iconColor = NexusPalette.ink,
   }) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         width: 11.w,
@@ -376,7 +377,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       );
     }
 
-    return GestureDetector(
+    return Pressable(
       onTap: () => setState(() => _isVideoVisible = true),
       child: Stack(
         fit: StackFit.expand,
@@ -454,7 +455,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             ),
           ),
           SizedBox(height: 2.h),
-          GestureDetector(
+          Pressable(
             onTap: () async {
               final url = Uri.parse(widget.exercise.videoLink);
               if (await canLaunchUrl(url)) {
@@ -520,7 +521,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   }
 
   Widget _formCheckButton(BuildContext context, ExerciseModel exercise) {
-    return GestureDetector(
+    return Pressable(
       onTap: () {
         Navigator.push(
           context,
@@ -773,7 +774,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
     ExerciseModel exercise,
     bool isSaved,
   ) {
-    return GestureDetector(
+    return Pressable(
       onTap: () {
         ref.read(myPlanProvider.notifier).toggleFavorite(exercise);
         setState(() {});

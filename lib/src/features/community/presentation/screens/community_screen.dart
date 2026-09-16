@@ -1534,158 +1534,11 @@ class CommunityScreen extends ConsumerWidget {
 
   /// Report content (App Store Guideline 1.2). Presents a reason picker and
   /// files an immutable report for gym staff / super-admin to review.
-  Future<void> _confirmReport(
-    BuildContext context,
-    WidgetRef ref, {
-    required String targetType,
-    required String targetId,
-    String? postId,
-    required String reportedUserId,
-    String? reportedUserName,
-    String? contentSnapshot,
-  }) async {
-    final me = ref.read(currentUserModelProvider).asData?.value;
-    final gymId = me?.gymId?.trim() ?? '';
-    if (me == null || gymId.isEmpty) return;
 
-    final reasons = <String, String>{
-      'spam': L.t('Spam or misleading', 'محتوى مزعج أو مضلّل'),
-      'harassment': L.t('Harassment or bullying', 'تنمّر أو مضايقة'),
-      'inappropriate':
-          L.t('Inappropriate or offensive', 'محتوى غير لائق أو مسيء'),
-      'violence': L.t('Violence or dangerous', 'عنف أو محتوى خطير'),
-      'other': L.t('Something else', 'سبب آخر'),
-    };
-
-    final chosen = await showModalBottomSheet<String>(
-      useSafeArea: true,
-      context: context,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 0.5.h),
-                child: Text(
-                  L.t('Report', 'الإبلاغ'),
-                  style:
-                      TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
-                child: Text(
-                  L.t('Why are you reporting this?',
-                      'ليش تبلّغ عن هذا المحتوى؟'),
-                  style: TextStyle(
-                      fontSize: 13.sp, color: NexusPalette.muted),
-                ),
-              ),
-              ...reasons.entries.map(
-                (e) => ListTile(
-                  title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
-                  onTap: () => Navigator.pop(ctx, e.key),
-                ),
-              ),
-              SizedBox(height: 1.h),
-            ],
-          ),
-        );
-      },
-    );
-    if (chosen == null) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(communityRepositoryProvider).reportContent(
-            reporterId: me.uid,
-            gymId: gymId,
-            targetType: targetType,
-            targetId: targetId,
-            postId: postId,
-            reportedUserId: reportedUserId,
-            reportedUserName: reportedUserName,
-            contentSnapshot: contentSnapshot,
-            reason: chosen,
-          );
-      messenger.showSnackBar(SnackBar(
-        content: Text(L.t(
-            'Thanks for reporting. Our team will review this within 24 hours.',
-            'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
-      ));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(L.t('Could not send report. Try again.',
-            'تعذّر إرسال البلاغ. حاول مرة أخرى.')),
-      ));
-    }
-  }
 
   /// Block a user (App Store Guideline 1.2). Confirms, then adds them to the
   /// current user's block list so their content disappears from the feed.
-  Future<void> _confirmBlockUser(
-    BuildContext context,
-    WidgetRef ref, {
-    required String blockedUid,
-    String? blockedName,
-  }) async {
-    final me = ref.read(currentUserModelProvider).asData?.value;
-    if (me == null || blockedUid.isEmpty || blockedUid == me.uid) return;
 
-    final name = (blockedName == null || blockedName.trim().isEmpty)
-        ? L.t('this user', 'هذا المستخدم')
-        : blockedName;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text(L.t('Block $name?', 'حظر $name؟'),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
-        content: Text(
-          L.t("You won't see their posts or comments anymore.",
-              'لن ترى منشوراته أو تعليقاته بعد الآن.'),
-          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context),
-                style: const TextStyle(color: NexusPalette.muted)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L.t('Block', 'حظر'),
-                style: const TextStyle(
-                    color: NexusPalette.bad, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref
-          .read(communityRepositoryProvider)
-          .blockUser(me.uid, blockedUid);
-      messenger.showSnackBar(SnackBar(
-        content: Text(L.t('User blocked.', 'تم حظر المستخدم.')),
-      ));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(L.t('Could not block. Try again.',
-            'تعذّر الحظر. حاول مرة أخرى.')),
-      ));
-    }
-  }
 
   Future<void> _confirmDeletePost(
     BuildContext context,
@@ -1728,100 +1581,9 @@ class CommunityScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _confirmDeleteComment(
-    BuildContext context,
-    WidgetRef ref,
-    Post post,
-    Comment comment,
-  ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text(L.t('Delete comment?', 'حذف التعليق؟'),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context),
-                style: const TextStyle(color: NexusPalette.muted)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('delete'.tr(context),
-                style: const TextStyle(
-                    color: NexusPalette.bad, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref
-          .read(communityRepositoryProvider)
-          .deleteComment(post.id, comment.id);
-    } catch (e) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
-    }
-  }
 
-  void _showEditCommentSheet(
-    BuildContext context,
-    WidgetRef ref,
-    Post post,
-    Comment comment,
-  ) {
-    final ctrl = TextEditingController(text: comment.content);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text(L.t('Edit comment', 'تعديل التعليق'),
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 4,
-          style: TextStyle(fontSize: 14.sp),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: NexusPalette.fill,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(3.w),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('cancel'.tr(context),
-                style: const TextStyle(color: NexusPalette.muted)),
-          ),
-          TextButton(
-            onPressed: () async {
-              final text = ctrl.text.trim();
-              Navigator.pop(ctx);
-              if (text.isEmpty || text == comment.content) return;
-              try {
-                await ref
-                    .read(communityRepositoryProvider)
-                    .updateCommentContent(post.id, comment.id, text);
-              } catch (_) {}
-            },
-            child: Text('save'.tr(context),
-                style: const TextStyle(
-                    color: NexusPalette.ink, fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-    );
-  }
+
+
 
   void _showEditPostBottomSheet(
     BuildContext context,
@@ -1959,384 +1721,16 @@ class CommunityScreen extends ConsumerWidget {
     WidgetRef ref,
     Post post,
   ) {
-    final commentController = TextEditingController();
-
-    // ── Pagination: start with 15 comments, load 15 more on scroll-to-bottom.
-    const pageSize = 15;
-    final scrollController = ScrollController();
-    final limitN = ValueNotifier<int>(pageSize);
-    int lastCount = 0; // how many are currently loaded (set in builder)
-    scrollController.addListener(() {
-      if (!scrollController.hasClients) return;
-      final pos = scrollController.position;
-      // Near the bottom AND the last batch filled the limit (so there may be
-      // more) → request the next page.
-      if (pos.pixels >= pos.maxScrollExtent - 200 &&
-          lastCount >= limitN.value) {
-        limitN.value += pageSize;
-      }
-    });
-
-    showModalBottomSheet(useSafeArea: true,
+    showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
       ),
-      builder: (ctx) {
-        return ValueListenableBuilder<int>(
-          valueListenable: limitN,
-          builder: (ctx, limit, _) => Consumer(
-          builder: (context, sheetRef, _) {
-            final commentsAsync = sheetRef.watch(
-              commentsStreamProvider((postId: post.id, limit: limit)),
-            );
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
-              ),
-              child: SizedBox(
-                height: 72.h,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(5.w, 2.h, 3.w, 1.h),
-                      child: Row(
-                        children: [
-                          Text(
-                            'comments_capital'.tr(context),
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w900,
-                              color: NexusPalette.ink,
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            icon: Icon(Icons.close_rounded, size: 20.sp),
-                            onPressed: () => Navigator.pop(ctx),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, color: NexusPalette.line),
-                    Expanded(
-                      child: commentsAsync.when(
-                        loading: () => const Center(
-                          child: CircularProgressIndicator(
-                            color: NexusPalette.ink,
-                          ),
-                        ),
-                        error: (e, st) => Center(
-                          child: Text(
-                            "${'error_loading_comments'.tr(context)}$e",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: NexusPalette.muted,
-                            ),
-                          ),
-                        ),
-                        data: (comments) {
-                          lastCount = comments.length;
-                          final myUid = sheetRef
-                              .read(authStateProvider)
-                              .asData
-                              ?.value
-                              ?.uid;
-                          // Hide comments from blocked users (App Store 1.2).
-                          final blocked = sheetRef
-                                  .read(currentUserModelProvider)
-                                  .asData
-                                  ?.value
-                                  ?.blockedUsers ??
-                              const <String>[];
-                          if (blocked.isNotEmpty) {
-                            comments = comments
-                                .where((c) => !blocked.contains(c.userId))
-                                .toList();
-                          }
-                          if (comments.isEmpty) {
-                            return Center(
-                              child: Text(
-                                'no_comments_yet_capital'.tr(context),
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NexusPalette.muted,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            );
-                          }
-
-                          // Full batch → there may be more to page in.
-                          final hasMore = comments.length >= limit;
-                          return ListView.separated(
-                            controller: scrollController,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 5.w,
-                              vertical: 2.h,
-                            ),
-                            itemCount: comments.length + (hasMore ? 1 : 0),
-                            separatorBuilder: (context, index) =>
-                                SizedBox(height: 1.5.h),
-                            itemBuilder: (context, index) {
-                              if (index >= comments.length) {
-                                return Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 2.h),
-                                  child: const Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: NexusPalette.muted,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }
-                              final comment = comments[index];
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  UserAvatar(
-                                    size: 9.w,
-                                    imageRef: comment.userAvatar,
-                                    initials: comment.userName.trim().isEmpty
-                                        ? ''
-                                        : String.fromCharCode(
-                                            comment.userName.trim().runes.first,
-                                          ),
-                                  ),
-                                  SizedBox(width: 3.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(
-                                              comment.userName,
-                                              style: TextStyle(
-                                                fontSize: 13.sp,
-                                                fontWeight: FontWeight.w900,
-                                                color: NexusPalette.ink,
-                                              ),
-                                            ),
-                                            SizedBox(width: 2.w),
-                                            Text(
-                                              timeago.format(comment.createdAt),
-                                              style: TextStyle(
-                                                fontSize: 11.sp,
-                                                color: NexusPalette.muted,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        SizedBox(height: 0.4.h),
-                                        Text(
-                                          comment.content,
-                                          style: TextStyle(
-                                            fontSize: 13.5.sp,
-                                            height: 1.35,
-                                            color: NexusPalette.ink,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Owner-only edit/delete for this comment.
-                                  if (comment.userId == myUid)
-                                    PopupMenuButton<String>(
-                                      padding: EdgeInsets.zero,
-                                      icon: Icon(Icons.more_horiz_rounded,
-                                          size: 16.sp,
-                                          color: NexusPalette.muted),
-                                      onSelected: (v) {
-                                        if (v == 'edit') {
-                                          _showEditCommentSheet(
-                                              context, ref, post, comment);
-                                        } else if (v == 'delete') {
-                                          _confirmDeleteComment(
-                                              context, ref, post, comment);
-                                        }
-                                      },
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(
-                                          value: 'edit',
-                                          child: Text(L.t('Edit', 'تعديل')),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text(
-                                            L.t('Delete', 'حذف'),
-                                            style: const TextStyle(
-                                                color: NexusPalette.bad),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  // Non-owner: report the comment or block
-                                  // its author (App Store 1.2).
-                                  else
-                                    PopupMenuButton<String>(
-                                      padding: EdgeInsets.zero,
-                                      icon: Icon(Icons.more_horiz_rounded,
-                                          size: 16.sp,
-                                          color: NexusPalette.muted),
-                                      onSelected: (v) {
-                                        if (v == 'report') {
-                                          _confirmReport(
-                                            context,
-                                            ref,
-                                            targetType: 'comment',
-                                            targetId: comment.id,
-                                            postId: post.id,
-                                            reportedUserId: comment.userId,
-                                            reportedUserName: comment.userName,
-                                            contentSnapshot: comment.content,
-                                          );
-                                        } else if (v == 'block') {
-                                          _confirmBlockUser(
-                                            context,
-                                            ref,
-                                            blockedUid: comment.userId,
-                                            blockedName: comment.userName,
-                                          );
-                                        }
-                                      },
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(
-                                          value: 'report',
-                                          child: Text(L.t(
-                                              'Report', 'إبلاغ')),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'block',
-                                          child: Text(
-                                            L.t('Block user', 'حظر المستخدم'),
-                                            style: const TextStyle(
-                                                color: NexusPalette.bad),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                    const Divider(height: 1, color: NexusPalette.line),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: commentController,
-                              minLines: 1,
-                              maxLines: 3,
-                              style: TextStyle(fontSize: 14.sp),
-                              decoration: InputDecoration(
-                                hintText: 'write_a_comment'.tr(context),
-                                hintStyle: TextStyle(
-                                  color: NexusPalette.faint,
-                                  fontSize: 14.sp,
-                                ),
-                                filled: true,
-                                fillColor: NexusPalette.fill,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(5.w),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 4.w,
-                                  vertical: 1.3.h,
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 2.w),
-                          IconButton(
-                            onPressed: () async {
-                              final content = commentController.text.trim();
-                              if (content.isEmpty) return;
-
-                              final authUser = sheetRef
-                                  .read(authStateProvider)
-                                  .asData
-                                  ?.value;
-                              final userModel = sheetRef
-                                  .read(currentUserModelProvider)
-                                  .asData
-                                  ?.value;
-                              if (authUser == null || userModel == null) {
-                                return;
-                              }
-
-                              final now = DateTime.now();
-                              final comment = Comment(
-                                id: now.millisecondsSinceEpoch.toString(),
-                                gymId: post.gymId,
-                                postId: post.id,
-                                userId: authUser.uid,
-                                userName: _displayName(userModel),
-                                // The ref, so a chosen avatar travels with the
-                                // comment the same way it does with a post.
-                                userAvatar: avatarRef(
-                                  photoUrl: userModel.photoUrl,
-                                  avatarId: userModel.avatarId,
-                                ),
-                                content: content,
-                                createdAt: now,
-                              );
-
-                              commentController.clear();
-
-                              try {
-                                await sheetRef
-                                    .read(communityRepositoryProvider)
-                                    .addComment(post.id, comment);
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        "${'failed_to_comment'.tr(context)}$e",
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                            icon: Icon(
-                              Icons.send_rounded,
-                              size: 20.sp,
-                              color: NexusPalette.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-          ),
-        );
-      },
-    ).whenComplete(() {
-      scrollController.dispose();
-      limitN.dispose();
-      commentController.dispose();
-    });
+      builder: (ctx) => _CommentsSheet(post: post),
+    );
   }
 
   void _showCreatePostBottomSheet(BuildContext context, WidgetRef ref) {
@@ -2553,15 +1947,7 @@ class CommunityScreen extends ConsumerWidget {
         normalized == 'superadmin';
   }
 
-  String _displayName(UserModel user) {
-    final name = [user.firstName, user.lastName]
-        .where((part) => part != null && part.trim().isNotEmpty)
-        .map((part) => part!.trim())
-        .join(' ');
-    if (name.isNotEmpty) return name;
-    if (user.email.trim().isNotEmpty) return user.email.split('@').first;
-    return 'Player';
-  }
+
 }
 
 
@@ -2571,3 +1957,702 @@ class CommunityScreen extends ConsumerWidget {
 /// a TextEditingController that nothing ever disposed, and it could not show
 /// a picked image because a builder has no state to put it in.
 ///
+
+// ── Shared community actions ─────────────────────────────────────────────────
+//
+// Moved off the screen's State and up to the top level.
+//
+// They were private methods on the screen's State, which made them unreachable
+// from _CommentsSheet — the comments sheet is its own widget now (see the note
+// on that class), and Dart gives no way to call another class's private
+// instance methods.
+//
+// Nothing was lost in the move: each already took `context` and `ref` as
+// explicit parameters and touched no field of the class it lived on. They were
+// static helpers wearing an instance method's clothes, and both the screen and
+// the sheet call them exactly as before.
+
+Future<void> _confirmReport(
+  BuildContext context,
+  WidgetRef ref, {
+  required String targetType,
+  required String targetId,
+  String? postId,
+  required String reportedUserId,
+  String? reportedUserName,
+  String? contentSnapshot,
+}) async {
+  final me = ref.read(currentUserModelProvider).asData?.value;
+  final gymId = me?.gymId?.trim() ?? '';
+  if (me == null || gymId.isEmpty) return;
+
+  final reasons = <String, String>{
+    'spam': L.t('Spam or misleading', 'محتوى مزعج أو مضلّل'),
+    'harassment': L.t('Harassment or bullying', 'تنمّر أو مضايقة'),
+    'inappropriate':
+        L.t('Inappropriate or offensive', 'محتوى غير لائق أو مسيء'),
+    'violence': L.t('Violence or dangerous', 'عنف أو محتوى خطير'),
+    'other': L.t('Something else', 'سبب آخر'),
+  };
+
+  final chosen = await showModalBottomSheet<String>(
+    useSafeArea: true,
+    context: context,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+    ),
+    builder: (ctx) {
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 0.5.h),
+              child: Text(
+                L.t('Report', 'الإبلاغ'),
+                style:
+                    TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
+              child: Text(
+                L.t('Why are you reporting this?',
+                    'ليش تبلّغ عن هذا المحتوى؟'),
+                style: TextStyle(
+                    fontSize: 13.sp, color: NexusPalette.muted),
+              ),
+            ),
+            ...reasons.entries.map(
+              (e) => ListTile(
+                title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
+                onTap: () => Navigator.pop(ctx, e.key),
+              ),
+            ),
+            SizedBox(height: 1.h),
+          ],
+        ),
+      );
+    },
+  );
+  if (chosen == null) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(communityRepositoryProvider).reportContent(
+          reporterId: me.uid,
+          gymId: gymId,
+          targetType: targetType,
+          targetId: targetId,
+          postId: postId,
+          reportedUserId: reportedUserId,
+          reportedUserName: reportedUserName,
+          contentSnapshot: contentSnapshot,
+          reason: chosen,
+        );
+    messenger.showSnackBar(SnackBar(
+      content: Text(L.t(
+          'Thanks for reporting. Our team will review this within 24 hours.',
+          'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
+    ));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(
+      content: Text(L.t('Could not send report. Try again.',
+          'تعذّر إرسال البلاغ. حاول مرة أخرى.')),
+    ));
+  }
+}
+
+Future<void> _confirmBlockUser(
+  BuildContext context,
+  WidgetRef ref, {
+  required String blockedUid,
+  String? blockedName,
+}) async {
+  final me = ref.read(currentUserModelProvider).asData?.value;
+  if (me == null || blockedUid.isEmpty || blockedUid == me.uid) return;
+
+  final name = (blockedName == null || blockedName.trim().isEmpty)
+      ? L.t('this user', 'هذا المستخدم')
+      : blockedName;
+
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+      title: Text(L.t('Block $name?', 'حظر $name؟'),
+          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+      content: Text(
+        L.t("You won't see their posts or comments anymore.",
+            'لن ترى منشوراته أو تعليقاته بعد الآن.'),
+        style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text('cancel'.tr(context),
+              style: const TextStyle(color: NexusPalette.muted)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(L.t('Block', 'حظر'),
+              style: const TextStyle(
+                  color: NexusPalette.bad, fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref
+        .read(communityRepositoryProvider)
+        .blockUser(me.uid, blockedUid);
+    messenger.showSnackBar(SnackBar(
+      content: Text(L.t('User blocked.', 'تم حظر المستخدم.')),
+    ));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(
+      content: Text(L.t('Could not block. Try again.',
+          'تعذّر الحظر. حاول مرة أخرى.')),
+    ));
+  }
+}
+
+Future<void> _confirmDeleteComment(
+  BuildContext context,
+  WidgetRef ref,
+  Post post,
+  Comment comment,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+      title: Text(L.t('Delete comment?', 'حذف التعليق؟'),
+          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text('cancel'.tr(context),
+              style: const TextStyle(color: NexusPalette.muted)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text('delete'.tr(context),
+              style: const TextStyle(
+                  color: NexusPalette.bad, fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref
+        .read(communityRepositoryProvider)
+        .deleteComment(post.id, comment.id);
+  } catch (e) {
+    messenger.showSnackBar(
+        SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+  }
+}
+
+void _showEditCommentSheet(
+  BuildContext context,
+  WidgetRef ref,
+  Post post,
+  Comment comment,
+) {
+  final ctrl = TextEditingController(text: comment.content);
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+      title: Text(L.t('Edit comment', 'تعديل التعليق'),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 4,
+        style: TextStyle(fontSize: 14.sp),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: NexusPalette.fill,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.w),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text('cancel'.tr(context),
+              style: const TextStyle(color: NexusPalette.muted)),
+        ),
+        TextButton(
+          onPressed: () async {
+            final text = ctrl.text.trim();
+            Navigator.pop(ctx);
+            if (text.isEmpty || text == comment.content) return;
+            try {
+              await ref
+                  .read(communityRepositoryProvider)
+                  .updateCommentContent(post.id, comment.id, text);
+            } catch (_) {}
+          },
+          child: Text('save'.tr(context),
+              style: const TextStyle(
+                  color: NexusPalette.ink, fontWeight: FontWeight.w800)),
+        ),
+      ],
+    ),
+  );
+}
+
+String _displayName(UserModel user) {
+  final name = [user.firstName, user.lastName]
+      .where((part) => part != null && part.trim().isNotEmpty)
+      .map((part) => part!.trim())
+      .join(' ');
+  if (name.isNotEmpty) return name;
+  if (user.email.trim().isNotEmpty) return user.email.split('@').first;
+  return 'Player';
+}
+
+/// The comments sheet, as a widget that OWNS its controllers.
+///
+/// WHY THIS IS NOT A CLOSURE ANY MORE
+/// ──────────────────────────────────
+/// It used to be built inline, with the controllers created beside
+/// showModalBottomSheet and torn down in `.whenComplete`:
+///
+///     ).whenComplete(() {
+///       scrollController.dispose();
+///       commentController.dispose();
+///     });
+///
+/// whenComplete fires the moment Navigator.pop is called — NOT when the
+/// closing animation ends. The sheet is still on screen and the TextField is
+/// still mounted and still listening, so disposing its controller there pulls
+/// the ground out from under a live widget:
+///
+///     'package:flutter/src/widgets/framework.dart':
+///     Failed assertion: '_dependents.isEmpty': is not true
+///
+/// The TextField then reports an infinite height mid-layout, which is the
+/// "RenderFlex overflowed by Infinity pixels" that follows. It only appeared
+/// when the sheet was flicked down FAST: wait for the animation and the widget
+/// is already gone before the dispose lands, so the race never opens.
+///
+/// A State's dispose() runs after the element is unmounted, which is the one
+/// moment that is always safe. Same fix as the weight-logging sheet.
+///
+/// ConsumerStatefulWidget rather than StatefulWidget: the tree below hands
+/// `ref` to the shared action helpers, and a plain State has none.
+class _CommentsSheet extends ConsumerStatefulWidget {
+  const _CommentsSheet({required this.post});
+
+  final Post post;
+
+  @override
+  ConsumerState<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
+  final commentController = TextEditingController();
+  final scrollController = ScrollController();
+
+  /// Pagination: start with 15 comments, load 15 more on scroll-to-bottom.
+  static const pageSize = 15;
+  final limitN = ValueNotifier<int>(pageSize);
+
+  /// How many are currently loaded — set by the builder below.
+  int lastCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!scrollController.hasClients) return;
+    final pos = scrollController.position;
+    // Near the bottom AND the last batch filled the limit (so there may be
+    // more) → request the next page.
+    if (pos.pixels >= pos.maxScrollExtent - 200 && lastCount >= limitN.value) {
+      limitN.value += pageSize;
+    }
+  }
+
+  @override
+  void dispose() {
+    // Removed before disposing: the listener was attached to a local variable
+    // with nothing ever detaching it, and its lifetime is now the State's.
+    scrollController.removeListener(_onScroll);
+    scrollController.dispose();
+    limitN.dispose();
+    commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = widget.post;
+    return ValueListenableBuilder<int>(
+      valueListenable: limitN,
+      builder: (ctx, limit, _) => Consumer(
+      builder: (context, sheetRef, _) {
+        final commentsAsync = sheetRef.watch(
+          commentsStreamProvider((postId: post.id, limit: limit)),
+        );
+
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).viewPadding.bottom + 2.h,
+          ),
+          child: SizedBox(
+            height: 72.h,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 3.w, 1.h),
+                  child: Row(
+                    children: [
+                      Text(
+                        'comments_capital'.tr(context),
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w900,
+                          color: NexusPalette.ink,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, size: 20.sp),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: NexusPalette.line),
+                Expanded(
+                  child: commentsAsync.when(
+                    loading: () => const Center(
+                      child: CircularProgressIndicator(
+                        color: NexusPalette.ink,
+                      ),
+                    ),
+                    error: (e, st) => Center(
+                      child: Text(
+                        "${'error_loading_comments'.tr(context)}$e",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: NexusPalette.muted,
+                        ),
+                      ),
+                    ),
+                    data: (comments) {
+                      lastCount = comments.length;
+                      final myUid = sheetRef
+                          .read(authStateProvider)
+                          .asData
+                          ?.value
+                          ?.uid;
+                      // Hide comments from blocked users (App Store 1.2).
+                      final blocked = sheetRef
+                              .read(currentUserModelProvider)
+                              .asData
+                              ?.value
+                              ?.blockedUsers ??
+                          const <String>[];
+                      if (blocked.isNotEmpty) {
+                        comments = comments
+                            .where((c) => !blocked.contains(c.userId))
+                            .toList();
+                      }
+                      if (comments.isEmpty) {
+                        return Center(
+                          child: Text(
+                            'no_comments_yet_capital'.tr(context),
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              color: NexusPalette.muted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        );
+                      }
+
+                      // Full batch → there may be more to page in.
+                      final hasMore = comments.length >= limit;
+                      return ListView.separated(
+                        controller: scrollController,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5.w,
+                          vertical: 2.h,
+                        ),
+                        itemCount: comments.length + (hasMore ? 1 : 0),
+                        separatorBuilder: (context, index) =>
+                            SizedBox(height: 1.5.h),
+                        itemBuilder: (context, index) {
+                          if (index >= comments.length) {
+                            return Padding(
+                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                              child: const Center(
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: NexusPalette.muted,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          final comment = comments[index];
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              UserAvatar(
+                                size: 9.w,
+                                imageRef: comment.userAvatar,
+                                initials: comment.userName.trim().isEmpty
+                                    ? ''
+                                    : String.fromCharCode(
+                                        comment.userName.trim().runes.first,
+                                      ),
+                              ),
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          comment.userName,
+                                          style: TextStyle(
+                                            fontSize: 13.sp,
+                                            fontWeight: FontWeight.w900,
+                                            color: NexusPalette.ink,
+                                          ),
+                                        ),
+                                        SizedBox(width: 2.w),
+                                        Text(
+                                          timeago.format(comment.createdAt),
+                                          style: TextStyle(
+                                            fontSize: 11.sp,
+                                            color: NexusPalette.muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 0.4.h),
+                                    Text(
+                                      comment.content,
+                                      style: TextStyle(
+                                        fontSize: 13.5.sp,
+                                        height: 1.35,
+                                        color: NexusPalette.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Owner-only edit/delete for this comment.
+                              if (comment.userId == myUid)
+                                PopupMenuButton<String>(
+                                  padding: EdgeInsets.zero,
+                                  icon: Icon(Icons.more_horiz_rounded,
+                                      size: 16.sp,
+                                      color: NexusPalette.muted),
+                                  onSelected: (v) {
+                                    if (v == 'edit') {
+                                      _showEditCommentSheet(
+                                          context, ref, post, comment);
+                                    } else if (v == 'delete') {
+                                      _confirmDeleteComment(
+                                          context, ref, post, comment);
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text(L.t('Edit', 'تعديل')),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text(
+                                        L.t('Delete', 'حذف'),
+                                        style: const TextStyle(
+                                            color: NexusPalette.bad),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              // Non-owner: report the comment or block
+                              // its author (App Store 1.2).
+                              else
+                                PopupMenuButton<String>(
+                                  padding: EdgeInsets.zero,
+                                  icon: Icon(Icons.more_horiz_rounded,
+                                      size: 16.sp,
+                                      color: NexusPalette.muted),
+                                  onSelected: (v) {
+                                    if (v == 'report') {
+                                      _confirmReport(
+                                        context,
+                                        ref,
+                                        targetType: 'comment',
+                                        targetId: comment.id,
+                                        postId: post.id,
+                                        reportedUserId: comment.userId,
+                                        reportedUserName: comment.userName,
+                                        contentSnapshot: comment.content,
+                                      );
+                                    } else if (v == 'block') {
+                                      _confirmBlockUser(
+                                        context,
+                                        ref,
+                                        blockedUid: comment.userId,
+                                        blockedName: comment.userName,
+                                      );
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: 'report',
+                                      child: Text(L.t(
+                                          'Report', 'إبلاغ')),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'block',
+                                      child: Text(
+                                        L.t('Block user', 'حظر المستخدم'),
+                                        style: const TextStyle(
+                                            color: NexusPalette.bad),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const Divider(height: 1, color: NexusPalette.line),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: commentController,
+                          minLines: 1,
+                          maxLines: 3,
+                          style: TextStyle(fontSize: 14.sp),
+                          decoration: InputDecoration(
+                            hintText: 'write_a_comment'.tr(context),
+                            hintStyle: TextStyle(
+                              color: NexusPalette.faint,
+                              fontSize: 14.sp,
+                            ),
+                            filled: true,
+                            fillColor: NexusPalette.fill,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(5.w),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 4.w,
+                              vertical: 1.3.h,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 2.w),
+                      IconButton(
+                        onPressed: () async {
+                          final content = commentController.text.trim();
+                          if (content.isEmpty) return;
+
+                          final authUser = sheetRef
+                              .read(authStateProvider)
+                              .asData
+                              ?.value;
+                          final userModel = sheetRef
+                              .read(currentUserModelProvider)
+                              .asData
+                              ?.value;
+                          if (authUser == null || userModel == null) {
+                            return;
+                          }
+
+                          final now = DateTime.now();
+                          final comment = Comment(
+                            id: now.millisecondsSinceEpoch.toString(),
+                            gymId: post.gymId,
+                            postId: post.id,
+                            userId: authUser.uid,
+                            userName: _displayName(userModel),
+                            // The ref, so a chosen avatar travels with the
+                            // comment the same way it does with a post.
+                            userAvatar: avatarRef(
+                              photoUrl: userModel.photoUrl,
+                              avatarId: userModel.avatarId,
+                            ),
+                            content: content,
+                            createdAt: now,
+                          );
+
+                          commentController.clear();
+
+                          try {
+                            await sheetRef
+                                .read(communityRepositoryProvider)
+                                .addComment(post.id, comment);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    "${'failed_to_comment'.tr(context)}$e",
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        icon: Icon(
+                          Icons.send_rounded,
+                          size: 20.sp,
+                          color: NexusPalette.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      ),
+    );
+  }
+}
