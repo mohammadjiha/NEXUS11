@@ -12,10 +12,113 @@ class ExercisesRepository {
   ExercisesRepository({FirebaseFirestore? firestore})
     : _firestore = firestore ?? FirebaseFirestore.instance;
 
+  /// The bundled asset is the BASE; Firestore is an overlay on top of it.
+  ///
+  /// WHY IT IS NOT "FIRESTORE IF PRESENT, ELSE ASSET"
+  /// ────────────────────────────────────────────────
+  /// It used to be exactly that:
+  ///
+  ///   if (firestoreGroups.isNotEmpty) return firestoreGroups;
+  ///   return _loadExercisesFromAsset();
+  ///
+  /// All or nothing. The collection was empty, so the app read all 1,189
+  /// exercises from the asset and everything worked — but the first moment a
+  /// single exercise was written to Firestore, that one document became the
+  /// ENTIRE library and the other 1,188 vanished from every screen. Adding one
+  /// exercise would have deleted the app's content.
+  ///
+  /// Making Firestore an overlay also keeps the bill and the cold start sane.
+  /// Mirroring the whole library into Firestore would be the other way to stay
+  /// safe, but it costs 1,189 document reads and ~2.2 MB on every launch, per
+  /// player — past the free read tier at roughly 42 daily users, and slow on a
+  /// phone data connection. As an overlay, Firestore carries only what actually
+  /// differs: today 23 documents, ~30 KB.
+  ///
+  /// The asset also means the library still works with no network at all.
   Future<List<MuscleGroupModel>> loadExercises() async {
-    final firestoreGroups = await _loadExercisesFromFirestore();
-    if (firestoreGroups.isNotEmpty) return firestoreGroups;
-    return _loadExercisesFromAsset();
+    final base = await _loadExercisesFromAsset();
+    final overlay = await _loadExercisesFromFirestore();
+    if (overlay.isEmpty) return base;
+    if (base.isEmpty) return overlay;
+    return _merge(base, overlay);
+  }
+
+  /// Lays [overlay] over [base], matching on the exercise's English name.
+  ///
+  /// Name is the merge key because it is already the app's join key everywhere
+  /// else — favourites, saved routines, and exerciseByNameProvider (which finds
+  /// an exercise's video) all match on it. Anything else would let a Firestore
+  /// edit and the rest of the app disagree about which exercise is which.
+  ///
+  /// Same name  → the Firestore entry REPLACES the asset one, so an existing
+  ///              exercise can be given an Arabic name or a new video without
+  ///              shipping a build.
+  /// New name   → appended to its muscle group.
+  /// New group  → appended to the list.
+  static List<MuscleGroupModel> _merge(
+    List<MuscleGroupModel> base,
+    List<MuscleGroupModel> overlay,
+  ) {
+    String key(String name) => name.trim().toLowerCase();
+
+    // Flatten the overlay so a document can override an exercise regardless of
+    // which muscle group Firestore filed it under.
+    final overrides = <String, ExerciseModel>{};
+    for (final group in overlay) {
+      for (final exercise in group.exercises) {
+        overrides[key(exercise.name)] = exercise;
+      }
+    }
+
+    final used = <String>{};
+    final merged = <MuscleGroupModel>[];
+
+    for (final group in base) {
+      final exercises = <ExerciseModel>[];
+      for (final exercise in group.exercises) {
+        final k = key(exercise.name);
+        final override = overrides[k];
+        if (override != null) {
+          used.add(k);
+          exercises.add(override);
+        } else {
+          exercises.add(exercise);
+        }
+      }
+      merged.add(
+        MuscleGroupModel(
+          muscleGroup: group.muscleGroup,
+          muscleGroupAr: group.muscleGroupAr,
+          image: group.image,
+          exercises: exercises,
+        ),
+      );
+    }
+
+    // Whatever the overlay held that the asset has no exercise for is genuinely
+    // new — file it under its own muscle group, creating the group if needed.
+    for (final group in overlay) {
+      for (final exercise in group.exercises) {
+        if (used.contains(key(exercise.name))) continue;
+        final index = merged.indexWhere(
+          (m) => key(m.muscleGroup) == key(group.muscleGroup),
+        );
+        if (index == -1) {
+          merged.add(
+            MuscleGroupModel(
+              muscleGroup: group.muscleGroup,
+              muscleGroupAr: group.muscleGroupAr,
+              image: group.image,
+              exercises: [exercise],
+            ),
+          );
+        } else {
+          merged[index].exercises.add(exercise);
+        }
+      }
+    }
+
+    return merged;
   }
 
   Future<List<MuscleGroupModel>> _loadExercisesFromFirestore() async {
