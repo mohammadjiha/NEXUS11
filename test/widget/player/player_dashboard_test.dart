@@ -48,18 +48,18 @@ UserModel _player({
 Widget _wrap(SharedPreferences prefs, UserModel user) {
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const PlayerDashboardScreen()),
+      GoRoute(path: '/', builder: (_, _) => const PlayerDashboardScreen()),
       GoRoute(
         path: '/admin',
-        builder: (_, __) => const Scaffold(body: Text('ADMIN_ROUTE')),
+        builder: (_, _) => const Scaffold(body: Text('ADMIN_ROUTE')),
       ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, __) => const Scaffold(body: Text('ONBOARDING_ROUTE')),
+        builder: (_, _) => const Scaffold(body: Text('ONBOARDING_ROUTE')),
       ),
       GoRoute(
         path: '/account_suspended',
-        builder: (_, __) => const Scaffold(body: Text('SUSPENDED_ROUTE')),
+        builder: (_, _) => const Scaffold(body: Text('SUSPENDED_ROUTE')),
       ),
     ],
   );
@@ -73,7 +73,7 @@ Widget _wrap(SharedPreferences prefs, UserModel user) {
       currentUserFirstNameProvider.overrideWith((_) => user.firstName),
     ],
     child: Sizer(
-      builder: (_, __, ___) => MaterialApp.router(
+      builder: (_, _, _) => MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
         localizationsDelegates: const [

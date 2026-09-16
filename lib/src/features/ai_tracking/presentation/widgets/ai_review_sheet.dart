@@ -112,7 +112,7 @@ Future<Map<String, dynamic>?> showAiReviewSheet(
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetContext, null),
+                        onPressed: () => Navigator.pop(sheetContext),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: gray,
                           side: BorderSide(

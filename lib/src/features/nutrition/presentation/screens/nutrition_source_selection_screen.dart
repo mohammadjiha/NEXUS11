@@ -6,9 +6,9 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../../../core/widgets/pressable.dart';
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -379,7 +379,6 @@ class _NutritionSourceSelectionScreenState
   Widget _buildFeaturedCard(BuildContext context) {
     final selected = _selected == 'ai';
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = 'ai'),
       child: Container(
         padding: EdgeInsets.all(4.4.w),
@@ -525,7 +524,6 @@ class _NutritionSourceSelectionScreenState
   }) {
     final selected = _selected == source;
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = source),
       child: Container(
         padding: EdgeInsets.all(4.w),
@@ -602,7 +600,6 @@ class _NutritionSourceSelectionScreenState
     required VoidCallback onTap,
   }) {
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.4.h),

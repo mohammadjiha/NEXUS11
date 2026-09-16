@@ -6,21 +6,21 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../profile/data/avatar_catalog.dart';
+import '../../../resources/presentation/screens/resources_admin_screen.dart';
+import '../../../resources/presentation/screens/resources_tab.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
-import '../../../profile/data/avatar_catalog.dart';
 import '../../domain/models/post_model.dart';
 import 'create_post_screen.dart';
-import '../../../../core/widgets/ad_banner_widget.dart';
-import '../../../resources/presentation/screens/resources_tab.dart';
-import '../../../resources/presentation/screens/resources_admin_screen.dart';
-import '../../../../core/utils/role_utils.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 // Leaderboard mode: false = Overall, true = Strength
 /// Which half of this screen is showing: the gym's feed, or the global

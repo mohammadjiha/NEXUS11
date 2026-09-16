@@ -17,7 +17,7 @@ final followedWeeklyPlanProvider = Provider<Map<String, RoutineModel>>((ref) {
   final prefs = ref.watch(planSourceProvider).asData?.value;
 
   // ── Coach plan ─────────────────────────────────────────────────────────────
-  if (prefs?.isCoach == true) {
+  if (prefs?.isCoach ?? false) {
     final plan = ref.watch(coachPlanProvider).asData?.value;
     return plan != null ? Map<String, RoutineModel>.from(plan.days) : {};
   }

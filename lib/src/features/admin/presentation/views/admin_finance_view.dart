@@ -12,11 +12,11 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
-import '../../../../../core/localization/app_localizations.dart';
 
 class AdminFinanceView extends ConsumerStatefulWidget {
   const AdminFinanceView({super.key});

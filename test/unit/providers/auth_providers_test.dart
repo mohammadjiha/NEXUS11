@@ -77,8 +77,8 @@ UserModel _userModel({String? firstName, String? lastName}) => UserModel(
 /// pumpAndSettle() keeps flushing microtasks until nothing is pending, which
 /// guarantees all layers complete before assertions run.
 Future<void> _settle(ProviderContainer container, WidgetTester tester) async {
-  container.listen(authStateProvider, (_, __) {}, fireImmediately: true);
-  container.listen(currentUserModelProvider, (_, __) {}, fireImmediately: true);
+  container.listen(authStateProvider, (_, _) {}, fireImmediately: true);
+  container.listen(currentUserModelProvider, (_, _) {}, fireImmediately: true);
   await tester.pumpAndSettle();
 }
 

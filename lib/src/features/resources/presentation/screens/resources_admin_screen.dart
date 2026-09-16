@@ -240,7 +240,7 @@ class ResourcesAdminScreen extends ConsumerWidget {
                     ],
                   ),
                 );
-                if (ok == true) {
+                if (ok ?? false) {
                   await ref
                       .read(resourcesRepositoryProvider)
                       .delete(item.id);

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
@@ -11,7 +12,6 @@ import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
 import '../../../nutrition/domain/models/daily_meal_tracking.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../../../core/theme/nexus_palette.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'meal_tracking_screen.dart';

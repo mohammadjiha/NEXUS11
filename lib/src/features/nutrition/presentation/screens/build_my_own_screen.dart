@@ -9,22 +9,22 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
-import '../../utils/meal_labels.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../data/food_repository.dart';
-import '../../providers/food_image_provider.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
+import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';
+import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
-import '../../../../core/services/ad_manager.dart';
-import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../../../core/theme/nexus_palette.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.
@@ -134,8 +134,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           if (decoded['targetCarbs'] != null) {
             _targetCarbs = (decoded['targetCarbs'] as num).toInt();
           }
-          if (decoded['targetFat'] != null)
+          if (decoded['targetFat'] != null) {
             _targetFat = (decoded['targetFat'] as num).toInt();
+          }
           if (decoded['targetFiber'] != null) {
             _targetFiber = (decoded['targetFiber'] as num).toInt();
           }

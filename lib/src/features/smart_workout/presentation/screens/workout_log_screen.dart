@@ -348,7 +348,7 @@ class WorkoutLogScreen extends ConsumerWidget {
         // exercise ended and the next began.
         border: isFirst
             ? null
-            : Border(top: BorderSide(color: NexusPalette.line, width: 0.5)),
+            : const Border(top: BorderSide(color: NexusPalette.line, width: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

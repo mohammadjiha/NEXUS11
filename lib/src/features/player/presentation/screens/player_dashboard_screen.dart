@@ -15,6 +15,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/auth/data/auth_repository.dart';
@@ -36,11 +37,10 @@ import '../../../../features/smart_workout/providers/split_setup_provider.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../providers/dashboard_providers.dart';
-import 'fitness_score_screen.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
-import '../../../../core/widgets/pressable.dart';
+import 'fitness_score_screen.dart';
 
 // ── Dashboard palette ────────────────────────────────────────────────────────
 // The screen used to be built on #FA4D5E (red) over an #F5F5F7 page. The
@@ -83,7 +83,7 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
   // generated plan here, so the two plans can never blend — e.g. the coach
   // routine getting mapped onto the self-plan's day/rest schedule. Full switch:
   // coach source → coach data only.
-  if (planPrefs?.isCoach == true) {
+  if (planPrefs?.isCoach ?? false) {
     return ref
         .watch(coachPlanProvider)
         .asData
@@ -166,7 +166,7 @@ final todayWorkoutStateProvider = Provider<TodayWorkoutState>((ref) {
     return TodayWorkoutState.scheduled;
   }
   final planPrefs = ref.watch(planSourceProvider).asData?.value;
-  if (planPrefs?.isCoach == true) return TodayWorkoutState.coachEmpty;
+  if (planPrefs?.isCoach ?? false) return TodayWorkoutState.coachEmpty;
 
   final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
   return hasPlan ? TodayWorkoutState.restDay : TodayWorkoutState.noPlan;
@@ -802,7 +802,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
                   // ── Greeting ─────────────────────────────────────────────
                   Pressable(
-                    behavior: HitTestBehavior.opaque,
                     onTap: openProfile,
                     child: Row(
                       children: [
@@ -923,7 +922,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           alignment: Alignment.center,
           children: [
             Icon(icon, color: Colors.white, size: 21.sp),
-            if (badge != null) badge,
+            ?badge,
           ],
         ),
       ),
@@ -979,7 +978,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         ),
         Pressable(
           onTap: onTap,
-          behavior: HitTestBehavior.opaque,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1210,7 +1208,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   }) {
     final subtle = fg.withValues(alpha: 0.65);
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 42.w,
@@ -1708,11 +1705,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,
         itemCount: meals.length,
-        separatorBuilder: (_, __) => SizedBox(width: 3.w),
+        separatorBuilder: (_, _) => SizedBox(width: 3.w),
         itemBuilder: (context, i) {
           final meal = meals[i];
           return Pressable(
-            behavior: HitTestBehavior.opaque,
             onTap: () =>
                 ref.read(bottomNavIndexProvider.notifier).setIndex(3),
             child: Container(
@@ -1892,7 +1888,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
               _coachRow(
                 iconOverride: const AppIcon(
                   AppIcons.aiChat,
-                  size: 26,
                   color: Colors.white,
                 ),
                 iconBg: kBrandOrange,
@@ -1914,7 +1909,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 // the nutrition screen, where it represents the plan he wrote.
                 iconOverride: const AppIcon(
                   AppIcons.humanCoach,
-                  size: 26,
                   tintable: false,
                 ),
                 iconBg: Colors.white.withValues(alpha: 0.10),
@@ -1943,7 +1937,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     required VoidCallback onTap,
   }) {
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(4.w),
@@ -2227,7 +2220,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     if (isCentre) {
       return Pressable(
         onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
-        behavior: HitTestBehavior.opaque,
         child: Container(
           width: 13.w,
           height: 13.w,
@@ -2254,7 +2246,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
     final color = isSelected ? kBrandOrange : _kMuted;
     return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
-      behavior: HitTestBehavior.opaque,
       child: SizedBox(
         // 18.w, not 16.w. The label grew, and 'الرئيسية' is the longest of the
         // four — at the old width it would have been the one to lose its tail
@@ -2594,7 +2585,6 @@ class _ActivitySectionState extends ConsumerState<_ActivitySection> {
                 for (final entry in labels.entries)
                   Expanded(
                     child: Pressable(
-                      behavior: HitTestBehavior.opaque,
                       onTap: () => setState(() => _range = entry.key),
                       child: Container(
                         margin: EdgeInsets.symmetric(horizontal: 0.6.w),

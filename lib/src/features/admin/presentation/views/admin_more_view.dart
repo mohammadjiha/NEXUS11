@@ -7,8 +7,8 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
@@ -496,7 +496,7 @@ class AdminMoreView extends ConsumerWidget {
                   ),
                 ),
                 loading: () => const SizedBox(),
-                error: (_, __) => const SizedBox(),
+                error: (_, _) => const SizedBox(),
               ),
             ],
           ),
@@ -1027,7 +1027,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
         ],
@@ -2188,14 +2188,14 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Revoke', 'إلغاء الدعوة'),
-              style: TextStyle(color: Color(0xFFFF3B30)),
+              style: const TextStyle(color: Color(0xFFFF3B30)),
             ),
           ),
         ],

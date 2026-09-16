@@ -151,7 +151,7 @@ class DailyMealTrackingRepository {
         .map((snap) {
       final byDate = {for (final doc in snap.docs) doc.id: doc.data()};
       return dates.map((dateStr) {
-        final data = byDate[dateStr] as Map<String, dynamic>?;
+        final data = byDate[dateStr];
         if (data == null || !data.containsKey('coachMealTracking')) {
           return DailyMealTracking.empty(dateStr);
         }

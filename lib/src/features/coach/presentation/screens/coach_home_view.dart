@@ -5,12 +5,12 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import 'coach_broadcast_screen.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import 'coach_broadcast_screen.dart';
 
 class CoachHomeView extends ConsumerStatefulWidget {
   const CoachHomeView({super.key});

@@ -3,8 +3,8 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/app_snackbar.dart';
 
 /// "Contact the Developer" page — WhatsApp, call, email and website links.
 class ContactDeveloperScreen extends StatelessWidget {

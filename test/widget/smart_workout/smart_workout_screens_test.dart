@@ -81,7 +81,7 @@ Widget _wrap(Widget child, List<Override> overrides) {
   return ProviderScope(
     overrides: overrides,
     child: Sizer(
-      builder: (_, __, ___) => MaterialApp(
+      builder: (_, _, _) => MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,

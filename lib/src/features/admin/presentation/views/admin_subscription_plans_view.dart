@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../data/admin_repository.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../data/admin_repository.dart';
 
 class AdminSubscriptionPlansView extends ConsumerStatefulWidget {
   final String gymId;
@@ -48,11 +48,11 @@ class _AdminSubscriptionPlansViewState
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(L.t('Cancel', 'إلغاء'),
-                  style: TextStyle(color: Colors.white54))),
+                  style: const TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L.t('Delete', 'حذف'),
-                  style: TextStyle(color: Color(0xFFFF3B30)))),
+                  style: const TextStyle(color: Color(0xFFFF3B30)))),
         ],
       ),
     );

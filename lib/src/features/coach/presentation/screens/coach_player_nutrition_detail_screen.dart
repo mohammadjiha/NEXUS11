@@ -222,7 +222,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           SizedBox(height: 2.h),
           trackingAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
             data: (days) {
               final hasDays = days.any((d) => d.totalCount > 0);
               if (!hasDays) {

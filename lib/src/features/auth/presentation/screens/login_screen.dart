@@ -227,7 +227,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               if (isOk && !isPassword)
-                Icon(Icons.check, color: kBrandOrange, size: 18),
+                const Icon(Icons.check, color: kBrandOrange, size: 18),
               if (isPassword)
                 GestureDetector(
                   onTap: onToggleVisibility,
@@ -349,8 +349,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Container(
                       width: 12.w,
                       height: 12.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF5F5F7),
                         shape: BoxShape.circle,
                       ),
                       // arrow_back carries matchTextDirection — Flutter mirrors

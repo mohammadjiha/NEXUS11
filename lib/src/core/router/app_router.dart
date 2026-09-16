@@ -6,12 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../main.dart' as app_main;
-import '../services/ad_manager.dart';
 import '../../core/utils/role_utils.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
-import '../../features/feedback/presentation/feedback_screen.dart';
-import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -22,9 +19,11 @@ import '../../features/auth/presentation/screens/verify_phone_2fa_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
 import '../../features/coach/presentation/screens/coach_monitoring_screen.dart';
 import '../../features/coach/presentation/screens/coach_notifications_view.dart';
-import '../../features/coach/presentation/screens/coach_templates_screen.dart';
 import '../../features/coach/presentation/screens/coach_player_detail_screen.dart';
+import '../../features/coach/presentation/screens/coach_templates_screen.dart';
 import '../../features/coach/presentation/screens/members_management_screen.dart';
+import '../../features/feedback/presentation/contact_developer_screen.dart';
+import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
 import '../../features/onboarding/views/onboarding_view.dart';
@@ -47,6 +46,7 @@ import '../../features/user/presentation/screens/account_suspended_screen.dart';
 import '../../features/user/presentation/screens/force_update_screen.dart';
 import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
+import '../services/ad_manager.dart';
 import '../services/force_update_service.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم

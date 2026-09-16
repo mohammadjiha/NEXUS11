@@ -131,7 +131,7 @@ class MealTrackingScreen extends ConsumerWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                   itemCount: plan.meals.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+                  separatorBuilder: (_, _) => SizedBox(height: 1.5.h),
                   itemBuilder: (ctx, i) {
                     final meal = plan.meals[i];
                     final isCompleted = tracking != null &&

@@ -6,9 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
-import '../../../../core/widgets/app_back_button.dart';
 
 /// Real heart-rate detail — no simulated values. The "live" number is the
 /// most recent actual reading from Apple Health / Health Connect,
@@ -132,7 +132,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               height: 24.sp,
               child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
             ),
-            error: (_, __) => Text('--',
+            error: (_, _) => Text('--',
                 style: TextStyle(fontSize: 48.sp, fontWeight: FontWeight.w900, color: Colors.white)),
           ),
           SizedBox(height: 0.3.h),
@@ -257,7 +257,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               padding: EdgeInsets.symmetric(vertical: 24),
               child: CircularProgressIndicator(color: Color(0xFFFF3B30)),
             )),
-            error: (_, __) => Text('hr_data_error'.tr(context),
+            error: (_, _) => Text('hr_data_error'.tr(context),
                 style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
           ),
         ],

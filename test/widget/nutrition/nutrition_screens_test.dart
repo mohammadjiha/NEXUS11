@@ -50,7 +50,7 @@ Future<Widget> _nutritionSourceApp() async {
       currentUserModelProvider.overrideWith((_) => const Stream.empty()),
     ],
     child: Sizer(
-      builder: (_, __, ___) => MaterialApp(
+      builder: (_, _, _) => MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -71,7 +71,7 @@ Future<Widget> _nutritionHistoryApp({Map<String, Object>? prefs}) async {
   SharedPreferences.setMockInitialValues(prefs ?? {});
 
   return Sizer(
-    builder: (_, __, ___) => const MaterialApp(
+    builder: (_, _, _) => const MaterialApp(
       locale: Locale('en'),
       localizationsDelegates: [
         AppLocalizations.delegate,
@@ -212,7 +212,7 @@ void main() {
 
       await tester.pumpWidget(
         Sizer(
-          builder: (_, __, ___) => const MaterialApp(
+          builder: (_, _, _) => const MaterialApp(
             locale: Locale('ar'),
             localizationsDelegates: [
               AppLocalizations.delegate,

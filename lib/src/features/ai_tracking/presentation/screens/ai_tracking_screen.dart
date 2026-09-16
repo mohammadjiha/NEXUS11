@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -909,7 +909,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     final todayKey = AiTrackingRepository.dateKey(now);
     final sessions = ref.watch(recentAiSessionsProvider).asData?.value ?? const [];
     final trainedToday = sessions.any((s) =>
-        (s['timestampIso'] as String?)?.startsWith(todayKey) == true);
+        (s['timestampIso'] as String?)?.startsWith(todayKey) ?? false);
 
     return Column(
       children: days.map((day) {

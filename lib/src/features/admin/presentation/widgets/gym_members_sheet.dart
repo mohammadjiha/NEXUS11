@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
@@ -188,7 +188,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                                   .toList(),
                             ),
                       loading: () => _EmptyRow(text: L.t('Loading…', 'جارٍ التحميل…')),
-                      error: (_, __) => _EmptyRow(text: L.t('Could not load members.', 'تعذّر تحميل الأعضاء.')),
+                      error: (_, _) => _EmptyRow(text: L.t('Could not load members.', 'تعذّر تحميل الأعضاء.')),
                     ),
                     SizedBox(height: 3.h),
                     Text(
@@ -215,7 +215,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                                   .toList(),
                             ),
                       loading: () => _EmptyRow(text: L.t('Loading…', 'جارٍ التحميل…')),
-                      error: (_, __) => _EmptyRow(text: L.t('Could not load invitations.', 'تعذّر تحميل الدعوات.')),
+                      error: (_, _) => _EmptyRow(text: L.t('Could not load invitations.', 'تعذّر تحميل الدعوات.')),
                     ),
                   ],
                 ),

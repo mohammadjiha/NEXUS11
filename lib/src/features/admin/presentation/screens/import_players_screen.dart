@@ -757,7 +757,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                     )
                   : history.when(
                       loading: () => _buildEmpty(),
-                      error:   (_, __) => _buildEmpty(),
+                      error:   (_, _) => _buildEmpty(),
                       data: (entries) => entries.isEmpty
                           ? _buildEmpty()
                           : _buildHistoryBody(entries),

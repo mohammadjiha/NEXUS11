@@ -7,11 +7,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../widgets/metric_detail_scaffold.dart';
-import '../../../../core/widgets/pressable.dart';
 
 /// Steps Taken — today's count against the goal, what it works out to, and how
 /// the last week or month looked.
@@ -118,8 +118,6 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             // maybePop, not pop: if this is ever the first route in its
             // navigator, pop() throws and the button looks dead instead.
             onTap: () => Navigator.of(context).maybePop(),
-            // Opaque, so the whole circle takes the tap and not just the glyph.
-            behavior: HitTestBehavior.opaque,
             child: Container(
               width: 11.w,
               height: 11.w,
@@ -415,7 +413,6 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       final selected = _days == days;
       return Expanded(
         child: Pressable(
-          behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _days = days),
           child: Container(
             padding: EdgeInsets.symmetric(vertical: 1.1.h),

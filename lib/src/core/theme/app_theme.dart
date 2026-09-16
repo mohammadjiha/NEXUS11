@@ -22,14 +22,14 @@ class AppTheme {
         primary: Color(0xFF1C1C1E),
         secondary: Color(0xFF007AFF),
       ),
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
+        iconTheme: IconThemeData(color: Color(0xFF1C1C1E)),
         titleTextStyle: TextStyle(
           fontFamily: _fontFamily,
-          color: const Color(0xFF1C1C1E),
+          color: Color(0xFF1C1C1E),
           fontSize: 17,
           fontWeight: FontWeight.w600,
         ),
@@ -86,7 +86,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF1C1C1E),
-        contentTextStyle: TextStyle(
+        contentTextStyle: const TextStyle(
           fontFamily: _fontFamily,
           color: Colors.white,
           fontSize: 14,
@@ -114,11 +114,11 @@ class AppTheme {
         secondary: Color(0xFF0A84FF), // iOS dark blue
         surface: Color(0xFF1C1C1E), // Dark gray for cards
       ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: const Color(0xFF000000),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF000000),
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: Colors.white),
         titleTextStyle: TextStyle(
           fontFamily: _fontFamily,
           color: Colors.white,

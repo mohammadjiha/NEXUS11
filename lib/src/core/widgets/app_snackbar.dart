@@ -109,5 +109,5 @@ class AppSnackbar {
       show(context, message, type: SnackType.warning);
 
   static void info(BuildContext context, String message) =>
-      show(context, message, type: SnackType.info);
+      show(context, message);
 }

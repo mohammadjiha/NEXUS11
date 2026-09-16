@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 
 /// Lets a coach send an alert / message to their assigned players. The message
 /// is delivered as a push notification WITH SOUND (via the coachBroadcastToPlayers

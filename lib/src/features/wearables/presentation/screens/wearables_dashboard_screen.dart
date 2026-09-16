@@ -4,11 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'heart_rate_detail_screen.dart';
-import '../../../../core/widgets/app_back_button.dart';
 
 /// Real heart-rate + sleep data pulled from Apple Health / Health Connect.
 /// Opening this screen (or tapping the sync button) also pushes a snapshot
@@ -166,7 +166,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 height: 20.sp,
                 child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
               ),
-              error: (_, __) => Text('no_data_available'.tr(context),
+              error: (_, _) => Text('no_data_available'.tr(context),
                   style: TextStyle(fontSize: 14.sp, color: Colors.white.withValues(alpha: 0.8))),
             ),
             SizedBox(height: 0.5.h),
@@ -184,7 +184,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 );
               },
               loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
             ),
           ],
         ),
@@ -311,7 +311,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               padding: EdgeInsets.symmetric(vertical: 12),
               child: CircularProgressIndicator(color: Color(0xFF5B3FBF)),
             )),
-            error: (_, __) => Text('sleep_data_error'.tr(context),
+            error: (_, _) => Text('sleep_data_error'.tr(context),
                 style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
           ),
         ],

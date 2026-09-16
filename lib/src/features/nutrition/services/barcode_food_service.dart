@@ -221,7 +221,7 @@ class BarcodeFoodService {
       name: displayName.isEmpty ? 'Product $code' : displayName,
       nameAr: (nameAr != null && nameAr.isNotEmpty) ? nameAr : null,
       emoji: '📦',
-      servingSize: (p['serving_size'] as String?)?.trim().isNotEmpty == true
+      servingSize: (p['serving_size'] as String?)?.trim().isNotEmpty ?? false
           ? '${p['serving_size']} · per 100g'
           : '100g',
       calories: double.parse(calories.toStringAsFixed(1)),

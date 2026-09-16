@@ -6,15 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
-import '../../providers/body_metrics_provider.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
 import '../../data/profile_photo_service.dart';
+import '../../providers/body_metrics_provider.dart';
 import '../../providers/profile_provider.dart';
-import 'avatar_picker_screen.dart';
 import '../../services/inbody_ai_service.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import 'avatar_picker_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -538,7 +538,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
     );
-    if (saved == true) ref.invalidate(profileUserProvider);
+    if (saved ?? false) ref.invalidate(profileUserProvider);
   }
 
   Widget _buildIconButton(IconData icon) {
@@ -1329,7 +1329,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _showUpdateMetricsBottomSheet(BuildContext context, WidgetRef ref) {
-    final currentMetrics = ref.read(bodyMetricsProvider).value ?? BodyMetrics();
+    final currentMetrics = ref.read(bodyMetricsProvider).value ?? const BodyMetrics();
     final weightCtrl = TextEditingController(
       text: currentMetrics.weight.toString(),
     );

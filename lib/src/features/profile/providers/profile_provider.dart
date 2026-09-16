@@ -76,7 +76,7 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   }
 
   // Tags based on Goal
-  final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
+  final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
   final goalState = ref.watch(goalSelectionProvider);
   final goalName = metrics.goal.isNotEmpty
       ? metrics.goal
@@ -242,7 +242,7 @@ final profileMetricsUiProvider = Provider<List<Map<String, dynamic>>>((ref) {
   // otherwise this cached provider would keep the language it was first built
   // with — leaving Arabic labels under an English title (and vice-versa).
   ref.watch(localeProvider);
-  final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
+  final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
 
   Map<String, dynamic> calcTrend(double current, double prev) {
     if (prev == 0.0 || current == prev) {

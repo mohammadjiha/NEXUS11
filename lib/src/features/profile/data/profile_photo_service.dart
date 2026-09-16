@@ -5,9 +5,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/theme/nexus_palette.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../onboarding/controllers/firebase_storage_service.dart';
 import '../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../auth/data/auth_repository.dart';
 import '../providers/profile_provider.dart';
 
 /// Pick → crop → upload → save the user's profile photo.
@@ -38,7 +38,6 @@ Future<bool> pickCropAndUploadProfilePhoto(
   final cropped = await ImageCropper().cropImage(
     sourcePath: image.path,
     aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-    compressFormat: ImageCompressFormat.jpg,
     compressQuality: 82,
     uiSettings: [
       AndroidUiSettings(

@@ -48,7 +48,7 @@ final playerBodyMetricsProvider = StreamProvider.family<BodyMetrics, String>((re
       .snapshots()
       .map((snapshot) {
     if (!snapshot.exists || snapshot.data() == null) {
-      return BodyMetrics();
+      return const BodyMetrics();
     }
     return BodyMetrics.fromJson(snapshot.data()!);
   });

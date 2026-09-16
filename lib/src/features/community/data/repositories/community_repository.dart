@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../user/models/user_model.dart';
@@ -327,9 +327,9 @@ class CommunityRepository {
       'gymId': gymId,
       'targetType': targetType,
       'targetId': targetId,
-      if (postId != null) 'postId': postId,
+      'postId': ?postId,
       'reportedUserId': reportedUserId,
-      if (reportedUserName != null) 'reportedUserName': reportedUserName,
+      'reportedUserName': ?reportedUserName,
       if (contentSnapshot != null)
         'contentSnapshot': contentSnapshot.length > 500
             ? contentSnapshot.substring(0, 500)

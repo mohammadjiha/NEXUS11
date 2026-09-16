@@ -60,7 +60,7 @@ class NotificationsSheet extends ConsumerWidget {
                             ],
                           ),
                         );
-                        if (ok == true) {
+                        if (ok ?? false) {
                           await ref.read(clearAllNotificationsProvider)();
                         }
                       },

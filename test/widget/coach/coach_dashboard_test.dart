@@ -26,10 +26,10 @@ import '../../helpers/test_helpers.dart';
 // Minimal router so GoRouter navigation in tests doesn't throw
 final _testRouter = GoRouter(
   routes: [
-    GoRoute(path: '/', builder: (_, __) => const CoachDashboardScreen()),
+    GoRoute(path: '/', builder: (_, _) => const CoachDashboardScreen()),
     GoRoute(
       path: '/dashboard',
-      builder: (_, __) => const Scaffold(body: Text('player')),
+      builder: (_, _) => const Scaffold(body: Text('player')),
     ),
   ],
 );
@@ -60,7 +60,7 @@ Widget _wrapApp(SharedPreferences prefs,
       coachMembersProvider.overrideWith((_) => const Stream.empty()),
     ],
     child: Sizer(
-      builder: (_, __, ___) => MaterialApp.router(
+      builder: (_, _, _) => MaterialApp.router(
         routerConfig: _testRouter,
         locale: const Locale('en'),
         localizationsDelegates: const [

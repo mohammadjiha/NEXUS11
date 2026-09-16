@@ -119,7 +119,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   final historyAsync = ref.read(
                     playerWorkoutHistoryProvider(player.uid),
                   );
-                  final metrics = metricsAsync.value ?? BodyMetrics();
+                  final metrics = metricsAsync.value ?? const BodyMetrics();
                   final history = historyAsync.value ?? [];
                   _exportProgressReport(context, player, metrics, history);
                 })

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../nutrition/data/water_repository.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../wearables/providers/wearables_provider.dart';
-import '../../nutrition/data/water_repository.dart';
 import '../../wearables/services/health_service.dart';
 import 'dashboard_providers.dart' show nutritionTodayProvider;
 
@@ -52,7 +52,7 @@ const int _minAxesForScore = 3;
 /// calculation so they can be argued with — they are judgement calls, not
 /// measurements, and a coach may well want to move them.
 final fitnessScoreProvider = Provider<FitnessScore>((ref) {
-  final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
+  final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
   final nutrition = ref.watch(nutritionTodayProvider);
   final bpm = ref.watch(heartRateProvider).asData?.value;
   final steps = ref.watch(stepsProvider).asData?.value;

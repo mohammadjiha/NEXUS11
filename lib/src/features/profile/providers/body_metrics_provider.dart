@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -250,10 +250,10 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
   @override
   Future<BodyMetrics> build() async {
     final user = ref.watch(authStateProvider).value;
-    if (user == null) return BodyMetrics();
+    if (user == null) return const BodyMetrics();
 
     // 1. Show local cache immediately for instant UI
-    BodyMetrics cached = BodyMetrics();
+    BodyMetrics cached = const BodyMetrics();
     try {
       final prefs = await SharedPreferences.getInstance();
       final localData = prefs.getString('local_body_metrics_${user.uid}');
@@ -313,7 +313,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
   }
 
   Future<void> _ensureBodyCompositionDocument(String uid) async {
-    final json = BodyMetrics().toJson();
+    final json = const BodyMetrics().toJson();
     await FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
@@ -344,7 +344,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
     double? water,
     double? metabolicAge,
   }) async {
-    final current = state.value ?? BodyMetrics();
+    final current = state.value ?? const BodyMetrics();
     final updated = current.copyWith(
       weight: weight,
       height: height,
@@ -378,7 +378,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
     required String gender,
     required String experienceLevel,
   }) async {
-    final updated = (state.value ?? BodyMetrics())
+    final updated = (state.value ?? const BodyMetrics())
         .copyWith(
           weight: weight,
           height: height,
@@ -396,7 +396,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
   }
 
   Future<void> updateWeight(double newWeight) async {
-    final current = state.value ?? BodyMetrics();
+    final current = state.value ?? const BodyMetrics();
     final updated = current
         .copyWith(weight: newWeight)
         .withCalculatedDefaults();

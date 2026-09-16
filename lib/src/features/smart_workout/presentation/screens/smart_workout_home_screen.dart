@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/utils/subscription_action.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../nutrition/services/alarm_service.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/coach_session_provider.dart';
@@ -19,8 +21,6 @@ import '../../providers/workout_history_provider.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
-import '../../../../core/services/reminder_defaults.dart';
-import '../../../../core/widgets/pressable.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
   const SmartWorkoutHomeScreen({super.key});
@@ -254,8 +254,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                   final hasCompletedSession = history.any((
                                     session,
                                   ) {
-                                    if (session.timestampIso == null)
+                                    if (session.timestampIso == null) {
                                       return false;
+                                    }
                                     try {
                                       final sessionDate = DateTime.parse(
                                         session.timestampIso!,
@@ -332,11 +333,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               routinesAsync.when(
                 data: (routines) {
                   if (routines.isEmpty) return const SizedBox();
-                  if (completedSessionToday != null)
+                  if (completedSessionToday != null) {
                     return _buildTodayCompletedCard(
                       completedSessionToday,
                       context,
                     );
+                  }
 
                   final planPrefs =
                       ref.watch(planSourceProvider).asData?.value ??
@@ -651,7 +653,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       extra: Padding(
         padding: EdgeInsets.only(top: 2.h),
         child: Pressable(
-          behavior: HitTestBehavior.opaque,
           onTap: () => RoutineEditBottomSheet.showReschedule(context, ref),
           child: Container(
             width: double.infinity,
@@ -802,7 +803,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (extra != null) extra,
+          ?extra,
         ],
       ),
     );
@@ -1112,7 +1113,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
   Widget _buildStat(String val, String lbl) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           val,
@@ -1631,7 +1631,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 );
               },
               loading: () => const SizedBox(),
-              error: (_, __) => const SizedBox(),
+              error: (_, _) => const SizedBox(),
             );
           },
         ),
@@ -1753,7 +1753,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             child: Column(
               children: [
                 Pressable(
-                  behavior: HitTestBehavior.opaque,
                   onTap: onTimeTap,
                   child: Column(
                     children: [
@@ -1810,7 +1809,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           // ── Card ──────────────────────────────────────────────────────────
           Expanded(
             child: Pressable(
-              behavior: HitTestBehavior.opaque,
               onTap: onTap,
               child: Container(
                 margin: EdgeInsets.only(bottom: 1.6.h),

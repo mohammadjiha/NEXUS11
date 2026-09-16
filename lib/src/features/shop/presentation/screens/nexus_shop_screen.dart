@@ -184,7 +184,7 @@ class _ProductCard extends StatelessWidget {
                             image: netImage(product.primaryImage,
                                 cacheWidth: 600),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
+                            errorBuilder: (_, _, _) => Icon(
                                 Icons.image_not_supported_rounded,
                                 color: const Color(0xFFC7C7CC), size: 26.sp))
                         : Icon(Icons.shopping_bag_rounded,
@@ -347,7 +347,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                         ? Image(
                             image: netImage(p.primaryImage, cacheWidth: 900),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
+                            errorBuilder: (_, _, _) => Icon(
                                 Icons.image_not_supported_rounded,
                                 color: const Color(0xFFC7C7CC), size: 32.sp))
                         : Icon(Icons.shopping_bag_rounded,

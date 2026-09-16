@@ -84,9 +84,8 @@ class AppIcon extends StatelessWidget {
           cacheWidth: decodePx(context, size * scale),
           fit: BoxFit.contain,
           color: tintable ? color : null,
-          filterQuality: FilterQuality.medium,
           // A missing/renamed file would otherwise crash the whole screen.
-          errorBuilder: (_, __, ___) => Icon(
+          errorBuilder: (_, _, _) => Icon(
             Icons.image_not_supported_rounded,
             size: size * 0.8,
             color: const Color(0xFFC7C7CC),

@@ -12,11 +12,11 @@ import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/widgets/pressable.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -93,9 +93,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         // Muted autoplay — iOS/iPadOS WKWebView blocks unmuted autoplay, which
         // leaves the player on a black frame after the thumbnail is tapped.
         flags: const YoutubePlayerFlags(
-          autoPlay: true,
           mute: true,
-          forceHD: false,
         ),
       );
     }
@@ -352,8 +350,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       fit: BoxFit.cover,
       // Full-bleed, so the screen width IS the drawn width.
       cacheWidth: decodePx(context, 100.w),
-      alignment: Alignment.center,
-      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
   }
 
@@ -367,7 +364,6 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         // Fills the 16:9 hero exactly rather than sizing itself and sitting
         // centred in whatever is left over.
         width: double.infinity,
-        aspectRatio: 16 / 9,
         showVideoProgressIndicator: true,
         progressIndicatorColor: NexusPalette.brand,
         progressColors: const ProgressBarColors(

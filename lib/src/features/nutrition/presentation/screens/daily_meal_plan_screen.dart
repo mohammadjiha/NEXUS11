@@ -8,15 +8,15 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/providers/dashboard_providers.dart';
 import '../../domain/models/diet_template_model.dart';
-import '../../utils/meal_labels.dart';
 import '../../providers/food_image_provider.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../services/alarm_service.dart';
+import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'nutrition_history_screen.dart';
 

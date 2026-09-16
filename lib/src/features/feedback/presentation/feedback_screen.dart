@@ -69,7 +69,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
     final user = ref.read(currentUserModelProvider).asData?.value;
     final name = [user?.firstName, user?.lastName]
-        .where((p) => p != null && p!.trim().isNotEmpty)
+        .where((p) => p != null && p.trim().isNotEmpty)
         .map((p) => p!.trim())
         .join(' ');
 

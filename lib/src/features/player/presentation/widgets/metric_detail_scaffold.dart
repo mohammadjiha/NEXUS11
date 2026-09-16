@@ -99,7 +99,6 @@ class MetricDetailScaffold extends StatelessWidget {
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Icon(icon, size: 20.sp, color: iconColor),
                         SizedBox(width: 2.w),

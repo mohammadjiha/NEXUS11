@@ -73,7 +73,6 @@ class AICoachNotifier extends Notifier<AICoachState> {
           final info = await VideoCompress.compressVideo(
             videoPath,
             quality: VideoQuality.LowQuality,
-            deleteOrigin: false,
             includeAudio: false,
             startTime: 0,
             duration: 5,

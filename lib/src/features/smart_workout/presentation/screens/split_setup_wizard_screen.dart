@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
 import '../../providers/split_setup_provider.dart';
 
@@ -498,9 +498,6 @@ class _SplitSetupWizardScreenState
             padding: EdgeInsets.symmetric(horizontal: 4.8.w),
             mainAxisSpacing: 2.w,
             crossAxisSpacing: 2.w,
-            // 1.0, not 0.8: with the caption removed the tile holds one
-            // numeral, and a tall box would leave it floating in dead space.
-            childAspectRatio: 1,
             children: [2, 3, 4, 5, 6, 7].map((days) {
               final isSel = setupData.daysPerWeek == days;
               return GestureDetector(

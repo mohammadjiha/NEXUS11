@@ -106,7 +106,7 @@ class AiTrackingRepository {
       healthMetrics: healthDoc.data(),
       body: bodyDoc.data() != null
           ? BodyMetrics.fromJson(bodyDoc.data()!)
-          : BodyMetrics(),
+          : const BodyMetrics(),
       coachPlan: CoachPlan.fromDoc(planDoc.data()),
       aiPlan: AiPlan.fromDoc(aiPlanDoc.data()),
       aiMealPlan: AiMealPlan.fromDoc(aiMealDoc.data()),

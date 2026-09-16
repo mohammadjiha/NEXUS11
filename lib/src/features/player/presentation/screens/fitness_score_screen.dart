@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../wearables/presentation/screens/connect_device_screen.dart';
 import '../../providers/fitness_score_provider.dart';
@@ -13,7 +14,6 @@ import 'bmi_detail_screen.dart';
 import 'calorie_detail_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
-import '../../../../core/widgets/pressable.dart';
 
 const Color _kInk = Color(0xFF0D0D0F);
 const Color _kMuted = Color(0xFF8A8A90);
@@ -325,7 +325,6 @@ class _AxisRow extends StatelessWidget {
     final target = _detailScreen();
 
     return Pressable(
-      behavior: HitTestBehavior.opaque,
       onTap: target == null
           ? null
           : () => Navigator.push(

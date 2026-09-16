@@ -115,7 +115,7 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
         SnackBar(
           content: Text(
             L.t(
-              "Upload failed — are you signed in as super admin?",
+              'Upload failed — are you signed in as super admin?',
               'فشل الرفع — هل أنت مسجّل كسوبر أدمن؟',
             ),
           ),

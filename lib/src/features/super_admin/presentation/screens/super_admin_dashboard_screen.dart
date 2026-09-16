@@ -8,10 +8,10 @@ import '../../../payment/super_admin_invoices_screen.dart';
 import '../../data/super_admin_service.dart';
 import 'create_gym_screen.dart';
 import 'shop_products_screen.dart';
-import 'super_admin_gym_detail_screen.dart';
+import 'super_admin_consents_screen.dart';
 import 'super_admin_device_requests_screen.dart';
 import 'super_admin_feedback_screen.dart';
-import 'super_admin_consents_screen.dart';
+import 'super_admin_gym_detail_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
 
 class SuperAdminDashboardScreen extends ConsumerWidget {

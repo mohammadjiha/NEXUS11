@@ -7,22 +7,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-import '../../../../core/utils/image_decode.dart';
-import '../../providers/exercise_media_provider.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/ad_manager.dart';
+import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/celebration_burst.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
-import '../../utils/workout_labels.dart';
 import '../../providers/active_session_timer_provider.dart';
 import '../../providers/exercise_history_provider.dart';
+import '../../providers/exercise_media_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../utils/workout_labels.dart';
 import '../widgets/exercise_video_sheet.dart';
 import '../widgets/plate_calculator_sheet.dart';
-import '../../../../core/widgets/celebration_burst.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -1393,7 +1393,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     if (n == null || n <= 5) return;
                                     ctrl?.text = '5';
                                     ctrl?.selection =
-                                        TextSelection.collapsed(offset: 1);
+                                        const TextSelection.collapsed(offset: 1);
                                     ScaffoldMessenger.of(context)
                                       ..hideCurrentSnackBar()
                                       ..showSnackBar(SnackBar(

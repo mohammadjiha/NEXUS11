@@ -87,7 +87,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                   return ListView.separated(
                     padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 4.h),
                     itemCount: orders.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 2.5.w),
+                    separatorBuilder: (_, _) => SizedBox(height: 2.5.w),
                     itemBuilder: (context, i) => _OrderCard(order: orders[i]),
                   );
                 },
@@ -157,7 +157,7 @@ class _OrderCardState extends State<_OrderCard> {
                       ? Image(
                           image: netImage(order.productImage, cacheWidth: 300),
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, _, _) => const Icon(
                               Icons.shopping_bag_rounded,
                               color: Color(0xFFC7C7CC)))
                       : const Icon(Icons.shopping_bag_rounded,

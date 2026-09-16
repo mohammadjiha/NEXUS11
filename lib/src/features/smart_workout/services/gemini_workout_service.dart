@@ -137,7 +137,7 @@ class GeminiWorkoutService {
     b.writeln(
         'You are an elite strength & conditioning coach. Design a weekly gym '
         'workout plan.');
-    b.writeln('');
+    b.writeln();
     b.writeln('ATHLETE:');
     b.writeln('- Experience level: $level');
     if (profile.weight > 0) b.writeln('- Weight: ${profile.weight} kg');
@@ -151,14 +151,14 @@ class GeminiWorkoutService {
     if (profile.normalizedGoal.isNotEmpty) {
       b.writeln('- Goal: ${profile.normalizedGoal}');
     }
-    b.writeln('');
+    b.writeln();
     b.writeln('PLAN:');
     b.writeln('- Training days per week: $days');
     b.writeln('- Use ${_splitLabel(splitType)}.');
     b.writeln('- Analyse the body composition above to bias exercise selection '
         '(e.g. more compound/conditioning for higher body fat, more hypertrophy '
         'volume for muscle-building goals).');
-    b.writeln('');
+    b.writeln();
     b.writeln('CANDIDATE EXERCISES (choose ONLY from these, by their number):');
     for (var i = 0; i < candidates.length; i++) {
       final e = candidates[i];
@@ -168,14 +168,14 @@ class GeminiWorkoutService {
           '${mech.isNotEmpty ? ', $mech' : ''}'
           '${eq.isNotEmpty ? ', $eq' : ''}');
     }
-    b.writeln('');
+    b.writeln();
     b.writeln('RULES:');
     b.writeln('- Exactly $days training days.');
     b.writeln('- 4 to 7 exercises per day.');
     b.writeln('- Order each day compound-first, then isolation.');
     b.writeln('- NEVER repeat the same exercise number anywhere in the week.');
     b.writeln('- Only use exercise numbers from the list above.');
-    b.writeln('');
+    b.writeln();
     b.writeln('Return ONLY valid JSON in exactly this shape:');
     b.writeln('{"days":[{"title":"Push","exercises":[{"n":0,"sets":4,'
         '"reps":"8-10"}]}]}');

@@ -201,7 +201,7 @@ class _CoachPlayerDetailScreenState
 
     return trackingAsync.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
       data: (days) {
         // Only show if player has any tracking data
         final hasDays = days.any((d) => d.totalCount > 0);
@@ -1453,7 +1453,7 @@ class _CoachPlayerDetailScreenState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Text(
             'تعذر تحميل بيانات الصحة',
             style: TextStyle(fontSize: 14.sp, color: Colors.grey),
@@ -2144,8 +2144,9 @@ class _RenewSubscriptionSheetState
     // Pre-fill amounts from player data
     _totalAmount = p.totalAmount ?? 0.0;
     _amount = p.amountPaid ?? 0.0;
-    if (_totalAmount > 0)
+    if (_totalAmount > 0) {
       _totalController.text = _totalAmount.toStringAsFixed(0);
+    }
     if (_amount > 0) _amountController.text = _amount.toStringAsFixed(0);
     // Pre-fill plan name
     _planName = p.subscriptionPlan ?? '';
@@ -3010,7 +3011,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               loading: () => const Center(
                 child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
               ),
-              error: (_, __) => const SizedBox(),
+              error: (_, _) => const SizedBox(),
             ),
 
             SizedBox(height: 3.h),
@@ -3487,7 +3488,6 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               height: 7.h,
               child: TextField(
                 controller: nameCtrl,
-                maxLines: 1,
                 decoration: InputDecoration(
                   labelText: '\u0627\u0633\u0645 \u0627\u0644\u0642\u0627\u0644\u0628',
                   hintText: '\u0645\u062B\u0627\u0644: \u062C\u062F\u0648\u0644 A \u0644\u0644\u0645\u0628\u062A\u062F\u0626\u064A\u0646',
@@ -3676,7 +3676,7 @@ class _PushWorkoutTemplateSheetState
       messenger.showSnackBar(SnackBar(content: Text(message)));
       return;
     } catch (e) {
-      _toast('\u062A\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062C\u062F\u0648\u0644: ' + e.toString());
+      _toast('\u062A\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062C\u062F\u0648\u0644: $e');
     } finally {
       if (mounted && !closedAfterSave) setState(() => _saving = false);
     }
@@ -3773,7 +3773,7 @@ class _PushWorkoutTemplateSheetState
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: templates.length,
-                          separatorBuilder: (_, __) => SizedBox(width: 2.w),
+                          separatorBuilder: (_, _) => SizedBox(width: 2.w),
                           itemBuilder: (_, index) {
                             final template = templates[index];
                             final selected = template.id == _templateId;

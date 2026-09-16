@@ -9,9 +9,9 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
-import '../../../../core/widgets/ad_native_widget.dart';
 
 class ExerciseVideoSheet extends ConsumerStatefulWidget {
   final String exerciseName;
@@ -82,9 +82,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
         // not return any action"). Starting muted is allowed, so playback
         // actually begins; the user can unmute from the player controls.
         flags: const YoutubePlayerFlags(
-          autoPlay: true,
           mute: true,
-          forceHD: false,
         ),
       );
 

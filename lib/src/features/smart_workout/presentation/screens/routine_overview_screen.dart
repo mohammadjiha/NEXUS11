@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
-import '../../../../core/widgets/app_back_button.dart';
 
 class RoutineOverviewScreen extends ConsumerWidget {
   final RoutineModel routine;

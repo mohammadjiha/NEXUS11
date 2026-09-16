@@ -1,15 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../domain/models/diet_template_model.dart';
-import 'daily_meal_plan_screen.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../domain/models/diet_template_model.dart';
+import 'daily_meal_plan_screen.dart';
 
 class TemplateOverviewScreen extends ConsumerWidget {
   final DietTemplateModel template;

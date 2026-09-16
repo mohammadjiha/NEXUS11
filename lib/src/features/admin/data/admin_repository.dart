@@ -1699,12 +1699,14 @@ class AdminRepository {
                 ? subscriptionPlan!.trim()
                 : null,
           );
-          if (subscriptionStart != null)
+          if (subscriptionStart != null) {
             updates['subscriptionStart'] = Timestamp.fromDate(
               subscriptionStart,
             );
-          if (subscriptionEnd != null)
+          }
+          if (subscriptionEnd != null) {
             updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+          }
           maybeSet('totalAmount', totalAmount);
           maybeSet('discountAmount', discount);
           maybeSet(
@@ -1783,10 +1785,12 @@ class AdminRepository {
             ? subscriptionPlan!.trim()
             : null,
       );
-      if (subscriptionStart != null)
+      if (subscriptionStart != null) {
         updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
-      if (subscriptionEnd != null)
+      }
+      if (subscriptionEnd != null) {
         updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+      }
       maybeSet('totalAmount', totalAmount);
       maybeSet('discountAmount', discount);
       maybeSet(
@@ -1999,7 +2003,7 @@ class AdminRepository {
     }
     final userPayload = <String, dynamic>{
       ...fields,
-      if (normalizedNewPhone != null) 'phone': normalizedNewPhone,
+      'phone': ?normalizedNewPhone,
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
@@ -2025,7 +2029,7 @@ class AdminRepository {
         if (fields.containsKey('firstName')) 'firstName': newFirst,
         if (fields.containsKey('lastName')) 'lastName': newLast,
         if (displayName.isNotEmpty) 'displayName': displayName,
-        if (normalizedNewPhone != null) 'phone': normalizedNewPhone,
+        'phone': ?normalizedNewPhone,
         'updatedAt': FieldValue.serverTimestamp(),
       };
       memberRef = _firestore
@@ -2316,8 +2320,9 @@ class AdminRepository {
   bool _fieldChanged(dynamic csv, dynamic stored) {
     if (csv == null) return false;
     if (stored == null) return true;
-    if (csv is double && stored is num)
+    if (csv is double && stored is num) {
       return (csv - stored.toDouble()).abs() > 0.01;
+    }
     if (csv is DateTime && stored is Timestamp) {
       final d = stored.toDate();
       return csv.year != d.year || csv.month != d.month || csv.day != d.day;

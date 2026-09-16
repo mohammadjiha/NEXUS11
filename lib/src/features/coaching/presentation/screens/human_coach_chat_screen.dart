@@ -5,9 +5,9 @@ import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';
@@ -523,11 +523,11 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     // Fill, no border — same bubble the AI chat uses, so the
                     // two screens read as one app.
                     color: NexusPalette.fill,
-                    borderRadius: BorderRadiusDirectional.only(
-                      topStart: const Radius.circular(6),
-                      topEnd: const Radius.circular(20),
-                      bottomStart: const Radius.circular(20),
-                      bottomEnd: const Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(6),
+                      topEnd: Radius.circular(20),
+                      bottomStart: Radius.circular(20),
+                      bottomEnd: Radius.circular(20),
                     ).resolve(Directionality.of(context)),
                   ),
                   child: Text(
@@ -584,11 +584,11 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     // Ink, matching the AI chat's own bubble. "This side is
                     // you" should look the same in both conversations.
                     color: NexusPalette.ink,
-                    borderRadius: BorderRadiusDirectional.only(
-                      topStart: const Radius.circular(20),
-                      topEnd: const Radius.circular(6),
-                      bottomStart: const Radius.circular(20),
-                      bottomEnd: const Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(20),
+                      topEnd: Radius.circular(6),
+                      bottomStart: Radius.circular(20),
+                      bottomEnd: Radius.circular(20),
                     ).resolve(Directionality.of(context)),
                   ),
                   child: Text(

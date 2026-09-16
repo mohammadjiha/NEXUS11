@@ -7,11 +7,11 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/widgets/pressable.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   /// When true, tapping an exercise returns it via `Navigator.pop` instead of
@@ -499,12 +499,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               // this, a list of 1,189 exercises decodes a full-size photo for
               // every visible row.
               cacheWidth: decodePx(context, 89.w),
-              // Centre, not topCenter: these are full-body photos and
-              // anchoring to the top cropped the subject off at the waist.
-              alignment: Alignment.center,
               // A missing muscle image must not take the whole row down with
               // it — the ink card underneath still reads fine on its own.
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
             // The photo is now the card, so the text has to carry its own
             // legibility rather than borrow it from a light background. Opaque

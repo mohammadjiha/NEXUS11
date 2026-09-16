@@ -4,8 +4,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';

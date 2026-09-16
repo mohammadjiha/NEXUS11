@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../screens/player_attendance_history_screen.dart';
 import '../screens/gym_attendance_report_screen.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../screens/player_attendance_history_screen.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;

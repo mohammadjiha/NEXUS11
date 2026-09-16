@@ -9,8 +9,8 @@ import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/providers/fitness_score_provider.dart';
-import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
+import '../../../smart_workout/providers/exercise_media_provider.dart';
 
 /// Finds an exercise the assistant named in its reply.
 ///
@@ -388,6 +388,6 @@ Widget _fallbackImage(BuildContext context, ExerciseModel exercise) {
     fit: BoxFit.cover,
     // Full bubble width; the slot is 18.h tall but cover is driven by width.
     cacheWidth: decodePx(context, 78.w),
-    errorBuilder: (_, _, _) => ColoredBox(color: NexusPalette.ink),
+    errorBuilder: (_, _, _) => const ColoredBox(color: NexusPalette.ink),
   );
 }

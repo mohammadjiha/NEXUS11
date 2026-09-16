@@ -59,7 +59,7 @@ class ShopProductsScreen extends StatelessWidget {
           return ListView.separated(
             padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
             itemCount: products.length,
-            separatorBuilder: (_, __) => SizedBox(height: 2.5.w),
+            separatorBuilder: (_, _) => SizedBox(height: 2.5.w),
             itemBuilder: (context, i) =>
                 _ProductRow(product: products[i]),
           );
@@ -96,7 +96,7 @@ class _ProductRow extends StatelessWidget {
                     ? Image(
                         image: netImage(product.primaryImage, cacheWidth: 400),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             const Icon(Icons.image_not_supported_rounded, color: Colors.white24))
                     : const Icon(Icons.shopping_bag_rounded, color: Colors.white24),
               ),
@@ -355,7 +355,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       child: Image(
                           image: netImage(url, cacheWidth: 300),
                           width: 22.w, height: 22.w, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                               width: 22.w, height: 22.w, color: Colors.white10,
                               child: const Icon(Icons.broken_image, color: Colors.white24))),
                     ),

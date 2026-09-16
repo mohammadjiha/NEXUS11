@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -15,6 +14,7 @@ import '../../../../features/nutrition/presentation/screens/ai_food_scanner_scre
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 class HubScreen extends ConsumerWidget {
   const HubScreen({super.key});

@@ -239,7 +239,7 @@ void main() {
 /// [ProviderScope] directly (e.g. to set fine-grained overrides).
 Widget _localizedApp(Widget child) {
   return Sizer(
-    builder: (_, __, ___) => MaterialApp(
+    builder: (_, _, _) => MaterialApp(
       locale: const Locale('en'),
       localizationsDelegates: const [
         AppLocalizations.delegate,

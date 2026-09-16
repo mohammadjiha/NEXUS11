@@ -209,10 +209,9 @@ class FoodImage extends StatelessWidget {
         child: Image.asset(
           _asset,
           fit: BoxFit.contain,
-          filterQuality: FilterQuality.medium,
           // Twelve 512x512 category PNGs, drawn small and drawn often.
           cacheWidth: decodePx(context, size * (1 - inset * 2)),
-          errorBuilder: (_, __, ___) => Center(child: fallback),
+          errorBuilder: (_, _, _) => Center(child: fallback),
         ),
       ),
     );

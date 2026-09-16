@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/ad_manager.dart';
+import '../../../../core/services/reminder_defaults.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/domain/models/ai_coach_plan.dart';
 import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
-import '../../../../core/services/reminder_defaults.dart';
 import '../widgets/nutrition_settings_sheet.dart';
-import '../../../../core/services/ad_manager.dart';
-import '../../../auth/data/auth_repository.dart';
 
 /// Turns a raw plan-generation error (often a full Cloud Functions exception
 /// with a nested JSON body and Dart stack trace) into a short, friendly

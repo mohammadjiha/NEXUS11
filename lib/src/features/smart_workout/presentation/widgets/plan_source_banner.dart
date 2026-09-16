@@ -97,7 +97,7 @@ class PlanSourceBanner extends ConsumerWidget {
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
-                    prefs.templateName?.isNotEmpty == true
+                    prefs.templateName?.isNotEmpty ?? false
                         ? prefs.templateName!
                         : (isAr
                               ? 'اتبع التمارين التي عيّنها مدربك فقط.'

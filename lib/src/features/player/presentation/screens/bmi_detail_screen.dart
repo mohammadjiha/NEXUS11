@@ -28,7 +28,7 @@ class BmiDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
+    final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
     final history = ref.watch(metricHistoryProvider).asData?.value ?? const [];
     final bmi = metrics.bmi;
 
@@ -450,7 +450,6 @@ class _BandScale extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Align(
-                    alignment: Alignment.center,
                     child: Directionality(
                       // The scale runs low → high left to right in both
                       // languages; mirroring it would put "overweight" on the

@@ -102,7 +102,7 @@ class _NutritionHistoryScreenState
         ],
       ),
     );
-    return ok == true;
+    return ok ?? false;
   }
 
   Future<void> _deleteAt(int index) async {

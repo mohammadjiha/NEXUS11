@@ -54,7 +54,6 @@ Future<void> runSignOutWithLoader({
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black.withValues(alpha: 0.7),
-    useRootNavigator: true,
     builder: (_) => PopScope(
       canPop: false,
       child: LogoutLoaderOverlay(message: message),

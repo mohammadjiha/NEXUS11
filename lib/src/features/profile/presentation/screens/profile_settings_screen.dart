@@ -9,16 +9,16 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../data/avatar_catalog.dart';
 import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/daily_reminder_provider.dart';
-import '../../data/avatar_catalog.dart';
 import '../../providers/profile_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
@@ -217,7 +217,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
   Widget _buildSettingsList(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileUserProvider).asData?.value;
     final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final metrics = ref.watch(bodyMetricsProvider).value ?? BodyMetrics();
+    final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.8.w),
@@ -996,7 +996,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
 
   void _showEditProfileSheet(BuildContext context, WidgetRef ref) {
     final userModel = ref.read(currentUserModelProvider).asData?.value;
-    final currentMetrics = ref.read(bodyMetricsProvider).value ?? BodyMetrics();
+    final currentMetrics = ref.read(bodyMetricsProvider).value ?? const BodyMetrics();
     final firstNameCtrl = TextEditingController(
       text: userModel?.firstName ?? '',
     );

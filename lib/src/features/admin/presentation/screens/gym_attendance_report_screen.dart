@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../data/admin_repository.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../data/admin_repository.dart';
 
 /// Gym-wide attendance report. For a chosen period it shows the total number
 /// of check-ins, how many distinct players attended, and a ranking of players
@@ -112,8 +112,7 @@ class _GymAttendanceReportScreenState
                   final uid = r['playerUid'] as String?;
                   if (uid == null) continue;
                   counts[uid] = (counts[uid] ?? 0) + 1;
-                  names[uid] = (r['playerName'] as String?)?.trim().isNotEmpty ==
-                          true
+                  names[uid] = (r['playerName'] as String?)?.trim().isNotEmpty ?? false
                       ? (r['playerName'] as String).trim()
                       : (names[uid] ?? '—');
                 }

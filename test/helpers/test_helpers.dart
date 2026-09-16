@@ -82,7 +82,7 @@ Future<Widget> makeTestApp(
       ...extraOverrides,
     ],
     child: Sizer(
-      builder: (_, __, ___) => MaterialApp(
+      builder: (_, _, _) => MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,

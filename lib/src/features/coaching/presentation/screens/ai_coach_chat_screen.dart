@@ -6,16 +6,16 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
     show todaysRoutineProvider;
 import '../../../player/providers/dashboard_providers.dart'
     show nutritionTodayProvider;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../services/ai_coach_service.dart';
 import '../widgets/chat_attachments.dart';
 
@@ -174,7 +174,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 title: Text('ai_chat_tone'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 15.sp, fontWeight: FontWeight.w700)),
-                subtitle: Text('ai_tone_${_tone}'.tr(sheetCtx),
+                subtitle: Text('ai_tone_$_tone'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 12.sp, color: const Color(0xFF8E2DE2))),
                 onTap: () {
@@ -341,7 +341,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             'type': 'bot',
             'text': body,
             'time': DateFormat('h:mm a').format(DateTime.now()),
-            if (exercise != null) 'exercise': exercise,
+            'exercise': ?exercise,
             // Only when no exercise was found: a reply that names a movement
             // gets its video, not a score chart it never mentioned.
             if (exercise == null && mentionsProgress(body)) 'score': true,
@@ -568,11 +568,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     // Fill, no border. The page is white now, so a white
                     // bubble with a hairline was a rectangle drawn on nothing.
                     color: NexusPalette.fill,
-                    borderRadius: BorderRadiusDirectional.only(
-                      topStart: const Radius.circular(6),
-                      topEnd: const Radius.circular(20),
-                      bottomStart: const Radius.circular(20),
-                      bottomEnd: const Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(6),
+                      topEnd: Radius.circular(20),
+                      bottomStart: Radius.circular(20),
+                      bottomEnd: Radius.circular(20),
                     ).resolve(Directionality.of(context)),
                   ),
                   child: _parseBoldText(msg['text']),
@@ -675,11 +675,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     // bubble against a light one is the clearer signal for
                     // "this side is you", and it's what the reference does.
                     color: NexusPalette.ink,
-                    borderRadius: BorderRadiusDirectional.only(
-                      topStart: const Radius.circular(20),
-                      topEnd: const Radius.circular(6),
-                      bottomStart: const Radius.circular(20),
-                      bottomEnd: const Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(20),
+                      topEnd: Radius.circular(6),
+                      bottomStart: Radius.circular(20),
+                      bottomEnd: Radius.circular(20),
                     ).resolve(Directionality.of(context)),
                   ),
                   child: Text(
@@ -724,11 +724,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
             decoration: BoxDecoration(
               color: NexusPalette.fill,
-              borderRadius: BorderRadiusDirectional.only(
-                topStart: const Radius.circular(6),
-                topEnd: const Radius.circular(20),
-                bottomStart: const Radius.circular(20),
-                bottomEnd: const Radius.circular(20),
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(6),
+                topEnd: Radius.circular(20),
+                bottomStart: Radius.circular(20),
+                bottomEnd: Radius.circular(20),
               ).resolve(Directionality.of(context)),
             ),
             child: Row(

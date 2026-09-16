@@ -15,16 +15,16 @@ import 'package:nexus/src/features/payment/commission_service.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/data/coach_repository.dart';
 import '../../../coach/presentation/screens/members_management_screen.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../screens/archived_players_screen.dart';
 import '../screens/import_players_screen.dart';
-import '../../../../../core/localization/app_localizations.dart';
-import '../../../profile/data/avatar_catalog.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -1228,7 +1228,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
         ],
@@ -1752,14 +1752,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Confirm', 'تأكيد'),
-              style: TextStyle(color: Color(0xFFFF3B30)),
+              style: const TextStyle(color: Color(0xFFFF3B30)),
             ),
           ),
         ],
@@ -1886,7 +1886,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
           if (widget.player.assignedCoachUid != null)
@@ -1902,7 +1902,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
               },
               child: Text(
                 L.t('Remove Coach', 'إزالة الكوتش'),
-                style: TextStyle(color: Color(0xFFFF3B30)),
+                style: const TextStyle(color: Color(0xFFFF3B30)),
               ),
             ),
         ],
@@ -2399,14 +2399,14 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Colors.white54),
+              style: const TextStyle(color: Colors.white54),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Delete permanently', 'حذف نهائياً'),
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFFFF3B30),
                 fontWeight: FontWeight.w700,
               ),
@@ -3413,7 +3413,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                                     onPressed: () => Navigator.pop(ctx, false),
                                     child: Text(
                                       L.t('Cancel', 'إلغاء'),
-                                      style: TextStyle(color: Colors.white54),
+                                      style: const TextStyle(color: Colors.white54),
                                     ),
                                   ),
                                   TextButton(
@@ -4711,7 +4711,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('اختر خطة اشتراك أو اختر "مخصص"'),
-          backgroundColor: const Color(0xFFFF3B30),
+          backgroundColor: Color(0xFFFF3B30),
         ),
       );
       return;
@@ -4721,7 +4721,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('اختر تاريخ انتهاء الاشتراك'),
-          backgroundColor: const Color(0xFFFF3B30),
+          backgroundColor: Color(0xFFFF3B30),
         ),
       );
       return;
@@ -5290,7 +5290,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   L.t('Cancel', 'إلغاء'),
-                  style: TextStyle(color: Colors.white54),
+                  style: const TextStyle(color: Colors.white54),
                 ),
               ),
             ],

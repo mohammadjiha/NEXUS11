@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../user/models/user_model.dart';
-import '../../data/admin_repository.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../user/models/user_model.dart';
+import '../../data/admin_repository.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -433,7 +433,7 @@ class _MonthCalendar extends StatelessWidget {
     final m = month.month;
     final daysInMonth = DateTime(year, m + 1, 0).day;
     // weekday of the 1st: DateTime.weekday is 1=Mon..7=Sun. Grid starts Sunday.
-    final firstWeekday = DateTime(year, m, 1).weekday % 7; // Sun=0..Sat=6
+    final firstWeekday = DateTime(year, m).weekday % 7; // Sun=0..Sat=6
     final title = '${(L.isAr ? _monthsAr : _monthsEn)[m - 1]} $year';
 
     final now = DateTime.now();

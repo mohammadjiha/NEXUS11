@@ -6,8 +6,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/supplements_repository.dart';
 import '../../domain/models/supplement_model.dart';
 import '../../providers/supplements_provider.dart';
@@ -526,7 +526,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final inputBg = isDark ? const Color(0xFF000000) : _kFill;
     final textColor = isDark ? Colors.white : _kInk;
-    final subTextColor = _kMuted;
+    const subTextColor = _kMuted;
     final cardBg = isDark ? const Color(0xFF2C2C2E) : _kFill;
     final borderColor = isDark ? const Color(0xFF38383A) : const Color(0xFFE5E5EA);
     // Renamed in spirit, not in name: the accent is the brand orange now, in
@@ -579,7 +579,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
-                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                  borderSide: const BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
             ),
@@ -599,7 +599,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
-                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                  borderSide: const BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
             ),
@@ -621,7 +621,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
-                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                  borderSide: const BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
               items: SupplementTiming.values.map((t) => DropdownMenuItem(
@@ -728,7 +728,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
-                  borderSide: BorderSide(color: activeBlue, width: 1.5),
+                  borderSide: const BorderSide(color: activeBlue, width: 1.5),
                 ),
               ),
               onChanged: (val) => setState(() {}),

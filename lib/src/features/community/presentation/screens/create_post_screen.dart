@@ -9,9 +9,9 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
-import '../../../profile/data/avatar_catalog.dart';
 import '../../domain/models/post_model.dart';
 
 /// Create a community post, in two steps: pick a category, then write it.
@@ -727,7 +727,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           subtitle: _private
               ? L.t('Only you will see this post.',
                   'أنت وحدك من سيرى هذا المنشور.')
-              : L.t("Everyone in your gym will see it.",
+              : L.t('Everyone in your gym will see it.',
                   'سيراه كل من في ناديك.'),
           value: _private,
           onTap: () => setState(() {

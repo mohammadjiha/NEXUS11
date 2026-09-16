@@ -397,7 +397,6 @@ class SuperAdminService {
           failed.add(gymId);
         }
       }),
-      eagerError: false,
     );
 
     if (failed.isNotEmpty) {

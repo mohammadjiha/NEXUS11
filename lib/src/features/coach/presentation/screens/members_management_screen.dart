@@ -10,12 +10,12 @@ import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
-import '../../../../core/widgets/app_back_button.dart';
-import '../../../profile/data/avatar_catalog.dart';
 
 class MembersManagementScreen extends ConsumerStatefulWidget {
   const MembersManagementScreen({super.key});
@@ -168,7 +168,7 @@ class _MembersManagementScreenState
                     size: 8.w,
                     photoUrl: member.photoUrl,
                     avatarId: member.avatarId,
-                    initials: '${member.firstName ?? ''}'.trim().isEmpty
+                    initials: (member.firstName ?? '').trim().isEmpty
                         ? ''
                         : member.firstName!.trim()[0].toUpperCase(),
                     borderColor: statusColor,
@@ -474,7 +474,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String _errorText = '';
-  bool _syncingPhoneText = false;
+  final bool _syncingPhoneText = false;
   String? _phoneError;
 
   /// The coach's number entry no longer goes through an SMS code.
@@ -518,7 +518,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       _coachNameCtrl.text = [
         coach?.firstName?.trim(),
         coach?.lastName?.trim(),
-      ].where((p) => p != null && p!.isNotEmpty).join(' ');
+      ].where((p) => p != null && p.isNotEmpty).join(' ');
       return;
     }
 

@@ -12,8 +12,8 @@ import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/role_utils.dart';
-import '../../../user/data/user_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show authRepositoryProvider, currentUserModelProvider;
 
@@ -369,7 +369,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         ],
       ),
     );
-    if (leave == true) await _abortAndGoLogin();
+    if (leave ?? false) await _abortAndGoLogin();
   }
 
   Future<void> _abortAndGoLogin() async {

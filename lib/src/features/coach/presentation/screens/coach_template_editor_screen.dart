@@ -155,7 +155,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    routine?.routineName.trim().isNotEmpty == true
+                    routine?.routineName.trim().isNotEmpty ?? false
                         ? routine!.routineName
                         : 'يوم تدريب',
                     style: TextStyle(

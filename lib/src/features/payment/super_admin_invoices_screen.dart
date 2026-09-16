@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../../core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
 

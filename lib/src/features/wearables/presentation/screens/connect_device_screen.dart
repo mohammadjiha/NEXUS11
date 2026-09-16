@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'wearables_dashboard_screen.dart';
-import '../../../../core/widgets/app_back_button.dart';
 
 /// Connects to whichever watch the player already uses via its own
 /// companion app — Apple Watch, Samsung Galaxy Watch, Garmin, Fitbit, Wear

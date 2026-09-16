@@ -623,7 +623,7 @@ class CoachPlanRepository {
         .collection('appData')
         .doc('plan_prefs')
         .get();
-    if ((prefsDoc.data()?['lockedByCoach'] as bool?) == true &&
+    if (((prefsDoc.data()?['lockedByCoach'] as bool?) ?? false) &&
         source != 'coach') {
       throw StateError('Coach assigned plans are locked');
     }
