@@ -5,9 +5,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import 'coach_broadcast_screen.dart';
@@ -45,7 +47,7 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
     return SafeArea(
       child: Column(
         children: [
-          _buildTopbar(context, firstName, gymId),
+          _buildTopbar(context, firstName, gymId, userModel),
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.only(bottom: 12.h),
@@ -80,7 +82,8 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
     );
   }
 
-  Widget _buildTopbar(BuildContext context, String firstName, String gymId) {
+  Widget _buildTopbar(BuildContext context, String firstName, String gymId,
+      UserModel? userModel) {
     return Padding(
       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
       child: Row(
@@ -116,20 +119,65 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                 onTap: () => context.push('/coach_notifications'),
               ),
               SizedBox(width: 2.w),
-              _buildTopBtn(
-                icon: Icons.more_horiz_rounded,
-                // /profile, not /profile_settings.
-                //
-                // The coach's only route into their own account skipped the
-                // profile screen entirely and landed on settings — which is
-                // now the ONE screen that cannot change their picture. The
-                // profile screen carries the avatar picker, and its own gear
-                // opens settings, so nothing is lost and the photo is gained.
+              // The coach's own face, not a "..." glyph.
+              //
+              // This opens /profile, but an overflow icon promises a MENU —
+              // more options, appearing where you tapped. It delivered a
+              // whole screen instead, so the one control that leads to your
+              // own account was the one control that lied about where it
+              // goes. An avatar cannot be misread: every app puts the
+              // account behind it.
+              //
+              // Route is /profile, not /profile_settings: the profile screen
+              // carries the avatar picker and its own gear opens settings,
+              // so nothing is lost and the photo is gained.
+              _buildAvatarBtn(
+                userModel: userModel,
+                firstName: firstName,
                 onTap: () => context.push('/profile'),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// The avatar button that opens the coach's own profile.
+  ///
+  /// Same 10.w circle and hairline border as [_buildTopBtn] so the two sit
+  /// as a pair, with the photo filling it instead of a glyph. Falls back to
+  /// the first letter of the name when there is no photo or avatar, which is
+  /// still more obviously "you" than three dots.
+  Widget _buildAvatarBtn({
+    required UserModel? userModel,
+    required String firstName,
+    required VoidCallback onTap,
+  }) {
+    final initials =
+        firstName.trim().isEmpty ? '' : firstName.trim()[0].toUpperCase();
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 10.w,
+        height: 10.w,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        ),
+        // shape: rectangle — UserAvatar is already inside this circular
+        // border, and a circle within a circle clips twice and renders
+        // smaller than the space it was given.
+        child: ClipOval(
+          child: UserAvatar(
+            size: 10.w,
+            photoUrl: userModel?.photoUrl,
+            avatarId: userModel?.avatarId,
+            initials: initials,
+            shape: BoxShape.rectangle,
+          ),
+        ),
       ),
     );
   }
