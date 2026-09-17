@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
@@ -16,6 +17,21 @@ class CoachPlayersView extends ConsumerStatefulWidget {
 
 class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
   String _searchQuery = '';
+
+  /// How many player cards are rendered.
+  ///
+  /// This view builds its cards with `...filteredPlayers.map(...)` inside a
+  /// SingleChildScrollView — a Column, not a builder — so every card was
+  /// constructed and laid out on every rebuild. With 239 players that is 239
+  /// cards per keystroke in the search box, and none of them can be recycled.
+  ///
+  /// Kept as a page size rather than switching to ListView.builder because
+  /// the cards are one section of a scrolling page that also holds the stat
+  /// tiles, the search field, the filter chips and a button underneath. A
+  /// builder needs a bounded height, which would mean a second scroll area
+  /// nested inside the page's — worse to use than a "show more" row.
+  static const _pageSize = 5;
+  int _shown = _pageSize;
   String _selectedFilter = 'coach_all';
 
   @override
@@ -190,6 +206,9 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
               onChanged: (val) {
                 setState(() {
                   _searchQuery = val;
+                  // Back to the first page: a new search showing 40 rows
+                  // because the previous one was expanded makes no sense.
+                  _shown = _pageSize;
                 });
               },
               decoration: InputDecoration(
@@ -266,13 +285,16 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                 ),
               ),
             )
-          else
-            ...filteredPlayers.map(
+          else ...[
+            ...filteredPlayers.take(_shown).map(
               (player) => Padding(
                 padding: EdgeInsets.only(bottom: 1.h),
                 child: _buildPlayerCard(context, player),
               ),
             ),
+            if (filteredPlayers.length > _shown)
+              _showMoreRow(filteredPlayers.length - _shown),
+          ],
 
           SizedBox(height: 1.h),
           Padding(
@@ -358,6 +380,41 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The row that extends the list by one page.
+  Widget _showMoreRow(int remaining) {
+    final step = remaining < _pageSize ? remaining : _pageSize;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 0.5.h, 4.w, 1.h),
+      child: Pressable(
+        onTap: () => setState(
+          () => _shown += _pageSize,
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(vertical: 1.7.h),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(3.w),
+            border: const Border.fromBorderSide(
+              BorderSide(color: Color(0xFFD1D1D6), width: 0.5),
+            ),
+          ),
+          child: Text(
+            L.isAr
+                ? 'عرض $step أكثر · باقي $remaining'
+                : 'Show $step more · $remaining left',
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF007AFF),
+            ),
+          ),
+        ),
       ),
     );
   }
