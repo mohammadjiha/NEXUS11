@@ -3,8 +3,10 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/theme/nexus_palette.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/pressable.dart';
 
 /// "Contact the Developer" page — WhatsApp, call, email and website links.
 class ContactDeveloperScreen extends StatelessWidget {
@@ -16,12 +18,18 @@ class ContactDeveloperScreen extends StatelessWidget {
   static const String _email = 'mohammadhindy2020@gmail.com';
   static const String _website = 'https://nexusjo.fit';
 
-  // Light palette (matches AppTheme.lightTheme).
-  static const _bg = Color(0xFFF5F5F7);
+  // Theme tokens, not local copies.
+  //
+  // These were four hand-written hex values that had drifted from the
+  // palette: _ink was 0xFF1C1C1E against NexusPalette.ink's 0xFF0D0D0F, and
+  // _line was 0xFFE5E5EA against line's 0xFFD1D1D6. Close enough to look
+  // deliberate, far enough that this screen's text and borders did not match
+  // the card next to it anywhere else in the app.
+  static const _bg = NexusPalette.fill;
   static const _card = Colors.white;
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _line = Color(0xFFE5E5EA);
+  static const _ink = NexusPalette.ink;
+  static const _ink2 = NexusPalette.muted;
+  static const _line = NexusPalette.line;
 
   Future<void> _launch(BuildContext context, Uri uri) async {
     try {
@@ -64,8 +72,14 @@ class ContactDeveloperScreen extends StatelessWidget {
                   width: 22.w,
                   height: 22.w,
                   decoration: BoxDecoration(
+                    // Brand orange. This was an iOS-system blue gradient,
+                    // which is the one colour on the screen that says whose
+                    // app this is — and it was saying someone else's.
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF007AFF), Color(0xFF0A84FF)],
+                      colors: [
+                        NexusPalette.brand,
+                        Color(0xFFFB923C),
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -108,7 +122,7 @@ class ContactDeveloperScreen extends StatelessWidget {
           _contactCard(
             context,
             icon: Icons.phone_rounded,
-            color: const Color(0xFF007AFF),
+            color: NexusPalette.brand,
             label: L.t('Call', 'اتصال'),
             value: _phone,
             onTap: () => _launch(context, Uri.parse('tel:$_phone')),
@@ -116,7 +130,7 @@ class ContactDeveloperScreen extends StatelessWidget {
           _contactCard(
             context,
             icon: Icons.email_rounded,
-            color: const Color(0xFFFF3B30),
+            color: NexusPalette.bad,
             label: L.t('Email', 'البريد الإلكتروني'),
             value: _email,
             onTap: () => _launch(
@@ -127,7 +141,7 @@ class ContactDeveloperScreen extends StatelessWidget {
           _contactCard(
             context,
             icon: Icons.language_rounded,
-            color: const Color(0xFF1C1C1E),
+            color: NexusPalette.ink,
             label: L.t('Website', 'الموقع الإلكتروني'),
             value: 'nexusjo.fit',
             onTap: () => _launch(context, Uri.parse(_website)),
@@ -147,12 +161,15 @@ class ContactDeveloperScreen extends StatelessWidget {
   }) {
     return Padding(
       padding: EdgeInsets.only(bottom: 1.5.h),
-      child: Material(
-        color: _card,
-        borderRadius: BorderRadius.circular(4.w),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(4.w),
+      // Pressable, not InkWell: the rest of the app answers a tap with a
+      // scale dip, and a ripple here read as a different app's button.
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: _card,
+            borderRadius: BorderRadius.circular(4.w),
+          ),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
             decoration: BoxDecoration(
