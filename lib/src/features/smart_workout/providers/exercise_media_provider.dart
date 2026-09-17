@@ -19,11 +19,39 @@ final exerciseByNameProvider = Provider.family<ExerciseModel?, String>((
   final groups = ref.watch(allExercisesProvider).asData?.value;
   if (groups == null || name.trim().isEmpty) return null;
 
-  // Matched loosely in BOTH directions, exactly as exercise_video_sheet does.
-  // Routine names and library names drift apart ("Bench Press" vs "Barbell
-  // Bench Press Video Exercise Guide"), so a strict equality check finds
-  // almost nothing.
   final needle = name.toLowerCase().trim();
+
+  // PASS 1 — exact name.
+  //
+  // This pass did not exist, and its absence silently returned the wrong
+  // video for any exercise whose name is a substring of a longer one:
+  //
+  //   "Plank"                  -> Push Up to Side Plank
+  //   "Pull Up"                -> Wide Grip Pull Up
+  //   "Machine Shoulder Press" -> Smith Machine Shoulder Press
+  //
+  // All three exist in the library under exactly those names. Pass 2 returns
+  // the first candidate that merely CONTAINS the needle, and the longer
+  // variant is reached first, so the shorter exercise was unreachable — in
+  // saved routines, in favourites, everywhere a video is resolved by name.
+  //
+  // Compared both raw and cleaned, because library names carry the
+  // " Video Exercise Guide" suffix while a routine stores the name without it.
+  for (final group in groups) {
+    for (final exercise in group.exercises) {
+      if (exercise.name.toLowerCase().trim() == needle ||
+          cleanExerciseName(exercise.name).toLowerCase() == needle) {
+        return exercise;
+      }
+    }
+  }
+
+  // PASS 2 — loose, in BOTH directions, exactly as before.
+  //
+  // Kept because routine names and library names genuinely drift apart
+  // ("Bench Press" vs "Barbell Bench Press Video Exercise Guide"), and
+  // exact-only matching finds almost nothing. It just no longer gets to
+  // answer for a name the library holds verbatim.
   for (final group in groups) {
     for (final exercise in group.exercises) {
       final candidate = exercise.name.toLowerCase();
