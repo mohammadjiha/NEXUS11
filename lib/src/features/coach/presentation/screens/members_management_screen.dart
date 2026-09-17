@@ -27,6 +27,105 @@ class MembersManagementScreen extends ConsumerStatefulWidget {
 
 class _MembersManagementScreenState
     extends ConsumerState<MembersManagementScreen> {
+  final _searchCtrl = TextEditingController();
+
+  /// Kept in state rather than read off the controller inside build, so one
+  /// setState per keystroke is the only rebuild.
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Reduces a phone number to its national part, so a typed number and a
+  /// stored one can be compared at all.
+  ///
+  /// Numbers are stored E.164 by normalizePhoneForStorage ("+962791234567"),
+  /// but a coach types what they know: "0791234567", "079 123 4567",
+  /// "791234". Stripping to digits is not enough — the local form keeps a
+  /// leading 0 that E.164 replaces with the country code, so "0791234567"
+  /// is not a substring of "962791234567" and the search silently finds
+  /// nothing. Which reads as "this member isn't here", the one wrong answer
+  /// a search can give.
+  ///
+  /// So both sides are cut down to "791234567": digits only, then the
+  /// country code or the trunk 0, whichever is present, removed.
+  static String _nationalDigits(String input) {
+    var d = input.replaceAll(RegExp(r'[^0-9]'), '');
+    if (d.startsWith('00962')) return d.substring(5);
+    if (d.startsWith('962')) return d.substring(3);
+    if (d.startsWith('0')) return d.substring(1);
+    return d;
+  }
+
+  /// Members matching [_query], by name or phone.
+  ///
+  /// Filtered here and not in Firestore on purpose. A coach has tens of
+  /// members, already streamed and in memory; querying per keystroke would
+  /// bill a read per letter and still could not do substring or two-field
+  /// matching, which Firestore cannot express.
+  List<UserModel> _filter(List<UserModel> members) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return members;
+    final qPhone = _nationalDigits(q);
+
+    return members.where((m) {
+      final name = '${m.firstName ?? ''} ${m.lastName ?? ''}'.toLowerCase();
+      if (name.contains(q)) return true;
+      if (qPhone.isNotEmpty) {
+        if (_nationalDigits(m.phone ?? '').contains(qPhone)) return true;
+      }
+      return false;
+    }).toList();
+  }
+
+  Widget _searchField() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 3.w, 4.w, 1.w),
+      child: TextField(
+        controller: _searchCtrl,
+        onChanged: (v) => setState(() => _query = v),
+        textInputAction: TextInputAction.search,
+        style: TextStyle(fontSize: 14.sp, color: const Color(0xFF1C1C1E)),
+        decoration: InputDecoration(
+          hintText: 'search_player'.tr(context),
+          hintStyle: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+          prefixIcon: Icon(Icons.search_rounded,
+              size: 18.sp, color: const Color(0xFF8E8E93)),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  icon: Icon(Icons.close_rounded,
+                      size: 16.sp, color: const Color(0xFF8E8E93)),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    setState(() => _query = '');
+                    FocusScope.of(context).unfocus();
+                  },
+                ),
+          filled: true,
+          fillColor: Colors.white,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(vertical: 1.6.h),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.5.w),
+            borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.5.w),
+            borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.5.w),
+            borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(coachMembersProvider);
@@ -106,13 +205,74 @@ class _MembersManagementScreenState
             );
           }
 
-          return ListView.builder(
-            padding: EdgeInsets.all(4.w),
-            itemCount: members.length,
-            itemBuilder: (context, index) {
-              final member = members[index];
-              return _buildMemberCard(member, context);
-            },
+          final shown = _filter(members);
+
+          return Column(
+            children: [
+              _searchField(),
+              // While searching, say how many matched. Without it a short
+              // list is ambiguous: the coach cannot tell a filtered list
+              // from a gym that only has two members.
+              if (_query.trim().isNotEmpty && shown.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.w),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      L.isAr
+                          ? '${shown.length} من ${members.length}'
+                          : '${shown.length} of ${members.length}',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF8E8E93),
+                      ),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: shown.isEmpty
+                    // Searched and found nothing. Distinct from the
+                    // no-members-at-all state above, which tells the coach to
+                    // tap + — useless advice when they do have members and
+                    // simply mistyped a name.
+                    ? Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(8.w),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.search_off_rounded,
+                                  size: 34.sp, color: const Color(0xFFC7C7CC)),
+                              SizedBox(height: 2.h),
+                              Text(
+                                L.isAr
+                                    ? 'ما في عضو يطابق «${_query.trim()}»'
+                                    : 'No member matches "${_query.trim()}"',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF8E8E93),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        // The keyboard covers most of a phone screen, so the
+                        // results the coach just searched for are behind it.
+                        // Dragging the list puts it away.
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(4.w, 2.w, 4.w, 4.w),
+                        itemCount: shown.length,
+                        itemBuilder: (context, index) =>
+                            _buildMemberCard(shown[index], context),
+                      ),
+              ),
+            ],
           );
         },
         loading: () => const Center(
