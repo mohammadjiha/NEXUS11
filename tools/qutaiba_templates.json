@@ -1,0 +1,1004 @@
+[
+  {
+    "name": "برنامج التمرين - نادي قاما (٦ أيام)",
+    "days": {
+      "SAT": {
+        "id": "gama_sat",
+        "category": "Chest",
+        "routineName": "صدر - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Barbell Bench Press",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "بنش مستقيم بار · جهاز رقم 16",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Hammer Strength Machine Incline Bench Press",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "ماكينة صدر علوي · جهاز رقم 4",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Decline Smith Machine Bench Press",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "صدر سفلي سميث · جهاز رقم 17",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Pec Deck",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "تجميع فلاي · جهاز رقم 5",
+            "muscleGroup": "Chest"
+          }
+        ]
+      },
+      "SUN": {
+        "id": "gama_sun",
+        "category": "Back",
+        "routineName": "ظهر - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Overhand Close Grip Lateral Pulldown",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "جهاز سحب ظهر علوي · جهاز رقم 8",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Seated Cable Row",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "Row · جهاز رقم 7",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Hyperextension",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "أسفل الظهر · جهاز رقم 6",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Dumbbell Shrug",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "ترابيس",
+            "muscleGroup": "Traps"
+          }
+        ]
+      },
+      "MON": {
+        "id": "gama_mon",
+        "category": "Shoulders",
+        "routineName": "أكتاف - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Seated Neutral Grip Dumbbell Shoulder Press",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "بنش ٩٠ درجة · جهاز رقم 3",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Standing Dumbbell Front Raise",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "رفرفة أمامي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Dumbbell Lateral Raise",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "رفرفة جانبي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Incline Rear Delt Fly",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "فلاي خلفي · جهاز رقم 5",
+            "muscleGroup": "Shoulders"
+          }
+        ]
+      },
+      "TUE": {
+        "id": "gama_tue",
+        "category": "Biceps",
+        "routineName": "باي - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Standing Barbell Curl",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "باي بار",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Standing Hammer Curl",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "باي همر",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Machine Bicep Curl",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "ماكينة باي · جهاز رقم 1",
+            "muscleGroup": "Biceps"
+          }
+        ]
+      },
+      "WED": {
+        "id": "gama_wed",
+        "category": "Triceps",
+        "routineName": "تراي - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Seated Dumbbell Tricep Extension",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "داميل خلف الرأس",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Machine Tricep Extension",
+            "sets": 3,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "ماكينة تراي · جهاز رقم 2",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Rope Tricep Extension",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "حبل تراي",
+            "muscleGroup": "Triceps"
+          }
+        ]
+      },
+      "THU": {
+        "id": "gama_thu",
+        "category": "Legs",
+        "routineName": "أرجل - نادي قاما",
+        "description": "كارديو يومياً: ٢٠٠ كالوري قبل التمرين و٢٠٠ بعده · ممنوع رفع incline جهاز الركض · مقاومة الكروس لا تتجاوز ٥ · ممنوع الركض السريع، فقط مشي سريع أو هرولة · راحة دقيقة واحدة بين التمارين · تمارين بطن مرتين أسبوعياً في الأيام غير المتعبة",
+        "exercises": [
+          {
+            "name": "Leg Extension",
+            "sets": 4,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "فخذ أمامي · جهاز رقم 11",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Leg Curl",
+            "sets": 4,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "فخذ خلفي · جهاز رقم 13",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Adduction Machine",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "داخلي · جهاز رقم 14",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Abduction Machine",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "خارجي · جهاز رقم 14",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Standing Machine Calf Raise",
+            "sets": 2,
+            "reps": "20",
+            "weight": 0.0,
+            "restTime": 30,
+            "note": "بطات · جهاز رقم 12",
+            "muscleGroup": "Legs"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "الكبتن - برنامج خماسي",
+    "days": {
+      "SAT": {
+        "id": "tpl_الكبتن - برنامج خماسي_sat",
+        "category": "Chest",
+        "routineName": "صدر",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Barbell Bench Press",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش مستقيم بار",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Incline Dumbbell Bench Press",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش علوي دامبل",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Chest Dip",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "دبس - صدر سفلي",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Standing Cable Fly",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "كابل كروس",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Pec Deck",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "فلاي ماشين",
+            "muscleGroup": "Chest"
+          }
+        ]
+      },
+      "SUN": {
+        "id": "tpl_الكبتن - برنامج خماسي_sun",
+        "category": "Back",
+        "routineName": "ظهر",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Pull Up",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "عقلة",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Wide Grip Lat Pull Down",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سحب ظهر من فوق",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Seated Cable Row",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سحب أفقي",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Hyperextension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "أسفل الظهر",
+            "muscleGroup": "Back"
+          }
+        ]
+      },
+      "MON": {
+        "id": "tpl_الكبتن - برنامج خماسي_mon",
+        "category": "Shoulders",
+        "routineName": "أكتاف",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Seated Barbell Shoulder Press",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش كتف",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Dumbbell Lateral Raise",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "رفرفة جانبي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Machine Shoulder Press",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "ماكينة كتف مسكة أمامية · جهاز رقم 3",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Weight Plate Front Raise",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "أقراص",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Machine Reverse Fly",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "فلاي خلفي ماشين",
+            "muscleGroup": "Shoulders"
+          }
+        ]
+      },
+      "TUE": {
+        "id": "tpl_الكبتن - برنامج خماسي_tue",
+        "category": "Biceps",
+        "routineName": "باي + تراي",
+        "description": "",
+        "exercises": [
+          {
+            "name": "EZ Bar Curl",
+            "sets": 2,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "باي بار مسكة وسط",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Standing Hammer Curl",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "باي همر",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Machine Bicep Curl",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "ماكينة باي",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Seated Dumbbell Tricep Extension",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "داميل خلف الرأس",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Cable Tricep Extension With V-Bar",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "تراي مثلث",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Rope Tricep Extension",
+            "sets": 2,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "حبل تراي",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Ab Crunch",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "ماكينة بطن",
+            "muscleGroup": "Abs"
+          },
+          {
+            "name": "Hanging Knee Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "رفع ركب - دبس",
+            "muscleGroup": "Abs"
+          },
+          {
+            "name": "Plank",
+            "sets": 3,
+            "reps": "30-45 ث",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بلانك",
+            "muscleGroup": "Abs"
+          }
+        ]
+      },
+      "WED": {
+        "id": "tpl_الكبتن - برنامج خماسي_wed",
+        "category": "Legs",
+        "routineName": "أرجل",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Barbell Back Squat",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سكوات",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Leg Extension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "فخذ أمامي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Leg Curl",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "فخذ خلفي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Adduction Machine",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "داخلي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Abduction Machine",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "خارجي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Standing Machine Calf Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بطات",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Bodyweight Wall Squat",
+            "sets": 3,
+            "reps": "30-45 ث",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "ثبات على الحيط",
+            "muscleGroup": "Legs"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "مستوى أول - أربعة أيام",
+    "days": {
+      "SAT": {
+        "id": "tpl_مستوى أول - أربعة أيام_sat",
+        "category": "Chest",
+        "routineName": "صدر + باي",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Barbell Bench Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش مستقيم بار",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Smith Machine Incline Bench Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش مائل علوي",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Decline Smith Machine Bench Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش مائل سفلي سميث",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Cable Chest Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز صدر",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Pec Deck",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز تجميع الصدر",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Alternating Standing Dumbbell Curl",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "دامبلز تبادلي",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Machine Bicep Curl",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز باي",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Reverse Grip Barbell Curl (EZ Bar)",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بار أعوج عكسي",
+            "muscleGroup": "Forearms"
+          }
+        ]
+      },
+      "SUN": {
+        "id": "tpl_مستوى أول - أربعة أيام_sun",
+        "category": "Back",
+        "routineName": "ظهر + تراي",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Wide Grip Lat Pull Down",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سحب ظهر علوي",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Seated Cable Row",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز سحب صرة",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Hyperextension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز أسفل الظهر",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Bent Over Dumbbell Row",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "منشارية",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Dumbbell Shrug",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "مثلثات دامبل",
+            "muscleGroup": "Traps"
+          },
+          {
+            "name": "Straight Bar Tricep Extension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سحب مستقيم تراي",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Seated Dumbbell Tricep Extension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "دامبلز خلف الرأس",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Machine Tricep Extension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز تراي",
+            "muscleGroup": "Triceps"
+          }
+        ]
+      },
+      "MON": {
+        "id": "tpl_مستوى أول - أربعة أيام_mon",
+        "category": "Shoulders",
+        "routineName": "أكتاف + بطن",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Dumbbell Lateral Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "دامبل جانبي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Standing Dumbbell Front Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "دامبل أمامي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Machine Reverse Fly",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز أكتاف خلفي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Lateral Raise Machine",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز الأكتاف",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Ab Crunch",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز البطن",
+            "muscleGroup": "Abs"
+          },
+          {
+            "name": "Plank",
+            "sets": 3,
+            "reps": "30-45 ث",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بلانك",
+            "muscleGroup": "Abs"
+          }
+        ]
+      },
+      "TUE": {
+        "id": "tpl_مستوى أول - أربعة أيام_tue",
+        "category": "Legs",
+        "routineName": "أرجل",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Dumbbell Lunge",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "طعن أمامي دامبل",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Leg Extension",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز فخذ أمامي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Leg Curl",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز خلفي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Adduction Machine",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز فخذ داخلي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Hip Abduction Machine",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز فخذ خارجي",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Seated Calf Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش بطات",
+            "muscleGroup": "Legs"
+          },
+          {
+            "name": "Bodyweight Wall Squat",
+            "sets": 3,
+            "reps": "30-45 ث",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "قرفصاء على الحائط",
+            "muscleGroup": "Legs"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Push Pull Legs",
+    "days": {
+      "SAT": {
+        "id": "tpl_Push Pull Legs_sat",
+        "category": "Chest",
+        "routineName": "Push",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Barbell Bench Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش مستقيم بار",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Standing Cable Fly",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "كابل كروس",
+            "muscleGroup": "Chest"
+          },
+          {
+            "name": "Seated Barbell Shoulder Press",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "بنش كتف",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "Dumbbell Lateral Raise",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "رفرفة جانبي",
+            "muscleGroup": "Shoulders"
+          },
+          {
+            "name": "EZ Bar Skullcrusher",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سكل كراشر",
+            "muscleGroup": "Triceps"
+          },
+          {
+            "name": "Reverse Grip Barbell Curl",
+            "sets": 3,
+            "reps": "8-12",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "باي عكسي",
+            "muscleGroup": "Forearms"
+          }
+        ]
+      },
+      "SUN": {
+        "id": "tpl_Push Pull Legs_sun",
+        "category": "Back",
+        "routineName": "Pull",
+        "description": "",
+        "exercises": [
+          {
+            "name": "Lat Pull Down",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز سحب ظهر",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Close Grip Lat Pull Down",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "سحب مسكة ضيّقة",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Hyperextension",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز أسفل الظهر",
+            "muscleGroup": "Back"
+          },
+          {
+            "name": "Standing Barbell Curl",
+            "sets": 3,
+            "reps": "10",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "باي بار",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Machine Bicep Curl",
+            "sets": 3,
+            "reps": "15",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "ماكينة باي",
+            "muscleGroup": "Biceps"
+          },
+          {
+            "name": "Machine Reverse Fly",
+            "sets": 3,
+            "reps": "15",
+            "weight": 0.0,
+            "restTime": 60,
+            "note": "جهاز الكتف الخلفي",
+            "muscleGroup": "Shoulders"
+          }
+        ]
+      }
+    }
+  }
+]

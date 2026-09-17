@@ -1,5 +1,5 @@
 /**
- * يرفع تمارين نادي جاما الـ23 إلى مجموعة `exercises`.
+ * يرفع تمارين نادي قاما الـ23 إلى مجموعة `exercises`.
  *
  *   node firebase/upload_gama_exercises.js            <- عرض فقط
  *   node firebase/upload_gama_exercises.js --commit   <- كتابة فعلية

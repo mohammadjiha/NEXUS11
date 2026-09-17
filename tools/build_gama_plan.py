@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""يبني مستند coachWorkoutTemplates لبرنامج نادي جاما (٦ أيام).
+"""يبني مستند coachWorkoutTemplates لبرنامج نادي قاما (٦ أيام).
 
 لماذا الاسم الإنجليزي في `name` والعربي في `note`؟
 ────────────────────────────────────────────────
 exerciseByNameProvider يطابق اسم التمرين نصّياً مع المكتبة الإنجليزية
 (١١٨٩ تمرين، صفر ترجمة عربية) ليجلب رابط الفيديو والصورة المصغّرة
 والتفاصيل. لو وُضع الاسم العربي في `name` لأرجع null: لا فيديو ولا تفاصيل.
-فالاسم الإنجليزي هو المفتاح، و`note` يحمل ما يراه اللاعب من نادي جاما:
+فالاسم الإنجليزي هو المفتاح، و`note` يحمل ما يراه اللاعب من نادي قاما:
 الاسم المتداول ورقم الجهاز.
 """
 import json
@@ -78,12 +78,12 @@ for code, (ar_name, category, items) in DAYS.items():
     days[code] = {
         "id": f"gama_{code.lower()}",
         "category": category,
-        "routineName": f"{ar_name} - نادي جاما",
+        "routineName": f"{ar_name} - نادي قاما",
         "description": GENERAL,
         "exercises": exercises,
     }
 
-doc = {"name": "برنامج التمرين - نادي جاما (٦ أيام)", "days": days}
+doc = {"name": "برنامج التمرين - نادي قاما (٦ أيام)", "days": days}
 with open("tools/gama_plan.json", "w", encoding="utf-8") as f:
     json.dump(doc, f, ensure_ascii=False, indent=2)
 

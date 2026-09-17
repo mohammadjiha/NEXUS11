@@ -1,18 +1,20 @@
 # -*- coding: utf-8 -*-
-"""يبني مستندات مجموعة `exercises` لتمارين نادي جاما الـ23.
+"""يبني مستندات مجموعة `exercises` لتمارين نادي قاما الـ23.
 
 المستند يستبدل نظيره في ملف الأصول بالكامل (المفتاح: الاسم الإنجليزي).
 لذلك يجب أن يحمل كل حقول الأصل - VideoLink و Steps و Warnings - وإلا
 ضاع الفيديو والخطوات. نضيف NameAr فقط فوقها.
 
-لماذا "جاما" في NameAr لا في Name؟
+لماذا "قاما" في NameAr لا في Name؟
   Name هو مفتاح المطابقة: exerciseByNameProvider يجده به ليجلب الفيديو،
   والمفضلات والروتينات المحفوظة كلها مرتبطة به. تغييره يقطع كل ذلك.
-  والبحث في matchesSearch يشمل nameAr، فكتابة "جاما" فيه تكفي ليجدها الكوتش.
+  والبحث في matchesSearch يشمل nameAr، فكتابة "قاما" فيه تكفي ليجدها الكوتش.
 """
 import json
 
-SUFFIX = " - جاما"
+# النادي مسجّل في فايرستور باسم "قاما" بالقاف. اللاحقة هي ما يكتبه
+# الكوتش في البحث، فلا بد أن تطابق الاسم الذي يعرفه.
+SUFFIX = " - قاما"
 
 # (الاسم الإنجليزي في المكتبة، الاسم العربي، رقم الجهاز أو None)
 GAMA = [
@@ -20,7 +22,10 @@ GAMA = [
  ("Hammer Strength Machine Incline Bench Press", "ماكينة صدر علوي",   4),
  ("Decline Smith Machine Bench Press",           "صدر سفلي سميث",    17),
  ("Pec Deck",                                    "تجميع فلاي",        5),
- ("Overhand Close Grip Lateral Pulldown",        "جهاز سحب ظهر علوي", 8),
+ # "سحب ظهر علوي" = wide/neutral grip. The first pass searched for
+ # "pulldown" as one word and missed the library's "Lat Pull Down",
+ # settling for a CLOSE-GRIP variant — a different exercise.
+ ("Wide Grip Lat Pull Down",                     "جهاز سحب ظهر علوي", 8),
  ("Seated Cable Row",                            "سحب أفقي",          7),
  ("Hyperextension",                              "أسفل الظهر",        6),
  ("Dumbbell Shrug",                              "ترابيس",         None),
@@ -87,7 +92,7 @@ for en, ar, machine in GAMA:
     d['NameAr'] = ar + SUFFIX
     d['TargetMuscleGroupAr'] = GROUP_AR.get(d.get('TargetMuscleGroup',''), '')
     if machine is not None:
-        d['WarningsAr'] = f"جهاز رقم {machine} في نادي جاما"
+        d['WarningsAr'] = f"جهاز رقم {machine} في نادي قاما"
     d['MuscleGroup']   = grp            # يقرأها المستودع لتجميع المجموعات
     d['MuscleGroupAr'] = GROUP_AR.get(grp, '')
     d['Image']         = group_img.get(grp, '')
@@ -102,7 +107,7 @@ for en, ar, machine, grp in NEW:
         'Mechanics': 'Isolation', 'ForceType': 'Push',
         'ExperienceLevel': 'Beginner', 'SecondaryMuscles': 'None',
         'VideoLink': 'None',            # لا يوجد فيديو - صريح لا مخفي
-        'Warnings': 'None', 'WarningsAr': f"جهاز رقم {machine} في نادي جاما",
+        'Warnings': 'None', 'WarningsAr': f"جهاز رقم {machine} في نادي قاما",
         'Steps': [], 'StepsAr': [],
         'MuscleGroup': grp, 'MuscleGroupAr': GROUP_AR[grp],
         'Image': group_img.get(grp,''), 'sortIndex': i,
