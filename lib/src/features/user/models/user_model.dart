@@ -95,9 +95,29 @@ class UserModel {
   final int freezeDays;
   final String? freezeReason;
 
-  // Pro feature: AI camera form-analysis. Off by default; the super-admin
-  // enables it per player from the web panel. Gated in-app with an upsell.
-  final bool proCameraAnalysis;
+  // ── Pro features ──────────────────────────────────────────────────────────
+  //
+  // Both off by default; the super admin turns them on per player from the web
+  // panel, or for a whole gym on the gym document. Either being true unlocks
+  // the feature — see proFeatures_provider.dart.
+  //
+  // Deliberately absent from firestore.rules' selfEditableFields(), and
+  // excluded from the gym-owner write branch, for the same reason adsDisabled
+  // is: every other field a player or owner can write only describes them,
+  // whereas these decide what the product gives away for free.
+  //
+  // These replace the single `proCameraAnalysis` flag. It gated
+  // ai_coach_live_screen only — while ai_tracking_screen, which is the same
+  // camera and the same pose analysis, had no gate at all and was reachable
+  // from the hub and from a push notification. One flag covering one of two
+  // doors is not a gate. Nobody had the old flag set, so it is simply gone
+  // rather than carried forward.
+
+  /// AI food photo -> calories and macros.
+  final bool proFoodScan;
+
+  /// AI camera form analysis: recording yourself lifting and being scored.
+  final bool proFormCheck;
 
   /// Ad-free for THIS player, set by the super admin from the web panel.
   ///
@@ -175,7 +195,8 @@ class UserModel {
     this.freezeDays = 0,
     this.freezeReason,
     this.commissionPaid,
-    this.proCameraAnalysis = false,
+    this.proFoodScan = false,
+    this.proFormCheck = false,
     this.adsDisabled = false,
     this.blockedUsers = const [],
   });
@@ -245,7 +266,8 @@ class UserModel {
     'freezeDays': freezeDays,
     'freezeReason': freezeReason,
     'commissionPaid': commissionPaid,
-    'proCameraAnalysis': proCameraAnalysis,
+    'proFoodScan': proFoodScan,
+    'proFormCheck': proFormCheck,
     'adsDisabled': adsDisabled,
     'blockedUsers': blockedUsers,
   };
@@ -316,7 +338,8 @@ class UserModel {
         freezeDays: _parseInt(map['freezeDays']) ?? 0,
         freezeReason: map['freezeReason'] as String?,
         commissionPaid: (map['commissionPaid'] as num?)?.toDouble(),
-        proCameraAnalysis: map['proCameraAnalysis'] as bool? ?? false,
+        proFoodScan: map['proFoodScan'] as bool? ?? false,
+        proFormCheck: map['proFormCheck'] as bool? ?? false,
         // Absent on every account created before this shipped, and absent
         // means "shows ads" — the safe default is the revenue-preserving one.
         adsDisabled: map['adsDisabled'] as bool? ?? false,
@@ -408,7 +431,8 @@ class UserModel {
     DateTime? frozenAt,
     int? freezeDays,
     String? freezeReason,
-    bool? proCameraAnalysis,
+    bool? proFoodScan,
+    bool? proFormCheck,
     bool? adsDisabled,
     List<String>? blockedUsers,
   }) {
@@ -468,7 +492,8 @@ class UserModel {
       frozenAt: frozenAt ?? this.frozenAt,
       freezeDays: freezeDays ?? this.freezeDays,
       freezeReason: freezeReason ?? this.freezeReason,
-      proCameraAnalysis: proCameraAnalysis ?? this.proCameraAnalysis,
+      proFoodScan: proFoodScan ?? this.proFoodScan,
+      proFormCheck: proFormCheck ?? this.proFormCheck,
       adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
     );

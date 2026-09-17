@@ -9,8 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/providers/pro_features_provider.dart';
+
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../auth/data/auth_repository.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
 import 'ai_coach_analyzing_screen.dart';
 
@@ -42,24 +43,16 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   // stuck on an infinite spinner forever with no feedback (or crashed on
   // `cameras.first` if availableCameras() came back empty).
   String? _cameraError;
-  // Pro gate: the AI camera form-analysis is a Pro feature the super-admin
-  // enables per player. When off, we show an upsell instead of the camera.
+  // Pro gate. Now reads proFeatureProvider rather than the user document
+  // directly: the flag can also come from the gym, and the same answer has to
+  // serve ai_tracking_screen, the food scanner and three hub cards.
   bool _locked = false;
 
   @override
   void initState() {
     super.initState();
-    final isPro = ref
-            .read(currentUserModelProvider)
-            .asData
-            ?.value
-            ?.proCameraAnalysis ??
-        false;
-    if (isPro) {
-      _initializeCamera();
-    } else {
-      _locked = true;
-    }
+    _locked = !ref.read(proFeatureProvider(ProFeature.formCheck));
+    if (!_locked) _initializeCamera();
   }
 
   double _calculateAngle(

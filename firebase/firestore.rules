@@ -295,6 +295,28 @@ service cloud.firestore {
       allow write: if canManageGym();
     }
 
+    // A player asking for a Pro feature to be switched on.
+    //
+    // Create/update only, and only their own row: the document id is
+    // {uid}_{field}, so a player cannot write a request in someone else's
+    // name, and tapping the button repeatedly overwrites one row instead of
+    // filling the panel with duplicates.
+    //
+    // `status` is pinned to 'pending' on the player's path. Without that they
+    // could write status:'approved' — which grants nothing on its own, since
+    // the actual flag lives on the user document and is super-admin-only, but
+    // it would make the panel's queue lie about what has been dealt with.
+    //
+    // No read for the player: nothing in the app reads these back, and the
+    // rows carry other players' names once listed.
+    match /proRequests/{requestId} {
+      allow read, write: if isSuperAdmin();
+      allow create, update: if signedIn() &&
+        requestId.split('_')[0] == request.auth.uid &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending';
+    }
+
     match /diet_templates/{templateId} {
       allow read: if true;
       allow write: if signedIn();
@@ -366,10 +388,16 @@ service cloud.firestore {
       // The null guards keep create and delete behaving exactly as before:
       // `resource` is null on create and `request.resource` is null on delete,
       // and reading .data off either would error, which reads as a denial.
+      // proFoodScan / proFormCheck are excluded for the same reason as
+      // adsDisabled: they are the gym-wide unlock for the two paid features,
+      // and an owner who can flip them will, which gives the whole gym for
+      // free what the super admin sells. Super admin still passes via the
+      // isSuperAdmin() branch above.
       allow write: if canAdminGym() && gymId == currentUserGymId() &&
         (request.resource == null || resource == null ||
          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(['adsDisabled']));
+            .affectedKeys().hasAny(['adsDisabled',
+                                    'proFoodScan', 'proFormCheck']));
 
       // Owner PII (email, etc.) — NEVER put these on the parent /gyms doc,
       // which is publicly listable above. Super admin only; nothing in the

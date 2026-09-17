@@ -10,7 +10,9 @@ import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
-import 'ai_food_scanner_screen.dart';
+import 'ai_food_scanner_screen.dart';import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
+
 import 'barcode_scanner_screen.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
@@ -251,6 +253,13 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           }),
           SizedBox(width: 2.w),
           _roundButton(Icons.center_focus_strong_rounded, () async {
+            // Pro gate. Not pushIfPro() here because this call site needs the
+            // scanner's result back, which that helper discards.
+            if (!ref.read(proFeatureProvider(ProFeature.foodScan))) {
+              await ProLockSheet.show(context, ProFeature.foodScan);
+              return;
+            }
+            if (!mounted) return;
             final result = await Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AIFoodScannerScreen()),

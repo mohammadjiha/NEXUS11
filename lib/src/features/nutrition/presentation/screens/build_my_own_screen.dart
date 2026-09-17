@@ -22,7 +22,9 @@ import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
-import 'ai_food_scanner_screen.dart';
+import 'ai_food_scanner_screen.dart';import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
+
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
 
@@ -3071,6 +3073,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 SizedBox(width: 2.w),
                 GestureDetector(
                   onTap: () async {
+                    // Pro gate — see food_search_screen for why this is
+                    // inline rather than pushIfPro().
+                    if (!ref.read(proFeatureProvider(ProFeature.foodScan))) {
+                      await ProLockSheet.show(context, ProFeature.foodScan);
+                      return;
+                    }
+                    if (!mounted) return;
                     final result = await Navigator.push(
                       context,
                       MaterialPageRoute(

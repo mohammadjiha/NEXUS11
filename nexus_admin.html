@@ -1677,9 +1677,13 @@ function renderUsers() {
       <td><span class="td-mono">${fmtDate(x.createdAt)}</span></td>
       <td>
         <div style="display:flex;gap:4px;align-items:center">
-          <button onclick="toggleProCamera('${x.uid}',${x.proCameraAnalysis===true})" title="تحليل الكاميرا بالذكاء (Pro)"
-            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proCameraAnalysis===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proCameraAnalysis===true?'var(--green)':'var(--text2)'}">
-            ${x.proCameraAnalysis===true?'Pro ✓':'Pro ✗'}
+          <button onclick="toggleProFeature('${x.uid}','proFormCheck',${x.proFormCheck===true})" title="تحليل الأداء بالكاميرا (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proFormCheck===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proFormCheck===true?'var(--green)':'var(--text2)'}">
+            ${x.proFormCheck===true?'🏋️ ✓':'🏋️ ✗'}
+          </button>
+          <button onclick="toggleProFeature('${x.uid}','proFoodScan',${x.proFoodScan===true})" title="تصوير الأكل وحساب السعرات (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proFoodScan===true?'var(--green)':'var(--text2)'}">
+            ${x.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
           </button>
           <button onclick="toggleUserAds('${x.uid}',${x.adsDisabled===true})" title="إظهار/إيقاف الإعلانات لهذا المستخدم"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${x.adsDisabled===true?'var(--red)':'var(--text2)'}">
@@ -2833,14 +2837,62 @@ async function toggleUser(uid, currentlyActive) {
 }
 
 // ── Toggle Pro: AI camera form-analysis (per user) ──
-async function toggleProCamera(uid, currentlyOn) {
+// Pro features, per player. Written to users/{uid}.{field}.
+//
+// Both fields are kept out of firestore.rules' selfEditableFields() and out of
+// the gym-owner write branch, so this panel is the only place they can be set.
+// One function for both because they behave identically — a second copy would
+// only be a second thing to forget to update.
+const PRO_FIELDS = {
+  proFormCheck: {label:'تحليل الأداء بالكاميرا', icon:'🏋️'},
+  proFoodScan:  {label:'تصوير الأكل وحساب السعرات', icon:'🍽️'},
+};
+
+async function toggleProFeature(uid, field, currentlyOn) {
+  const meta = PRO_FIELDS[field];
+  if (!meta) { showToast('❌ حقل غير معروف: '+field,'error'); return; }
   const newState = !currentlyOn;
   const label = newState ? 'تفعيل' : 'إلغاء';
   const user = allUsers.find(u=>u.uid===uid);
-  confirmAction(`${label} ميزة تحليل الكاميرا (Pro) للمستخدم "${user?fullName(user):uid}"؟`, async()=>{
+  confirmAction(`${label} «${meta.label}» للمستخدم "${user?fullName(user):uid}"؟`, async()=>{
     try {
-      await updateDoc(doc(db,'users',uid),{proCameraAnalysis:newState,updatedAt:serverTimestamp()});
-      showToast(`✅ تم ${label} تحليل الكاميرا Pro`,'success');
+      await updateDoc(doc(db,'users',uid),{[field]:newState,updatedAt:serverTimestamp()});
+      // Local mirror so the row repaints without a refetch — same as
+      // toggleUserAds does.
+      const u = allUsers.find(x=>x.uid===uid);
+      if (u) u[field] = newState;
+      showToast(`${meta.icon} تم ${label} ${meta.label}`,'success');
+      renderUsers();
+      // If the player had asked for it, close out their request.
+      if (newState) {
+        try {
+          await setDoc(doc(db,'proRequests',`${uid}_${field}`),
+            {status:'approved', approvedAt:serverTimestamp()}, {merge:true});
+        } catch(_) { /* no request on file — nothing to close */ }
+      }
+    } catch(e){showToast('❌ '+e.message,'error');}
+  });
+}
+
+// Pro features, per gym. One switch instead of fifty taps for a gym that
+// bought the feature for its members. Either this or the player's own flag
+// being true unlocks it — see pro_features_provider.dart.
+async function toggleGymPro(gymId, field, currentlyOn) {
+  const meta = PRO_FIELDS[field];
+  if (!meta) { showToast('❌ حقل غير معروف: '+field,'error'); return; }
+  const newState = !currentlyOn;
+  const gym = allGyms.find(g=>g.id===gymId);
+  const count = allUsers.filter(u=>u.gymId===gymId).length;
+  const msg = newState
+    ? `تفعيل «${meta.label}» لنادي "${gym?.name||gymId}" بالكامل؟ (${count} مستخدم)`
+    : `إلغاء «${meta.label}» عن نادي "${gym?.name||gymId}"؟`;
+  confirmAction(msg, async()=>{
+    try {
+      await updateDoc(doc(db,'gyms',gymId),{[field]:newState,updatedAt:serverTimestamp()});
+      const g = allGyms.find(x=>x.id===gymId);
+      if (g) g[field] = newState;
+      showToast(`${meta.icon} تم ${newState?'تفعيل':'إلغاء'} ${meta.label} للنادي`,'success');
+      renderGyms();
     } catch(e){showToast('❌ '+e.message,'error');}
   });
 }
@@ -3185,6 +3237,16 @@ function renderGyms() {
             title="تفعيل/إيقاف العمولة لهذا النادي"
             style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.commissionEnabled!==false?'rgba(91,168,255,.15)':'rgba(255,149,0,.15)'};color:${g.commissionEnabled!==false?'var(--blue)':'var(--orange)'}">
             ${g.commissionEnabled!==false?'💳 عمولة ON':'🎁 تجربة مجانية'}
+          </button>
+          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proFormCheck',${g.proFormCheck===true})"
+            title="تحليل الأداء بالكاميرا للنادي كله (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proFormCheck===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proFormCheck===true?'var(--green)':'var(--text2)'}">
+            ${g.proFormCheck===true?'🏋️ ✓':'🏋️ ✗'}
+          </button>
+          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proFoodScan',${g.proFoodScan===true})"
+            title="تصوير الأكل للنادي كله (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proFoodScan===true?'var(--green)':'var(--text2)'}">
+            ${g.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
           </button>
           <button onclick="event.stopPropagation();toggleGymAds('${gid}',${g.adsDisabled===true})"
             title="إيقاف/إرجاع الإعلانات لكل أعضاء هذا النادي"
@@ -4254,9 +4316,10 @@ window.showPage            = showPage;
 window.toggleGym           = toggleGym;
 window.toggleCommission    = toggleCommission;
 window.toggleUser          = toggleUser;
-window.toggleProCamera     = toggleProCamera;
 window.toggleUserAds       = toggleUserAds;
 window.toggleGymAds        = toggleGymAds;
+window.toggleProFeature    = toggleProFeature;
+window.toggleGymPro        = toggleGymPro;
 window.confirmDelete       = confirmDelete;
 window.doConfirm           = doConfirm;
 window.closeModal          = closeModal;

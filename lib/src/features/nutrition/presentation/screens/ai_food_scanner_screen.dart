@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
@@ -77,7 +79,15 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Pro gate. Here as well as at the three call sites, because a call
+      // site can be added without one and this cannot be bypassed.
+      if (!ref.read(proFeatureProvider(ProFeature.foodScan))) {
+        await ProLockSheet.show(context, ProFeature.foodScan);
+        if (mounted) Navigator.of(context).maybePop();
+        return;
+      }
+      if (!mounted) return;
       _showImageSourceActionSheet(context);
     });
   }

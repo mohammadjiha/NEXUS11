@@ -16,6 +16,8 @@ import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/auth/data/auth_repository.dart';
@@ -2021,10 +2023,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
 
   Widget _buildFormCheckerCard(BuildContext context) {
     return Pressable(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AICoachLiveScreen()),
-      ),
+      onTap: () => pushIfPro(context, ref, ProFeature.formCheck,
+          () => const AICoachLiveScreen()),
       child: Container(
         padding: EdgeInsets.all(4.4.w),
         decoration: BoxDecoration(

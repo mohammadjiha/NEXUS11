@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
@@ -98,7 +100,8 @@ class HubScreen extends ConsumerWidget {
                       subtitle: 'food_scanner_desc'.tr(context),
                       iconAsset: AppIcons.foodScan,
                       color: const Color(0xFF007AFF),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AIFoodScannerScreen())),
+                      onTap: () => pushIfPro(context, ref, ProFeature.foodScan,
+                          () => const AIFoodScannerScreen()),
                     ),
                   ),
                   SizedBox(width: 3.w),
@@ -110,7 +113,8 @@ class HubScreen extends ConsumerWidget {
                       iconAsset: AppIcons.formCoach,
                       tintable: false,
                       color: const Color(0xFF34C759),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AICoachLiveScreen())),
+                      onTap: () => pushIfPro(context, ref, ProFeature.formCheck,
+                          () => const AICoachLiveScreen()),
                     ),
                   ),
                 ],
@@ -124,8 +128,8 @@ class HubScreen extends ConsumerWidget {
                       tintable: false,
                 color: const Color(0xFFAF52DE),
                 isWide: true,
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const AiTrackingScreen())),
+                onTap: () => pushIfPro(context, ref, ProFeature.formCheck,
+                    () => const AiTrackingScreen()),
               ),
               SizedBox(height: 3.w),
               _buildHubCard(

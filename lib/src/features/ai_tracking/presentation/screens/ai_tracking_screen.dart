@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -57,9 +59,28 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   static const _red = NexusPalette.bad;
   static const _blue = NexusPalette.protein;
 
+  /// Pro gate, evaluated before anything else runs.
+  ///
+  /// This screen had NO gate while ai_coach_live_screen — the same camera and
+  /// the same pose analysis — had one. It is reachable from the hub and from a
+  /// push notification whose route is on the allowlist, so a widget-level
+  /// check would not have been enough even once it existed.
+  ///
+  /// _runDaily is skipped when locked: it bills an AI analysis, and a locked
+  /// player must not cost anything.
+  bool _locked = false;
+
   @override
   void initState() {
     super.initState();
+    _locked = !ref.read(proFeatureProvider(ProFeature.formCheck));
+    if (_locked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await ProLockSheet.show(context, ProFeature.formCheck);
+        if (mounted) Navigator.of(context).maybePop();
+      });
+      return;
+    }
     // Daily auto-analysis: cheap no-op if today's analysis already exists.
     WidgetsBinding.instance.addPostFrameCallback((_) => _runDaily());
   }
@@ -100,6 +121,17 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Locked: render an empty page, not the real one.
+    //
+    // initState pops this screen a frame after it opens, but between those two
+    // frames build still runs. Without this the player would see the analysis
+    // screen flash past behind the lock sheet — and, worse, ref.watch below
+    // would subscribe to the analysis provider on the way through, so a locked
+    // player's device would still fetch the thing they are locked out of.
+    if (_locked) {
+      return const Scaffold(backgroundColor: Colors.white, body: SizedBox());
+    }
+
     final analysisAsync = ref.watch(latestAiAnalysisProvider);
     final analysis = analysisAsync.asData?.value;
 
