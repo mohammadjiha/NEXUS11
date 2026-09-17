@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
@@ -659,7 +660,7 @@ class ProfileScreen extends ConsumerWidget {
       case ProfileTab.stats:
         return _buildStatsTab(context, ref);
       case ProfileTab.records:
-        return _buildRecordsTab(context, ref);
+        return const _RecordsTab();
     }
   }
 
@@ -907,8 +908,11 @@ class ProfileScreen extends ConsumerWidget {
     return Column(
       children: [
         _buildSection(
+          // No actionText. It used to read "Current Week" in the accent
+          // colour, which looks like a control — but _buildSection only wires
+          // onActionTap where it is passed, and this call never passed one.
+          // It was a dead button, and a dead button is worse than no button.
           title: 'weekly_activity'.tr(context),
-          actionText: 'current_week'.tr(context),
           child: Padding(
             padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
             child: Row(
@@ -1169,164 +1173,22 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildRecordsTab(BuildContext context, WidgetRef ref) {
-    final records = ref.watch(profileRecordsProvider);
-    return _buildSection(
-      title: 'personal_records'.tr(context),
-      actionText: 'all_arrow'.tr(context),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-        child: records.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: EdgeInsets.all(4.w),
-                  child: Text(
-                    'no_records_yet_go_lift'.tr(context),
-                    style: const TextStyle(color: NexusPalette.muted),
-                  ),
-                ),
-              )
-            : Column(
-                children: records.map((r) {
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 1.h),
-                    padding: EdgeInsets.all(3.w),
-                    decoration: BoxDecoration(
-                      color: NexusPalette.fill,
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 7.w,
-                          height: 7.w,
-                          decoration: BoxDecoration(
-                            color: Color(r['rankBg'] as int),
-                            borderRadius: BorderRadius.circular(2.w),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            r['rank'] as String,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Color(r['rankColor'] as int),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                r['name'] as String,
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: NexusPalette.ink,
-                                ),
-                              ),
-                              SizedBox(height: 0.2.h),
-                              Text(
-                                r['date'] as String,
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: NexusPalette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              r['val'] as String,
-                              style: TextStyle(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w800,
-                                color: NexusPalette.ink,
-                              ),
-                            ),
-                            SizedBox(height: 0.3.h),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 2.w,
-                                vertical: 0.3.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: NexusPalette.good.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(1.5.w),
-                              ),
-                              child: Text(
-                                r['badge'] as String,
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: NexusPalette.good,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-      ),
-    );
-  }
 
+  /// Thin shim over [_ProfileSection] so the five existing call sites here
+  /// stay as they are while _RecordsTab, which is a separate widget, can use
+  /// the same chrome. One definition of the card, two users.
   Widget _buildSection({
     required String title,
     String? actionText,
     VoidCallback? onActionTap,
     required Widget child,
-  }) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 17.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NexusPalette.ink,
-                  ),
-                ),
-                if (actionText != null)
-                  GestureDetector(
-                    onTap: onActionTap,
-                    child: Text(
-                      actionText,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: kBrandOrange,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
+  }) =>
+      _ProfileSection(
+        title: title,
+        actionText: actionText,
+        onActionTap: onActionTap,
+        child: child,
+      );
 
   void _showUpdateMetricsBottomSheet(BuildContext context, WidgetRef ref) {
     final currentMetrics = ref.read(bodyMetricsProvider).value ?? const BodyMetrics();
@@ -1736,5 +1598,246 @@ class ProfileScreen extends ConsumerWidget {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value);
     return null;
+  }
+}
+
+/// The white rounded card every profile section sits in.
+///
+/// [actionText] is only rendered as tappable when [onActionTap] is given.
+/// Passing text without a callback used to produce a GestureDetector with
+/// onTap: null — accent-coloured text that looks like a button and does
+/// nothing, which is how "Current Week" and "All ->" both shipped.
+class _ProfileSection extends StatelessWidget {
+  const _ProfileSection({
+    required this.title,
+    required this.child,
+    this.actionText,
+    this.onActionTap,
+  });
+
+  final String title;
+  final Widget child;
+  final String? actionText;
+  final VoidCallback? onActionTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = actionText == null
+        ? null
+        : Text(
+            actionText!,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: onActionTap == null ? NexusPalette.muted : kBrandOrange,
+            ),
+          );
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800,
+                    color: NexusPalette.ink,
+                  ),
+                ),
+                if (action != null)
+                  onActionTap == null
+                      ? action
+                      : Pressable(onTap: onActionTap, child: action),
+              ],
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+
+/// The Records tab, with its own "how many are showing" state.
+///
+/// WHY IT IS A SEPARATE WIDGET
+/// ───────────────────────────
+/// ProfileScreen is a ConsumerWidget, so it cannot remember a count. This was
+/// previously a method on it that mapped EVERY record into a Column:
+///
+///     Column(children: records.map((r) { ... }).toList())
+///
+/// No limit, no builder. profileRecordsProvider returns one entry per exercise
+/// the player has ever logged, sorted by weight — after a year that is 80-150
+/// cards, all constructed and laid out every single time the tab is opened,
+/// inside a Column that cannot recycle any of them.
+///
+/// The section even said "All ->" next to the title, implying what was on
+/// screen was a preview. It wasn't; it was everything, and the arrow was a
+/// dead GestureDetector with onTap: null.
+class _RecordsTab extends ConsumerStatefulWidget {
+  const _RecordsTab();
+
+  @override
+  ConsumerState<_RecordsTab> createState() => _RecordsTabState();
+}
+
+class _RecordsTabState extends ConsumerState<_RecordsTab> {
+  static const _pageSize = 5;
+
+  /// How many records are rendered. Grows by [_pageSize] per tap.
+  int _shown = _pageSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final records = ref.watch(profileRecordsProvider);
+    final total = records.length;
+    final shown = records.take(_shown).toList();
+    final remaining = total - shown.length;
+
+    return _ProfileSection(
+      title: 'personal_records'.tr(context),
+      // Replaces the dead "All ->". A count is honest about what is on screen
+      // and, unlike the arrow, cannot be mistaken for something to press.
+      actionText: total == 0 ? null : '${shown.length} / $total',
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+        child: total == 0
+            ? Center(
+                child: Padding(
+                  padding: EdgeInsets.all(4.w),
+                  child: Text(
+                    'no_records_yet_go_lift'.tr(context),
+                    style: const TextStyle(color: NexusPalette.muted),
+                  ),
+                ),
+              )
+            : Column(
+                children: [
+                  ...shown.map(_recordCard),
+                  if (remaining > 0)
+                    Pressable(
+                      onTap: () => setState(
+                        () => _shown = (_shown + _pageSize).clamp(0, total),
+                      ),
+                      child: Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(top: 0.5.h),
+                        padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: NexusPalette.fill,
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        child: Text(
+                          L.isAr
+                              ? 'عرض ${remaining < _pageSize ? remaining : _pageSize} أكثر · باقي $remaining'
+                              : 'Show ${remaining < _pageSize ? remaining : _pageSize} more · $remaining left',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                            color: kBrandOrange,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _recordCard(Map<String, dynamic> r) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.h),
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 7.w,
+            height: 7.w,
+            decoration: BoxDecoration(
+              color: Color(r['rankBg'] as int),
+              borderRadius: BorderRadius.circular(2.w),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              r['rank'] as String,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w800,
+                color: Color(r['rankColor'] as int),
+              ),
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  r['name'] as String,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w800,
+                    color: NexusPalette.ink,
+                  ),
+                ),
+                SizedBox(height: 0.2.h),
+                Text(
+                  r['date'] as String,
+                  style: TextStyle(fontSize: 12.sp, color: NexusPalette.muted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                r['val'] as String,
+                style: TextStyle(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w800,
+                  color: NexusPalette.ink,
+                ),
+              ),
+              SizedBox(height: 0.3.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+                decoration: BoxDecoration(
+                  color: NexusPalette.good.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(1.5.w),
+                ),
+                child: Text(
+                  r['badge'] as String,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w800,
+                    color: NexusPalette.good,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
