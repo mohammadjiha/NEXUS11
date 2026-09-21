@@ -21,6 +21,16 @@ class CompletedSession {
   /// Where this workout came from: 'coach' (coach-assigned plan) or 'self'.
   final String source;
 
+  /// Which routine this session was, when the client knew it.
+  ///
+  /// Null on every session logged before this field existed, and the week
+  /// pool falls back to matching on routineName for those. Name matching is
+  /// what this replaces: a coach renaming a workout mid-week used to orphan
+  /// the sessions already logged against the old name, so a player lost
+  /// credit for training they had actually done. An id does not change when
+  /// a label does.
+  final String? routineId;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -29,6 +39,7 @@ class CompletedSession {
     required this.completedSets,
     required this.totalSets,
     required this.category,
+    this.routineId,
     this.timestampIso,
     this.exercisesLog,
     this.source = 'self',
@@ -63,6 +74,7 @@ class CompletedSession {
       'completedSets': completedSets,
       'totalSets': totalSets,
       'category': category,
+      if (routineId != null) 'routineId': routineId,
       'timestampIso': timestampIso ?? DateTime.now().toIso8601String(),
       if (exercisesLog != null) 'exercisesLog': exercisesLog,
       'source': source,
@@ -78,6 +90,7 @@ class CompletedSession {
       completedSets: json['completedSets'] as int,
       totalSets: json['totalSets'] as int,
       category: json['category'] as String,
+      routineId: json['routineId'] as String?,
       timestampIso: json['timestampIso'] as String?,
       exercisesLog: json['exercisesLog'] as List<dynamic>?,
       source: json['source'] as String? ?? 'self',
