@@ -303,7 +303,23 @@ class _CoachWorkoutBuilderScreenState
             ),
           ),
           SizedBox(height: 2.h),
-          ...list.asMap().entries.map((e) => _exerciseRow(e.key, e.value)),
+          // Drag to reorder. The order of this list IS the order the player
+          // trains in, so it has to be changeable without deleting and
+          // re-adding — which was the only way before.
+          //
+          // Nested inside the outer ListView with shrinkWrap + no physics:
+          // the page already scrolls, and this section is one part of it,
+          // sitting between the name field and the add button. Giving it its
+          // own scroll area would mean two scrollers fighting over the same
+          // drag.
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemCount: list.length,
+            onReorder: _reorder,
+            itemBuilder: (context, i) => _exerciseRow(i, list[i]),
+          ),
           SizedBox(height: 1.h),
           GestureDetector(
             onTap: _addExercise,
@@ -356,8 +372,25 @@ class _CoachWorkoutBuilderScreenState
     );
   }
 
+  /// Moves the exercise at [oldIndex] to [newIndex].
+  ///
+  /// The -1 is ReorderableListView's contract, not an off-by-one: while the
+  /// dragged row is still in the list, an index below it counts the row
+  /// itself, so dropping downwards lands one place too far without it.
+  void _reorder(int oldIndex, int newIndex) {
+    setState(() {
+      if (newIndex > oldIndex) newIndex -= 1;
+      final moved = _exercises!.removeAt(oldIndex);
+      _exercises!.insert(newIndex, moved);
+    });
+  }
+
   Widget _exerciseRow(int i, RoutineExercise ex) {
     return Container(
+      // Key by name AND position: ReorderableListView needs each child
+      // uniquely keyed, and a coach can legitimately add the same exercise
+      // twice in one day (say, a drop set opener and a finisher).
+      key: ValueKey('${ex.name}_$i'),
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
@@ -370,6 +403,24 @@ class _CoachWorkoutBuilderScreenState
         children: [
           Row(
             children: [
+              // Explicit handle rather than buildDefaultDragHandles.
+              //
+              // The default makes a long-press anywhere on the row start a
+              // drag, and this row is mostly tap targets — the name and the
+              // pencil open the reps editor, and the bin deletes. A coach
+              // resting a thumb while reading would pick the exercise up.
+              // A handle says where to grab and leaves the rest alone.
+              ReorderableDragStartListener(
+                index: i,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(end: 2.w),
+                  child: Icon(
+                    Icons.drag_indicator_rounded,
+                    size: 18.sp,
+                    color: const Color(0xFFC7C7CC),
+                  ),
+                ),
+              ),
               Expanded(
                 child: GestureDetector(
                   onTap: () => _editRepsWeight(i),
