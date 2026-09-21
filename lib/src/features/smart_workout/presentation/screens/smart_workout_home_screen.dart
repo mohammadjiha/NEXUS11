@@ -17,7 +17,9 @@ import '../../providers/coach_plan_provider.dart';
 import '../../providers/coach_session_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../providers/week_pool_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/week_pool_engine.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
@@ -321,7 +323,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ],
                 ),
                     SizedBox(height: 2.6.h),
-                    _buildWeekStrip(context, generatedPlan, todayIndex),
+                    _buildWeekStrip(context, ref.watch(weekPoolProvider)),
                   ],
                 ),
               ),
@@ -350,79 +352,75 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // self plan's day/rest schedule (that gating was the "mixing":
                   // a coach workout hidden on the self plan's rest day, etc.).
                   if (planPrefs.isCoach) {
-                    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-                    // Resolved through the player's swaps, not the raw
-                    // calendar weekday. Rescheduling used to be invisible on a
-                    // coach plan: the sheet saved the swap and this line kept
-                    // asking for today's real weekday, so the card never moved.
+                    // The coach's week is a POOL now, not a timetable.
                     //
-                    // The coach's WORKOUTS are untouched — only which day they
-                    // land on moves, and only for this player.
-                    final coachSwaps = ref
-                            .watch(splitSetupDataProvider)
-                            .value
-                            ?.swappedDates ??
-                        const <String, String>{};
-                    final effToday =
-                        effectiveWorkoutDate(coachSwaps, DateTime.now());
-                    // effectiveCoachPlanProvider, not coachPlanProvider:
-                    // the player's own edits are laid over the coach's days.
-                    final coachRoutine = ref
-                        .watch(effectiveCoachPlanProvider)
-                        .routineFor(wd[effToday.weekday - 1]);
-                    if (coachRoutine != null) {
-                      return _buildTodayCard(
-                        context,
-                        ref,
-                        coachRoutine,
-                        recoveryScore,
-                        fromCoach: true,
-                      );
+                    // This used to resolve today's weekday — through the
+                    // player's day-swaps — into the one routine the coach had
+                    // pinned there, and show a rest card when the coach had
+                    // pinned nothing. Which day a workout sat on decided
+                    // whether the player could do it at all, so changing your
+                    // mind meant rescheduling the calendar.
+                    //
+                    // Now every untrained workout is offered on any day, and
+                    // the swaps are gone with the timetable they edited.
+                    final week = ref.watch(weekPoolProvider);
+                    final remaining = ref.watch(remainingRoutinesProvider);
+
+                    if (week.trainedToday) {
+                      return _buildDoneForTodayCard(
+                          context, ref, remaining.length);
                     }
-                    // Coach didn't assign a workout for today → rest day.
-                    return _buildRestDayCard(context, ref);
+                    if (remaining.isEmpty) {
+                      return _buildRestDayCard(context, ref);
+                    }
+                    return _buildPickWorkoutCard(
+                      context,
+                      ref,
+                      remaining,
+                      recoveryScore,
+                      fromCoach: true,
+                    );
                   }
 
                   // ── SELF PLAN ──────────────────────────────────────────────
-                  // The player's own generated plan only — coach data untouched.
+                  // Same pool rule as the coach branch above. The plan is a
+                  // set of workouts for the week; which one happens today is
+                  // the player's call, made today.
+                  //
+                  // What this replaces: (today - planStartDate) % 7 indexed
+                  // into the plan to find "today's workout", so the answer
+                  // depended on the date the plan was created — and a player
+                  // who missed a day did not get that workout back, they got
+                  // the next day's.
                   final setupDataData = ref.read(splitSetupDataProvider).value;
-                  final planStartDateData =
-                      setupDataData?.planStartDate ?? DateTime.now();
-                  final nowData = DateTime.now();
-                  final diffData =
-                      DateTime(nowData.year, nowData.month, nowData.day)
-                          .difference(
-                            DateTime(
-                              planStartDateData.year,
-                              planStartDateData.month,
-                              planStartDateData.day,
-                            ),
-                          )
-                          .inDays;
-                  final indexData = diffData >= 0 ? (diffData % 7) : 0;
-                  final today = generatedPlan.isNotEmpty
-                      ? generatedPlan[indexData]
-                      : null;
+                  final week = ref.watch(weekPoolProvider);
+                  final remaining = ref.watch(remainingRoutinesProvider);
 
-                  if (today == null ||
-                      today.isRest ||
-                      today.assignedRoutineId == null) {
+                  // Custom split still logs through the restricted Quick Log
+                  // — the player picks muscles, not a prebuilt routine, so
+                  // there is no pool to choose from.
+                  if (setupDataData?.splitType == 'custom') {
+                    final todayDay = generatedPlan.isEmpty
+                        ? null
+                        : generatedPlan[DateTime.now().weekday % generatedPlan.length];
+                    return _buildCustomDayCard(
+                        context, todayDay?.categories ?? const []);
+                  }
+
+                  if (week.trainedToday) {
+                    return _buildDoneForTodayCard(
+                        context, ref, remaining.length);
+                  }
+                  if (remaining.isEmpty) {
                     return _buildRestDayCard(context, ref);
                   }
-
-                  // Custom: the player logs the day's chosen muscles through a
-                  // restricted Quick Log (must train exactly those muscles).
-                  if (setupDataData?.splitType == 'custom') {
-                    return _buildCustomDayCard(context, today.categories);
-                  }
-
-                  final routine =
-                      generatedRoutines[today.assignedRoutineId] ??
-                      routines.firstWhere(
-                        (r) => r.id == today.assignedRoutineId,
-                        orElse: () => routines.first,
-                      );
-                  return _buildTodayCard(context, ref, routine, recoveryScore);
+                  return _buildPickWorkoutCard(
+                    context,
+                    ref,
+                    remaining,
+                    recoveryScore,
+                    fromCoach: false,
+                  );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (err, stack) => Center(
@@ -461,56 +459,28 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   ///
   /// Read-only. Selecting a day would mean introducing a "viewed day" separate
   /// from "today", and every card below is built around today.
-  Widget _buildWeekStrip(
-    BuildContext context,
-    List<WorkoutDay> generatedPlan,
-    int todayIndex,
-  ) {
+  ///
+  /// Each chip now reports what the day WAS — a session, or a day that passed
+  /// without one — instead of what the plan said it should be.
+  Widget _buildWeekStrip(BuildContext context, WeekPool week) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     const daysEn = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     const daysAr = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    // Back up to this week's Saturday.
-    //
-    // DateTime.weekday is 1=Mon … 6=Sat, 7=Sun, so Saturday is 6 and the
-    // distance back to it is (weekday + 1) % 7: Sat→0, Sun→1, Mon→2 … Fri→6.
-    final weekStart = today.subtract(Duration(days: (today.weekday + 1) % 7));
-
-    // Where today sits inside the plan's own 7-day cycle. The strip's first
-    // chip is `daysFromToday` behind it, and the cycle wraps — so a chip for a
-    // past day this week still shows the right dot.
-    final planLen = generatedPlan.isEmpty ? 1 : generatedPlan.length;
-
+    // Every chip's state comes from the week pool, which derives it from the
+    // sessions actually logged. The strip used to project the plan's 7-day
+    // cycle forward and dot the days it EXPECTED to be training days — a
+    // prediction, shown as if it were fact, that stayed wrong all week once
+    // the player trained on any other day.
     return SizedBox(
       height: 9.h,
       child: Row(
         children: List.generate(7, (offset) {
-          final date = weekStart.add(Duration(days: offset));
-          final isToday = date == today;
-
-          // Signed distance from today, mapped onto the plan cycle. The extra
-          // `+ planLen` keeps the modulo non-negative for the days that have
-          // already passed — Dart's % on a negative left operand returns a
-          // non-negative result, but being explicit costs nothing and says so.
-          final daysFromToday = date.difference(today).inDays;
-          final planIndex =
-              ((todayIndex + daysFromToday) % planLen + planLen) % planLen;
-
-          // Empty plan → no dots, but the dates still render. A player on a
-          // coach plan has no generatedPlan at all and must not see a blank row.
-          final planDay =
-              generatedPlan.isEmpty ? null : generatedPlan[planIndex];
-          final trains = planDay != null && !planDay.isRest;
-
-          // Days already gone this week. The old strip started at today, so a
-          // past day could not appear in it at all; a fixed Sat–Fri week means
-          // half the row is behind the player by Wednesday, and a row where
-          // yesterday looks exactly like tomorrow is a row you have to read
-          // twice to find today in.
-          final isPast = date.isBefore(today);
+          final day = week.days[offset];
+          final date = day.date;
+          final isToday = day.outcome == DayOutcome.today;
+          final isPast = day.outcome == DayOutcome.done ||
+              day.outcome == DayOutcome.rest;
 
           return Expanded(
             child: Container(
@@ -560,19 +530,39 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(height: 0.5.h),
-                  // A dot marks a training day; a rest day gets a transparent
-                  // one of the same size so the numerals stay on one baseline.
-                  Container(
-                    width: 1.4.w,
-                    height: 1.4.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: !trains
-                          ? Colors.transparent
-                          : (isToday
+                  // What the day turned out to be, not what was planned for
+                  // it. A filled dot is a session that happened; a hollow
+                  // ring is a day that passed without one. Both occupy the
+                  // same box so the numerals stay on one baseline.
+                  SizedBox(
+                    height: 1.6.w,
+                    child: switch (day.outcome) {
+                      DayOutcome.done => Container(
+                          width: 1.6.w,
+                          height: 1.6.w,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isToday
                                 ? kBrandOrange
-                                : Colors.white.withValues(alpha: 0.9)),
-                    ),
+                                : Colors.white.withValues(alpha: 0.95),
+                          ),
+                        ),
+                      DayOutcome.rest => Container(
+                          width: 1.6.w,
+                          height: 1.6.w,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                              width: 0.6,
+                            ),
+                          ),
+                        ),
+                      // Today before training, and days still to come, are
+                      // undecided — nothing to show yet.
+                      DayOutcome.today || DayOutcome.upcoming =>
+                        const SizedBox.shrink(),
+                    },
                   ),
                 ],
               ),
@@ -631,6 +621,144 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// The week's remaining workouts, for the player to choose from.
+  ///
+  /// WHY A CHOICE AND NOT A SCHEDULE
+  /// ───────────────────────────────
+  /// This card used to name one workout — the one the plan pinned to today's
+  /// weekday — and offer Start. If the player wanted to train something else,
+  /// their only route was the day-swap sheet: reschedule the calendar in order
+  /// to change their mind about one session.
+  ///
+  /// Now the week is a pool. Whatever is left is offered, the player picks,
+  /// and the day takes its name from what they actually did.
+  Widget _buildPickWorkoutCard(
+    BuildContext context,
+    WidgetRef ref,
+    List<RoutineModel> remaining,
+    int recoveryScore, {
+    required bool fromCoach,
+  }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
+    // Only one left: no point making someone choose from a list of one.
+    if (remaining.length == 1) {
+      return _buildTodayCard(
+        context, ref, remaining.first, recoveryScore, fromCoach: fromCoach);
+    }
+
+    return _todayShell(
+      context: context,
+      tag: fromCoach
+          ? (isAr ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫")
+          : 'today_ai_coach_plan'.tr(context),
+      icon: Icons.fitness_center_rounded,
+      iconColor: kBrandOrange,
+      title: isAr ? 'شو بدك تلعب اليوم؟' : 'What are you training today?',
+      subtitle: isAr
+          ? 'باقي ${remaining.length} تمارين هالأسبوع'
+          : '${remaining.length} workouts left this week',
+      extra: Column(
+        children: [
+          SizedBox(height: 1.h),
+          ...remaining.map((r) {
+            final sets = r.exercises.fold<int>(0, (sum, e) => sum + e.sets);
+            return Padding(
+              padding: EdgeInsets.only(bottom: 1.h),
+              child: Pressable(
+                // Same launch path as the single-workout card below:
+                // subscription gate first, then /active-session with the
+                // routine and its source. Not extracted into a helper — the
+                // two call sites are ten lines apart and a helper would hide
+                // the gate.
+                onTap: () {
+                  runIfSubscriptionActive(ref, context, () {
+                    context.push(
+                      '/active-session',
+                      extra: {
+                        'routine': r,
+                        'source': fromCoach ? 'coach' : 'self',
+                      },
+                    );
+                  });
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 3.5.w, vertical: 1.6.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F7),
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.routineName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF1C1C1E),
+                              ),
+                            ),
+                            SizedBox(height: 0.2.h),
+                            Text(
+                              isAr
+                                  ? '${r.exercises.length} تمارين · $sets جولة'
+                                  : '${r.exercises.length} exercises · $sets sets',
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.play_circle_fill_rounded,
+                          color: kBrandOrange, size: 22.sp),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  /// Shown once a session has been logged today.
+  ///
+  /// One workout a day, so the remaining ones are not offered again until
+  /// tomorrow — but the count stays visible, because "3 left, 4 days to go"
+  /// is the number the player is actually managing.
+  Widget _buildDoneForTodayCard(
+    BuildContext context,
+    WidgetRef ref,
+    int remainingCount,
+  ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return _todayShell(
+      context: context,
+      tag: isAr ? 'تمّ ✅' : 'DONE ✅',
+      tagColor: const Color(0xFF34C759),
+      icon: Icons.check_circle_rounded,
+      iconColor: const Color(0xFF34C759),
+      title: isAr ? 'خلصت تمرين اليوم 💪' : "Today's workout is done 💪",
+      subtitle: remainingCount == 0
+          ? (isAr
+              ? 'خلصت كل تمارين الأسبوع'
+              : "You've finished every workout this week")
+          : (isAr
+              ? 'باقي $remainingCount هالأسبوع'
+              : '$remainingCount left this week'),
     );
   }
 
@@ -1310,84 +1438,20 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       }
     }
 
-    // ── Missed scheduled sessions (coach plan) ────────────────────────────────
-    // A coach-plan training day earlier THIS WEEK with no session logged on
-    // that date shows up here as a gray "missed" card, so a skipped day is
-    // visible instead of silently vanishing (today's own workout lives in the
-    // big card above and is never "missed" until the day ends).
-    final planPrefs =
-        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
-    final coachPlan = ref.watch(effectiveCoachPlanProvider);
-    final missed = <Map<String, dynamic>>[];
-    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    if (planPrefs.isCoach && coachPlan.isNotEmpty) {
-      for (int i = 1; i <= 6; i++) {
-        final d = now.subtract(Duration(days: i));
-        final day = DateTime(d.year, d.month, d.day);
-        if (day.isBefore(startOfWeekDate)) break;
-        // Same resolution as the card above — otherwise a day the player
-        // deliberately moved would be reported back to them as missed.
-        final effDay = effectiveWorkoutDate(
-          ref.watch(splitSetupDataProvider).value?.swappedDates ??
-              const <String, String>{},
-          day,
-        );
-        final routine = coachPlan.routineFor(wd[effDay.weekday - 1]);
-        if (routine == null) continue;
-        final played = history.any((h) => h.isOnLocalDate(day));
-        if (!played) {
-          missed.add({
-            'day': day,
-            'routineName': routine.routineName,
-            'routineId': routine.id,
-            'dayName': wd[day.weekday - 1],
-          });
-        }
-      }
-    } else {
-      // Self / AI plan: the same "you skipped this" surface, driven by the
-      // player's own chosen training weekdays. Previously missed cards only
-      // ever appeared in coach mode, so a skipped day on a self-built split
-      // vanished silently instead of being called out.
-      final setup = ref.watch(splitSetupDataProvider).value;
-      final trainingDays = setup?.trainingDays ?? const <String>[];
-      final plan = ref.watch(generatedPlanProvider);
-      if (trainingDays.isNotEmpty) {
-        for (int i = 1; i <= 6; i++) {
-          final d = now.subtract(Duration(days: i));
-          final day = DateTime(d.year, d.month, d.day);
-          if (day.isBefore(startOfWeekDate)) break;
-          final dayKey = wd[day.weekday - 1];
-          if (!trainingDays.contains(dayKey)) continue;
-          final played = history.any((h) => h.isOnLocalDate(day));
-          if (played) continue;
+    // Days that passed without a session.
+    //
+    // These used to be "missed": the app looked up what the plan had pinned
+    // to each past weekday, found no session, and told the player they had
+    // failed that day. With a pool there is nothing pinned to a day, so a day
+    // without training is simply a rest day — which is also the honest name
+    // for it. The workout is not lost; it is still in the pool until Friday.
+    final week = ref.watch(weekPoolProvider);
+    final restDays = week.days
+        .where((d) => d.outcome == DayOutcome.rest)
+        .map((d) => {'day': d.date})
+        .toList();
 
-          // Resolve the routine this weekday is actually assigned. The plan
-          // repeats weekly, so the entry for this weekday names the session
-          // that was missed ("Upper Body") instead of a generic label.
-          WorkoutDay? planned;
-          for (final pd in plan) {
-            if (pd.dayName == dayKey && !pd.isRest) {
-              planned = pd;
-              break;
-            }
-          }
-          final muscles = setup?.customDayMuscles[dayKey] ?? const <String>[];
-          missed.add({
-            'day': day,
-            'routineName': planned?.assignedRoutineName ??
-                planned?.title ??
-                (muscles.isNotEmpty
-                    ? muscles.join(' · ')
-                    : L.t('Workout', 'تمرين')),
-            'routineId': planned?.assignedRoutineId,
-            'dayName': dayKey,
-          });
-        }
-      }
-    }
-
-    // Merge completed + missed, newest first.
+    // Merge completed + rest, newest first.
     final entries = <Map<String, dynamic>>[
       for (final s in filteredHistory)
         {
@@ -1395,7 +1459,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           'session': s,
           'day': s.timestamp!,
         },
-      for (final m in missed) {'type': 'missed', ...m},
+      for (final m in restDays) {'type': 'rest', ...m},
     ]..sort((a, b) => (b['day'] as DateTime).compareTo(a['day'] as DateTime));
 
     if (entries.isEmpty) {
@@ -1423,50 +1487,26 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             final locale = Localizations.localeOf(context).languageCode;
             final isLast = index == entries.length - 1;
 
-            // ── Missed ────────────────────────────────────────────────────
-            if (entry['type'] == 'missed') {
+            // ── Rest ──────────────────────────────────────────────────────
+            //
+            // A day that passed without a session. Not tappable and not red:
+            // there is no "missed workout" behind it to open, because nothing
+            // was ever assigned to this date. The row exists so the week reads
+            // continuously instead of jumping over the quiet days.
+            if (entry['type'] == 'rest') {
               final day = entry['day'] as DateTime;
-              final missedRoutineId = entry['routineId'] as String?;
               return _timelineRow(
                 context: context,
-                // A missed day has no completion time — it never happened. The
-                // gutter shows the date instead of a clock that would be a
-                // fabrication.
                 time: DateFormat('d/M').format(day),
                 subLabel: DateFormat('EEE', locale).format(day).toUpperCase(),
-                icon: Icons.close_rounded,
-                title: '${entry['routineName']}',
-                chips: ['session_missed_label'.tr(context)],
-                accent: const Color(0xFFFF3B30),
+                icon: Icons.nightlight_round,
+                title: L.t('Rest', 'راحة'),
+                chips: const [],
+                accent: const Color(0xFF8E8E93),
                 isLast: isLast,
-                onTap: () {
-                  // Read-only peek at what the skipped session contained —
-                  // same view-only mode the upcoming cards open in.
-                  if (missedRoutineId == null) return;
-                  final all = [
-                    ...ref.read(resolvedRoutinesProvider),
-                    ...ref.read(msRoutinesProvider).asData?.value ??
-                        const <RoutineModel>[],
-                  ];
-                  RoutineModel? routine;
-                  for (final r in all) {
-                    if (r.id == missedRoutineId) {
-                      routine = r;
-                      break;
-                    }
-                  }
-                  if (routine == null) return;
-                  context.push(
-                    '/active-session',
-                    extra: {
-                      'routine': routine,
-                      'isViewOnly': true,
-                      'scheduledDay': entry['dayName'],
-                    },
-                  );
-                },
               );
             }
+
 
             // ── Completed ─────────────────────────────────────────────────
             final item = entry['session'] as CompletedSession;
@@ -1497,144 +1537,105 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
+  /// What is still left to train this week.
+  ///
+  /// WHY THERE ARE NO DATES HERE ANY MORE
+  /// ────────────────────────────────────
+  /// This used to project the plan onto tomorrow, the day after, and so on to
+  /// Friday, and label each one with a weekday — a schedule the player had not
+  /// agreed to and could not keep. Worse, the dates were generated from the
+  /// plan's cycle rather than from anything real, so a row could read "WED 19"
+  /// on a Tuesday the 22nd: a session in the future, dated in the past.
+  ///
+  /// A pool has no dates. These are the workouts left; the player does them
+  /// when they come in. Each one is tappable and starts immediately, so this
+  /// doubles as a second way into any of them.
   Widget _buildUpcomingStrip(WidgetRef ref, BuildContext context) {
-    final generatedPlan = ref.watch(generatedPlanProvider);
-    final routinesAsync = ref.watch(msRoutinesProvider);
-    final generatedRoutines = ref.watch(generatedRoutinesProvider);
-    // Coach mode: preview the coach's workouts for the upcoming days too.
-    final planPrefs =
-        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
-    // The coach's days WITH this player's edits over them, so the strip agrees
-    // with the card the player will actually open.
-    final coachPlan = ref.watch(effectiveCoachPlanProvider);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final remaining = ref.watch(remainingRoutinesProvider);
+    final week = ref.watch(weekPoolProvider);
+    final fromCoach =
+        ref.watch(planSourceProvider).asData?.value.isCoach ?? false;
 
-    // Future training days. The coach plan has its OWN weekly schedule, so in
-    // coach mode we build the preview straight from the coach's assigned
-    // weekdays over the next 7 days — never from the player's own split (that
-    // overlay was the "mixing"). In self mode we use the player's own plan.
-    // Upcoming sessions stay inside the CURRENT week (Saturday → Friday).
-    // Previously this ran a rolling 7 days from today, so late in the week it
-    // filled up with next week's dates — the plan appeared to skip ahead
-    // instead of finishing the week the user is actually in.
-    const wd = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    final now = DateTime.now();
-    final offsetFromSaturday = (now.weekday + 1) % 7;
-    final daysLeftThisWeek = 6 - offsetFromSaturday; // 0 on Friday
+    if (remaining.isEmpty) return const SizedBox.shrink();
 
-    final List<WorkoutDay> futureDays;
-    if (planPrefs.isCoach) {
-      final out = <WorkoutDay>[];
-      // TOMORROW through the end of this week. Today is deliberately NOT in
-      // this strip: its one home is the big playable card above — putting it
-      // here too duplicated it, opened as view-only when tapped, and kept
-      // showing after it was already played.
-      final stripSwaps =
-          ref.watch(splitSetupDataProvider).value?.swappedDates ??
-              const <String, String>{};
-      for (int i = 1; i <= daysLeftThisWeek; i++) {
-        final date = now.add(Duration(days: i));
-        // The workout that will actually run on `date`…
-        final effDate = effectiveWorkoutDate(stripSwaps, date);
-        final r = coachPlan.routineFor(wd[effDate.weekday - 1]);
-        if (r != null) {
-          out.add(WorkoutDay(
-            // …but still labelled with the REAL day, which is where the
-            // player will show up. Naming it after the swap source would put
-            // "WED" on a card sitting under Sunday's date.
-            dayName: wd[date.weekday - 1],
-            date: DateFormat('MMM d').format(date),
-            title: r.routineName,
-            categories: const [],
-          ));
-        }
-      }
-      futureDays = out;
-    } else {
-      // Same window for the self/AI plan: only weekdays that still fall
-      // between tomorrow and this week's Friday.
-      final remainingKeys = <String>{
-        for (int i = 1; i <= daysLeftThisWeek; i++)
-          wd[now.add(Duration(days: i)).weekday - 1],
-      };
-      futureDays = generatedPlan
-          .skip(1)
-          .where((d) =>
-              !d.isRest &&
-              d.assignedRoutineId != null &&
-              remainingKeys.contains(d.dayName))
-          .toList();
-    }
-
-    if (futureDays.isEmpty) {
-      return const SizedBox();
-    }
-
-    // The player's own reminder hour — a real setting, not an invented time.
-    // It is ONE hour for the whole plan, so every upcoming row shows it; that
-    // is genuinely when the app will nudge them.
-    final setup = ref.watch(splitSetupDataProvider).value;
-    final reminder = _reminderClock(setup?.reminderHour, setup?.reminderMinute);
+    // Days still available to train in, today included when it is unused.
+    final daysLeft = week.days
+        .where((d) =>
+            d.outcome == DayOutcome.upcoming ||
+            (d.outcome == DayOutcome.today && !week.trainedToday))
+        .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionHeader(context, 'upcoming_sessions'.tr(context)),
-        SizedBox(height: 1.5.h),
+        _sectionHeader(
+          context,
+          isAr ? 'باقي هالأسبوع' : 'LEFT THIS WEEK',
+        ),
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: 4.4.w, bottom: 1.h),
+          child: Text(
+            // The two numbers that actually matter: how much is left, and how
+            // much room is left to do it in.
+            week.trainedToday
+                ? (isAr
+                    ? '${remaining.length} تمارين · بتقدر تلعبهم بكرة'
+                    : '${remaining.length} workouts · available tomorrow')
+                : (isAr
+                    ? '${remaining.length} تمارين · $daysLeft أيام متبقية'
+                    : '${remaining.length} workouts · $daysLeft days left'),
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: const Color(0xFF8E8E93),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          itemCount: futureDays.length,
-          itemBuilder: (context, index) {
-            final day = futureDays[index];
-            return routinesAsync.when(
-              data: (routines) {
-                final coachRoutine = planPrefs.isCoach
-                    ? coachPlan.routineFor(day.dayName)
-                    : null;
-                final routine =
-                    coachRoutine ??
-                    generatedRoutines[day.assignedRoutineId] ??
-                    routines.firstWhere(
-                      (r) => r.id == day.assignedRoutineId,
-                      orElse: () => routines.first,
-                    );
-
-                int totalSets = routine.exercises.fold(
-                  0,
-                  (sum, ex) => sum + ex.sets,
-                );
-                int estTime = totalSets * 3;
-
-                return _timelineRow(
-                  context: context,
-                  time: reminder,
-                  subLabel: '${day.dayName} ${day.date.split(' ').last}',
-                  icon: Icons.fitness_center_rounded,
-                  title: routine.routineName,
-                  chips: [
-                    '$totalSets ${'sets'.tr(context).toLowerCase()}',
-                    '$estTime ${'min'.tr(context)}',
-                  ],
-                  isLast: index == futureDays.length - 1,
-                  onTimeTap: () => _pickReminderTime(context, ref),
-                  onTap: () {
-                    context.push(
-                      '/active-session',
-                      extra: {
-                        'routine': routine,
-                        'isViewOnly': true,
-                        'scheduledDay': day.dayName,
-                      },
-                    );
-                  },
-                );
-              },
-              loading: () => const SizedBox(),
-              error: (_, _) => const SizedBox(),
+          itemCount: remaining.length,
+          itemBuilder: (context, i) {
+            final r = remaining[i];
+            final sets = r.exercises.fold<int>(0, (sum, e) => sum + e.sets);
+            return _timelineRow(
+              context: context,
+              // No clock: there is no time for a workout with no day.
+              time: '',
+              subLabel: '',
+              icon: Icons.fitness_center_rounded,
+              title: r.routineName,
+              chips: [
+                isAr ? '${r.exercises.length} تمارين' : '${r.exercises.length} exercises',
+                isAr ? '$sets جولة' : '$sets sets',
+              ],
+              isLast: i == remaining.length - 1,
+              // One workout a day — and this list is the OTHER way into one.
+              //
+              // The card above already refuses a second session once the day
+              // has one, but these rows start a session too, so the limit was
+              // enforced at the front door and left open at the back: finish
+              // a workout, scroll down, tap another, and the day ends with
+              // two. Both entry points ask the same question now.
+              onTap: week.trainedToday
+                  ? null
+                  : () {
+                      runIfSubscriptionActive(ref, context, () {
+                        context.push(
+                          '/active-session',
+                          extra: {
+                            'routine': r,
+                            'source': fromCoach ? 'coach' : 'self',
+                          },
+                        );
+                      });
+                    },
             );
           },
         ),
+        SizedBox(height: 2.h),
       ],
     );
   }
