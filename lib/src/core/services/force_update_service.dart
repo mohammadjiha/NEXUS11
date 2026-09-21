@@ -28,12 +28,55 @@ abstract final class ForceUpdateGate {
         return;
       }
 
-      required = _compare(installed, minRequired) < 0;
-      updateUrl = Platform.isIOS
-          ? remoteConfig.getString('update_url_ios')
-          : remoteConfig.getString('update_url_android');
+      // The minimum must parse as a version before it is allowed to lock
+      // anyone out.
+      //
+      // _parts() maps anything unparseable to 0, so "v1.3.0" or "1.3.O" (a
+      // letter O) silently become 0.0.0 and the gate quietly never fires —
+      // you would think the lock was on when it was off. The opposite typo is
+      // worse: "13.0.0" instead of "1.3.0" locks every install forever,
+      // because no shipped version can ever exceed it.
+      if (!_isVersionLike(minRequired)) {
+        debugPrint(
+          'Force update: min_supported_version is not a version '
+          '("$minRequired") — ignoring',
+        );
+        required = false;
+        return;
+      }
 
-      if (required) {
+      final url = (Platform.isIOS
+              ? remoteConfig.getString('update_url_ios')
+              : remoteConfig.getString('update_url_android'))
+          .trim();
+      updateUrl = url;
+
+      // NO URL, NO LOCK.
+      //
+      // Both update_url defaults are empty strings. Setting
+      // min_supported_version in the console without also setting the store
+      // link — one field, easily missed — used to lock the app and leave the
+      // Update button doing nothing at all: force_update_screen returns early
+      // on an empty url, with no error and nowhere to go. A dead app with no
+      // way out, from a single console edit.
+      //
+      // Requiring a usable link means a misconfiguration fails towards the
+      // app still working, which is the only acceptable direction here.
+      final parsed = Uri.tryParse(url);
+      final usableUrl = url.isNotEmpty &&
+          parsed != null &&
+          parsed.hasScheme &&
+          parsed.hasAuthority;
+
+      required = _compare(installed, minRequired) < 0 && usableUrl;
+
+      if (!usableUrl && _compare(installed, minRequired) < 0) {
+        debugPrint(
+          'Force update WOULD be required (installed=$installed '
+          'min=$minRequired) but the store URL is missing or malformed '
+          '("$url") — letting the user through instead of trapping them.',
+        );
+      } else if (required) {
         debugPrint(
           'Force update required: installed=$installed min=$minRequired',
         );
@@ -57,6 +100,19 @@ abstract final class ForceUpdateGate {
       if (va != vb) return va.compareTo(vb);
     }
     return 0;
+  }
+
+  /// Whether [v] looks like a version at all: one to four dot-separated
+  /// numbers, optionally followed by +build or -suffix.
+  ///
+  /// Deliberately stricter than [_parts], which is forgiving by design when
+  /// comparing two versions we already trust. This runs on a value typed by
+  /// hand into a web console, where a typo decides whether an installed app
+  /// keeps working.
+  static bool _isVersionLike(String v) {
+    final clean = v.trim().split('+').first.split('-').first;
+    if (clean.isEmpty) return false;
+    return RegExp(r'^\d{1,4}(\.\d{1,4}){0,3}$').hasMatch(clean);
   }
 
   static List<int> _parts(String v) {
