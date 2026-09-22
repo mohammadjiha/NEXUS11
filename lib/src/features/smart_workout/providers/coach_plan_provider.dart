@@ -52,11 +52,43 @@ class CoachWorkoutTemplate {
   });
 
   bool get isEmpty => days.isEmpty;
+
+  /// The slot keys holding a workout, in pool order.
+  ///
+  /// Still called trainingDays because that is the field name it is written
+  /// to in split_setup, but it no longer names days the player trains on —
+  /// see [slotOrder].
   List<String> get trainingDays => days.keys.toList()..sort(_sortDays);
 
+  /// Weekday keys are STORAGE SLOTS, not a schedule.
+  ///
+  /// The week is a pool now: the player picks any untrained workout on any
+  /// day, and weekPoolProvider ignores these keys entirely. They survive as
+  /// map keys because every stored template and every assigned player's
+  /// coach_plan is already keyed this way, and rewriting that shape would
+  /// mean migrating documents to gain nothing the pool can use.
+  ///
+  /// Saturday first, to match weekPoolProvider. This list used to start on
+  /// Monday, so the coach saw their workouts in one order and the player saw
+  /// them in another — the same template, ordered two different ways.
+  ///
+  /// Seven slots is also the real cap: one workout a day, seven days.
+  static const slotOrder = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
+
+  /// The first slot with no workout in it, or null when all seven are full.
+  String? get nextFreeSlot {
+    for (final s in slotOrder) {
+      if (!days.containsKey(s)) return s;
+    }
+    return null;
+  }
+
   static int _sortDays(String a, String b) {
-    const order = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    return order.indexOf(a).compareTo(order.indexOf(b));
+    // An unrecognised key sorts last rather than first: indexOf returns -1,
+    // which would otherwise put a corrupt key ahead of every real workout.
+    final ia = slotOrder.indexOf(a);
+    final ib = slotOrder.indexOf(b);
+    return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
   }
 
   static CoachWorkoutTemplate fromDoc(
@@ -312,6 +344,133 @@ class CoachPlanRepository {
         templateId, {dayName: routine.toJson()});
   }
 
+  /// Coach removes a whole workout from a saved template.
+  ///
+  /// WHY THIS CANNOT REUSE updateTemplateDay
+  /// ───────────────────────────────────────
+  /// That one writes with set(merge: true), which can add and overwrite but
+  /// never remove: passing it a days map without the deleted key leaves the
+  /// key exactly where it was. Deleting needs FieldValue.delete() on the
+  /// dotted path, which is a different write, so it needs a different method.
+  /// Without one, a delete button would look like it worked, the coach would
+  /// see the workout gone from their template, and every assigned player
+  /// would keep training it forever.
+  ///
+  /// Refuses to remove the last workout. An empty template cannot be pushed
+  /// (pushTemplateToPlayers throws on isEmpty), and emptying one that players
+  /// are already assigned to would leave them locked onto a plan with nothing
+  /// in it. Deleting the template itself is the way to do that, and it
+  /// already exists.
+  Future<void> removeTemplateDay({
+    required String templateId,
+    required String dayName,
+  }) async {
+    final tRef = _templates.doc(templateId);
+    final before = await tRef.get();
+    final days = (before.data()?['days'] as Map<String, dynamic>?) ?? const {};
+    if (!days.containsKey(dayName)) return; // already gone — nothing to do
+    if (days.length <= 1) {
+      throw StateError('last-day');
+    }
+
+    await tRef.update({
+      'days.$dayName': FieldValue.delete(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    final remaining = days.keys.where((k) => k != dayName).toList()
+      ..sort(CoachWorkoutTemplate._sortDays);
+
+    for (final playerId in await _assignedPlayersStillOn(templateId)) {
+      try {
+        await _fs
+            .collection('users')
+            .doc(playerId)
+            .collection('appData')
+            .doc('coach_plan')
+            .update({
+          'days.$dayName': FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        await _syncPoolSize(playerId, remaining);
+      } catch (_) {
+        // Best-effort per player — one failure must not abort the rest.
+      }
+    }
+  }
+
+  /// How many players a change to [templateId] would actually reach.
+  ///
+  /// Shown in the delete confirmation. assignedPlayerIds on its own would
+  /// overstate it — it never forgets anyone — so this counts the same way the
+  /// write does, and the number the coach is warned about is the number of
+  /// plans that change.
+  Future<int> assignedPlayerCount(String templateId) async =>
+      (await _assignedPlayersStillOn(templateId)).length;
+
+  /// The players assigned [templateId] who are still actually on it.
+  ///
+  /// assignedPlayerIds is a record of who it was ever pushed to; a player
+  /// later moved to another template is still listed there. plan_prefs is
+  /// what says which template they follow NOW, so it is what decides whether
+  /// a write is theirs to receive — otherwise editing an old template would
+  /// reach into somebody else's active plan.
+  Future<List<String>> _assignedPlayersStillOn(String templateId) async {
+    final tSnap = await _templates.doc(templateId).get();
+    final ids = (tSnap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
+        const <String>[];
+    final out = <String>[];
+    for (final playerId in ids) {
+      try {
+        final prefs = await _fs
+            .collection('users')
+            .doc(playerId)
+            .collection('appData')
+            .doc('plan_prefs')
+            .get();
+        if ((prefs.data()?['templateId'] as String?) == templateId) {
+          out.add(playerId);
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// Keeps an assigned player's split_setup in step with how many workouts
+  /// the template now holds.
+  ///
+  /// daysPerWeek used to be written once, when the template was pushed, and
+  /// never again. So a coach adding a fifth workout left every assigned
+  /// player on daysPerWeek: 4 — and the scheduled nudge reads that field to
+  /// work out how many sessions are left in the week. The player would be
+  /// told they had finished with one workout still in the pool.
+  ///
+  /// Deep-merges rather than replacing setupData, because planStartDate and
+  /// the rest of it belong to the player, not to the template.
+  Future<void> _syncPoolSize(String playerId, List<String> slots) async {
+    await _fs
+        .collection('users')
+        .doc(playerId)
+        .collection('appData')
+        .doc('split_setup')
+        .set({
+      'setupData': {
+        'daysPerWeek': slots.length,
+        'splitType': splitTypeForDays(slots.length),
+        'trainingDays': slots,
+      },
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Shared by the push path and the pool-size sync so the two cannot drift
+  /// into disagreeing about what a 4-workout week is called.
+  static String splitTypeForDays(int days) {
+    if (days <= 3) return 'full_body';
+    if (days == 4) return 'upper_lower';
+    return 'bro_split';
+  }
+
   /// Pushes [daysJson] into the coach_plan of every player still assigned
   /// [templateId] (players moved to another template are skipped). Shared by
   /// updateTemplateDay() and saveTemplateFromPlan()'s in-place update.
@@ -323,19 +482,18 @@ class CoachPlanRepository {
     Map<String, dynamic> daysJson, {
     bool replaceAllDays = false,
   }) async {
+    // Read the template AFTER the write that called us, so the slot list
+    // below reflects the change being propagated — including a slot this
+    // very call has just added.
     final tSnap = await _templates.doc(templateId).get();
-    final ids = (tSnap.data()?['assignedPlayerIds'] as List?)?.cast<String>() ??
-        const <String>[];
-    for (final playerId in ids) {
-      try {
-        final prefs = await _fs
-            .collection('users')
-            .doc(playerId)
-            .collection('appData')
-            .doc('plan_prefs')
-            .get();
-        if ((prefs.data()?['templateId'] as String?) != templateId) continue;
+    final slots =
+        ((tSnap.data()?['days'] as Map<String, dynamic>?) ?? const {})
+            .keys
+            .toList()
+          ..sort(CoachWorkoutTemplate._sortDays);
 
+    for (final playerId in await _assignedPlayersStillOn(templateId)) {
+      try {
         await _fs
             .collection('users')
             .doc(playerId)
@@ -352,6 +510,10 @@ class CoachPlanRepository {
                   mergeFields: ['days', 'templateId', 'updatedAt'])
               : SetOptions(merge: true),
         );
+        // Adding a workout changes the pool size, and the nudge counts down
+        // against it. Editing an existing one leaves it unchanged, so this is
+        // a no-op write in the common case rather than a wrong one.
+        if (slots.isNotEmpty) await _syncPoolSize(playerId, slots);
       } catch (_) {
         // Best-effort per player — one failure must not abort the rest.
       }
@@ -465,17 +627,11 @@ class CoachPlanRepository {
       throw ArgumentError('Select at least one player');
     }
 
-    String splitForDays(int days) {
-      if (days <= 3) return 'full_body';
-      if (days == 4) return 'upper_lower';
-      return 'bro_split';
-    }
-
     final selectedPlayerIds = playerIds.toSet().toList();
     final trainingDays = template.trainingDays;
     final setupData = {
       'daysPerWeek': trainingDays.length,
-      'splitType': splitForDays(trainingDays.length),
+      'splitType': splitTypeForDays(trainingDays.length),
       'trainingDays': trainingDays,
       'planStartDate': DateTime.now().toIso8601String(),
       'swappedDates': <String, String>{},

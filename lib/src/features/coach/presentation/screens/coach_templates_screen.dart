@@ -16,15 +16,6 @@ import 'coach_template_editor_screen.dart';
 class CoachTemplatesScreen extends ConsumerWidget {
   const CoachTemplatesScreen({super.key});
 
-  static const _dayLabels = {
-    'MON': 'الإثنين',
-    'TUE': 'الثلاثاء',
-    'WED': 'الأربعاء',
-    'THU': 'الخميس',
-    'FRI': 'الجمعة',
-    'SAT': 'السبت',
-    'SUN': 'الأحد',
-  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +54,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
             itemCount: templates.length,
             itemBuilder: (context, i) =>
-                _TemplateCard(template: templates[i], dayLabels: _dayLabels),
+                _TemplateCard(template: templates[i]),
           );
         },
       ),
@@ -103,8 +94,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
 
 class _TemplateCard extends ConsumerStatefulWidget {
   final CoachWorkoutTemplate template;
-  final Map<String, String> dayLabels;
-  const _TemplateCard({required this.template, required this.dayLabels});
+  const _TemplateCard({required this.template});
 
   @override
   ConsumerState<_TemplateCard> createState() => _TemplateCardState();
@@ -246,7 +236,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                         ),
                         SizedBox(height: 0.4.h),
                         Text(
-                          '${days.length} ${days.length == 1 ? 'يوم' : 'أيام'} تدريب',
+                          '${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: const Color(0xFF8E8E93),
@@ -291,7 +281,8 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final day in days) _dayBlock(day, t.days[day]),
+                  for (var i = 0; i < days.length; i++)
+                    _workoutBlock(i, t.days[days[i]]),
                 ],
               ),
             ),
@@ -321,8 +312,18 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     );
   }
 
-  Widget _dayBlock(String day, RoutineModel? routine) {
-    final label = widget.dayLabels[day] ?? day;
+  /// One workout in the template's pool.
+  ///
+  /// The badge used to carry a weekday name. The player's week is a pool now —
+  /// they train any untrained workout on any day and the weekday keys are
+  /// ignored — so the badge carries the workout's position instead, and the
+  /// name beside it is what the player actually picks from.
+  Widget _workoutBlock(int index, RoutineModel? routine) {
+    final label = '${index + 1}';
+    final name = routine?.routineName.trim() ?? '';
+    const generic = {'خطة المدرّب', "Coach's Workout"};
+    final title =
+        (name.isEmpty || generic.contains(name)) ? 'تمرين ${index + 1}' : name;
     final exercises = routine?.exercises ?? const <RoutineExercise>[];
     return Padding(
       padding: EdgeInsets.only(bottom: 1.4.h),
@@ -350,11 +351,11 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
-                  routine?.routineName ?? '',
+                  title,
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: const Color(0xFF8E8E93),
-                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1C1C1E),
+                    fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
