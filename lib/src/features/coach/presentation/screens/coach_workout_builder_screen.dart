@@ -442,7 +442,13 @@ class _CoachWorkoutBuilderScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(ex.name,
+                      // Stored raw, shown clean — every name in the library
+                      // ends with " Video Exercise Guide", left there by
+                      // whatever scraped it. This screen and the picker below
+                      // were the last two places in the app still showing it,
+                      // so the coach built plans out of names no other screen
+                      // displayed that way.
+                      Text(cleanExerciseName(ex.name),
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
@@ -667,7 +673,12 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                 itemBuilder: (c, i) {
                   final ex = exercises[i];
                   return ListTile(
-                    title: Text(ex.name,
+                    // localizedName, not name: it picks the Arabic name when
+                    // there is one AND strips the scraped suffix. ex.name
+                    // stays the key the exercise is added and matched under.
+                    title: Text(
+                        ex.localizedName(
+                            Localizations.localeOf(c).languageCode),
                         style: TextStyle(
                             fontSize: 16.sp, fontWeight: FontWeight.w700)),
                     subtitle: Text(
