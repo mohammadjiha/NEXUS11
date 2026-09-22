@@ -35,9 +35,38 @@ class ExercisesRepository {
   /// differs: today 23 documents, ~30 KB.
   ///
   /// The asset also means the library still works with no network at all.
+  ///
+  /// THE OVERLAY IS NOT ALLOWED TO HOLD UP THE BASE
+  /// ──────────────────────────────────────────────
+  /// Awaiting the Firestore read unconditionally made every screen that reads
+  /// the library wait for the network before it could draw anything — most
+  /// visibly the exercise video sheet, which sat on a spinner while a coach
+  /// waited to see what a movement looked like. The asset had been local and
+  /// instant until the overlay was added in front of it.
+  ///
+  /// [_overlayTimeout] bounds that wait. Past it the base is returned on its
+  /// own, which is exactly what the app did before the overlay existed — so
+  /// the worst case is the old behaviour rather than a stall. The provider
+  /// calling this is keepAlive, so this happens once per launch, and
+  /// Firestore's own cache usually answers the next launch immediately.
+  ///
+  /// A timeout here means the overlay is missing for this session, not that
+  /// it is lost: a coach's Firestore-only exercise falls back to its asset
+  /// entry, or to "no video" if it has none — degraded, never wrong.
+  static const _overlayTimeout = Duration(seconds: 4);
+
   Future<List<MuscleGroupModel>> loadExercises() async {
     final base = await _loadExercisesFromAsset();
-    final overlay = await _loadExercisesFromFirestore();
+    final overlay = await _loadExercisesFromFirestore().timeout(
+      _overlayTimeout,
+      onTimeout: () {
+        debugPrint(
+          'Exercises: Firestore overlay timed out after '
+          '${_overlayTimeout.inSeconds}s — using the bundled library alone.',
+        );
+        return const <MuscleGroupModel>[];
+      },
+    );
     if (overlay.isEmpty) return base;
     if (base.isEmpty) return overlay;
     return _merge(base, overlay);
