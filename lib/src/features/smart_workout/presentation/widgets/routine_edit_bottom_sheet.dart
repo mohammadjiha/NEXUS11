@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../models/routine_model.dart';
-import '../../providers/coach_plan_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
@@ -496,10 +494,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
             style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
             onPressed: () {
               Navigator.pop(context);
-              final generatedPlan = ref.read(generatedPlanProvider);
-              final setupDataData = ref.read(splitSetupDataProvider).value;
-              final planStartDateData =
-                  setupDataData?.planStartDate ?? DateTime.now();
               // The muscle swap used to hunt for a future day already
               // training this muscle and SWAP the two days, rather than
               // change today's workout. With a pool there are no days to

@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../smart_workout/models/routine_model.dart';
+import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import '../../../user/models/user_model.dart';
@@ -421,6 +422,20 @@ class _CoachWorkoutBuilderScreenState
                   ),
                 ),
               ),
+              // Watch the exercise from inside the template too.
+              //
+              // The picker now has this button, but a coach revisiting a
+              // template they built weeks ago is in exactly the same
+              // position — a name, and no way to check what it is without
+              // leaving the editor.
+              GestureDetector(
+                onTap: () => ExerciseVideoSheet.show(context, ex.name),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(end: 1.w),
+                  child: Icon(Icons.play_circle_outline_rounded,
+                      size: 19.sp, color: const Color(0xFFC7C7CC)),
+                ),
+              ),
               Expanded(
                 child: GestureDetector(
                   onTap: () => _editRepsWeight(i),
@@ -659,7 +674,30 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                         '${ex.targetMuscleGroup} · ${ex.experienceLevel}',
                         style: TextStyle(
                             fontSize: 13.sp, color: const Color(0xFF8E8E93))),
-                    trailing: const Icon(Icons.add_circle_outline_rounded),
+                    // Watch before adding.
+                    //
+                    // The list gave a coach a name, a muscle and a level —
+                    // nothing about what the movement IS. A coach programming
+                    // an exercise they have not seen has to either guess or
+                    // go and look it up elsewhere, and the library holds a
+                    // video for 1,189 of them.
+                    //
+                    // Separate button, not a tap on the row: the row adds the
+                    // exercise, and merging "show me" into "add it" would
+                    // make every look cost an undo.
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.play_circle_outline_rounded,
+                              size: 22.sp, color: const Color(0xFF8E8E93)),
+                          tooltip: widget.isAr ? 'شوف التمرين' : 'Watch',
+                          onPressed: () =>
+                              ExerciseVideoSheet.show(context, ex.name),
+                        ),
+                        const Icon(Icons.add_circle_outline_rounded),
+                      ],
+                    ),
                     onTap: () => Navigator.pop(context, ex),
                   );
                 },
