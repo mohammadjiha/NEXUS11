@@ -385,6 +385,16 @@ class CommunityRepository {
         .snapshots()
         .map((snapshot) {
           final users = snapshot.docs
+              // A deleted member is not on the leaderboard.
+              //
+              // Deleting a member marks the document deleted and frees their
+              // login rather than erasing the row, so their payments stay on
+              // the books and they stay in the Excel export. Every member
+              // query in admin_repository and coach_repository already filters
+              // on that; these two did not, so someone who had left the gym
+              // months ago still held their rank in front of everyone still
+              // training.
+              .where((d) => d.data()['deleted'] != true)
               .map((doc) {
                 final data = doc.data();
                 data['uid'] ??= doc.id;
@@ -413,6 +423,16 @@ class CommunityRepository {
         .snapshots()
         .map((snapshot) {
           final users = snapshot.docs
+              // A deleted member is not on the leaderboard.
+              //
+              // Deleting a member marks the document deleted and frees their
+              // login rather than erasing the row, so their payments stay on
+              // the books and they stay in the Excel export. Every member
+              // query in admin_repository and coach_repository already filters
+              // on that; these two did not, so someone who had left the gym
+              // months ago still held their rank in front of everyone still
+              // training.
+              .where((d) => d.data()['deleted'] != true)
               .map((doc) {
                 final data = doc.data();
                 data['uid'] ??= doc.id;

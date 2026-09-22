@@ -2016,10 +2016,48 @@ exports.deletePlayerAccount = functions
       if (target.phone) phone = String(target.phone);
     }
 
-    const result = { firestore: false, recovery: false, auth: false };
+    // Soft delete keeps the user document as a record and purges everything
+    // that makes the person an ACTIVE account. The panels that own an audit
+    // trail pass it; a caller that wants the row gone entirely omits it.
+    const softDelete = !!(data && data.softDelete);
+    const result = { firestore: false, recovery: false, auth: false, soft: softDelete };
 
-    // 1. Recursively delete the user doc + ALL subcollections.
-    await db.recursiveDelete(targetRef);
+    // 1. The user document.
+    //
+    // WHY SOFT IS AN OPTION AT ALL
+    // ────────────────────────────
+    // recursiveDelete erases the row from the Excel export, and with it the
+    // member's payments — which are real revenue that really happened and
+    // which the gym still has to account for. The super-admin panel had been
+    // marking the document deleted for exactly that reason, client-side.
+    //
+    // What that panel could NOT do from the browser is the part below: an
+    // Auth account can only be deleted with the Admin SDK. So a "deleted"
+    // member kept a live login (landing on "account suspended", which is not
+    // what happened to them) and kept their email and phone reserved forever
+    // — addPlayer refuses a number that still has an accountRecovery record,
+    // so a returning member could not be re-added under their own number.
+    //
+    // Hence: the document choice is the caller's, and steps 2-4 run either
+    // way. Freeing the identity is the point of deleting; keeping the record
+    // is a separate question.
+    if (softDelete) {
+      await targetRef.set(
+        {
+          deleted: true,
+          deletedAt: FieldValue.serverTimestamp(),
+          isActive: false,
+          // Snapshot the name so the export still reads correctly even if
+          // the live fields are later cleared.
+          _deletedName: target
+            ? `${target.firstName || ""} ${target.lastName || ""}`.trim()
+            : "",
+        },
+        { merge: true }
+      );
+    } else {
+      await db.recursiveDelete(targetRef);
+    }
     result.firestore = true;
 
     // 2. Remove gym allow-list entry + member link (best-effort batch).

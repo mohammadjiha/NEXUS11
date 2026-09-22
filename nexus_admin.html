@@ -1266,18 +1266,56 @@ const authSec  = getAuth(appSec);
 // number's stale entry never cleaned up) — the exact same bug fixed in the
 // Flutter app's admin_repository.dart / super_admin_service.dart, just in a
 // separate codebase that needed the same fix independently.
+// Mirrors lib/src/core/utils/phone_utils.dart exactly. It has to: whoever
+// writes accountRecovery/{key} and whoever reads it must derive the identical
+// key, and the reader lives in the Flutter app. There were eight hand-written
+// copies of this in Dart, in four wordings, before they were collapsed into
+// one file — this is the ninth, and the only one that cannot import it.
+//
+// Two bugs it shared with the worst of them:
+//   • \d means [0-9]. Arabic-Indic digits (٠١٢٣) were stripped entirely, so
+//     any number entered or pasted that way collapsed to the key "962" and
+//     every such account landed on the same document.
+//   • Separators were removed BEFORE the leading "00" was recognised, so
+//     "00962796592789" became "+9620962796592789" — an impossible number and
+//     a key nothing would ever look up.
+function _foldDigits(s) {
+  let out = '';
+  for (const ch of String(s)) {
+    const c = ch.codePointAt(0);
+    if (c >= 0x0660 && c <= 0x0669) out += String.fromCharCode(0x30 + (c - 0x0660));
+    else if (c >= 0x06f0 && c <= 0x06f9) out += String.fromCharCode(0x30 + (c - 0x06f0));
+    else out += ch;
+  }
+  return out;
+}
+// Most of the characters in this class are INVISIBLE — U+00A0, the LTR/RTL
+// marks and the bidi isolates — and they ride along with a number copied out
+// of an Arabic chat. They are literals here rather than \u escapes only
+// because this file is served as-is; phone_utils.dart writes the same set as
+// escapes. Verified equivalent against it on eight inputs, including
+// Arabic-Indic and Persian digits.
+const _PHONE_SEPARATORS =
+  /[\s()\-. ​-‏‪-‮⁦-⁩]/g;
+
 function _normalizePhone(input) {
-  let v = String(input || '').trim();
+  let v = _foldDigits(input || '').replace(_PHONE_SEPARATORS, '').trim();
   if (!v) return '';
+  if (v.startsWith('00')) v = '+' + v.slice(2);
   if (v.startsWith('+')) return v;
-  v = v.replace(/\D/g, '');
-  if (!v) return '';
-  if (v.startsWith('0')) return '+962' + v.substring(1);
   if (v.startsWith('962')) return '+' + v;
+  if (v.startsWith('0')) return '+962' + v.slice(1);
   return '+962' + v;
 }
 function _phoneKey(phone) {
-  return String(phone || '').replace(/\D/g, '');
+  return _normalizePhone(phone).replace(/[^0-9]/g, '');
+}
+/// A key too short to name one account — "962", a fragment, nothing at all —
+/// is not a key. Writing one puts this account on a document shared with
+/// every other bad number, taking recovery from whoever was already there.
+function _isUsablePhone(input) {
+  const k = _phoneKey(input);
+  return k.length >= 11 && k.length <= 15;
 }
 // Keeps accountRecovery in sync for one user: deletes the stale entry under
 // the old phone key (if the number changed), and writes/refreshes the entry
@@ -1286,8 +1324,13 @@ function _phoneKey(phone) {
 async function _syncAccountRecovery(uid, newPhoneRaw, oldPhoneRaw, email, gymId, role) {
   const newPhone = _normalizePhone(newPhoneRaw);
   const oldPhone = _normalizePhone(oldPhoneRaw);
-  const newKey = newPhone ? _phoneKey(newPhone) : null;
-  const oldKey = oldPhone ? _phoneKey(oldPhone) : null;
+  // Usable, not merely non-empty. "962", a fragment, or a number that was
+  // all Arabic-Indic digits before _foldDigits existed all produce a short
+  // key, and every short key is the SAME document — so writing one hands this
+  // account whatever mapping was there and takes it from its owner. Refusing
+  // costs this one account phone recovery; writing costs someone else theirs.
+  const newKey = _isUsablePhone(newPhone) ? _phoneKey(newPhone) : null;
+  const oldKey = _isUsablePhone(oldPhone) ? _phoneKey(oldPhone) : null;
   if (newKey === oldKey) return; // unchanged, nothing to do
 
   if (oldKey) {
@@ -3095,32 +3138,47 @@ function confirmDelete(type, id, name) {
         closeModal('gym-members-modal');
         showToast('🗑️ تم حذف النادي','success');
       } else if(type==='user'){
-        // Get user data before deleting
+        // Deleting is a SERVER operation now.
+        //
+        // This used to be a three-write client batch: mark the user document
+        // deleted, drop memberEmails, drop the members link. It ended with a
+        // comment admitting what it could not do — "Firebase Auth account
+        // deletion requires Cloud Function" — and that omission was the whole
+        // problem. A deleted member kept a live Auth account, so they could
+        // still sign in (landing on "account suspended", which is not what
+        // happened to them); and accountRecovery still pointed at them, so
+        // their phone number stayed reserved forever. addPlayer rejects a
+        // number that already has a recovery record, so a member who left and
+        // came back could not be re-added under their own number, and the
+        // error just said "this phone number is already registered".
+        //
+        // deletePlayerAccount does all of it with the Admin SDK: allow-list,
+        // member link, accountRecovery (only when it still points at THIS
+        // uid) and the Auth account. softDelete keeps the user document as a
+        // record, which is why the row survives in the Excel export and the
+        // member's payments still count as the revenue they really were.
         const userSnap = await getDoc(doc(db,'users',id));
         const userData = userSnap.data() || {};
         const gymId    = userData.gymId || '';
         const email    = (userData.email || '').trim().toLowerCase();
-        const batch    = writeBatch(db);
-        // 1. Soft-delete the user doc (keeps history for Excel export)
-        batch.update(doc(db,'users',id),{
-          deleted:true,
-          deletedAt:serverTimestamp(),
-          isActive:false,
-          // snapshot name/email for Excel so it still shows correctly
-          _deletedName: `${userData.firstName||''} ${userData.lastName||''}`.trim(),
+        if(!gymId){
+          showToast('❌ هذا المستخدم بلا نادٍ — لا يمكن حذفه من هنا','error');
+          return;
+        }
+        const del = httpsCallable(fns,'deletePlayerAccount');
+        const res = await del({
+          gymId, playerUid:id, playerEmail:email, softDelete:true,
         });
-        // 2. Hard-delete from memberEmails (blocks login/signup)
-        if(gymId && email){
-          batch.delete(doc(db,'gyms',gymId,'memberEmails',email));
-        }
-        // 3. Hard-delete from members subcollection (removes from admin/coach views)
-        if(gymId){
-          batch.delete(doc(db,'gyms',gymId,'members',id));
-        }
-        await batch.commit();
+        const r = (res && res.data) || {};
         closeModal('user-detail-modal');
-        showToast('🗑️ تم حذف المستخدم — سيختفي فوراً من كل الواجهات','success');
-        // Note: Firebase Auth account deletion requires Cloud Function (see functions/index.js)
+        // Say what actually happened. "Deleted" alone hid the case where the
+        // Auth account survived, which is how this went unnoticed.
+        showToast(
+          r.auth
+            ? '🗑️ تم الحذف — أُلغي تسجيل الدخول وتحرّر البريد والرقم'
+            : '🗑️ تم الحذف من النظام — لم يكن له حساب تسجيل دخول',
+          'success'
+        );
       }
     } catch(e){showToast('❌ '+e.message,'error');}
   };

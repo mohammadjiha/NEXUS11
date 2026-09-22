@@ -1009,6 +1009,21 @@ class AdminRepository {
       'gymId': gymId,
       'playerUid': playerUid,
       'playerEmail': playerEmail,
+      // Keep the row, free the identity.
+      //
+      // recursiveDelete took the member out of the Excel export and took
+      // their payments with them — money the gym actually received and still
+      // has to account for. The document stays, marked deleted and inactive,
+      // which every member query in this file and in coach_repository already
+      // filters on.
+      //
+      // The half that matters is unchanged: the Auth account and the
+      // accountRecovery entry are still purged, so the person cannot sign in
+      // and their email and phone are released. Leaving those was what made a
+      // returning member impossible to re-add — addPlayer refuses a number
+      // that still has a recovery record, and said only "this phone number is
+      // already registered".
+      'softDelete': true,
     });
   }
 
