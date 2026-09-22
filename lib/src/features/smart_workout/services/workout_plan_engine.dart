@@ -1096,7 +1096,6 @@ class WorkoutPlanEngine {
     required List<String> trainingDays,
     required Map<String, List<ExerciseModel>> exerciseCatalog,
     required DateTime startDate,
-    Map<String, String> swaps = const {},
     Map<String, List<String>> customDayMuscles = const {},
     TrainingProfile profile = TrainingProfile.none,
   }) {
@@ -1308,107 +1307,12 @@ class WorkoutPlanEngine {
       );
     }
 
-    // Extracted to applyDaySwaps so the AI-plan path can run the SAME code.
-    // See that method for why that mattered.
     return WorkoutPlanResult(
-      days: applyDaySwaps(plan, startDate, swaps),
+      days: plan,
       routines: routines,
     );
   }
 
-  /// Rearranges [plan] according to the player's day swaps.
-  ///
-  /// WHY THIS IS PUBLIC AND SEPARATE
-  /// ───────────────────────────────
-  /// It used to live inline at the end of generate(), which meant swaps only
-  /// ever applied to a plan this engine had just built. But
-  /// workoutPlanResultProvider short-circuits before generate() whenever a
-  /// cached AI plan matches the current setup:
-  ///
-  ///     if (ai != null && ai.signature == _planSignature(setupData)) {
-  ///       return ai.result;          // ← never saw swappedDates
-  ///     }
-  ///
-  /// So for every player on an AI-generated plan, rescheduling a day wrote to
-  /// Firestore, showed "Swapped!", and changed nothing on screen — the card
-  /// was being served from a cache the swap never touched. That is the bug
-  /// this split fixes; the provider now runs the result through here too.
-  ///
-  /// Leaving the plan untouched when [swaps] is empty keeps the common path
-  /// allocation-free.
-  static List<WorkoutDay> applyDaySwaps(
-    List<WorkoutDay> plan,
-    DateTime startDate,
-    Map<String, String> swaps,
-  ) {
-    if (swaps.isEmpty || plan.isEmpty) return plan;
-
-    // THE PLAN REPEATS; THE SWAP KEYS DO NOT.
-    //
-    // `plan` is a 7-day template that the dashboard cycles through with
-    // `(today - planStartDate) % 7`. But a swap is stored against the REAL
-    // calendar dates the player picked — '2026-09-16' ↔ '2026-09-19'.
-    //
-    // This used to compare those keys against `startDate + i`, i.e. the
-    // template's own first week. For a plan that started in June, the keys
-    // being searched were 2026-06-07…13 and the swap said 2026-09-16 — so
-    // nothing ever matched, and the swap was dropped in silence. Every earlier
-    // fix in this chain was correct and none of them could show, because the
-    // lookup itself never met the data.
-    //
-    // Mapping the date onto the cycle is what makes the two agree.
-    final len = plan.length;
-    final origin = DateTime(startDate.year, startDate.month, startDate.day);
-
-    /// The template slot a real date falls on, or null if it is before the
-    /// plan began or cannot be parsed.
-    int? slotFor(String dateKey) {
-      final d = DateTime.tryParse(dateKey);
-      if (d == null) return null;
-      final days = DateTime(d.year, d.month, d.day).difference(origin).inDays;
-      if (days < 0) return null;
-      return days % len;
-    }
-
-    final swapped = List<WorkoutDay>.from(plan);
-    final done = <int>{};
-
-    for (final entry in swaps.entries) {
-      final a = slotFor(entry.key);
-      final b = slotFor(entry.value);
-      if (a == null || b == null || a == b) continue;
-
-      // The map is symmetric (a→b AND b→a); handle each pair once.
-      if (done.contains(a) || done.contains(b)) continue;
-      done..add(a)..add(b);
-
-      final dayA = swapped[a];
-      final dayB = swapped[b];
-
-      // The SLOT keeps its own name and date; only what happens on it moves.
-      swapped[a] = WorkoutDay(
-        dayName: dayA.dayName,
-        date: dayA.date,
-        fullDate: dayA.fullDate,
-        title: dayB.title,
-        categories: dayB.categories,
-        assignedRoutineId: dayB.assignedRoutineId,
-        assignedRoutineName: dayB.assignedRoutineName,
-        isRest: dayB.isRest,
-      );
-      swapped[b] = WorkoutDay(
-        dayName: dayB.dayName,
-        date: dayB.date,
-        fullDate: dayB.fullDate,
-        title: dayA.title,
-        categories: dayA.categories,
-        assignedRoutineId: dayA.assignedRoutineId,
-        assignedRoutineName: dayA.assignedRoutineName,
-        isRest: dayA.isRest,
-      );
-    }
-    return swapped;
-  }
 
   /// Replaces ONE exercise the player doesn't like inside a routine with the
   /// next-best catalog alternative for the SAME muscle group — level-safe,

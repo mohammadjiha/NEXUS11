@@ -35,6 +35,5 @@ final playerGeneratedPlanProvider = FutureProvider.family<List<WorkoutDay>, Stri
     trainingDays: setupData.trainingDays,
     catalog: catalog,
     startDate: setupData.planStartDate ?? DateTime.now(),
-    swaps: setupData.swappedDates,
   );
 });

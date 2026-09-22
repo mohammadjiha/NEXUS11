@@ -15,7 +15,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
   final VoidCallback onAdjustTime;
   final VoidCallback onAdjustIntensity;
   final VoidCallback onChangeMuscle;
-  final VoidCallback onSwapDay;
   final VoidCallback onRebuildPlan;
 
   const RoutineEditBottomSheet({
@@ -23,7 +22,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
     required this.onAdjustTime,
     required this.onAdjustIntensity,
     required this.onChangeMuscle,
-    required this.onSwapDay,
     required this.onRebuildPlan,
   });
 
@@ -48,10 +46,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
         onChangeMuscle: () {
           Navigator.pop(context);
           _showMuscleSheet(context, ref, routine);
-        },
-        onSwapDay: () {
-          Navigator.pop(context);
-          _showRescheduleSheet(context, ref);
         },
         onRebuildPlan: () {
           Navigator.pop(context);
@@ -147,93 +141,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 3.h),
-              ListTile(
-                leading: Icon(
-                  Icons.flash_on_rounded,
-                  color: const Color(0xFFFFCC00),
-                  size: 28.sp,
-                ),
-                title: Text(
-                  'quick_30'.tr(context),
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(
-                  'three_exercises_full_intensity'.tr(context),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  ref
-                      .read(msRoutinesProvider.notifier)
-                      .quick30Routine(routine.id);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('trimmed_to_3_core_exercises'.tr(context)),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.track_changes_rounded,
-                  color: const Color(0xFF34C759),
-                  size: 24.sp,
-                ),
-                title: Text(
-                  'focused_45'.tr(context),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ), // Increased from 15.sp
-                subtitle: Text(
-                  'same_workout_less_rest'.tr(context),
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ), // Increased from 11.sp
-                onTap: () {
-                  Navigator.pop(context);
-                  ref
-                      .read(msRoutinesProvider.notifier)
-                      .focused45Routine(routine.id);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('rest_times_reduced'.tr(context))),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.calendar_month_rounded,
-                  color: const Color(0xFF007AFF),
-                  size: 24.sp,
-                ),
-                title: Text(
-                  'reschedule_workout'.tr(context),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ), // Increased from 15.sp
-                subtitle: Text(
-                  'move_today_rest_day'.tr(context),
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ), // Increased from 11.sp
-                onTap: () {
-                  Navigator.pop(context);
-                  _showRescheduleSheet(context, ref);
-                },
-              ),
               SizedBox(height: 3.h),
             ],
           ),
@@ -242,247 +149,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
     );
   }
 
-  /// Public entry point for callers that have no routine to edit — the rest
-  /// day card, which needs the scheduler without the rest of the editor.
-  static void showReschedule(BuildContext context, WidgetRef ref) =>
-      _showRescheduleSheet(context, ref);
-
-  static void _showRescheduleSheet(BuildContext context, WidgetRef ref) {
-    final setupData =
-        ref.read(splitSetupDataProvider).value ?? SplitSetupData();
-    final allDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    final todayName = DateFormat('EEE').format(DateTime.now()).toUpperCase();
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-
-    // Is today already part of a swap? Drives the undo row below.
-    final todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final todaySwapPartner = setupData.swappedDates[todayKey];
-
-    // Which days count as "training" depends on WHICH PLAN the player follows.
-    //
-    // This used to read setupData.trainingDays unconditionally — the player's
-    // OWN split. For someone following their coach that is the wrong calendar
-    // entirely: a coach training day could be offered as an "available rest
-    // day", and a self-plan day the coach left empty could be marked taken.
-    final followsCoach =
-        ref.read(planSourceProvider).asData?.value.isCoach ?? false;
-    final coachPlan = ref.read(coachPlanProvider).asData?.value;
-
-    final Set<String> trainingDays;
-    if (followsCoach && coachPlan != null && coachPlan.isNotEmpty) {
-      trainingDays = {
-        for (final d in allDays)
-          if (coachPlan.routineFor(d) != null) d,
-      };
-    } else {
-      trainingDays = setupData.trainingDays.toSet();
-    }
-
-    showModalBottomSheet(useSafeArea: true, 
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: 2.h),
-              Text(
-                'reschedule_workout'.tr(context),
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 0.5.h),
-              Text(
-                'swap_today_rest_day'.tr(context),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-              ),
-              SizedBox(height: 2.h),
-
-              // Undo — shown only when today is currently swapped.
-              //
-              // Without this the swap was one-way: once today turned into a
-              // rest day the card lost its edit button, and the only route
-              // back into this sheet went through that card. The player was
-              // locked out of a change they had just made.
-              if (todaySwapPartner != null)
-                ListTile(
-                  leading: Icon(
-                    Icons.undo_rounded,
-                    color: const Color(0xFF1C1C1E),
-                    size: 22.sp,
-                  ),
-                  title: Text(
-                    isAr ? 'تراجع عن التبديل' : 'Undo the swap',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    isAr
-                        ? 'رجّع اليومين لمكانهما الأصلي'
-                        : 'Put both days back where they were',
-                    style: const TextStyle(color: Color(0xFF8E8E93)),
-                  ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    ref
-                        .read(splitSetupDataProvider.notifier)
-                        .removeSwap(todayKey);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isAr
-                              ? 'رجع الجدول لأصله.'
-                              : 'Schedule restored.',
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              if (todaySwapPartner != null)
-                Divider(height: 3.h, color: const Color(0xFFF5F5F7)),
-
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: allDays.length,
-                itemBuilder: (context, index) {
-                  final day = allDays[index];
-                  final isToday = day == todayName;
-                  final isTraining = trainingDays.contains(day);
-
-                  // Any day but today can be chosen — INCLUDING another
-                  // training day.
-                  //
-                  // Training days used to be greyed out as "already a workout
-                  // day", which read as a rule but was only a UI restriction:
-                  // addSwap() writes the mapping BOTH ways
-                  // (swaps[a] = b; swaps[b] = a), so exchanging two training
-                  // days has always been representable. Blocking it meant a
-                  // player who trains Mon/Wed/Fri and cannot make Wednesday
-                  // had no way to simply trade it with Thursday.
-                  final isAvailable = !isToday;
-
-                  String subtitleText = 'available_rest_day'.tr(context);
-                  Color subtitleColor = Colors.green.shade700;
-
-                  if (isToday) {
-                    subtitleText = 'today_current_workout'.tr(context);
-                    subtitleColor = Colors.blue;
-                  } else if (isTraining) {
-                    // Not a refusal any more — a description of the trade.
-                    subtitleText = isAr
-                        ? 'يوم تمرين — بتتبادلوا'
-                        : 'Workout day — the two will trade places';
-                    subtitleColor = const Color(0xFFF97316);
-                  }
-
-                  return ListTile(
-                    enabled: isAvailable,
-                    leading: Icon(
-                      isToday
-                          ? Icons.today
-                          : (isTraining
-                              ? Icons.swap_horiz_rounded
-                              : Icons.check_circle_outline),
-                      color: isToday
-                          ? Colors.blue
-                          : (isTraining
-                              ? const Color(0xFFF97316)
-                              : Colors.green),
-                    ),
-                    title: Text(
-                      day,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.bold,
-                        color: isAvailable ? Colors.black : Colors.grey,
-                      ),
-                    ),
-                    subtitle: Text(
-                      subtitleText,
-                      style: TextStyle(
-                        color: subtitleColor,
-                        fontWeight: isAvailable
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-
-                      // Dates computed straight from the CALENDAR.
-                      //
-                      // THIS IS WHAT WAS BROKEN. The whole swap used to be
-                      // wrapped in `if (generatedPlan.isNotEmpty)` and read its
-                      // dates out of that plan — the player's OWN generated
-                      // split. A player who follows their coach may never have
-                      // built a self split at all, and workoutPlanResult also
-                      // returns empty whenever the exercise catalog has not
-                      // loaded. Either way the list was empty, addSwap() was
-                      // never reached, and tapping a day did nothing at all:
-                      // no write, no error, no snackbar.
-                      //
-                      // Today and "the next <day>" are facts about the
-                      // calendar. They do not need a plan to exist.
-                      final now = DateTime.now();
-                      final today = DateTime(now.year, now.month, now.day);
-
-                      DateTime? target;
-                      for (int i = 1; i <= 6; i++) {
-                        final d = today.add(Duration(days: i));
-                        if (allDays[d.weekday - 1] == day) {
-                          target = d;
-                          break;
-                        }
-                      }
-                      if (target == null) return;
-
-                      // 'yyyy-MM-dd' — the same key WorkoutDay.fullDate and
-                      // PlanGenerator already use, so the map stays readable
-                      // by every consumer.
-                      String key(DateTime d) =>
-                          '${d.year.toString().padLeft(4, '0')}-'
-                          '${d.month.toString().padLeft(2, '0')}-'
-                          '${d.day.toString().padLeft(2, '0')}';
-
-                      ref
-                          .read(splitSetupDataProvider.notifier)
-                          .addSwap(key(today), key(target));
-
-                      final swappedWithTraining = trainingDays.contains(day);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            swappedWithTraining
-                                ? (isAr
-                                    ? 'تمّ التبديل! تمرين اليوم صار يوم $day، وتمرين $day صار اليوم.'
-                                    : "Swapped! Today's workout moves to $day, and $day's moves to today.")
-                                : (isAr
-                                    ? 'تمّ التبديل! اليوم صار راحة، و$day صار يوم تمرين.'
-                                    : 'Swapped! Today is now a Rest Day, and $day is a Workout Day.'),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-              SizedBox(height: 2.h),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   static void _showIntensitySheet(
     BuildContext context,
@@ -834,50 +500,12 @@ class RoutineEditBottomSheet extends StatelessWidget {
               final setupDataData = ref.read(splitSetupDataProvider).value;
               final planStartDateData =
                   setupDataData?.planStartDate ?? DateTime.now();
-              final nowData = DateTime.now();
-              final diffData =
-                  DateTime(nowData.year, nowData.month, nowData.day)
-                      .difference(
-                        DateTime(
-                          planStartDateData.year,
-                          planStartDateData.month,
-                          planStartDateData.day,
-                        ),
-                      )
-                      .inDays;
-              final indexData = diffData >= 0 ? (diffData % 7) : 0;
-              final todayStr = DateTime.now().toIso8601String().split('T')[0];
-
-              WorkoutDay? futureDay;
-              for (int i = 1; i < 7; i++) {
-                final checkIndex = (indexData + i) % 7;
-                final d = generatedPlan[checkIndex];
-                if (d.categories.contains(newMuscle) && d.fullDate != null) {
-                  futureDay = d;
-                  break;
-                }
-              }
-              futureDay ??= WorkoutDay(
-                dayName: '',
-                date: '',
-                title: '',
-                categories: [],
-              );
-
-              if (futureDay.dayName.isNotEmpty && futureDay.fullDate != null) {
-                // Swap the days!
-                ref
-                    .read(splitSetupDataProvider.notifier)
-                    .addSwap(todayStr, futureDay.fullDate!);
-                // We don't overwrite the routine, because the generatedPlan will pull the right routine automatically!
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '${'swapped_schedule_today'.tr(context)} $newMuscle, ${'previous_workout_moved'.tr(context)} ${futureDay.dayName}.',
-                    ),
-                  ),
-                );
-              } else {
+              // The muscle swap used to hunt for a future day already
+              // training this muscle and SWAP the two days, rather than
+              // change today's workout. With a pool there are no days to
+              // swap — the routine itself is replaced, which is what the
+              // button said it would do all along.
+              {
                 // Fallback: If muscle not found in future, just overwrite current routine
                 ref
                     .read(msRoutinesProvider.notifier)
@@ -969,22 +597,6 @@ class RoutineEditBottomSheet extends StatelessWidget {
             title: 'change_target_muscle'.tr(context),
             subtitle: 'train_different_muscle_group'.tr(context),
             onTap: onChangeMuscle,
-          ),
-          // Day swapping already existed — buried two sheets deep, behind
-          // "Short on time". Nobody looking for "I can't train today" would
-          // think to open a sheet about workout LENGTH, so the feature was
-          // effectively invisible. It belongs here, beside the other "change
-          // what today looks like" options.
-          _buildOptionTile(
-            context,
-            icon: Icons.swap_horiz_rounded,
-            title: Localizations.localeOf(context).languageCode == 'ar'
-                ? 'تبديل اليوم'
-                : 'Swap the day',
-            subtitle: Localizations.localeOf(context).languageCode == 'ar'
-                ? 'ما بتقدر تتمرّن اليوم؟ حرّك التمرين ليوم تاني'
-                : "Can't train today? Move this workout to another day",
-            onTap: onSwapDay,
           ),
           _buildOptionTile(
             context,

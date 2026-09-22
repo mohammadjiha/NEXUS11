@@ -774,14 +774,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       iconColor: const Color(0xFF34C759),
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
-      // A rest day used to carry no action whatsoever, which made the day swap
-      // a one-way door: the moment today became a rest day, the pencil that
-      // opens the scheduler went with the training card, and there was no way
-      // to move the workout back or send it somewhere else.
+      // No reschedule button any more. A rest day is now simply a day the
+      // player has not trained on — there is no workout pinned to it to move
+      // somewhere else, and every remaining workout is already offered on
+      // every day. This card only appears once the week's pool is empty.
       extra: Padding(
         padding: EdgeInsets.only(top: 2.h),
         child: Pressable(
-          onTap: () => RoutineEditBottomSheet.showReschedule(context, ref),
+          onTap: () => context.push('/quick-log'),
           child: Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 1.6.h),
@@ -1209,13 +1209,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               // dedicated swap button takes its place when locked.
               SizedBox(width: 2.w),
               Pressable(
-                onTap: () {
-                  if (canEditRoutine) {
-                    RoutineEditBottomSheet.show(context, ref, routine);
-                  } else {
-                    RoutineEditBottomSheet.showReschedule(context, ref);
-                  }
-                },
+                // Only the editor now. The fallback used to open the
+                // scheduler when a coach had locked editing — a way to move
+                // the day when you could not change the workout. With no
+                // timetable there is nothing to move, so a locked plan is
+                // simply not editable.
+                onTap: canEditRoutine
+                    ? () => RoutineEditBottomSheet.show(context, ref, routine)
+                    : null,
                 child: Container(
                   width: 13.w,
                   height: 13.w,

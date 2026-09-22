@@ -165,7 +165,6 @@ final playerWorkoutPlanResultProvider =
     trainingDays: splitSetupData.trainingDays,
     exerciseCatalog: catalog,
     startDate: splitSetupData.planStartDate ?? DateTime.now(),
-    swaps: splitSetupData.swappedDates,
     customDayMuscles: splitSetupData.customDayMuscles,
     profile: profile,
   );
