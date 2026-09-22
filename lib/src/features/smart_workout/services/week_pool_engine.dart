@@ -41,6 +41,7 @@ class DayStatus {
     required this.date,
     required this.outcome,
     this.workoutName,
+    this.fromOtherPlan = false,
   });
 
   final DateTime date;
@@ -48,6 +49,19 @@ class DayStatus {
 
   /// The workout trained, when [outcome] is [DayOutcome.done].
   final String? workoutName;
+
+  /// This session came from the plan the player is NOT following right now.
+  ///
+  /// A player can switch between their coach's plan and their own, and the
+  /// history keeps both. Training a coach workout and then switching to your
+  /// own plan used to show "Today — Workout Completed: صدر + باي" above a
+  /// pool that has no صدر + باي in it, as if you had finished something from
+  /// a list you were looking at.
+  ///
+  /// The day still counts as trained — you did train — but the UI can say
+  /// where it came from, and the pool below does not count it. See the
+  /// [computeWeek] note on why these are two different questions.
+  final bool fromOtherPlan;
 }
 
 class WeekPool {
@@ -107,17 +121,45 @@ bool _isSameDay(DateTime a, DateTime b) =>
 typedef PoolItem = ({String id, String name});
 
 /// One logged session. [routineId] is null for anything logged before that
-/// field existed.
-typedef LoggedSession = ({DateTime date, String? routineId, String name});
+/// field existed. [source] is 'coach' or 'self' — which plan the workout came
+/// from, recorded on the session at the time it was trained.
+typedef LoggedSession = ({
+  DateTime date,
+  String? routineId,
+  String name,
+  String source,
+});
 
 /// Works out the week from the [pool] and the [sessions] logged.
 ///
 /// [now] is injected rather than read from the clock so this can be tested at
 /// any point in any week.
+///
+/// TWO QUESTIONS, TWO SETS OF SESSIONS
+/// ───────────────────────────────────
+/// [planSource] ('coach' or 'self') is the plan the player follows right now,
+/// and it splits this function in half, because "did you train today" and
+/// "how much of THIS plan is left" are not the same question:
+///
+///   • The seven days, and trainedToday with them, come from EVERY session.
+///     A player who trained this morning trained this morning; which list the
+///     workout was picked from does not change that. Counting only the
+///     current plan here would blank the day and hand the player a second
+///     workout to do — the one-a-day limit would have a door in the back of
+///     it that opens just by switching plans.
+///
+///   • done and remaining come only from sessions whose [source] matches
+///     [planSource]. A coach workout is not progress through your own pool,
+///     and showing it as done there marks off something that was never in
+///     the list.
+///
+/// Days trained on the other plan are flagged [DayStatus.fromOtherPlan] so
+/// the UI can say so rather than leave it unexplained.
 WeekPool computeWeek({
   required List<PoolItem> pool,
   required List<LoggedSession> sessions,
   required DateTime now,
+  required String planSource,
 }) {
   final start = weekStartSaturday(now);
   final end = start.add(const Duration(days: 6));
@@ -153,6 +195,7 @@ WeekPool computeWeek({
         date: date,
         outcome: DayOutcome.done,
         workoutName: session.name,
+        fromOtherPlan: session.source != planSource,
       ));
     } else if (_isSameDay(date, today)) {
       days.add(DayStatus(date: date, outcome: DayOutcome.today));
@@ -175,6 +218,9 @@ WeekPool computeWeek({
   final remaining = List<PoolItem>.from(pool);
   final done = <String>[];
   for (final s in thisWeek) {
+    // Only this plan's sessions move this plan's pool. See the planSource
+    // note above.
+    if (s.source != planSource) continue;
     var i = -1;
     if (s.routineId != null && s.routineId!.isNotEmpty) {
       i = remaining.indexWhere((p) => p.id == s.routineId);
@@ -200,14 +246,19 @@ WeekPool computeWeek({
 /// Separate from [computeWeek] because it answers a backward-looking
 /// question. Used for the previous-week summary and for the nudge that tells
 /// a player what they have left.
+/// [planSource] filters the same way [computeWeek] does: a workout trained on
+/// the other plan did not cover a gap in this one, so it must not hide a
+/// skipped entry.
 List<String> skippedInWeek({
   required List<PoolItem> pool,
   required List<LoggedSession> sessions,
   required DateTime weekStart,
+  required String planSource,
 }) {
   final start = weekStartSaturday(weekStart);
   final end = start.add(const Duration(days: 6));
   final inWeek = sessions.where((s) {
+    if (s.source != planSource) return false;
     final d = DateTime(s.date.year, s.date.month, s.date.day);
     return !d.isBefore(start) && !d.isAfter(end);
   });

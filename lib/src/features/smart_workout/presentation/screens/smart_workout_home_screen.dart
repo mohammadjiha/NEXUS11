@@ -335,16 +335,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               routinesAsync.when(
                 data: (routines) {
                   if (routines.isEmpty) return const SizedBox();
-                  if (completedSessionToday != null) {
-                    return _buildTodayCompletedCard(
-                      completedSessionToday,
-                      context,
-                    );
-                  }
 
                   final planPrefs =
                       ref.watch(planSourceProvider).asData?.value ??
                       const PlanPrefs();
+
+                  if (completedSessionToday != null) {
+                    return _buildTodayCompletedCard(
+                      completedSessionToday,
+                      context,
+                      followingCoach: planPrefs.isCoach,
+                    );
+                  }
 
                   // ── COACH PLAN ─────────────────────────────────────────────
                   // Fully independent of the player's own split — show the
@@ -833,6 +835,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // today keeps reading as one card whatever state it's in.
     Color tagColor = kBrandOrange,
     String? tagLabel,
+    // Where this session came from, shown only when it is NOT the plan the
+    // player is currently following — see _buildTodayCompletedCard.
+    String? note,
   }) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
@@ -914,6 +919,29 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         height: 1.15,
                       ),
                     ),
+                    if (note != null) ...[
+                      SizedBox(height: 0.7.h),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.swap_horiz_rounded,
+                              size: 13.sp, color: const Color(0xFF8E8E93)),
+                          SizedBox(width: 1.4.w),
+                          Flexible(
+                            child: Text(
+                              note,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     SizedBox(height: 0.6.h),
                     Text(
                       subtitle,
@@ -2107,11 +2135,21 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   /// card keeps its shape and only its colour and contents change. It used to
   /// be a black slab with emoji chips, which made the finished state look like
   /// a different screen from the one the player was on a minute earlier.
+  ///
+  /// A player can switch between their coach's plan and their own, and this
+  /// card shows whatever they trained today either way. So a coach workout
+  /// used to appear above a pool of the player's own workouts that had never
+  /// contained it — the card said "completed" and the list below it had not
+  /// moved. The note says which plan it came from; the pool below counts only
+  /// its own (see computeWeek).
   Widget _buildTodayCompletedCard(
     CompletedSession session,
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    required bool followingCoach,
+  }) {
     const green = Color(0xFF34C759);
+    final fromOtherPlan = session.isFromCoach != followingCoach;
+
     return _todayShell(
       context: context,
       tagColor: green,
@@ -2120,6 +2158,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       icon: Icons.check_rounded,
       iconColor: green,
       title: session.routineName,
+      note: !fromOtherPlan
+          ? null
+          : session.isFromCoach
+              ? L.t("From your coach's plan", 'من خطة الكوتش')
+              : L.t('From your own plan', 'من خطتك أنت'),
       subtitle: 'crushed_workout_desc'.tr(context),
       extra: Column(
         children: [

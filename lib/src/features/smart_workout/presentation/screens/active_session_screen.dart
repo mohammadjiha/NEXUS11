@@ -531,6 +531,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       completedSets: _completedSets,
       totalSets: _totalSets,
       category: widget.routine.category,
+      // The id, not just the name. CompletedSession has carried this field and
+      // week_pool_engine has matched on it first for a while, but nothing ever
+      // passed it here — so every session saved with a null id and the engine
+      // silently fell back to name matching, which is exactly what the id was
+      // added to stop: a coach renaming a workout orphaned the sessions
+      // already logged under the old name.
+      routineId: widget.routine.id,
       timestampIso: now.toIso8601String(),
       exercisesLog: exercisesLog.isNotEmpty ? exercisesLog : null,
       // Coach-assigned routines use the id prefix 'coach_'.

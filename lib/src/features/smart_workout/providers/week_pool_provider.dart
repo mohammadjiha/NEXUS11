@@ -103,8 +103,21 @@ final weekPoolProvider = Provider<WeekPool>((ref) {
   for (final s in ref.watch(workoutHistoryProvider)) {
     final t = s.timestamp;
     if (t == null) continue;
-    sessions.add((date: t, routineId: s.routineId, name: s.routineName));
+    sessions.add((
+      date: t,
+      routineId: s.routineId,
+      name: s.routineName,
+      source: s.source,
+    ));
   }
 
-  return computeWeek(pool: pool, sessions: sessions, now: DateTime.now());
+  return computeWeek(
+    pool: pool,
+    sessions: sessions,
+    now: DateTime.now(),
+    // Which plan's progress the pool below is measuring. Sessions from the
+    // other plan still fill in the week's days — they just do not tick items
+    // off this list.
+    planSource: prefs.isCoach ? 'coach' : 'self',
+  );
 });
