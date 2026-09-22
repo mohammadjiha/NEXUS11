@@ -1448,23 +1448,41 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       startOfWeek.day,
     );
 
+    // This list belongs to the plan the player is following, and only to it.
+    //
+    // It used to show every session in the week regardless of where the
+    // workout came from, so a player on their own plan read a list of their
+    // coach's workouts under a pool that had never contained them. The
+    // "today" card above solved the same mix by labelling it; here the player
+    // asked for the plans to be kept apart, so the list is filtered instead.
+    //
+    // A day trained on the OTHER plan therefore shows no row at all. It is
+    // not added to restDays either — those come from weekPoolProvider, which
+    // still counts every session, so a day you trained is never described as
+    // rest. The day is simply absent: nothing from THIS plan happened on it.
+    final followingCoach =
+        (ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs())
+            .isCoach;
+
     final List<CompletedSession> filteredHistory = [];
-    final Set<String> seenRoutines = {};
-
     for (final item in history) {
-      if (item.timestamp != null) {
-        final sDate = item.timestamp!;
-        final sDay = DateTime(sDate.year, sDate.month, sDate.day);
+      if (item.timestamp == null) continue;
+      if (item.isFromCoach != followingCoach) continue;
 
-        // Include only sessions from the current week
-        if (!sDay.isBefore(startOfWeekDate)) {
-          // Deduplicate by routine name
-          if (!seenRoutines.contains(item.routineName)) {
-            filteredHistory.add(item);
-            seenRoutines.add(item.routineName);
-          }
-        }
-      }
+      final sDate = item.timestamp!;
+      final sDay = DateTime(sDate.year, sDate.month, sDate.day);
+      if (sDay.isBefore(startOfWeekDate)) continue;
+
+      // Every session, not one per routine name.
+      //
+      // This used to keep the first session of each name and drop the rest,
+      // which answered "which workouts did you touch this week" — but the
+      // heading says RECENT SESSIONS, and the rows carry a finish time each.
+      // Training Upper Body on Saturday and again on Tuesday is two sessions,
+      // and hiding the second told a player who had trained that they had
+      // not. A pool can hold the same workout twice on purpose, so this is
+      // not even unusual.
+      filteredHistory.add(item);
     }
 
     // Days that passed without a session.
