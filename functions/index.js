@@ -3038,30 +3038,29 @@ function _buildExpiryMessage(daysLeft, name) {
 //
 // WHAT IT WILL NOT DO
 // ───────────────────
-//  • It never nudges on a REST day. Which days are training days comes from
-//    whichever plan the player actually follows, and honours the day swaps they
-//    made themselves — telling someone off for skipping a day they deliberately
-//    moved is the fastest way to get an app muted.
+//  • It never nudges once the week's workouts are all done, and never on a
+//    day the player has already trained. There is no such thing as a "rest
+//    day" to skip any more: the plan is a POOL of workouts for the week and
+//    the player picks when to do them, so the only thing worth saying is how
+//    many are left and how long is left to do them in.
 //  • It never nudges a player who turned reminders off (`nudgesEnabled`).
 //  • It writes at most one of each kind per player per day: the notification id
 //    is derived from the date, so a retry or a double schedule overwrites
 //    rather than duplicates.
-const _WD = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-
 /// 'yyyy-MM-dd' for a Date, in the gym's timezone rather than UTC.
 function _dayKey(d) {
   return d.toLocaleDateString("en-CA", { timeZone: "Asia/Amman" });
 }
 
-/// Resolves a date through the player's swappedDates map, symmetric and
-/// single-hop — the same rule the app applies in effectiveWorkoutDate().
-function _effectiveDay(swaps, date) {
-  if (!swaps) return date;
-  const key = _dayKey(date);
-  const target = swaps[key];
-  if (!target) return date;
-  const parsed = new Date(`${target}T12:00:00`);
-  return isNaN(parsed.getTime()) ? date : parsed;
+/// The Saturday that starts this week, as a 'yyyy-MM-dd' key.
+///
+/// Mirrors weekStartSaturday() in week_pool_engine.dart. JS getDay() is
+/// 0=Sun..6=Sat, so Saturday is 6 and the step back is (getDay() + 1) % 7:
+/// Sat->0, Sun->1, Mon->2 ... Fri->6.
+function _weekStartKey(d) {
+  const start = new Date(d);
+  start.setDate(start.getDate() - ((d.getDay() + 1) % 7));
+  return _dayKey(start);
 }
 
 exports.sendDailyNudges = functions
@@ -3115,44 +3114,65 @@ exports.sendDailyNudges = functions
         appData.doc("coach_plan").get(),
       ]);
 
-      const swaps = setupSnap.data()?.swappedDates || {};
-      const effToday = _effectiveDay(swaps, now);
-      const effDayName = _WD[(effToday.getDay() + 6) % 7]; // JS: 0=Sun
-
-      // ── Is today a training day at all? ──────────────────────────────────
+      // ── How big is the week's pool? ──────────────────────────────────────
       const followsCoach = (sourceSnap.data()?.source || "self") === "coach";
-      let isTrainingDay;
+      let poolSize;
       if (followsCoach) {
-        const days = coachSnap.data()?.days || {};
-        isTrainingDay = Boolean(days[effDayName]);
+        poolSize = Object.keys(coachSnap.data()?.days || {}).length;
       } else {
-        const trainingDays = setupSnap.data()?.trainingDays || [];
-        isTrainingDay = trainingDays.includes(effDayName);
+        // daysPerWeek is what the player chose in setup; trainingDays is the
+        // same count expressed as weekday names. Either gives the size, and
+        // the names no longer mean anything.
+        const setup = setupSnap.data() || {};
+        poolSize =
+          Number(setup.daysPerWeek) ||
+          (setup.trainingDays || []).length ||
+          0;
       }
 
       // ── Workout nudge ────────────────────────────────────────────────────
-      if (isTrainingDay) {
-        // One doc is enough to answer "did they train": ordered by the same
-        // field the app writes, and capped at 1 so a long history costs one
-        // read rather than hundreds.
-        const lastSession = await db
+      if (poolSize > 0) {
+        // This week's sessions, Saturday onwards. Capped at 7 because one
+        // workout a day means a week cannot hold more, so a long history
+        // still costs at most seven reads.
+        const weekStart = _weekStartKey(now);
+        const weekSessions = await db
           .collection("users")
           .doc(uid)
           .collection("workoutHistory")
+          .where("timestampIso", ">=", weekStart)
           .orderBy("timestampIso", "desc")
-          .limit(1)
+          .limit(7)
           .get();
 
-        const lastIso = lastSession.docs[0]?.data()?.timestampIso || "";
-        const trainedToday = lastIso.startsWith(todayKey);
+        const doneDays = new Set();
+        let trainedToday = false;
+        for (const d of weekSessions.docs) {
+          const iso = d.data()?.timestampIso || "";
+          if (!iso) continue;
+          const key = iso.slice(0, 10);
+          doneDays.add(key);
+          if (key === todayKey) trainedToday = true;
+        }
 
-        if (!trainedToday) {
+        const left = Math.max(0, poolSize - doneDays.size);
+
+        // Days remaining to use, today included. Friday is index 6, so on a
+        // Wednesday (index 4) there are three left: Wed, Thu, Fri.
+        const daysLeft = 7 - ((now.getDay() + 1) % 7);
+
+        // Nothing to say when the week is finished, or when today already
+        // has its session. Silence is the correct message in both cases.
+        if (left > 0 && !trainedToday) {
           trained++;
+          const urgent = left >= daysLeft;
           await enqueue(notifCol.doc(`nudge_workout_${todayKey}`), {
-            title: "💪 تمرينك لسّا مستنّيك",
-            body: name
-              ? `${name}، اليوم يوم تمرين. لسّا في وقت — ابدأ وخلّص.`
-              : "اليوم يوم تمرين. لسّا في وقت — ابدأ وخلّص.",
+            title: urgent ? "⏳ باقي وقت قليل" : "💪 تمرينك لسّا مستنّيك",
+            body: urgent
+              ? `باقي عندك ${left} تمارين و${daysLeft} أيام. لو ما بلّشت اليوم رح يفوتك.`
+              : name
+                ? `${name}، باقي عندك ${left} تمارين هالأسبوع و${daysLeft} أيام. اختار واحد وابدأ.`
+                : `باقي عندك ${left} تمارين هالأسبوع و${daysLeft} أيام. اختار واحد وابدأ.`,
             type: "workout_nudge",
             route: "/dashboard",
             read: false,
