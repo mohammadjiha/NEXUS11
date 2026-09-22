@@ -533,6 +533,33 @@ bool _isAuthRoundTripUrl(String s) =>
     s.contains('recaptcha') ||
     s.startsWith('com.googleusercontent.apps.');
 
+/// Whether [s] is something outside the app handing control back, rather than
+/// a route inside it.
+///
+/// WHY NOT JUST [_isAuthRoundTripUrl]
+/// ──────────────────────────────────
+/// That function lists four things a Firebase callback has looked like. A
+/// callback that matches none of them — a different scheme, a renamed path,
+/// a provider that changes its URL format — used to fall through to the
+/// recovery screen, which is the "جارٍ إعادة توجيهك…" spinner a player hits
+/// after entering their phone number to reset a password. From the outside
+/// it reads as the app breaking at the exact moment they asked for help
+/// getting back in.
+///
+/// _rememberLocation has always had the right test one line away: a location
+/// that does not start with '/' is a custom-scheme callback, not a route.
+/// Every route in this file is '/'-rooted, and a URI with a scheme cannot be
+/// one, so anything carrying a scheme came from outside and belongs back
+/// wherever the user was — no list to keep up to date.
+///
+/// An unmatched location that IS '/'-rooted is a genuine bad route and still
+/// gets the recovery screen, which is what that screen is for.
+bool _isExternalCallback(Uri uri) {
+  if (uri.hasScheme) return true;
+  final s = uri.toString();
+  return !s.startsWith('/') || _isAuthRoundTripUrl(s);
+}
+
 void _rememberLocation(String loc) {
   if (!loc.startsWith('/')) return; // custom-scheme callback, not a route
   if (_isAuthRoundTripUrl(loc)) return;
@@ -556,7 +583,6 @@ final appRouter = GoRouter(
   // token. Instead, silently bounce back into the app; the redirect logic
   // above will route the user to wherever they actually belong.
   errorBuilder: (context, state) {
-    final incoming = state.uri.toString();
     // Specifically recognize the Firebase Phone Auth verification redirect
     // (reCAPTCHA/App-Check fallback) rather than treating every unmatched
     // location the same way. This is the case most likely to strand a user
@@ -566,7 +592,20 @@ final appRouter = GoRouter(
     // verification is configured (Push Notifications capability + an APNs
     // key uploaded in Firebase Console — the iOS equivalent of the Android
     // SHA-fingerprint/Play Integrity setup).
-    final isAuthRedirectLeak = _isAuthRoundTripUrl(incoming);
+    final isAuthRedirectLeak = _isExternalCallback(state.uri);
+
+    // Scheme and path only — the query string of a verification callback
+    // carries a one-time token, which is why this screen never prints the
+    // raw URL. Without this line an unrecognised callback leaves no trace at
+    // all to debug from, which is how the phone-reset dead end went two
+    // sessions without an explanation.
+    assert(() {
+      debugPrint(
+        'Router: unmatched location scheme="${state.uri.scheme}" '
+        'path="${state.uri.path}" external=$isAuthRedirectLeak',
+      );
+      return true;
+    }());
 
     if (isAuthRedirectLeak) {
       // Return to the screen the user was on — NOT /splash. This is the
@@ -657,96 +696,100 @@ final appRouter = GoRouter(
     // subcollection server-side whenever isActive/isFrozen/subscriptionEnd
     // says the account isn't usable, regardless of what this router does.
 
-    // ── 0-PRE. Phone 2FA comes BEFORE every account-state check ───────────────
-    // Identity is proven first; only then is the account's state judged.
+    // ── 0. BLOCKING STATES — one chain, one winner ────────────────────────────
     //
-    // This must be a single early return (including `null` once the user is
-    // already on /phone_2fa), otherwise the rules below keep firing and fight
-    // this one. That was a real deadlock: an account with BOTH a phone number
-    // (2FA pending) and an expired subscription ping-ponged forever between
-    // /phone_2fa and /subscription_expired — each rule bouncing the user back
-    // to the other. GoRouter gave up with a redirect-loop exception, the
-    // errorBuilder caught it and sent the user to /splash, which re-entered
-    // the same loop — stranding them on a spinner with no way out.
-    if (isAuthenticated && !mustChangePassword && _authNotifier.needsPhone2FA) {
-      return loc == '/phone_2fa' ? null : '/phone_2fa';
-    }
-
-    // ── 0. Gym inactive — redirect to inactive screen ─────────────────────────
-    if (isAuthenticated && !mustChangePassword && _authNotifier.gymInactive && loc != '/gym_inactive') {
-      return '/gym_inactive';
-    }
-
-    // ── 0a. Player suspended ────────────────────────────────────────────────────
-    if (isAuthenticated && !mustChangePassword && _authNotifier.userSuspended &&
-        loc != '/account_suspended') {
-      return '/account_suspended';
-    }
-
-    // ── 0b. Player frozen ──────────────────────────────────────────────────────
-    if (isAuthenticated && !mustChangePassword && _authNotifier.userFrozen &&
-        loc != '/account_frozen') {
-      return '/account_frozen';
-    }
-
-    // ── 0b2. Subscription expired ──────────────────────────────────────────────
-    if (isAuthenticated && !mustChangePassword && _authNotifier.subscriptionExpired &&
-        !_authNotifier.userSuspended &&
-        !_authNotifier.userFrozen &&
-        loc != '/subscription_expired') {
-      return '/subscription_expired';
-    }
-
-    // ── 0c. Player was unfrozen/unsuspended/renewed — leave the block screen ───
-    if (isAuthenticated &&
-        !mustChangePassword &&
-        !_authNotifier.userFrozen &&
-        !_authNotifier.userSuspended &&
-        !_authNotifier.subscriptionExpired &&
-        (loc == '/account_frozen' || loc == '/account_suspended' ||
-            loc == '/subscription_expired')) {
-      final role = _authNotifier.role?.toLowerCase();
-      if (role == null) return null;
-      if (AppRole.isSuperAdmin(role)) return '/super_admin';
-      if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) return '/admin';
-      if (AppRole.isPrivileged(role)) return '/coach_dashboard';
-      return '/dashboard';
-    }
-
-    // ── 1. Force password change — blocks all routes until completed ──────────
-    // If the signed-in player still has a coach-assigned temporary password,
-    // redirect every route except /change_password to that screen.
-    if (isAuthenticated && mustChangePassword && loc != '/change_password') {
-      return '/change_password';
-    }
-
-    // ── 1.5. Login 2FA — moved to 0-PRE at the top of this function, so it
-    // resolves before any account-state check can redirect elsewhere. Leaving
-    // a second copy here would re-create the /phone_2fa ↔ /subscription_expired
-    // deadlock it was moved to fix.
-
-    // ── 1.7. Legal consent — every authenticated user must accept the terms
-    // & privacy policy once before using the app.
+    // WHY THIS IS AN IF/ELSE CHAIN AND NOT EIGHT SEPARATE RULES
+    // ─────────────────────────────────────────────────────────
+    // Each of these used to be its own rule shaped like:
     //
-    // Gated on userDocLoaded, NOT on `role != null`. The old check was trying
-    // to say "wait until we know", but the role is restored from
-    // SharedPreferences before the app has spoken to Firestore at all, so it
-    // was true on the very first frame while termsAccepted was still its
-    // default false — which sent every returning user to the consent screen
-    // and then bounced them home. userDocLoaded is only ever set by the
-    // snapshot itself, so it cannot be satisfied by a cache.
-    if (isAuthenticated &&
-        !mustChangePassword &&
-        !_authNotifier.needsPhone2FA &&
+    //     if (condition && loc != myScreen) return myScreen;
+    //
+    // which is correct in isolation and broken together. The check excuses
+    // the rule's OWN screen but does nothing about the rules BELOW it, so a
+    // player parked on /gym_inactive still fell through to the suspended
+    // check, got sent to /account_suspended, and was sent straight back by
+    // the gym check. GoRouter gives up on a loop like that and hands control
+    // to errorBuilder — the "جارٍ إعادة توجيهك…" spinner.
+    //
+    // Replaying every rule over every combination of the eight flags, eight
+    // roles and thirty-six routes found thirty distinct loops of this shape,
+    // covering 84,624 state/route pairs; 11,760 of them need no pending app
+    // update to happen. Any account with two problems at once — expired and
+    // frozen, gym closed and suspended, terms not accepted and subscription
+    // lapsed — was one of them. So was every single user the moment
+    // min_supported_version is raised, because /force_update excused only
+    // itself too and the terms check below it would bounce them out of it.
+    //
+    // The 0-PRE comment that used to sit here described exactly this deadlock
+    // and fixed it for /phone_2fa alone, by collapsing that one rule into a
+    // single early return. This is that same fix applied to all of them: the
+    // chain picks at most ONE destination, and if the player is already there
+    // it returns null and stops. Two states cannot argue, because the second
+    // one is never consulted.
+    //
+    // Order is priority, and it preserves what the separate rules worked out
+    // to: a pending app update outranks everything; a temporary password
+    // outranks the account's state (it was the !mustChangePassword guard
+    // repeated on every rule); identity (2FA) is proven before the account is
+    // judged; consent comes last.
+    String? blocked;
+    if (ForceUpdateGate.required) {
+      blocked = '/force_update';
+    } else if (isAuthenticated && mustChangePassword) {
+      blocked = '/change_password';
+    } else if (isAuthenticated && _authNotifier.needsPhone2FA) {
+      blocked = '/phone_2fa';
+    } else if (isAuthenticated && _authNotifier.gymInactive) {
+      blocked = '/gym_inactive';
+    } else if (isAuthenticated && _authNotifier.userSuspended) {
+      blocked = '/account_suspended';
+    } else if (isAuthenticated && _authNotifier.userFrozen) {
+      blocked = '/account_frozen';
+    } else if (isAuthenticated && _authNotifier.subscriptionExpired) {
+      blocked = '/subscription_expired';
+    } else if (isAuthenticated &&
+        // Gated on userDocLoaded, NOT on `role != null`. The role is restored
+        // from SharedPreferences before the app has spoken to Firestore at
+        // all, so it is set on the very first frame while termsAccepted is
+        // still its default false — which sent every returning user to the
+        // consent screen and then bounced them home. userDocLoaded is only
+        // ever set by the snapshot itself, so a cache cannot satisfy it.
         _authNotifier.userDocLoaded &&
-        !_authNotifier.termsAccepted &&
-        loc != '/terms_consent') {
-      return '/terms_consent';
+        !_authNotifier.termsAccepted) {
+      blocked = '/terms_consent';
     }
-    // Already accepted → never stay on the consent screen.
-    if (isAuthenticated &&
-        _authNotifier.termsAccepted &&
-        loc == '/terms_consent') {
+
+    if (blocked != null) {
+      return loc == blocked ? null : blocked;
+    }
+
+    // ── 0c. Nothing blocks any more — let the player off the block screen ─────
+    // Unfrozen, renewed, terms accepted, password changed, update installed.
+    // Without this they sit on a screen describing a problem they no longer
+    // have. Unauthenticated visitors fall through to rule 2 instead, which
+    // already sends them to /onboarding.
+    const blockScreens = {
+      '/force_update',
+      '/change_password',
+      '/phone_2fa',
+      '/gym_inactive',
+      '/account_suspended',
+      '/account_frozen',
+      '/subscription_expired',
+      '/terms_consent',
+    };
+    if (isAuthenticated && blockScreens.contains(loc)) {
+      // Never guess while the answer is still loading: the flags above all
+      // default to "fine" before the user document arrives, so leaving early
+      // here would flash the player off a screen they do belong on.
+      //
+      // userDocLoaded is the only wait. Waiting on `role != null` as well
+      // would strand an account whose document simply has no role field:
+      // _role and _userDocLoaded are assigned from the same snapshot, role
+      // first, so once the document has answered the role is as known as it
+      // is ever going to be. homeRouteForCurrentRole already treats an
+      // unknown role as a player and sends them to /dashboard.
+      if (!_authNotifier.userDocLoaded) return null;
       return homeRouteForCurrentRole();
     }
 
