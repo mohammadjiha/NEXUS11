@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/phone_utils.dart';
 
 class GymCreationResult {
   final String gymId;
@@ -41,16 +42,7 @@ class SuperAdminService {
     return ts.substring(ts.length - 6);
   }
 
-  String _normalizePhone(String input) {
-    var v = input.trim();
-    if (v.startsWith('+')) return v;
-    v = v.replaceAll(RegExp(r'\D'), '');
-    if (v.startsWith('0')) return '+962${v.substring(1)}';
-    if (v.startsWith('962')) return '+$v';
-    return '+962$v';
-  }
 
-  String _phoneKey(String phone) => phone.replaceAll(RegExp(r'\D'), '');
 
   // ── Create Firebase Auth user via secondary app ───────────────────────────
   // Uses a secondary FirebaseApp instance so the current super admin session
@@ -112,7 +104,7 @@ class SuperAdminService {
   }) async {
     final normalizedEmail = adminEmail.trim().toLowerCase();
     final normalizedPhone =
-        adminPhone.trim().isEmpty ? '' : _normalizePhone(adminPhone.trim());
+        adminPhone.trim().isEmpty ? '' : normalizePhone(adminPhone.trim());
     final displayName =
         '${adminFirstName.trim()} ${adminLastName.trim()}'.trim();
 
@@ -220,7 +212,7 @@ class SuperAdminService {
       // this, gym owners created here have never had phone recovery working
       // at all since account creation.
       if (normalizedPhone.isNotEmpty) {
-        final recoveryKey = _phoneKey(normalizedPhone);
+        final recoveryKey = phoneKey(normalizedPhone);
         batch.set(
           _db.collection('accountRecovery').doc(recoveryKey),
           {

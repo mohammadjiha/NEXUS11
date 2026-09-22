@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/phone_utils.dart';
 import '../../user/models/user_model.dart';
 
 // ─── Payment Record ───────────────────────────────────────────────────────────
@@ -98,7 +99,7 @@ class AdminRepository {
     await _firestore.collection('gyms').doc(gymId).update({
       'gymName': gymName.trim(),
       'gymCity': gymCity.trim(),
-      'phone': phone.trim().isEmpty ? '' : _normalizePhone(phone.trim()),
+      'phone': phone.trim().isEmpty ? '' : normalizePhone(phone.trim()),
       'address': address.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -166,7 +167,7 @@ class AdminRepository {
       'lastName': lastName?.trim() ?? '',
       'phone': (phone == null || phone.trim().isEmpty)
           ? ''
-          : _normalizePhone(phone.trim()),
+          : normalizePhone(phone.trim()),
       'notes': notes?.trim() ?? '',
       'addedBy': addedByUid,
       'addedAt': FieldValue.serverTimestamp(),
@@ -201,13 +202,13 @@ class AdminRepository {
     final newPhone = phone.trim();
     final normalizedNewPhone = newPhone.isEmpty
         ? ''
-        : _normalizePhone(newPhone);
+        : normalizePhone(newPhone);
     final newRecoveryKey = newPhone.isEmpty
         ? null
-        : _phoneKey(normalizedNewPhone);
+        : phoneKey(normalizedNewPhone);
     final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
         ? null
-        : _phoneKey(_normalizePhone(oldPhone));
+        : phoneKey(normalizePhone(oldPhone));
 
     // Guard against silently stealing someone else's recovery mapping.
     if (newRecoveryKey != null && newRecoveryKey != oldRecoveryKey) {
@@ -1259,7 +1260,7 @@ class AdminRepository {
     final normalizedEmail = email.trim().toLowerCase();
     final normalizedPhone = phone.trim().isEmpty
         ? ''
-        : _normalizePhone(phone.trim());
+        : normalizePhone(phone.trim());
     final now = DateTime.now();
 
     // 1. Create Auth account via secondary app so admin stays signed in
@@ -1346,7 +1347,7 @@ class AdminRepository {
 
     // accountRecovery/{phoneKey} — enables phone-based account recovery
     if (normalizedPhone.isNotEmpty) {
-      final recoveryKey = _phoneKey(normalizedPhone);
+      final recoveryKey = phoneKey(normalizedPhone);
       batch.set(
         _firestore.collection('accountRecovery').doc(recoveryKey),
         {
@@ -1392,7 +1393,7 @@ class AdminRepository {
     final now = DateTime.now();
     final normalizedPhone = (phone == null || phone.trim().isEmpty)
         ? ''
-        : _normalizePhone(phone.trim());
+        : normalizePhone(phone.trim());
 
     // Generate email if missing OR if the provided one is bad (Arabic, @gym-…).
     // Format: firstname.lastname.XXXXXX@gmail.com (all ASCII, readable)
@@ -1572,7 +1573,7 @@ class AdminRepository {
       try {
         final recoveryRef = _firestore
             .collection('accountRecovery')
-            .doc(_phoneKey(normalizedPhone));
+            .doc(phoneKey(normalizedPhone));
         final existing = await recoveryRef.get();
         // Skip silently rather than stealing another account's mapping —
         // consistent with updatePlayerFields()'s conflict handling.
@@ -1999,7 +2000,7 @@ class AdminRepository {
     String? normalizedNewPhone;
     if (touchesPhone) {
       final newPhone = (fields['phone'] as String?)?.trim() ?? '';
-      normalizedNewPhone = newPhone.isEmpty ? '' : _normalizePhone(newPhone);
+      normalizedNewPhone = newPhone.isEmpty ? '' : normalizePhone(newPhone);
     }
     final userPayload = <String, dynamic>{
       ...fields,
@@ -2045,10 +2046,10 @@ class AdminRepository {
       final newRecoveryKey =
           (normalizedNewPhone == null || normalizedNewPhone.isEmpty)
           ? null
-          : _phoneKey(normalizedNewPhone);
+          : phoneKey(normalizedNewPhone);
       final oldRecoveryKey = (oldPhone == null || oldPhone.isEmpty)
           ? null
-          : _phoneKey(_normalizePhone(oldPhone));
+          : phoneKey(normalizePhone(oldPhone));
 
       if (newRecoveryKey != oldRecoveryKey) {
         // Check for a conflicting mapping BEFORE writing anything, so the whole
@@ -2428,16 +2429,7 @@ class AdminRepository {
     return '$local@gmail.com';
   }
 
-  String _normalizePhone(String input) {
-    var value = input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (value.startsWith('00')) value = '+${value.substring(2)}';
-    if (value.startsWith('+')) return value;
-    if (value.startsWith('962')) return '+$value';
-    if (value.startsWith('0')) return '+962${value.substring(1)}';
-    return '+962$value';
-  }
 
-  String _phoneKey(String phone) => phone.replaceAll(RegExp(r'\D'), '');
 
   // ── Backfill payment records for existing players ─────────────────────────
   /// For every player who has amountPaid > 0 but no payment record yet,

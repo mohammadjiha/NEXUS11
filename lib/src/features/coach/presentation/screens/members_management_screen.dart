@@ -10,6 +10,7 @@ import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -759,26 +760,16 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     setState(() => _phoneError = null);
   }
 
-  String _normalizePhone(String raw) {
-    final value = raw.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
-    if (value.startsWith('00962')) return '+962${value.substring(5)}';
-    if (value.startsWith('+962')) return value;
-    if (value.startsWith('962')) return '+$value';
-    if (value.startsWith('0')) return '+962${value.substring(1)}';
-    return '+962$value';
-  }
 
-  String _phoneKey(String normalized) =>
-      normalized.replaceAll(RegExp(r'\D'), '');
 
   bool _isValidPhoneFormat(String raw) {
-    final normalized = _normalizePhone(raw);
+    final normalized = normalizePhone(raw);
     return RegExp(r'^\+9627[789]\d{7}$').hasMatch(normalized);
   }
 
   Future<bool> _ensurePhoneCanBeUsed(String normalized) async {
-    final key = _phoneKey(normalized);
-    final ownPhone = _phoneKey(_normalizePhone(widget.player?.phone ?? ''));
+    final key = phoneKey(normalized);
+    final ownPhone = phoneKey(normalizePhone(widget.player?.phone ?? ''));
     // Editing this same player's own number is always fine.
     if (key == ownPhone) return true;
     try {
@@ -1129,7 +1120,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     // This check used to run as part of sending the OTP; without it two
     // players could end up sharing a number, which breaks account recovery
     // (accountRecovery is keyed by phone) for both of them.
-    final normalizedPhone = _normalizePhone(_phoneCtrl.text);
+    final normalizedPhone = normalizePhone(_phoneCtrl.text);
     if (_phoneCtrl.text.trim().isNotEmpty) {
       final free = await _ensurePhoneCanBeUsed(normalizedPhone);
       if (!mounted) return;

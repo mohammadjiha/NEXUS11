@@ -11,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
 import '../../../../core/utils/otp_rate_limiter.dart';
+import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
@@ -109,18 +110,10 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       return;
     }
 
-    _phone = _normalizePhone(phone);
+    _phone = normalizePhone(phone);
     await _sendOtp();
   }
 
-  String _normalizePhone(String input) {
-    var v = input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (v.startsWith('00')) v = '+${v.substring(2)}';
-    if (v.startsWith('+')) return v;
-    if (v.startsWith('962')) return '+$v';
-    if (v.startsWith('0')) return '+962${v.substring(1)}';
-    return '+962$v';
-  }
 
   void _startCountdown() {
     _resendTimer?.cancel();

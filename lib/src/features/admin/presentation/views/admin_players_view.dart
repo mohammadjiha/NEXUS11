@@ -16,6 +16,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/phone_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/data/coach_repository.dart';
 import '../../../coach/presentation/screens/members_management_screen.dart';
@@ -4333,14 +4334,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
 
   // ── Phone OTP helpers ─────────────────────────────────────────────────────────
 
-  String _normalizePhone(String input) {
-    var v = input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (v.startsWith('00')) v = '+${v.substring(2)}';
-    if (v.startsWith('+')) return v;
-    if (v.startsWith('962')) return '+$v';
-    if (v.startsWith('0')) return '+962${v.substring(1)}';
-    return '+962$v';
-  }
 
   /// Plain phone field — no SMS verification.
   ///
@@ -4697,7 +4690,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
     // 2FA sign-in later.
     final phone = _phoneCtrl.text.trim().isEmpty
         ? ''
-        : _normalizePhone(_phoneCtrl.text);
+        : normalizePhone(_phoneCtrl.text);
     final weight = double.tryParse(_weightCtrl.text.trim());
     final height = double.tryParse(_heightCtrl.text.trim());
     final bodyFat = double.tryParse(_bodyFatCtrl.text.trim());

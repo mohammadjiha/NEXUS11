@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
+import '../../../../core/utils/phone_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 enum _Step { phone, otp, newPassword }
@@ -61,14 +62,6 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   // Helpers
   // ---------------------------------------------------------------------------
 
-  String _normalizePhone(String input) {
-    var v = input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (v.startsWith('00')) v = '+${v.substring(2)}';
-    if (v.startsWith('+')) return v;
-    if (v.startsWith('962')) return '+$v';
-    if (v.startsWith('0')) return '+962${v.substring(1)}';
-    return '+962$v';
-  }
 
   void _startResendCountdown() {
     _resendTimer?.cancel();
@@ -124,7 +117,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   // ---------------------------------------------------------------------------
 
   Future<void> _sendOtp({bool isResend = false}) async {
-    final phone = _normalizePhone(_phoneController.text);
+    final phone = normalizePhone(_phoneController.text);
     if (phone.length < 10) {
       setState(() => _error = 'enter_valid_phone'.tr(context));
       return;
@@ -365,7 +358,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   }
 
   Widget _buildOtpStep() {
-    final displayPhone = _normalizePhone(_phoneController.text);
+    final displayPhone = normalizePhone(_phoneController.text);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/phone_utils.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../user/models/user_model.dart';
 import '../models/payment_record.dart';
@@ -118,16 +119,7 @@ class CoachRepository {
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance;
 
-  String _normalizePhone(String input) {
-    var value = input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    if (value.startsWith('00')) value = '+${value.substring(2)}';
-    if (value.startsWith('+')) return value;
-    if (value.startsWith('962')) return '+$value';
-    if (value.startsWith('0')) return '+962${value.substring(1)}';
-    return '+962$value';
-  }
 
-  String _phoneKey(String phone) => phone.replaceAll(RegExp(r'\D'), '');
 
   Stream<List<UserModel>> getMembers(String uid, String? gymId) {
     final trimmedGym = gymId?.trim() ?? '';
@@ -240,10 +232,10 @@ class CoachRepository {
             currentUserData?['firstName'] as String?,
             currentUserData?['lastName'] as String?,
           ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
-    final recoveryPhone = _normalizePhone(input.phone);
+    final recoveryPhone = normalizePhone(input.phone);
     final recoveryRef = _firestore
         .collection('accountRecovery')
-        .doc(_phoneKey(recoveryPhone));
+        .doc(phoneKey(recoveryPhone));
     // Phone-uniqueness pre-check. A permission-denied here means the number
     // already has a recovery record owned by ANOTHER gym (the scoped
     // accountRecovery rule only lets us read our own gym's records or a
@@ -520,10 +512,10 @@ class CoachRepository {
         .collection('members')
         .doc(playerUid);
     final metricsRef = playerRef.collection('metrics').doc('body_composition');
-    final recoveryPhone = _normalizePhone(input.phone);
+    final recoveryPhone = normalizePhone(input.phone);
     final recoveryRef = _firestore
         .collection('accountRecovery')
-        .doc(_phoneKey(recoveryPhone));
+        .doc(phoneKey(recoveryPhone));
     final paymentRef = playerRef.collection('payments').doc();
     final previousPaid = (playerData?['amountPaid'] as num?)?.toDouble() ?? 0.0;
     final previousTotal =
@@ -542,8 +534,8 @@ class CoachRepository {
     final oldPhone = (playerData?['phone'] as String?)?.trim();
     final oldRecoveryKey = oldPhone == null || oldPhone.isEmpty
         ? null
-        : _phoneKey(_normalizePhone(oldPhone));
-    final newRecoveryKey = _phoneKey(recoveryPhone);
+        : phoneKey(normalizePhone(oldPhone));
+    final newRecoveryKey = phoneKey(recoveryPhone);
     if (oldRecoveryKey != newRecoveryKey) {
       // A permission-denied here means the new number already belongs to
       // another gym's recovery record (the scoped accountRecovery rule blocks

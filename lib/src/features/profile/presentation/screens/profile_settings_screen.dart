@@ -10,6 +10,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
@@ -1044,11 +1045,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
     bool verifyingOtp = false;
 
     bool phoneChanged() =>
-        _phoneKey(_normalizePhone(phoneCtrl.text)) !=
-        _phoneKey(_normalizePhone(originalPhone));
+        phoneKey(normalizePhone(phoneCtrl.text)) !=
+        phoneKey(normalizePhone(originalPhone));
 
     Future<void> sendOtp(StateSetter setState) async {
-      final normalizedPhone = _normalizePhone(phoneCtrl.text);
+      final normalizedPhone = normalizePhone(phoneCtrl.text);
       if (!_isValidPhoneFormat(normalizedPhone)) {
         setState(() => otpError = 'phone_invalid_format'.tr(context));
         return;
@@ -1461,7 +1462,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                                 AuthProfileInput(
                                   firstName: firstNameCtrl.text.trim(),
                                   lastName: lastNameCtrl.text.trim(),
-                                  phone: _normalizePhone(phoneCtrl.text),
+                                  phone: normalizePhone(phoneCtrl.text),
                                 ),
                               );
                           await ref
@@ -1770,20 +1771,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
     return null;
   }
 
-  String _normalizePhone(String raw) {
-    final value = raw.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
-    if (value.startsWith('00962')) return '+962${value.substring(5)}';
-    if (value.startsWith('+962')) return value;
-    if (value.startsWith('962')) return '+$value';
-    if (value.startsWith('0')) return '+962${value.substring(1)}';
-    return '+962$value';
-  }
 
-  String _phoneKey(String normalized) =>
-      normalized.replaceAll(RegExp(r'\D'), '');
 
   bool _isValidPhoneFormat(String raw) {
-    final normalized = _normalizePhone(raw);
+    final normalized = normalizePhone(raw);
     return RegExp(r'^\+9627[789]\d{7}$').hasMatch(normalized);
   }
 
