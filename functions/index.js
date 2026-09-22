@@ -1000,6 +1000,43 @@ exports.respondShopOrderCancellation = functions
     return { success: true, approved: true, refunded, refundFailed };
   });
 
+// ─── _authUpdateError ─────────────────────────────────────────────────────────
+// Turns an Admin-SDK auth failure into a code the app can act on.
+//
+// admin.auth().updateUser throws auth/user-not-found when a Firestore user
+// document has outlived its Auth account. No path in the app produces that:
+// addPlayer creates the Auth account before the document, deletePlayerAccount
+// removes the document before the account, so both fail the other way. It
+// happens when an account is deleted from the Firebase Console, which knows
+// nothing about Firestore — the player stays in the coach's list, with a plan
+// and a subscription, and simply cannot sign in.
+//
+// Every caller used to let that surface as a bare INTERNAL. A coach resetting
+// such a player's password got a red box containing a Dart stack trace, and a
+// player using forgot-password got "internal error, contact your coach" — two
+// messages that name no cause and suggest no action, for a problem that takes
+// one command to fix.
+//
+// data-loss (not not-found) because forgot-password already uses not-found to
+// mean "no account has this phone number", which is a different answer.
+function _authUpdateError(err, uid) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "auth/user-not-found") {
+    console.error(`[auth] ORPHANED DOCUMENT: users/${uid} has no Auth account`);
+    return new functions.https.HttpsError("data-loss", `auth-account-missing:${uid}`);
+  }
+  if (code === "auth/user-disabled") {
+    return new functions.https.HttpsError("permission-denied", "account-disabled");
+  }
+  if (code === "auth/email-already-exists") {
+    return new functions.https.HttpsError("already-exists", "email-taken");
+  }
+  if (code === "auth/invalid-password" || code === "auth/weak-password") {
+    return new functions.https.HttpsError("invalid-argument", "weak-password");
+  }
+  return new functions.https.HttpsError("internal", (err && err.message) || "auth-update-failed");
+}
+
 // ─── updatePlayerPassword ─────────────────────────────────────────────────────
 // Called by Admin to change a player's Firebase Auth password.
 // Only gym admins/coaches of that gym (or super admin) may call this.
@@ -1120,7 +1157,7 @@ exports.updatePlayerPassword = functions
       return { success: true, uid: targetUid, authEmail: updatedUser.email };
     } catch (authErr) {
       console.error(`[updatePlayerPassword] ❌ Auth update failed:`, authErr.code, authErr.message);
-      throw new functions.https.HttpsError("internal", `Auth update failed: ${authErr.message}`);
+      throw _authUpdateError(authErr, targetUid);
     }
   });
 
@@ -2629,7 +2666,11 @@ exports.resetPasswordViaPhone = functions
       throw new functions.https.HttpsError("internal", "Incomplete account data.");
     }
 
-    await admin.auth().updateUser(uid, { password: newPassword });
+    try {
+      await admin.auth().updateUser(uid, { password: newPassword });
+    } catch (e) {
+      throw _authUpdateError(e, uid);
+    }
     console.log(`[resetPasswordViaPhone] Password reset: uid=${uid} phone=${verifiedPhone}`);
 
     // The player just set their own password — any admin-visible

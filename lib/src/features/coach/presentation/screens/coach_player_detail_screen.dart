@@ -1089,14 +1089,32 @@ class _CoachPlayerDetailScreenState
         await _showResetCredsDialog(context, newPw, authEmail);
       }
       ref.invalidate(coachMembersProvider);
-    } catch (e) {
+    } on FirebaseFunctionsException catch (e) {
+      // Named causes, not the exception.
+      //
+      // This used to interpolate the error object straight into the message,
+      // so a coach whose player had no Auth account got a red box holding a
+      // Dart stack trace — package paths, <asynchronous suspension>, the lot.
+      // Nothing in it said what was wrong or what to do, and the part that
+      // mattered (the cause) was the one part it did not contain.
+      final msg = switch (e.code) {
+        // The Firestore document outlived its Auth account — see
+        // _authUpdateError in functions/index.js. Not something a coach can
+        // fix from the app, so the message says who can.
+        'data-loss' =>
+          'حساب هذا اللاعب مفقود من نظام تسجيل الدخول، فما بقدر أعيّن له كلمة مرور. '
+              'لازم يتصلّح من الإدارة — تواصل مع الدعم.',
+        'permission-denied' => 'حساب هذا اللاعب معطّل.',
+        'already-exists' => 'البريد الإلكتروني مستخدم بحساب آخر.',
+        'invalid-argument' => 'كلمة المرور مرفوضة — لازم ٦ محارف على الأقل.',
+        'unauthenticated' || 'not-found' =>
+          'ما عندك صلاحية على هذا اللاعب، أو حسابه غير موجود.',
+        _ => 'ما زبطت إعادة التعيين. جرّب كمان مرة، وإذا تكررت تواصل مع الدعم.',
+      };
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'فشل إعادة التعيين: $e',
-              style: TextStyle(fontSize: 15.sp),
-            ),
+            content: Text(msg, style: TextStyle(fontSize: 14.sp)),
             backgroundColor: const Color(0xFFFF3B30),
             behavior: SnackBarBehavior.floating,
           ),

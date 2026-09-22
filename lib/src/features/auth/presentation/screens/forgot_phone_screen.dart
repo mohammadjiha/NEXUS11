@@ -77,6 +77,14 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
   String _functionError(FirebaseFunctionsException e) {
     switch (e.code) {
+      // The number found an account, but that account's Auth record is gone
+      // — see _authUpdateError in functions/index.js. Distinct from
+      // 'not-found' below, which means the number matched nothing at all:
+      // one is "we don't know you", the other is "we know you and something
+      // is broken on our side". Telling the player the first when it is the
+      // second sends them off to re-check a phone number that was correct.
+      case 'data-loss':
+        return 'auth_account_missing'.tr(context);
       case 'not-found':
         return 'no_account_for_number'.tr(context);
       case 'unauthenticated':
