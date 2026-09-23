@@ -255,6 +255,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-messages" onclick="showPage('messages')"><span class="nav-icon">📨</span>الرسائل المرسلة</button>
     <button class="nav-item" id="nav-feedback" onclick="showPage('feedback')"><span class="nav-icon">🎧</span>الملاحظات والدعم</button>
     <div class="sidebar-section">المتجر</div>
+    <button class="nav-item" id="nav-workouttemplates" onclick="showPage('workouttemplates')"><span class="nav-icon">🏋️‍♂️</span>قوالب التمرين</button>
     <button class="nav-item" id="nav-resources" onclick="showPage('resources')"><span class="nav-icon">📚</span>المكتبة</button>
     <button class="nav-item" id="nav-shopproducts" onclick="showPage('shopproducts')"><span class="nav-icon">🛍️</span>منتجات المتجر</button>
     <button class="nav-item" id="nav-shoporders" onclick="showPage('shoporders')"><span class="nav-icon">📦</span>طلبات المتجر</button>
@@ -511,6 +512,25 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
 
     <!-- Shop Products -->
     <!-- Resources library — the "المكتبة" tab in the app -->
+    <!-- ══════════ Workout templates ══════════
+         Templates written here are read-only for coaches: the Firestore rule
+         requires coachId == request.auth.uid on update, and these carry
+         '__super_admin__', which is nobody's uid. A coach sees the template
+         in "قوالبي" with a "من الإدارة" badge, can send it to their players,
+         and can copy it to get an editable version of their own. -->
+    <div class="page" id="page-workouttemplates">
+      <div class="page-title">قوالب التمرين 🏋️‍♂️</div>
+      <div class="page-sub">
+        برامج تبنيها أنت وتظهر عند المدرّبين جاهزة للإرسال — لنادٍ واحد أو لكل الأندية.
+        المدرّب يشوفها ويرسلها، وما بيقدر يعدّلها؛ إذا بدّه يغيّر فيها بينسخها لقوالبه.
+      </div>
+      <div class="section-header">
+        <div class="section-title" id="wt-count">0 قالب</div>
+        <button class="btn-add" onclick="openTemplateEditor()">➕ قالب جديد</button>
+      </div>
+      <div id="wt-list"></div>
+    </div>
+
     <div class="page" id="page-resources">
       <div class="page-title">مكتبة المحتوى 📚</div>
       <div class="page-sub">مقالات وورش تظهر لكل اللاعبين في كل الأندية — تنشرها أنت وحدك</div>
@@ -1050,6 +1070,91 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
   </div>
 </div>
 
+<!-- ══════════ WORKOUT TEMPLATE EDITOR ══════════
+     Two panes: the workouts in the template on the right, the exercise
+     library on the left. The library is the 1,189-exercise file on Storage,
+     not a free-text field — an exercise name is the key the app matches a
+     video, a favourite and a logged set on, so one wrong character delivers
+     a workout with no video and nothing reports it. Picking from the library
+     makes the name identical by construction. -->
+<div class="modal-overlay" id="wt-editor-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="wt-editor-title">➕ قالب جديد</div>
+      <button class="modal-close" onclick="closeModal('wt-editor-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fields-grid" style="margin-bottom:16px">
+        <div class="field-wrap">
+          <div class="field-label">اسم القالب</div>
+          <input class="field-input" id="wt-name" maxlength="80"
+                 placeholder="مثلاً: برنامج المبتدئين — ٣ أيام"/>
+        </div>
+        <div class="field-wrap">
+          <div class="field-label">مرئي لـ</div>
+          <select class="field-select" id="wt-scope" onchange="onTemplateScopeChange()">
+            <option value="*">كل الأندية</option>
+            <option value="one">نادٍ واحد…</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-wrap" id="wt-gym-wrap" style="display:none;margin-bottom:16px">
+        <div class="field-label">النادي</div>
+        <select class="field-select" id="wt-gym"></select>
+      </div>
+
+      <div class="warn-box" style="background:rgba(10,100,176,.12);border-color:rgba(10,100,176,.3);color:#5AB0FF;margin-bottom:16px;line-height:1.7">
+        اللاعب بيشوف أسبوعه <strong>سلّة تمارين</strong> لا جدول أيام — بيختار أي تمرين
+        بأي يوم، تمرين واحد باليوم. فالترتيب هون ترتيب عرض، مش أيام محدّدة.
+        أقصى ٧ تمارين بالأسبوع.
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <!-- Library -->
+        <div>
+          <div class="field-label" style="margin-bottom:8px">مكتبة التمارين</div>
+          <input class="search-input" id="wt-search" placeholder="🔍 دوّر عن تمرين…"
+                 oninput="renderTemplateLibrary()" style="margin-bottom:8px;width:100%"/>
+          <select class="field-select" id="wt-muscle" onchange="renderTemplateLibrary()"
+                  style="margin-bottom:8px;width:100%">
+            <option value="">كل العضلات</option>
+          </select>
+          <div id="wt-library"
+               style="max-height:340px;overflow-y:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px"></div>
+        </div>
+        <!-- The template -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <div class="field-label" id="wt-slots-label">التمارين (0)</div>
+            <button class="btn-add-blue" onclick="addTemplateSlot()" id="wt-add-slot">➕ تمرين</button>
+          </div>
+          <div id="wt-slots"
+               style="max-height:396px;overflow-y:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('wt-editor-modal')">إلغاء</button>
+      <button class="btn-save" onclick="saveTemplate()" id="wt-save-btn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EXERCISE VIDEO ══════════
+     Opens over the builder rather than in a new tab: you are halfway through
+     a workout and want to check what a movement is, and the answer should
+     not cost you your place in the form. Closing clears the iframe — hiding
+     the modal would leave the video playing behind it. -->
+<div class="modal-overlay" id="wt-video-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="wt-video-title">فيديو التمرين</div>
+      <button class="modal-close" onclick="closeVideoModal()">✕</button>
+    </div>
+    <div class="modal-body" id="wt-video-body"></div>
+  </div>
+</div>
+
 <!-- ══════════ CONFIRM HARD DELETE ══════════ -->
 <div class="modal-overlay" id="hard-delete-modal">
   <div class="modal">
@@ -1225,6 +1330,18 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
 <!-- SheetJS for Excel export -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
+<!-- ══════════ Exercise library ══════════
+     1,189 exercises, generated from the app's bundled asset by
+     firebase/publish_exercise_library.js. A plain <script> tag, not a fetch:
+     a page opened from disk has a null origin, so fetching it from Storage
+     ran into CORS, bucket configuration and storage rules — three things
+     standing between a button and static data that never changes. Script
+     tags are not subject to CORS at all, and this works offline.
+
+     Classic scripts run before type="module", so window.EXERCISE_LIBRARY is
+     set before anything below needs it. -->
+<script src="nexus_admin_exercises.js"></script>
+
 <!-- ══════════ Firebase ══════════ -->
 <script type="module">
 import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -1346,6 +1463,441 @@ async function _syncAccountRecovery(uid, newPhoneRaw, oldPhoneRaw, email, gymId,
       phone: newPhone, gymId: gymId || '', role: role || 'player',
       updatedAt: serverTimestamp(),
     }, { merge: true });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// Workout templates
+// ══════════════════════════════════════════════════════════════════════════
+//
+// A template written here is read by every coach whose gym it names, and is
+// writable by none of them: the Firestore rule requires coachId ==
+// request.auth.uid on update and delete, and these carry '__super_admin__',
+// which is not anybody's uid. The app reads createdByRole to know to offer
+// "copy to my templates" instead of an edit button — but the rule is what
+// actually enforces it.
+//
+// The days map is keyed SAT..FRI. Those keys are storage slots, not a
+// schedule: the player's week is a pool they pick from on any day, one
+// workout per day, and weekPoolProvider ignores the keys entirely. Seven is
+// the cap because seven is how many days there are.
+const WT_SLOTS = ['SAT','SUN','MON','TUE','WED','THU','FRI'];
+const WT_SUPER_COACH_ID = '__super_admin__';
+
+let wtLibrary   = null;   // [{name, muscle, level, equipment, video}]
+let wtTemplates = [];     // shared templates currently in Firestore
+let wtEditing   = null;   // id being edited, or null for a new one
+let wtDraft     = [];     // [{name, exercises:[{name,muscleGroup,sets,reps,restTime}]}]
+
+/// The library, already in memory.
+///
+/// Loaded by the <script> tag at the top of this file, which means it is
+/// here before anything asks — no await, no network, no failure mode. It was
+/// a fetch from Storage first and that failed with "Failed to fetch": a page
+/// opened from disk has a null origin, and a cross-origin fetch has to clear
+/// CORS, the bucket's configuration and the storage rules before it can
+/// return data that has not changed since the app was built.
+///
+/// Not the `exercises` Firestore collection either: the app merges
+/// everything in that collection over its bundled copy, so putting the
+/// library there would make every player download 1,189 documents on every
+/// launch. Regenerate with firebase/publish_exercise_library.js --commit.
+function loadExerciseLibrary() {
+  if (wtLibrary) return wtLibrary;
+  const lib = window.EXERCISE_LIBRARY;
+  if (!lib || !Array.isArray(lib.exercises) || !lib.exercises.length) {
+    throw new Error('nexus_admin_exercises.js مش موجود أو فاضي');
+  }
+  wtLibrary = lib.exercises;
+  return wtLibrary;
+}
+
+/// The video for an exercise, by its raw name.
+///
+/// The draft stores only what a routine needs — name, muscle, sets, reps,
+/// rest — so a row inside the template has no link of its own. Looking it up
+/// keeps the draft the shape the app parses and still lets every row play.
+function wtVideoFor(name) {
+  if (!wtLibrary) return '';
+  const hit = wtLibrary.find(e => e.name === name);
+  const v = hit && hit.video;
+  return v && v !== 'None' ? v : '';
+}
+
+/// youtu.be/ID, watch?v=ID and /embed/ID all reduce to the same id.
+function wtYouTubeId(url) {
+  const m = String(url || '').match(
+    /(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{6,})/
+  );
+  return m ? m[1] : '';
+}
+
+/// A link a person can open.
+///
+/// Every one of the 1,189 links in the library is an /embed/ URL — the form
+/// built for an iframe. Opened in a tab it loads a bare player page with no
+/// title, no description and no related videos, and on some videos refuses
+/// to play at all for the same embedding reason that broke the inline
+/// player. watch?v= is the page YouTube means people to look at.
+function wtWatchUrl(url) {
+  const id = wtYouTubeId(url);
+  return id ? `https://www.youtube.com/watch?v=${id}` : url;
+}
+
+/// Plays the exercise, inline where that is possible.
+///
+/// The inline player keeps your place in the form: you are halfway through a
+/// workout, you want to check what a movement is, and the answer should not
+/// cost you the page. But it only works when the page has a real origin.
+///
+/// Opened from disk the origin is `null`, and YouTube refuses the embed with
+/// "Video player configuration error — Error 153". There is no way to detect
+/// that from here: the iframe is cross-origin, so the failure is invisible to
+/// this code and shows only as a dead black box to whoever is looking at it.
+///
+/// So the protocol decides. On file:// the video opens in a tab, because a
+/// tab that works beats a panel that does not. Serve the page over HTTP —
+/// `python3 -m http.server` in this folder, then localhost:8000 — and the
+/// inline player comes back on its own.
+function playExerciseVideo(name) {
+  const url = wtVideoFor(name);
+  if (!url) {
+    showToast('ما في فيديو لهذا التمرين', 'error');
+    return;
+  }
+  const id = wtYouTubeId(url);
+
+  if (location.protocol === 'file:' || !id) {
+    window.open(wtWatchUrl(url), '_blank', 'noopener');
+    return;
+  }
+
+  document.getElementById('wt-video-title').textContent = wtClean(name);
+  document.getElementById('wt-video-body').innerHTML =
+    // nocookie + an explicit origin: both are what YouTube checks before it
+    // will play an embed, and the origin has to be the real one, not '*'.
+    `<iframe width="100%" height="380" style="border:0;border-radius:10px"
+       src="https://www.youtube-nocookie.com/embed/${esc(id)}?rel=0&origin=${encodeURIComponent(location.origin)}"
+       allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+       allowfullscreen></iframe>
+     <div style="margin-top:8px;font-size:13px">
+       <a href="${esc(wtWatchUrl(url))}" target="_blank" rel="noopener"
+          style="color:var(--orange)">افتحه بيوتيوب ↗</a>
+     </div>`;
+  document.getElementById('wt-video-modal').classList.add('open');
+}
+
+/// Stops playback. Without this the audio keeps going behind the closed
+/// modal — the iframe is still in the DOM, and closing only hides it.
+function closeVideoModal() {
+  document.getElementById('wt-video-body').innerHTML = '';
+  closeModal('wt-video-modal');
+}
+
+/// All 1,189 names end with " Video Exercise Guide", left by whatever scraped
+/// the source. The app strips it at display time and keeps the raw string as
+/// the match key; this page does the same, so what you see is what a player
+/// sees and what gets stored still matches.
+function wtClean(name) {
+  const suffix = ' Video Exercise Guide';
+  const t = String(name || '').trim();
+  return t.endsWith(suffix) ? t.slice(0, -suffix.length).trim() : t;
+}
+
+async function loadWorkoutTemplatesPage() {
+  const list = document.getElementById('wt-list');
+  list.innerHTML = `<div class="loading-state"><div class="spinner"></div></div>`;
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'coachWorkoutTemplates'),
+            where('createdByRole', '==', 'super_admin'))
+    );
+    wtTemplates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    list.innerHTML = `<div class="no-data">تعذّر التحميل: ${esc(e.message)}</div>`;
+    return;
+  }
+  renderWorkoutTemplates();
+}
+
+function renderWorkoutTemplates() {
+  const list = document.getElementById('wt-list');
+  document.getElementById('wt-count').textContent = `${wtTemplates.length} قالب`;
+  if (!wtTemplates.length) {
+    list.innerHTML = `<div class="no-data">ما في قوالب بعد — اضغط «قالب جديد».</div>`;
+    return;
+  }
+  list.innerHTML = wtTemplates.map(t => {
+    const slots = Object.keys(t.days || {});
+    const to = (t.visibleToGyms || []).includes('*')
+      ? '<span class="badge badge-purple">كل الأندية</span>'
+      : (t.visibleToGyms || []).map(g => `<span class="badge badge-blue">${esc(g)}</span>`).join(' ')
+        || '<span class="badge badge-gray">ما حدا</span>';
+    const names = slots
+      .sort((a,b) => WT_SLOTS.indexOf(a) - WT_SLOTS.indexOf(b))
+      .map((s,i) => `${i+1}. ${esc(t.days[s]?.routineName || 'تمرين')}`)
+      .join('  ·  ');
+    return `
+      <div class="gym-card" style="margin-bottom:12px">
+        <div class="gym-card-main">
+          <div class="gym-emoji">🏋️‍♂️</div>
+          <div class="gym-info" style="flex:1">
+            <div class="gym-name">${esc(t.name || 'قالب')}</div>
+            <div class="gym-meta">${slots.length} ${slots.length===1?'تمرين':'تمارين'} بالأسبوع &nbsp; ${to}</div>
+            <div class="gym-meta" style="margin-top:4px;opacity:.75">${names}</div>
+          </div>
+          <div class="gym-actions">
+            <button class="icon-btn" onclick="openTemplateEditor('${t.id}')" title="تعديل">✏️</button>
+            <button class="icon-btn danger" onclick="deleteTemplate('${t.id}')" title="حذف">🗑️</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function openTemplateEditor(id) {
+  wtEditing = id || null;
+  document.getElementById('wt-editor-title').textContent =
+    id ? '✏️ تعديل القالب' : '➕ قالب جديد';
+
+  // Gyms to choose from, for a template aimed at one.
+  const gymSel = document.getElementById('wt-gym');
+  gymSel.innerHTML = allGyms
+    .filter(g => !g.deleted)
+    .map(g => `<option value="${esc(g.gymId || g.id)}">${esc(g.name || g.gymId || g.id)}</option>`)
+    .join('');
+
+  if (id) {
+    const t = wtTemplates.find(x => x.id === id);
+    document.getElementById('wt-name').value = t?.name || '';
+    const vis = t?.visibleToGyms || ['*'];
+    const global = vis.includes('*');
+    document.getElementById('wt-scope').value = global ? '*' : 'one';
+    if (!global && vis[0]) gymSel.value = vis[0];
+    wtDraft = Object.keys(t?.days || {})
+      .sort((a,b) => WT_SLOTS.indexOf(a) - WT_SLOTS.indexOf(b))
+      .map(s => ({
+        name: t.days[s].routineName || '',
+        exercises: (t.days[s].exercises || []).map(e => ({
+          name: e.name, muscleGroup: e.muscleGroup || '',
+          sets: e.sets || 3, reps: e.reps || '8-12', restTime: e.restTime || 75,
+        })),
+      }));
+  } else {
+    document.getElementById('wt-name').value = '';
+    document.getElementById('wt-scope').value = '*';
+    wtDraft = [{ name: '', exercises: [] }];
+  }
+  onTemplateScopeChange();
+  document.getElementById('wt-editor-modal').classList.add('open');
+  renderTemplateSlots();
+
+  try {
+    loadExerciseLibrary();
+    const sel = document.getElementById('wt-muscle');
+    if (sel.options.length <= 1) {
+      const muscles = [...new Set(wtLibrary.map(e => e.muscle).filter(Boolean))].sort();
+      sel.innerHTML = '<option value="">كل العضلات</option>' +
+        muscles.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    }
+    renderTemplateLibrary();
+  } catch (e) {
+    document.getElementById('wt-library').innerHTML = `<div class="no-data" style="padding:16px;line-height:1.8">
+      المكتبة مش محمّلة.<br><span style="opacity:.7">${esc(e.message)}</span><br><br>
+      شغّل:<br><code>node firebase/publish_exercise_library.js --commit</code><br><br>
+      ولازم يكون <code>nexus_admin_exercises.js</code> بنفس مجلّد هالصفحة.
+    </div>`;
+  }
+}
+
+function onTemplateScopeChange() {
+  const one = document.getElementById('wt-scope').value === 'one';
+  document.getElementById('wt-gym-wrap').style.display = one ? '' : 'none';
+}
+
+/// The library list, filtered. Capped at 60 rows: 1,189 <div>s re-rendered on
+/// every keystroke is what makes a search box feel broken.
+function renderTemplateLibrary() {
+  if (!wtLibrary) return;
+  const q = document.getElementById('wt-search').value.trim().toLowerCase();
+  const muscle = document.getElementById('wt-muscle').value;
+  const hits = wtLibrary.filter(e =>
+    (!muscle || e.muscle === muscle) &&
+    (!q || wtClean(e.name).toLowerCase().includes(q))
+  );
+  const shown = hits.slice(0, 60);
+  document.getElementById('wt-library').innerHTML = shown.length
+    ? shown.map(e => `
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.05)">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(wtClean(e.name))}</div>
+            <div style="font-size:12px;color:var(--text2)">${esc(e.muscle)} · ${esc(e.level || '—')}</div>
+          </div>
+          ${e.video && e.video !== 'None' ? `
+          <button class="icon-btn" title="شوف الفيديو"
+            onclick="playExerciseVideo(${JSON.stringify(e.name).replace(/"/g,'&quot;')})">▶️</button>` : ''}
+          <button class="icon-btn" title="أضف"
+            onclick="addExerciseToSlot(${JSON.stringify(e.name).replace(/"/g,'&quot;')},${JSON.stringify(e.muscle).replace(/"/g,'&quot;')})">➕</button>
+        </div>`).join('') +
+      (hits.length > shown.length
+        ? `<div class="no-data" style="padding:10px;font-size:13px">و${hits.length - shown.length} غيرها — ضيّق البحث</div>`
+        : '')
+    : `<div class="no-data" style="padding:16px">ما في نتائج</div>`;
+}
+
+/// Which workout the library's ➕ adds to.
+let wtActiveSlot = 0;
+
+function addTemplateSlot() {
+  if (wtDraft.length >= 7) {
+    showToast('أقصى ٧ تمارين بالأسبوع — اللاعب بيلعب تمرين واحد باليوم', 'error');
+    return;
+  }
+  wtDraft.push({ name: '', exercises: [] });
+  wtActiveSlot = wtDraft.length - 1;
+  renderTemplateSlots();
+}
+function removeTemplateSlot(i) {
+  wtDraft.splice(i, 1);
+  if (!wtDraft.length) wtDraft.push({ name: '', exercises: [] });
+  wtActiveSlot = Math.min(wtActiveSlot, wtDraft.length - 1);
+  renderTemplateSlots();
+}
+function addExerciseToSlot(name, muscle) {
+  const slot = wtDraft[wtActiveSlot];
+  if (!slot) return;
+  if (slot.exercises.some(e => e.name === name)) {
+    showToast('التمرين موجود بهذا اليوم', 'error');
+    return;
+  }
+  slot.exercises.push({ name, muscleGroup: muscle || '', sets: 3, reps: '8-12', restTime: 75 });
+  renderTemplateSlots();
+}
+function removeExercise(si, ei) { wtDraft[si].exercises.splice(ei, 1); renderTemplateSlots(); }
+function setSlotName(i, v)      { wtDraft[i].name = v; }
+function setExField(si, ei, f, v) {
+  const n = f === 'reps' ? String(v) : parseInt(v, 10);
+  wtDraft[si].exercises[ei][f] = f === 'reps' ? n : (isNaN(n) ? 0 : n);
+}
+function focusSlot(i) { wtActiveSlot = i; renderTemplateSlots(); }
+
+function renderTemplateSlots() {
+  const total = wtDraft.reduce((n, s) => n + s.exercises.length, 0);
+  document.getElementById('wt-slots-label').textContent =
+    `التمارين (${wtDraft.length}) · ${total} حركة`;
+  document.getElementById('wt-slots').innerHTML = wtDraft.map((s, i) => `
+    <div onclick="focusSlot(${i})" style="margin-bottom:10px;padding:10px;border-radius:10px;cursor:pointer;
+         background:${i===wtActiveSlot?'rgba(255,149,0,.10)':'rgba(255,255,255,.03)'};
+         border:1px solid ${i===wtActiveSlot?'rgba(255,149,0,.45)':'rgba(255,255,255,.07)'}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="width:22px;height:22px;border-radius:6px;background:#1C1C1E;color:#fff;
+              display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">${i+1}</span>
+        <input class="field-input" style="flex:1;padding:6px 10px;font-size:14px"
+               placeholder="اسم التمرين (يشوفه اللاعب) — مثلاً: دفع"
+               value="${esc(s.name)}" oninput="setSlotName(${i}, this.value)"/>
+        <button class="icon-btn danger" title="احذف" onclick="event.stopPropagation();removeTemplateSlot(${i})">🗑️</button>
+      </div>
+      ${s.exercises.length ? s.exercises.map((e, ei) => `
+        <div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid rgba(255,255,255,.05)">
+          <div style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+               title="${esc(wtClean(e.name))}">${esc(wtClean(e.name))}</div>
+          ${wtVideoFor(e.name) ? `
+          <button class="icon-btn" style="padding:2px 5px" title="شوف الفيديو"
+                  onclick="event.stopPropagation();playExerciseVideo(${JSON.stringify(e.name).replace(/"/g,'&quot;')})">▶️</button>` : ''}
+          <input class="field-input" style="width:44px;padding:3px 5px;font-size:12px;text-align:center"
+                 value="${e.sets}" title="جولات" onclick="event.stopPropagation()"
+                 oninput="setExField(${i},${ei},'sets',this.value)"/>
+          <span style="font-size:11px;color:var(--text2)">×</span>
+          <input class="field-input" style="width:58px;padding:3px 5px;font-size:12px;text-align:center"
+                 value="${esc(e.reps)}" title="تكرارات" onclick="event.stopPropagation()"
+                 oninput="setExField(${i},${ei},'reps',this.value)"/>
+          <input class="field-input" style="width:48px;padding:3px 5px;font-size:12px;text-align:center"
+                 value="${e.restTime}" title="راحة (ثانية)" onclick="event.stopPropagation()"
+                 oninput="setExField(${i},${ei},'restTime',this.value)"/>
+          <button class="icon-btn danger" style="padding:2px 6px" title="شيل"
+                  onclick="event.stopPropagation();removeExercise(${i},${ei})">✕</button>
+        </div>`).join('')
+      : `<div style="font-size:12px;color:var(--text2);padding:4px 0">
+           ${i===wtActiveSlot ? 'اختر تمارين من المكتبة على اليسار ←' : 'فاضي — اضغط عليه لتختار له تمارين'}
+         </div>`}
+    </div>`).join('');
+}
+
+async function saveTemplate() {
+  const name = document.getElementById('wt-name').value.trim();
+  if (!name) { showToast('اكتب اسم القالب', 'error'); return; }
+  if (name.length > 80) { showToast('الاسم أطول من ٨٠ حرفاً', 'error'); return; }
+
+  const filled = wtDraft.filter(s => s.exercises.length);
+  if (!filled.length) { showToast('أضف تمريناً واحداً على الأقل', 'error'); return; }
+  if (filled.length !== wtDraft.length) {
+    showToast('في تمارين فاضية — احذفها أو املأها', 'error'); return;
+  }
+
+  const scope = document.getElementById('wt-scope').value;
+  const visibleToGyms = scope === '*' ? ['*'] : [document.getElementById('wt-gym').value];
+  if (scope !== '*' && !visibleToGyms[0]) { showToast('اختر نادياً', 'error'); return; }
+
+  // Shaped exactly like RoutineModel.toJson, because the app parses it with
+  // RoutineModel.fromJson. The id is coach_<slot> — the same id the Flutter
+  // builder writes, and the id week_pool_engine matches a logged session on.
+  const days = {};
+  filled.forEach((s, i) => {
+    const slot = WT_SLOTS[i];
+    days[slot] = {
+      id: `coach_${slot.toLowerCase()}`,
+      category: s.exercises[0]?.muscleGroup || 'Coach',
+      routineName: s.name.trim() || `تمرين ${i + 1}`,
+      description: 'من الإدارة',
+      exercises: s.exercises.map(e => ({
+        name: e.name,                       // raw, with the suffix — the key
+        muscleGroup: e.muscleGroup || '',
+        sets: e.sets || 3,
+        reps: String(e.reps || '8-12'),
+        restTime: e.restTime || 75,
+        weight: 0,
+      })),
+    };
+  });
+
+  const btn = document.getElementById('wt-save-btn');
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+  try {
+    const payload = {
+      name, days, visibleToGyms,
+      createdByRole: 'super_admin',
+      // A uid nobody has, so the update/delete rule (coachId ==
+      // request.auth.uid) refuses every coach. Read-only is a rule, not a
+      // hidden button.
+      coachId: WT_SUPER_COACH_ID,
+      gymId: scope === '*' ? '' : visibleToGyms[0],
+      updatedAt: serverTimestamp(),
+    };
+    if (wtEditing) {
+      await updateDoc(doc(db, 'coachWorkoutTemplates', wtEditing), payload);
+    } else {
+      payload.createdAt = serverTimestamp();
+      await addDoc(collection(db, 'coachWorkoutTemplates'), payload);
+    }
+    closeModal('wt-editor-modal');
+    showToast(wtEditing ? '✅ انحفظ التعديل' : '✅ انحفظ القالب', 'success');
+    await loadWorkoutTemplatesPage();
+  } catch (e) {
+    showToast('❌ ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ';
+  }
+}
+
+async function deleteTemplate(id) {
+  const t = wtTemplates.find(x => x.id === id);
+  if (!confirm(`حذف القالب «${t?.name || id}»؟\n\nالمدرّبون ما رح يشوفوه بعد هيك.\nاللاعبون اللي انبعتلهم منه بضلّوا على خططهم — الإرسال بينسخ، ما بيربط.`)) return;
+  try {
+    await deleteDoc(doc(db, 'coachWorkoutTemplates', id));
+    showToast('🗑️ انحذف', 'success');
+    await loadWorkoutTemplatesPage();
+  } catch (e) {
+    showToast('❌ ' + e.message, 'error');
   }
 }
 
@@ -1532,7 +2084,8 @@ function showPage(page) {
     payments:loadPaymentsPage,messages:loadMessagesPage,
     invoices:loadInvoicesPage,feedback:renderFeedback,
     shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage,
-    resources:loadResourcesPage})[page]?.();
+    resources:loadResourcesPage,
+    workouttemplates:loadWorkoutTemplatesPage})[page]?.();
 }
 
 // updateStats defined below (new version)
@@ -4379,6 +4932,25 @@ window.toggleGymAds        = toggleGymAds;
 window.toggleProFeature    = toggleProFeature;
 window.toggleGymPro        = toggleGymPro;
 window.confirmDelete       = confirmDelete;
+
+// Workout templates. Every one of these is reached from an inline onclick in
+// the markup above, which only sees globals — a missing line here is a dead
+// button with a ReferenceError in the console and nothing on screen.
+window.loadWorkoutTemplatesPage = loadWorkoutTemplatesPage;
+window.openTemplateEditor       = openTemplateEditor;
+window.onTemplateScopeChange    = onTemplateScopeChange;
+window.renderTemplateLibrary    = renderTemplateLibrary;
+window.addTemplateSlot          = addTemplateSlot;
+window.removeTemplateSlot       = removeTemplateSlot;
+window.addExerciseToSlot        = addExerciseToSlot;
+window.removeExercise           = removeExercise;
+window.setSlotName              = setSlotName;
+window.setExField               = setExField;
+window.focusSlot                = focusSlot;
+window.saveTemplate             = saveTemplate;
+window.deleteTemplate           = deleteTemplate;
+window.playExerciseVideo        = playExerciseVideo;
+window.closeVideoModal          = closeVideoModal;
 window.doConfirm           = doConfirm;
 window.closeModal          = closeModal;
 window.copyCredentials     = copyCredentials;

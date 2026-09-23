@@ -44,6 +44,21 @@ service firebase.storage {
       allow write: if isSuperAdmin();
     }
 
+    // Files the super-admin web panel reads, and nobody else needs.
+    //
+    // admin/exercise_library.json is the 1,189-exercise library, flattened to
+    // the six fields the template builder shows. It lives here rather than in
+    // the `exercises` Firestore collection because the APP merges everything
+    // in that collection over its bundled copy — putting the library there
+    // would make every player download 1,189 documents on every launch.
+    //
+    // Under /admin rather than /assets: /assets is world-readable, and there
+    // is no reason to serve this to anyone but the one person who opens the
+    // panel. Not secret, just not everyone's to fetch.
+    match /admin/{allPaths=**} {
+      allow read, write: if isSuperAdmin();
+    }
+
     // Nexus Shop product images — public read (players browse the shop),
     // only Super Admin can upload/replace. Capped generously since these
     // are product photos, not raw camera dumps.
