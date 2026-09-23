@@ -21,7 +21,16 @@ import '../../data/repositories/community_repository.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
+import '../widgets/player_profile_sheet.dart';
 import 'create_post_screen.dart';
+
+/// Text on the UNSELECTED half of a switch, chip or toggle on this screen.
+///
+/// NexusPalette.muted is the caption colour — it measures 4.66:1 on
+/// NexusPalette.fill, which is right for a label you read past and wrong for
+/// one you are being asked to choose. This is 10.42:1 on the same fill, and
+/// still plainly the quieter of the two states.
+const _kOffLabel = Color(0xFF3A3A3C);
 
 // Leaderboard mode: false = Overall, true = Strength
 /// Which half of this screen is showing: the gym's feed, or the global
@@ -175,9 +184,13 @@ class CommunityScreen extends ConsumerWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 15.5.sp,
                 fontWeight: FontWeight.w900,
-                color: on ? NexusPalette.ink : NexusPalette.muted,
+                // The off half was `muted` — 4.66:1 on the fill behind it,
+                // which is a caption's contrast on something you are meant to
+                // tap. It is still clearly the inactive one: the active half
+                // sits on a white pill and this does not.
+                color: on ? NexusPalette.ink : _kOffLabel,
               ),
             ),
           ),
@@ -277,9 +290,15 @@ class CommunityScreen extends ConsumerWidget {
                     child: Text(
                       tabs[index],
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: isSelected ? Colors.white : NexusPalette.muted,
+                        // Ink on the orange, not white. White on brand orange
+                        // measures 2.80:1 — below the 3:1 floor for large
+                        // text, and the SELECTED pill was the least legible
+                        // thing on the screen. Ink on the same orange is
+                        // 6.93:1 and the pill still reads as the chosen one,
+                        // because the orange is what marks it, not the text.
+                        color: isSelected ? NexusPalette.ink : _kOffLabel,
                       ),
                     ),
                   ),
@@ -678,9 +697,9 @@ class CommunityScreen extends ConsumerWidget {
                       L.t('Global Rank', 'الرانك العام'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: !isStrength ? Colors.white : NexusPalette.muted,
+                        color: !isStrength ? Colors.white : _kOffLabel,
                       ),
                     ),
                   ),
@@ -702,9 +721,9 @@ class CommunityScreen extends ConsumerWidget {
                       L.t('💪  Strength Rank', '💪  رانك القوة'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: isStrength ? Colors.white : NexusPalette.muted,
+                        color: isStrength ? Colors.white : _kOffLabel,
                       ),
                     ),
                   ),
@@ -762,7 +781,7 @@ class CommunityScreen extends ConsumerWidget {
                     rankColor = NexusPalette.ink;
                   }
 
-                  return Container(
+                  final card = Container(
                     margin: EdgeInsets.only(bottom: 1.5.h),
                     padding: EdgeInsets.all(4.w),
                     decoration: BoxDecoration(
@@ -862,6 +881,22 @@ class CommunityScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
+                  );
+
+                  // Their public profile.
+                  //
+                  // `index + 1` and not a stored rank: the rank is a property
+                  // of THIS list, and switching to the strength board reorders
+                  // everyone. The sheet is told what it is showing, and does
+                  // not go looking.
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => PlayerProfileSheet.show(
+                      context,
+                      user.uid,
+                      rank: index + 1,
+                    ),
+                    child: card,
                   );
                 },
               );
