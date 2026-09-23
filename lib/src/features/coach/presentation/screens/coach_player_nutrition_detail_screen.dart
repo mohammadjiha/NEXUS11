@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
@@ -73,7 +74,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
         ],
       ),
       body: planAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) => SingleChildScrollView(
           padding: EdgeInsets.all(4.w),
@@ -221,7 +222,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           ),
           SizedBox(height: 2.h),
           trackingAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const SkeletonListPage(count: 5),
             error: (_, _) => const SizedBox.shrink(),
             data: (days) {
               final hasDays = days.any((d) => d.totalCount > 0);

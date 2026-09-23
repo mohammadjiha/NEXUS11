@@ -162,3 +162,65 @@ class SkeletonWorkoutList extends StatelessWidget {
     );
   }
 }
+
+/// One row of a plain list: a round avatar and two lines.
+///
+/// Covers most of the app's waiting — player lists, message lists, order
+/// lists, notification lists. A circle where a face or an icon goes, a title
+/// and a subtitle. Anything more specific per screen is a second layout to
+/// keep in step with the first, for a state that lasts a second.
+class SkeletonListTile extends StatelessWidget {
+  const SkeletonListTile({super.key, this.dense = false});
+
+  /// A tighter row, for lists whose real rows are tight.
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dense ? 9.w : 11.w;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: dense ? 0.9.h : 1.2.h),
+      child: Row(
+        children: [
+          Skeleton.box(width: d, height: d, radius: d / 2),
+          SizedBox(width: 3.4.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Skeleton.line(w: 0.5, h: 13),
+                SizedBox(height: 0.9.h),
+                const Skeleton.line(w: 0.3, h: 10),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A screen's worth of list rows, centred in whatever space it is given.
+///
+/// The drop-in for `Center(child: CircularProgressIndicator())` on a list
+/// screen: same place in the tree, same single expression, but it holds the
+/// space the list will need instead of a dot in the middle of nothing.
+class SkeletonListPage extends StatelessWidget {
+  const SkeletonListPage({super.key, this.count = 6, this.padding});
+
+  final int count;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      // Never scrollable: this stands in for content that has not loaded, and
+      // a skeleton that scrolls invites the player to pull on a list that is
+      // not there yet.
+      physics: const NeverScrollableScrollPhysics(),
+      padding: padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+      itemCount: count,
+      itemBuilder: (_, __) => const SkeletonListTile(),
+    );
+  }
+}

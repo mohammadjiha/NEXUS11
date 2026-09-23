@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -121,9 +122,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         children: [
           Expanded(
             child: messagesAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: kBrandOrange),
-              ),
+              loading: () => const SkeletonListPage(count: 5),
               error: (err, _) => Center(
                 child: Text(
                   '${'error'.tr(context)}: $err',

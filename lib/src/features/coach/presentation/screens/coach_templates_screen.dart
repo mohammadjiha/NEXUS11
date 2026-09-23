@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
@@ -39,9 +40,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
         iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
       ),
       body: templatesAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Color(0xFFFF9500)),
-        ),
+        loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(6.w),

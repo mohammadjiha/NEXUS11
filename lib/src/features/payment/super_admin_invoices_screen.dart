@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
 
@@ -91,8 +92,7 @@ class _SuperAdminInvoicesScreenState
         stream: _stream(),
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator(color: _cyan));
+            return const SkeletonListPage(count: 6);
           }
           if (snap.hasError) {
             return Center(

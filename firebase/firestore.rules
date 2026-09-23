@@ -216,7 +216,25 @@ service cloud.firestore {
     function isSuperAdmin() {
       // Primary: custom claim (set via setup_admin.js — most secure)
       // Fallback: Firestore role field (works before custom claim is configured)
-      return (request.auth != null && request.auth.token.superAdmin == true) ||
+      //
+      // .get('superAdmin', false), NOT .superAdmin.
+      //
+      // Reading a claim that is not on the token is an ERROR in rules, not a
+      // null — and a rule that errors DENIES. Every token without the claim
+      // therefore threw here, and the OR never reached the two branches
+      // below it. The fallback the comment promises had never once run: a
+      // super admin whose claim was not configured was refused everywhere,
+      // by the very function meant to let them through.
+      //
+      // Invisible until now because the error's outcome and the intended
+      // outcome are the same for everyone who is NOT a super admin — deny.
+      // It only shows on the one account it was written for. The Rules API
+      // reported it at line 219, column 39.
+      //
+      // accountUsable() below carries a note about this exact failure mode:
+      // a rule that throws denies. Same trap, a few hundred lines apart.
+      return (request.auth != null &&
+              request.auth.token.get('superAdmin', false) == true) ||
              (signedIn() && currentUser().role == 'SuperAdmin') ||
              (signedIn() && currentUser().role == 'super_admin');
     }
@@ -663,6 +681,29 @@ service cloud.firestore {
     //                  (cannot touch other coaches or admin/owner docs)
     //   Player       → own profile only + assigned coach's profile (read) + chat
     // ═══════════════════════════════════════════════════════════════════════════
+    // ── publicProfiles ────────────────────────────────────────────────────
+    //
+    // What one gym member may see of another: a name, a picture, a score.
+    // Nothing else is in the document, so nothing else can leak from it —
+    // not hidden, absent.
+    //
+    // It exists because the leaderboard used to read users/{uid} directly,
+    // and that only worked while the catch-all at the bottom of this file
+    // was handing out every member's phone, email, weight, subscription and
+    // balance. Closing that emptied the leaderboard, which was the honest
+    // outcome: the screen had never been permitted, only unenforced.
+    //
+    // Written ONLY by the Cloud Function that mirrors users/{uid} (Admin SDK,
+    // which bypasses rules). No client write rule exists at all — a player
+    // must not be able to set their own rank, and a rule that let them edit
+    // "just the name" would be a rule that lets them edit the score too.
+    match /publicProfiles/{uid} {
+      allow read, write: if isSuperAdmin();
+      // Same gym only. A member of one gym has no business reading the
+      // roster of another, and the leaderboard is per-gym anyway.
+      allow read: if signedIn() && isSameGym(resource.data.gymId);
+    }
+
     match /users/{userId} {
 
       // ── 1. Super Admin ──────────────────────────────────────────────────────
@@ -1457,24 +1498,66 @@ service cloud.firestore {
       allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
+    // ── Gym-scoped catch-all ──────────────────────────────────────────────
+    //
+    // Grants any gym member read/update/delete on any root document carrying
+    // their own gymId. It is the default for collections that have no rule of
+    // their own, and it is also the reason the exclusion list below is not
+    // optional: rules combine with OR, so this clause can only ever WIDEN
+    // what the specific blocks above decided. A collection with careful rules
+    // of its own still gets this on top of them.
+    //
+    // users and accountRecovery are excluded because that is exactly what
+    // happened to them:
+    //
+    //   users — the block above spends four hundred lines deciding who may
+    //   read a profile: the owner, gym staff, a super admin, and a coach only
+    //   when the target is staff. It carries a note about an IDOR chain that
+    //   once exposed a plaintext temporaryPassword. All of it was moot. Every
+    //   member of a gym could read every other member's phone, email, weight,
+    //   subscription and balance — and update and delete them — because this
+    //   clause says so from the bottom of the file. Confirmed against the
+    //   Rules API: ALLOW at this line, for a player reading another player.
+    //
+    //   accountRecovery — maps a phone number to the uid whose password it
+    //   may reset. Writable by a gym member, it is account takeover in one
+    //   step: point your own phone's record at somebody else's uid, verify
+    //   your own phone by SMS, and resetPasswordViaPhone changes THEIR
+    //   password. The collection has its own rule above; this clause was
+    //   handing out update and delete regardless.
+    //
+    // Neither loses anything by the exclusion. Both already have complete
+    // rules of their own, which is the point.
     match /{collection}/{document} {
       allow read, write: if isSuperAdmin();
       allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications', 'feedback']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+                         'feedback', 'users', 'accountRecovery',
+                         'publicProfiles']) &&
         isSameGym(resource.data.gymId);
       allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications', 'feedback']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+                         'feedback', 'users', 'accountRecovery',
+                         'publicProfiles']) &&
         isSameGym(request.resource.data.gymId);
     }
 
     // Nested gym-scoped documents (e.g. workouts/{id}/sets/{setId}).
+    //
+    // Same exclusions, for the same reason: this one reaches EVERY
+    // subcollection under a root document, so without `users` here a gym
+    // member would keep read/update/delete on another member's metrics,
+    // workoutHistory, payments, notifications and credentials — the
+    // subcollection rules above are as overridable as the profile ones were.
     match /{collection}/{document}/{rest=**} {
       allow read, write: if isSuperAdmin();
       allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+                         'users', 'accountRecovery', 'publicProfiles']) &&
         isSameGym(resource.data.gymId);
       allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications']) &&
+        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+                         'users', 'accountRecovery', 'publicProfiles']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

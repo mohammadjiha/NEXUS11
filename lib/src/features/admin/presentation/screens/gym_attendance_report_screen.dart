@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
 
 /// Gym-wide attendance report. For a chosen period it shows the total number
@@ -94,8 +95,7 @@ class _GymAttendanceReportScreenState
           SizedBox(height: 2.h),
           Expanded(
             child: reportAsync.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator(color: _green)),
+              loading: () => const SkeletonListPage(count: 6),
               error: (e, _) => Center(
                 child: Padding(
                   padding: EdgeInsets.all(6.w),

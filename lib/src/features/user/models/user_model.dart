@@ -80,6 +80,15 @@ class UserModel {
   final int strengthPoints;           // PR-based score for strength leaderboard
   final Map<String, double>? personalRecords; // exerciseName → maxKg
 
+  /// The heaviest lift across [personalRecords], as a single number.
+  ///
+  /// Derived, not entered. It exists as its own field because the leaderboard
+  /// reads publicProfiles — a document that deliberately does NOT carry
+  /// personalRecords: that map is a training history, and "what can they
+  /// lift" is one number. Zero on a UserModel built from users/{uid}, where
+  /// the map is present and the board is not what is being drawn.
+  final double maxWeight;
+
   // Stats
   final int currentStreak;
   final int totalSessionsCompleted;
@@ -185,6 +194,7 @@ class UserModel {
     this.longestStreak = 0,
     this.lastWorkoutDate,
     this.strengthPoints = 0,
+    this.maxWeight = 0,
     this.personalRecords,
     this.currentStreak = 0,
     this.totalSessionsCompleted = 0,
@@ -256,6 +266,7 @@ class UserModel {
     'longestStreak': longestStreak,
     if (lastWorkoutDate != null) 'lastWorkoutDate': lastWorkoutDate,
     'strengthPoints': strengthPoints,
+    'maxWeight': maxWeight,
     if (personalRecords != null) 'personalRecords': personalRecords,
     'currentStreak': currentStreak,
     'totalSessionsCompleted': totalSessionsCompleted,
@@ -327,6 +338,7 @@ class UserModel {
         longestStreak:     _parseInt(map['longestStreak']) ?? 0,
         lastWorkoutDate:   map['lastWorkoutDate'] as String?,
         strengthPoints:    _parseInt(map['strengthPoints']) ?? 0,
+        maxWeight:         _parseDouble(map['maxWeight']) ?? 0,
         personalRecords:   (map['personalRecords'] as Map<String, dynamic>?)
             ?.map((k, v) => MapEntry(k, (v as num).toDouble())),
         currentStreak: _parseInt(map['currentStreak']) ?? 0,
@@ -367,6 +379,18 @@ class UserModel {
     if (value is double) {
       return DateTime.fromMillisecondsSinceEpoch(value.toInt());
     }
+    return null;
+  }
+
+  /// Same tolerance as [_parseInt], for a value that is genuinely fractional.
+  ///
+  /// maxWeight arrives as an int from a whole-number lift and as a double
+  /// from 62.5 — and Firestore keeps that distinction. _parseInt would have
+  /// silently floored the half-kilo.
+  static double? _parseDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
     return null;
   }
 
@@ -421,6 +445,7 @@ class UserModel {
     int? longestStreak,
     String? lastWorkoutDate,
     int? strengthPoints,
+    double? maxWeight,
     Map<String, double>? personalRecords,
     // ── Stats (were missing — fixed) ──────────────────────────────────────
     int? currentStreak,
@@ -483,6 +508,7 @@ class UserModel {
       longestStreak: longestStreak ?? this.longestStreak,
       lastWorkoutDate: lastWorkoutDate ?? this.lastWorkoutDate,
       strengthPoints: strengthPoints ?? this.strengthPoints,
+      maxWeight: maxWeight ?? this.maxWeight,
       personalRecords: personalRecords ?? this.personalRecords,
       currentStreak: currentStreak ?? this.currentStreak,
       totalSessionsCompleted: totalSessionsCompleted ?? this.totalSessionsCompleted,

@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/data/chat_repository.dart';
 import '../../../coaching/models/chat_room_model.dart';
@@ -19,7 +20,7 @@ class CoachMessagesView extends ConsumerWidget {
     final coachUid = ref.watch(currentUserModelProvider).value?.uid;
 
     if (coachUid == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonListPage(count: 5);
     }
 
     final activeChatsAsync = ref.watch(activeChatsProvider(coachUid));
@@ -32,9 +33,7 @@ class CoachMessagesView extends ConsumerWidget {
             _buildTopbar(context),
             Expanded(
               child: activeChatsAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-                ),
+                loading: () => const SkeletonListPage(count: 5),
                 error: (error, _) => Center(
                   child: Text(
                     '${'error_prefix'.tr(context)} $error',
@@ -369,7 +368,7 @@ class _NewChatSheet extends ConsumerWidget {
           const Divider(height: 1, color: Color(0xFFE5E5EA)),
           Expanded(
             child: playersAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonListPage(count: 5),
               error: (err, _) =>
                   Center(child: Text('${'error_prefix'.tr(context)}$err')),
               data: (players) {

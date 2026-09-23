@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
@@ -139,8 +140,7 @@ class _AiCoachDashboardScreenState
                       recoveryScore,
                     );
                   },
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
+                  loading: () => const SkeletonListPage(count: 5),
                   error: (err, stack) => Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

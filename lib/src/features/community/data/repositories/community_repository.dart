@@ -378,38 +378,84 @@ class CommunityRepository {
         .set(challenge.toFirestore());
   }
 
-  Stream<List<UserModel>> getLeaderboardStream(String gymId, {int limit = 50}) {
+  /// Both leaderboards read publicProfiles, never users.
+  ///
+  /// WHY NOT users
+  /// ─────────────
+  /// Firestore has no field-level security: a document is readable or it is
+  /// not. Reading users/{uid} to show a name and a score meant also handing
+  /// over phone, email, weight, subscription and balance — which is exactly
+  /// what was happening, through a catch-all rule at the bottom of
+  /// firestore.rules. Closing that emptied both boards, correctly: they had
+  /// never been permitted, only unenforced.
+  ///
+  /// publicProfiles carries the six fields a gym member may see of another
+  /// and nothing else, mirrored from users by the syncPublicProfile Cloud
+  /// Function. Nothing sensitive is in the document, so nothing sensitive can
+  /// leak from it.
+  ///
+  /// The function already excludes deleted members and non-players, so the
+  /// filters those used to carry here are gone — a rank is now decided by
+  /// what is in the collection, not by what each caller remembers to strip.
+  Stream<List<UserModel>> _boardStream(
+    String gymId, {
+    required int limit,
+    required int Function(UserModel a, UserModel b) order,
+  }) {
     return _firestore
-        .collection('users')
+        .collection('publicProfiles')
         .where('gymId', isEqualTo: gymId)
         .snapshots()
         .map((snapshot) {
-          final users = snapshot.docs
-              // A deleted member is not on the leaderboard.
-              //
-              // Deleting a member marks the document deleted and frees their
-              // login rather than erasing the row, so their payments stay on
-              // the books and they stay in the Excel export. Every member
-              // query in admin_repository and coach_repository already filters
-              // on that; these two did not, so someone who had left the gym
-              // months ago still held their rank in front of everyone still
-              // training.
-              .where((d) => d.data()['deleted'] != true)
-              .map((doc) {
-                final data = doc.data();
-                data['uid'] ??= doc.id;
-                return UserModel.fromMap(data);
-              })
-              .where((user) => (user.role ?? '').toLowerCase() == 'player')
-              .toList();
-
-          users.sort((a, b) {
-            final cmp = b.trophies.compareTo(a.trophies);
-            return cmp != 0 ? cmp : _displayName(a).compareTo(_displayName(b));
-          });
-
+          final users = snapshot.docs.map((doc) {
+            final d = doc.data();
+            // Mapped into UserModel so every widget that draws a row keeps
+            // working unchanged. The fields it does not find stay at their
+            // defaults — which is the guarantee, not a shortcoming: there is
+            // no phone or email in this document to find.
+            // Split back into firstName/lastName, not just `name`.
+            //
+            // publicProfiles stores one joined string, because a display name
+            // is what a leaderboard shows. But _displayName — and every other
+            // place in the app that renders a person — builds from firstName
+            // and lastName, falls back to the email, and only then to
+            // "Player". With neither name part nor an email in the document
+            // (there is no email in it, deliberately), every row read
+            // "Player".
+            //
+            // Splitting on the first space is not a claim about anyone's
+            // name; it is the exact inverse of the join that produced the
+            // string, so it reconstructs what was there.
+            final full = (d['name'] as String? ?? '').trim();
+            final cut = full.indexOf(' ');
+            return UserModel.fromMap({
+              'uid': doc.id,
+              'role': 'player',
+              'name': full,
+              'firstName': cut < 0 ? full : full.substring(0, cut),
+              'lastName': cut < 0 ? '' : full.substring(cut + 1).trim(),
+              'photoUrl': d['photoUrl'] ?? '',
+              'avatarId': d['avatarId'] ?? '',
+              'gymId': d['gymId'] ?? '',
+              'trophies': d['trophies'] ?? 0,
+              'strengthPoints': d['strengthPoints'] ?? 0,
+              'maxWeight': d['maxWeight'] ?? 0,
+            });
+          }).toList();
+          users.sort(order);
           return users.take(limit).toList();
         });
+  }
+
+  Stream<List<UserModel>> getLeaderboardStream(String gymId, {int limit = 50}) {
+    return _boardStream(
+      gymId,
+      limit: limit,
+      order: (a, b) {
+        final cmp = b.trophies.compareTo(a.trophies);
+        return cmp != 0 ? cmp : _displayName(a).compareTo(_displayName(b));
+      },
+    );
   }
 
   /// Strength leaderboard — sorted by strengthPoints (PR-based).
@@ -417,39 +463,17 @@ class CommunityRepository {
     String gymId, {
     int limit = 50,
   }) {
-    return _firestore
-        .collection('users')
-        .where('gymId', isEqualTo: gymId)
-        .snapshots()
-        .map((snapshot) {
-          final users = snapshot.docs
-              // A deleted member is not on the leaderboard.
-              //
-              // Deleting a member marks the document deleted and frees their
-              // login rather than erasing the row, so their payments stay on
-              // the books and they stay in the Excel export. Every member
-              // query in admin_repository and coach_repository already filters
-              // on that; these two did not, so someone who had left the gym
-              // months ago still held their rank in front of everyone still
-              // training.
-              .where((d) => d.data()['deleted'] != true)
-              .map((doc) {
-                final data = doc.data();
-                data['uid'] ??= doc.id;
-                return UserModel.fromMap(data);
-              })
-              .where((user) => (user.role ?? '').toLowerCase() == 'player')
-              .toList();
-
-          users.sort((a, b) {
-            // strengthPoints first; fall back to total trophies
-            final cmp = b.strengthPoints.compareTo(a.strengthPoints);
-            return cmp != 0 ? cmp : b.trophies.compareTo(a.trophies);
-          });
-
-          return users.take(limit).toList();
-        });
+    return _boardStream(
+      gymId,
+      limit: limit,
+      order: (a, b) {
+        // strengthPoints first; fall back to total trophies
+        final cmp = b.strengthPoints.compareTo(a.strengthPoints);
+        return cmp != 0 ? cmp : b.trophies.compareTo(a.trophies);
+      },
+    );
   }
+
 
   String _displayName(UserModel user) {
     final name = [

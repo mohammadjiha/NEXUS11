@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
@@ -164,9 +165,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         ],
       ),
       body: planAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: kBrandOrange),
-        ),
+        loading: () => const SkeletonListPage(count: 5),
         error: (e, _) =>
             Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) {

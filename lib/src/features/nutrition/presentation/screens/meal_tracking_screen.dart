@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
@@ -55,7 +56,7 @@ class MealTrackingScreen extends ConsumerWidget {
         centerTitle: true,
       ),
       body: planAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) {
           if (plan == null || plan.meals.isEmpty) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
 
 /// Super Admin panel for one-device-lock change requests. When a user tries to
@@ -26,7 +27,7 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
                 TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
       ),
       body: requestsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonListPage(count: 6),
         error: (e, _) => Center(
           child: Text('خطأ: $e',
               style: const TextStyle(color: Colors.white70)),

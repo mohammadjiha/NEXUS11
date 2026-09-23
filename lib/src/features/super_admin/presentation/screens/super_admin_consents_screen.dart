@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 
 /// Super-admin view of the legal-consent log: everyone who accepted the Terms
 /// & Privacy policy, with when and which version. Reads users where
@@ -53,8 +54,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
             );
           }
           if (!snap.hasData) {
-            return const Center(
-                child: CircularProgressIndicator(color: _green));
+            return const SkeletonListPage(count: 6);
           }
 
           final docs = snap.data!.docs.toList()

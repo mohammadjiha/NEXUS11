@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
@@ -83,9 +84,7 @@ class ResourcesAdminScreen extends ConsumerWidget {
             ),
             Expanded(
               child: async.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: kBrandOrange),
-                ),
+                loading: () => const SkeletonListPage(count: 5),
                 error: (e, _) => Center(
                   child: Padding(
                     padding: EdgeInsets.all(9.w),

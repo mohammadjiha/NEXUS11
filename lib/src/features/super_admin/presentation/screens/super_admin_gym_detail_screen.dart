@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
 import '../../data/super_admin_service.dart';
@@ -87,8 +88,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
             ),
             SizedBox(height: 1.h),
             coachesAsync.when(
-              loading: () => const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
+              loading: () => const SkeletonListPage(count: 6),
               error: (e, _) => _ErrorTile('$e'),
               data: (coaches) {
                 if (coaches.isEmpty) {
@@ -150,8 +150,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
             ),
             SizedBox(height: 1.h),
             playersAsync.when(
-              loading: () => const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
+              loading: () => const SkeletonListPage(count: 6),
               error: (e, _) => _ErrorTile('$e'),
               data: (players) {
                 if (players.isEmpty) {
@@ -666,9 +665,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
             // List
             Expanded(
               child: paymentsAsync.when(
-                loading: () => const Center(
-                    child: CircularProgressIndicator(
-                        color: Color(0xFFFF9500))),
+                loading: () => const SkeletonListPage(count: 6),
                 error: (e, _) => Center(
                     child: Text('error_with_detail'.trP(context, {'e': e}),
                         style: const TextStyle(color: Colors.red))),

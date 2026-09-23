@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../providers/diet_templates_provider.dart';
 import '../widgets/nutrition_settings_sheet.dart';
@@ -178,7 +179,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                   ],
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonListPage(count: 5),
               error: (err, stack) => Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
             ),
             PositionedDirectional(

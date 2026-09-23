@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
@@ -44,9 +45,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
           _buildTopbar(context),
           Expanded(
             child: playersAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-              ),
+              loading: () => const SkeletonListPage(count: 5),
               error: (error, _) => Center(
                 child: Padding(
                   padding: EdgeInsets.all(5.w),

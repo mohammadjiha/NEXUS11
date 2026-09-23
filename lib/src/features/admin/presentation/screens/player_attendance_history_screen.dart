@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
@@ -127,8 +128,7 @@ class _PlayerAttendanceHistoryScreenState
         ),
       ),
       body: historyAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: _green)),
+        loading: () => const SkeletonListPage(count: 6),
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(6.w),

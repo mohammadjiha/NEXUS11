@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
@@ -22,9 +23,7 @@ class ResourcesTab extends ConsumerWidget {
     final async = ref.watch(resourcesProvider);
 
     return async.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: kBrandOrange),
-      ),
+      loading: () => const SkeletonListPage(count: 4),
       // Shows the reason. A silent empty list here would be indistinguishable
       // from "nothing published yet", and the two need different fixes.
       error: (e, _) => _Message(

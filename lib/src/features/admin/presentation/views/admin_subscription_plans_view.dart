@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
 
 class AdminSubscriptionPlansView extends ConsumerStatefulWidget {
@@ -110,8 +111,7 @@ class _AdminSubscriptionPlansViewState
         ],
       ),
       body: plansAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
+        loading: () => const SkeletonListPage(count: 6),
         error: (e, _) => Center(
             child: Text('Error: $e',
                 style: const TextStyle(color: Colors.white54))),

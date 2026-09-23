@@ -13,6 +13,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -1470,7 +1471,7 @@ class _CoachPlayerDetailScreenState
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonListPage(count: 5),
         error: (_, _) => Center(
           child: Text(
             'تعذر تحميل بيانات الصحة',
@@ -1799,7 +1800,7 @@ class _CoachPlayerDetailScreenState
           },
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) => Center(child: Text('${'error_prefix'.tr(context)} $e')),
     );
   }
@@ -3026,9 +3027,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
 
             planAsync.when(
               data: (plan) => _buildWeekStrip(plan),
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-              ),
+              loading: () => const SkeletonListPage(count: 5),
               error: (_, _) => const SizedBox(),
             ),
 
@@ -3724,9 +3723,7 @@ class _PushWorkoutTemplateSheetState
           return Padding(
             padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
             child: templatesAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-              ),
+              loading: () => const SkeletonListPage(count: 5),
               error: (e, _) => Center(child: Text('تعذر تحميل القوالب: $e')),
               data: (templates) {
                 if (_templateId == null && templates.isNotEmpty) {

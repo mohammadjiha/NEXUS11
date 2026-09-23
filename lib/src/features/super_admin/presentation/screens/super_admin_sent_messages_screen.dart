@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
 
 class SuperAdminSentMessagesScreen extends ConsumerStatefulWidget {
@@ -230,8 +231,7 @@ class _SuperAdminSentMessagesScreenState
 
   Widget _buildTable(AsyncValue<List<Map<String, dynamic>>> sentAsync) {
     return sentAsync.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
+      loading: () => const SkeletonListPage(count: 6),
       error: (e, _) => Center(
         child: Text(
           'خطأ: $e',

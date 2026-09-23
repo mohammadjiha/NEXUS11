@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
@@ -119,8 +120,7 @@ class _ArchivedPlayersScreenState
           _buildSearch(),
           Expanded(
             child: async.when(
-              loading: () => const Center(
-                  child: CircularProgressIndicator(color: _accent)),
+              loading: () => const SkeletonListPage(count: 6),
               error: (e, _) =>
                   Center(child: Text('خطأ: $e', style: const TextStyle(color: Colors.red))),
               data: (list) {

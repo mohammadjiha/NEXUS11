@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/phone_utils.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/data/coach_repository.dart';
 import '../../../coach/presentation/screens/members_management_screen.dart';
@@ -3257,9 +3258,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
         ),
         SizedBox(height: 1.5.h),
         paymentsAsync.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFF9500)),
-          ),
+          loading: () => const SkeletonListPage(count: 6),
           error: (e, _) => Text(
             'Error: $e',
             style: TextStyle(color: Colors.red, fontSize: 10.sp),

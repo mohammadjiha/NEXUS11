@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
@@ -835,8 +836,7 @@ class _AdminNotificationsViewState
               }).toList(),
             );
           },
-          loading: () =>
-              const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonListPage(count: 6),
           error: (e, _) =>
               Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         ),
@@ -997,8 +997,7 @@ class _AdminNotificationsViewState
           },
         );
       },
-      loading: () =>
-          const Center(child: CircularProgressIndicator(color: Color(0xFFFF3B30))),
+      loading: () => const SkeletonListPage(count: 6),
       error: (e, _) => Center(
           child: Text('error_with_detail'.trP(context, {'e': e}),
               style: const TextStyle(color: Colors.white54))),

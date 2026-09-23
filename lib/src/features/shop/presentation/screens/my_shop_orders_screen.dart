@@ -3,6 +3,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
 
@@ -59,9 +60,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                 stream: ShopService.myOrdersStream(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: Color(0xFFFF9500)),
-                    );
+                    return const SkeletonListPage(count: 4);
                   }
                   final orders = snapshot.data ?? const [];
                   if (orders.isEmpty) {

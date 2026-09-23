@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
@@ -1420,7 +1421,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) => Center(child: Text('${'error_prefix'.tr(context)}$e')),
     );
   }
@@ -1617,7 +1618,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) => Center(child: Text('${'error_prefix'.tr(context)}$e')),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
 import '../../data/super_admin_service.dart';
@@ -30,9 +31,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             _buildTopbar(context, ref, user?.firstName ?? 'Super Admin'),
             Expanded(
               child: gymsAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFFF3B30)),
-                ),
+                loading: () => const SkeletonListPage(count: 6),
                 error: (e, _) => Center(
                   child: Text(
                     'خطأ: $e',

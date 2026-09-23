@@ -8,6 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
@@ -448,7 +449,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               _exerciseCard(context, exercises[index], locale),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(count: 5),
       error: (err, stack) =>
           Center(child: Text('${'error'.tr(context)}: $err')),
     );

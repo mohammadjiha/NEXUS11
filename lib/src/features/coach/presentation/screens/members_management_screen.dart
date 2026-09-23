@@ -12,6 +12,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/avatar_catalog.dart';
@@ -276,9 +277,7 @@ class _MembersManagementScreenState
             ],
           );
         },
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-        ),
+        loading: () => const SkeletonListPage(count: 5),
         error: (err, stack) =>
             Center(child: Text('${'error_prefix'.tr(context)}$err')),
       ),

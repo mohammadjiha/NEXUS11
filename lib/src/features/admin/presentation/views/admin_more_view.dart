@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
@@ -2387,9 +2388,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               stream: widget.adminRepo.getMemberEmailsStream(widget.gymId),
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFFF3B30)),
-                  );
+                  return const SkeletonListPage(count: 6);
                 }
                 final invites = snap.data ?? [];
                 if (invites.isEmpty) {

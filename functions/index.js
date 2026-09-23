@@ -1237,6 +1237,90 @@ async function sendFcmToUser(uid, title, body, data = {}) {
   }
 }
 
+// ─── syncPublicProfile ────────────────────────────────────────────────────────
+// Mirrors the handful of fields one gym member may see of another into
+// publicProfiles/{uid}.
+//
+// WHY A SEPARATE COLLECTION
+// ─────────────────────────
+// The leaderboard used to query users/{uid} directly, and that only ever
+// worked because a catch-all rule was also handing out phone, email, weight,
+// subscription and balance to anyone in the same gym. Closing that emptied
+// the leaderboard — correctly: the screen had never been permitted, only
+// unenforced.
+//
+// Field-level security does not exist in Firestore: a document is readable or
+// it is not. So the only way to show a name and a score without also showing
+// a phone number is to put the name and the score in a different document.
+// Nothing sensitive is in this one, so nothing sensitive can leak from it.
+//
+// Written here rather than by the client because a player must not be able to
+// set their own rank. There is no client write rule for publicProfiles at
+// all; the Admin SDK bypasses rules, which is the point.
+//
+// maxWeight comes from personalRecords (exerciseName → kg), reduced to the
+// single heaviest lift. The map itself is NOT copied: it is a training
+// history, and "what can they lift" is one number.
+exports.syncPublicProfile = functions.firestore
+  .document("users/{uid}")
+  .onWrite(async (change, context) => {
+    const { uid } = context.params;
+    const db = getFirestore();
+    const ref = db.collection("publicProfiles").doc(uid);
+
+    const after = change.after.exists ? change.after.data() : null;
+
+    // Gone, or no longer a player, or soft-deleted → the public entry goes
+    // too. A deleted member must not keep their place on the board.
+    if (!after || after.deleted === true || (after.role || "") !== "player") {
+      if (change.before.exists) await ref.delete().catch(() => {});
+      return null;
+    }
+
+    const before = change.before.exists ? change.before.data() : {};
+    const WATCHED = [
+      "firstName", "lastName", "name", "displayName", "photoUrl", "avatarId",
+      "trophies", "cups", "strengthPoints", "personalRecords", "gymId",
+      "deleted", "role",
+    ];
+    // Only write when something visible actually changed. users/{uid} is
+    // touched by every workout, payment and login; mirroring each one would
+    // cost a write per event for a document nobody looked at.
+    const changed = WATCHED.some(
+      (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])
+    );
+    if (change.before.exists && !changed) return null;
+
+    const name =
+      [after.firstName, after.lastName].filter(Boolean).join(" ").trim() ||
+      after.name ||
+      after.displayName ||
+      "";
+
+    const prs = after.personalRecords || {};
+    let maxWeight = 0;
+    for (const v of Object.values(prs)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > maxWeight) maxWeight = n;
+    }
+
+    await ref.set(
+      {
+        uid,
+        gymId: after.gymId || "",
+        name,
+        photoUrl: after.photoUrl || "",
+        avatarId: after.avatarId || "",
+        trophies: Number(after.trophies ?? after.cups ?? 0) || 0,
+        strengthPoints: Number(after.strengthPoints || 0) || 0,
+        maxWeight,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return null;
+  });
+
 // ─── onNotificationCreated ────────────────────────────────────────────────────
 // Fires whenever a coach/admin writes a notification doc to users/{uid}/notifications.
 // Sends the FCM push to the recipient's device.

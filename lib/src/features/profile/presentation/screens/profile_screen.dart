@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
@@ -135,7 +136,7 @@ class ProfileScreen extends ConsumerWidget {
     final userAsync = ref.watch(profileUserProvider);
 
     return userAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) =>
           Center(child: Text('${'error_loading_profile'.tr(context)}: $e')),
       data: (user) {

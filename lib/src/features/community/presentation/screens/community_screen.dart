@@ -10,6 +10,7 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
@@ -326,9 +327,7 @@ class CommunityScreen extends ConsumerWidget {
     final challengesAsync = ref.watch(challengesStreamProvider(gymId));
 
     return postsAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: NexusPalette.ink),
-      ),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) =>
           Center(child: Text("${'error_loading_posts'.tr(context)}$e")),
       data: (posts) {
@@ -528,9 +527,7 @@ class CommunityScreen extends ConsumerWidget {
     final challengesAsync = ref.watch(challengesStreamProvider(gymId));
 
     return challengesAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: NexusPalette.ink),
-      ),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) =>
           Center(child: Text("${'error_loading_challenges'.tr(context)}$e")),
       data: (challenges) {
@@ -720,9 +717,7 @@ class CommunityScreen extends ConsumerWidget {
         // ── List ──────────────────────────────────────────────────────────
         Expanded(
           child: leaderboardAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: NexusPalette.ink),
-            ),
+            loading: () => const SkeletonListPage(count: 5),
             error: (e, st) => Center(
               child: Text(
                 'error_loading_rankings'.tr(context),
@@ -2347,11 +2342,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                 const Divider(height: 1, color: NexusPalette.line),
                 Expanded(
                   child: commentsAsync.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(
-                        color: NexusPalette.ink,
-                      ),
-                    ),
+                    loading: () => const SkeletonListPage(count: 5),
                     error: (e, st) => Center(
                       child: Text(
                         "${'error_loading_comments'.tr(context)}$e",

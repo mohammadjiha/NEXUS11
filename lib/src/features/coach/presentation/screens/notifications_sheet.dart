@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 
 class NotificationsSheet extends ConsumerWidget {
@@ -224,7 +225,7 @@ class NotificationsSheet extends ConsumerWidget {
                   },
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonListPage(count: 5),
               error: (err, stack) =>
                   Center(child: Text('${'error_prefix'.tr(context)}$err')),
             ),

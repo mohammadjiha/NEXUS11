@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../../core/widgets/skeleton.dart';
 import '../../../feedback/data/feedback_repository.dart';
 
 /// Super Admin inbox for every feedback / support request submitted from any
@@ -87,8 +88,7 @@ class _SuperAdminFeedbackScreenState
           const SizedBox(height: 8),
           Expanded(
             child: feedbackAsync.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonListPage(count: 6),
               error: (e, _) => Center(
                 child: Text('خطأ: $e',
                     style: const TextStyle(color: Colors.white70)),

@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/supplements_repository.dart';
 import '../../domain/models/supplement_model.dart';
@@ -99,8 +100,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
         ],
       ),
       body: routineAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: kBrandOrange)),
+        loading: () => const SkeletonListPage(count: 5),
         error: (err, stack) =>
             Center(child: Text('error_with_detail'.trP(context, {'e': err}))),
         data: (routine) {

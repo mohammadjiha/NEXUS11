@@ -10,6 +10,7 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 
@@ -422,9 +423,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                   ),
                 );
               },
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
-              ),
+              loading: () => const SkeletonListPage(count: 5),
               error: (e, st) => Center(
                 child: Text(
                   'error_loading_data'.tr(context),
