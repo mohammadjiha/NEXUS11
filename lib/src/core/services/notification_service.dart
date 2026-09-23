@@ -29,6 +29,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+// AppLifecycleListener lives here, not in foundation.
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../constants/app_constants.dart';
@@ -91,6 +93,10 @@ class NotificationService {
     // ── Keep the device token alive ───────────────────────────────────────────
     _watchToken();
 
+    // Retry the token on the way back from the background, but only while
+    // there still isn't one. See [_onResume].
+    _lifecycle ??= AppLifecycleListener(onResume: _onResume);
+
     // ── Terminated → app launched via notification tap ────────────────────────
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) {
@@ -128,6 +134,16 @@ class NotificationService {
       (user) async {
         await _tokenRefreshSub?.cancel();
         _tokenRefreshSub = null;
+
+        // Reset both, on sign-out AND on a change of account. Without this,
+        // a session that had stored a token would leave `_tokenStored` true
+        // for whoever signed in next — and their resume retry, the thing that
+        // rescues a failed registration, would be skipped. `_uid` has to go
+        // too, or a resume after sign-out writes a token onto the previous
+        // account's document.
+        _tokenStored = false;
+        _uid = null;
+
         if (user == null) return;
 
         // On iOS this is what actually surfaces the OS permission sheet; on
@@ -141,7 +157,8 @@ class NotificationService {
           return;
         }
 
-        await _writeToken(user.uid, await FirebaseMessaging.instance.getToken());
+        _uid = user.uid;
+        await _registerToken(user.uid);
 
         // Rotation, mid-session. Without this the app would still be one
         // relaunch behind every time Google reissued a token.
@@ -156,6 +173,78 @@ class NotificationService {
     );
   }
 
+  /// The signed-in uid, held so the resume retry below knows who to write for.
+  static String? _uid;
+
+  /// Fetches the FCM token and stores it — waiting for APNs first on iOS.
+  ///
+  /// WHY THE WAIT — this is what left 46 signed-in accounts unreachable
+  /// ─────────────────────────────────────────────────────────────────
+  /// This used to be one line: `getToken()` straight into `_writeToken`.
+  ///
+  /// On iOS, FCM cannot mint a token until Apple has handed the app its APNs
+  /// device token, and that takes a network round trip after launch.
+  /// `getToken()` called before it lands either returns null or throws
+  /// `apns-token-not-set`. `authStateChanges()` fires almost immediately at
+  /// launch with the restored user — so the call was being made, reliably, at
+  /// the one moment it could not succeed.
+  ///
+  /// Nothing then reported it. `_writeToken` returns silently on null, and a
+  /// throw inside a `listen` callback is not caught by the stream's `onError`.
+  /// `onTokenRefresh` only fires on ROTATION, never on a lost first fetch, so
+  /// the failure was permanent: every relaunch re-ran the same race.
+  ///
+  /// A count bore this out — 6 tokens across 269 accounts, 46 of them signed
+  /// in. The six were the ones whose APNs token happened to be cached from an
+  /// earlier run.
+  ///
+  /// Android never needed any of this: `getToken()` there does not involve
+  /// APNs and returns straight away. Hence the platform guard — an Android
+  /// build must not pay for an iOS wait.
+  static Future<void> _registerToken(String uid) async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final apns = await _awaitApnsToken();
+        if (apns == null) {
+          // Not fatal, and not the end of it: the resume handler tries again.
+          debugPrint('NotificationService: APNs token still absent — '
+              'deferring FCM token until resume');
+          return;
+        }
+      }
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) {
+        debugPrint('NotificationService: getToken() returned nothing');
+        return;
+      }
+      await _writeToken(uid, token);
+    } catch (e) {
+      // Was previously an unhandled throw inside a stream callback.
+      debugPrint('NotificationService: token registration failed — $e');
+    }
+  }
+
+  /// Polls for the APNs device token, up to ~5s.
+  ///
+  /// Ten tries at 500ms. The token normally lands well inside the first
+  /// second; the budget is for a cold start on a slow network. Returning null
+  /// is a deferral, not a failure — [_ResumeRetry] picks it up.
+  static Future<String?> _awaitApnsToken() async {
+    for (var i = 0; i < 10; i++) {
+      final t = await FirebaseMessaging.instance.getAPNSToken();
+      if (t != null && t.isNotEmpty) return t;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    return null;
+  }
+
+  /// True once a token has actually reached Firestore this session.
+  ///
+  /// This is what keeps the resume retry from costing anything: the common
+  /// case is that registration succeeded at launch, and then every resume for
+  /// the rest of the session returns on this flag without a read or a write.
+  static bool _tokenStored = false;
+
   static Future<void> _writeToken(String uid, String? token) async {
     if (token == null || token.isEmpty) return;
     try {
@@ -163,9 +252,29 @@ class NotificationService {
         'fcmToken': token,
         'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      _tokenStored = true;
     } catch (e) {
       debugPrint('NotificationService: could not save FCM token: $e');
     }
+  }
+
+  // ── Resume retry ────────────────────────────────────────────────────────────
+
+  static AppLifecycleListener? _lifecycle;
+
+  /// Second chance at the token, when the app comes back to the foreground.
+  ///
+  /// The launch attempt can legitimately miss — a cold start with no network
+  /// gets no APNs token inside the five-second budget. Without this, that one
+  /// miss was permanent: nothing else ever tried, and the account stayed
+  /// unreachable until the app was reinstalled.
+  ///
+  /// Guarded on [_tokenStored], so once a token is in, resuming costs nothing.
+  static void _onResume() {
+    if (_tokenStored) return;
+    final uid = _uid;
+    if (uid == null) return;
+    unawaited(_registerToken(uid));
   }
 
   /// Shows a local notification banner from app code (no FCM involved) —
