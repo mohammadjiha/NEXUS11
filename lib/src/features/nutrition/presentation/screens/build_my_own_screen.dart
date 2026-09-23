@@ -9,9 +9,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
@@ -22,9 +24,7 @@ import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
-import 'ai_food_scanner_screen.dart';import '../../../../core/providers/pro_features_provider.dart';
-import '../../../../core/widgets/pro_lock_sheet.dart';
-
+import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
 

@@ -9,9 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/providers/pro_features_provider.dart';
-
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
 import 'ai_coach_analyzing_screen.dart';
 

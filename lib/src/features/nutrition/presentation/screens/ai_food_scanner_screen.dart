@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/providers/pro_features_provider.dart';
-import '../../../../core/widgets/pro_lock_sheet.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/ai_food_provider.dart';
 

@@ -12,11 +12,11 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../../core/widgets/pressable.dart';
-import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';

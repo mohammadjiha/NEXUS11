@@ -220,7 +220,7 @@ class SkeletonListPage extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
       itemCount: count,
-      itemBuilder: (_, __) => const SkeletonListTile(),
+      itemBuilder: (_, _) => const SkeletonListTile(),
     );
   }
 }

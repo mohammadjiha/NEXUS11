@@ -4,15 +4,15 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
-import 'ai_food_scanner_screen.dart';import '../../../../core/providers/pro_features_provider.dart';
-import '../../../../core/widgets/pro_lock_sheet.dart';
-
+import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
