@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/utils/subscription_action.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../nutrition/services/alarm_service.dart';
@@ -223,7 +224,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        if (!planPrefs.lockedByCoach) ...[
+                        // Only while the player is on their OWN plan.
+                        //
+                        // This button re-opens the split-setup wizard, which
+                        // builds the player's own plan. lockedByCoach asked
+                        // the wrong question — a player can be following
+                        // their coach WITHOUT being locked to them — so the
+                        // button showed on the coach's plan too, where
+                        // pressing it edited a plan that was not on screen.
+                        if (!planPrefs.isCoach && !planPrefs.lockedByCoach) ...[
                           SizedBox(width: 2.w),
                           // Edit Plan
                           Pressable(
@@ -424,7 +433,17 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     fromCoach: false,
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                // The shape of what is coming, not a spinner in a gap.
+                //
+                // This is the card the screen exists for, and it waits on
+                // Firestore. A spinner here leaves a hole where the main
+                // content goes, and when the data lands everything below it
+                // jumps down. Blocks the size of the card hold the space and
+                // the page settles instead of rearranging itself.
+                loading: () => Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+                  child: const SkeletonWorkoutList(count: 2),
+                ),
                 error: (err, stack) => Center(
                   child: Text("${'error_loading_routines'.tr(context)}: $err"),
                 ),

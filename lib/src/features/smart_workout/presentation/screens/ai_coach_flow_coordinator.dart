@@ -14,16 +14,31 @@ class AiCoachFlowCoordinator extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statusAsync = ref.watch(splitSetupStatusProvider);
-    // A player who already has a coach-assigned plan must NOT be pushed through
-    // the split-setup onboarding wizard — even if their split_setup.isComplete
-    // flag was never set (e.g. the coach built the plan day-by-day). Send them
-    // straight to the workout home, which shows the coach plan.
-    final coachPlan = ref.watch(coachPlanProvider).asData?.value;
-    final hasCoachPlan = coachPlan != null && coachPlan.isNotEmpty;
+
+    // FOLLOWING a coach plan, not merely HAVING one.
+    //
+    // A player on their coach's plan must not be pushed through the
+    // split-setup wizard, even when split_setup.isComplete was never set —
+    // a coach who builds the plan day by day never sets it. That was the
+    // intent, and it was measured with the wrong question: it asked whether
+    // appData/coach_plan held any days.
+    //
+    // That document survives switching plans, and it should: it is how a
+    // player goes back to their coach later. So once a player had ever been
+    // given a coach plan, the test was true forever — and "Edit plan" became
+    // a button that spins and returns you to the screen you were already on.
+    // resetSetup wrote isComplete: false, this line read the stale document,
+    // and the coordinator sent them straight back. On the coach's plan AND
+    // on their own.
+    //
+    // plan_prefs.source is the field that actually says which plan is in
+    // use, and it is what the pool, the history list and the banner all read.
+    final prefs = ref.watch(planSourceProvider).asData?.value;
+    final followingCoach = prefs?.isCoach ?? false;
 
     return statusAsync.when(
       data: (isSetupComplete) {
-        if (isSetupComplete || hasCoachPlan) {
+        if (isSetupComplete || followingCoach) {
           return const SmartWorkoutHomeScreen();
         } else {
           return const SplitSetupWizardScreen();

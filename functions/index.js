@@ -1244,7 +1244,7 @@ exports.onNotificationCreated = functions.firestore
   .document("users/{userId}/notifications/{notifId}")
   .onCreate(async (snap, context) => {
     const { userId } = context.params;
-    const { title, body, type } = snap.data();
+    const { title, body, type, route } = snap.data();
     if (!title || !body) return null;
     // Prefix the push title with a type emoji so the alert is easy to notice
     // at a glance. Applies to every notification (admin AND coach broadcasts).
@@ -1266,7 +1266,26 @@ exports.onNotificationCreated = functions.firestore
       meals_nudge: "🍽️",
     })[type] || "🔔";
     const pushTitle = title.startsWith(emoji) ? title : `${emoji} ${title}`;
-    await sendFcmToUser(userId, pushTitle, body, { type: type || "general" });
+    // Carry the destination, not just the kind.
+    //
+    // The app already handles a tapped notification end to end: it listens on
+    // onMessageOpenedApp and getInitialMessage, reads data.route, checks it
+    // against an allowlist and navigates. The notification document written
+    // by the app and the panel has carried `route` all along.
+    //
+    // Only this call did not pass it on, so every push arrived with `type`
+    // alone, _extractRoute found nothing it recognised, and every tap landed
+    // on the /dashboard fallback — a message about a workout plan, a comment
+    // and an overdue payment all opening the same screen. A channel built at
+    // both ends and cut in the middle.
+    //
+    // An unknown or missing route still falls back to /dashboard, and the
+    // allowlist on the client is what decides — a route named here that the
+    // app does not permit goes nowhere.
+    await sendFcmToUser(userId, pushTitle, body, {
+      type: type || "general",
+      ...(typeof route === "string" && route ? { route } : {}),
+    });
     return null;
   });
 

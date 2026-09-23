@@ -12,31 +12,123 @@ import '../../providers/workout_history_provider.dart';
 /// "My Log" — the player's full workout history for the last 30 days, grouped
 /// newest-first. Each session expands to show every exercise with its logged
 /// sets (reps × weight). Read-only view over workoutHistoryProvider.
-class WorkoutLogScreen extends ConsumerWidget {
+/// Which sessions the log is showing.
+enum _LogFilter { all, coach, self }
+
+class WorkoutLogScreen extends ConsumerStatefulWidget {
   const WorkoutLogScreen({super.key});
+
+  @override
+  ConsumerState<WorkoutLogScreen> createState() => _WorkoutLogScreenState();
+}
+
+class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
+  /// Filtered, not split, and starting on "all".
+  ///
+  /// The week's pool list hides the other plan's sessions outright, because
+  /// that list is about one plan's progress. This is the opposite: it is the
+  /// record of what the player has actually done, and a record that quietly
+  /// omits half the training is worse than no filter at all. So both are
+  /// here by default and the player narrows it when they want to.
+  ///
+  /// The totals in the header follow the filter for the same reason the list
+  /// does — four workouts above a list of two would be the header describing
+  /// a different question than the one the player just asked.
+  _LogFilter _filter = _LogFilter.all;
+
+  /// How many cards are on screen. Grows as the player reaches the bottom.
+  ///
+  /// The list used to be a ListView with a children: list, which builds every
+  /// card before the first one is painted — and each card is an ExpansionTile
+  /// holding every exercise and every set of a session. Thirty of those built
+  /// at once is a visible stall on opening the screen, for cards nobody has
+  /// scrolled to yet.
+  ///
+  /// ListView.builder alone would fix the stall, since it only builds what is
+  /// visible. The counter on top of it caps the work a second time: even the
+  /// filtering and card construction stop at [_page] until asked for more.
+  int _shown = _page;
+  static const int _page = 7;
+
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Grows the list before the player reaches the very end, so the next cards
+  /// are already there rather than appearing under the thumb.
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    if (p.pixels >= p.maxScrollExtent - 300) {
+      if (mounted) setState(() => _shown += _page);
+    }
+  }
+
+  /// Changing the filter is a new list, so it starts from the top again.
+  /// Keeping the old count would drop the player into the middle of a list
+  /// they have not seen.
+  void _setFilter(_LogFilter f) {
+    setState(() {
+      _filter = f;
+      _shown = _page;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
 
   // ── Type scale ──────────────────────────────────────────────────────────────
   static const double _kTitle = 23.0; // "My Log"
   static const double _kStatValue = 22.0; // the three summary numbers
-  static const double _kStatLabel = 11.5; // their captions
+  // The captions under the three numbers. They were small AND at 55% white
+  // on a black panel — two ways of being faint at once, so the numbers had
+  // no labels anyone could read at a glance. Bigger and brighter; the size
+  // difference against the value is still what makes it a caption.
+  static const double _kStatLabel = 13.0; // their captions
   static const double _kSection = 14.0; // "Last 30 days"
   static const double _kCardTitle = 15.0; // routine name
   static const double _kCardSub = 12.0; // date · minutes · sets
-  static const double _kExercise = 13.5; // exercise name
-  static const double _kSetChip = 12.0; // "10 × 40kg"
+  // The expanded detail was set two steps smaller than the card that opens
+  // it, so the part you deliberately tapped to read was the hardest thing on
+  // the screen to read. These are the numbers the player is actually here
+  // for — what they lifted and how many times.
+  static const double _kExercise = 15.0; // exercise name
+  static const double _kSetChip = 13.5; // "10 × 40kg"
+  static const double _kSetCount = 12.5; // "1/3"
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final history = ref.watch(workoutHistoryProvider);
     final now = DateTime.now();
     final cutoff = now.subtract(const Duration(days: 30));
 
     // Last 30 days, newest first.
-    final sessions = history.where((s) {
+    final inWindow = history.where((s) {
       final t = s.timestamp;
       return t != null && t.isAfter(cutoff);
     }).toList()
       ..sort((a, b) => (b.timestampIso ?? '').compareTo(a.timestampIso ?? ''));
+
+    // Counted before filtering, so the chips can show how many each holds —
+    // a chip that leads to an empty list is worth knowing about before it is
+    // tapped.
+    final coachCount = inWindow.where((s) => s.isFromCoach).length;
+    final selfCount = inWindow.length - coachCount;
+
+    final sessions = switch (_filter) {
+      _LogFilter.all => inWindow,
+      _LogFilter.coach => inWindow.where((s) => s.isFromCoach).toList(),
+      _LogFilter.self => inWindow.where((s) => !s.isFromCoach).toList(),
+    };
 
     final totalSessions = sessions.length;
     final totalSets = sessions.fold<int>(0, (sum, s) => sum + s.completedSets);
@@ -51,34 +143,100 @@ class WorkoutLogScreen extends ConsumerWidget {
         body: Column(
           children: [
             _header(context, totalSessions, totalSets, totalMinutes),
+            // Only when there is something to separate. A player who has
+            // only ever trained one plan is shown a control that filters
+            // nothing, which is just a row asking them to think about a
+            // distinction that does not apply to them.
+            if (coachCount > 0 && selfCount > 0)
+              _filterBar(context, coachCount, selfCount),
             Expanded(
               child: sessions.isEmpty
                   ? _emptyState(context)
-                  : ListView(
-                      padding: EdgeInsetsDirectional.only(
-                        start: 5.w,
-                        end: 5.w,
-                        top: 2.4.h,
-                        bottom: 5.h,
-                      ),
-                      children: [
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(bottom: 1.4.h),
-                          child: Text(
-                            L.t('Last 30 days', 'آخر 30 يوماً'),
-                            style: TextStyle(
-                              fontSize: _kSection.sp,
-                              fontWeight: FontWeight.w800,
-                              color: NexusPalette.ink,
-                              letterSpacing: -0.2,
-                            ),
+                  : Builder(
+                      builder: (context) {
+                        final visible =
+                            _shown < sessions.length ? _shown : sessions.length;
+                        return ListView.builder(
+                          controller: _scroll,
+                          padding: EdgeInsetsDirectional.only(
+                            start: 5.w,
+                            end: 5.w,
+                            top: 2.4.h,
+                            bottom: 5.h,
                           ),
-                        ),
-                        ...sessions.map((s) => _sessionCard(context, s)),
-                      ],
+                          // +1 for the section heading, which rides in the
+                          // list rather than above it so it scrolls away.
+                          itemCount: visible + 1,
+                          itemBuilder: (context, i) {
+                            if (i == 0) {
+                              return Padding(
+                                padding:
+                                    EdgeInsetsDirectional.only(bottom: 1.4.h),
+                                child: Text(
+                                  L.t('Last 30 days', 'آخر 30 يوماً'),
+                                  style: TextStyle(
+                                    fontSize: _kSection.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: NexusPalette.ink,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              );
+                            }
+                            return _sessionCard(context, sessions[i - 1]);
+                          },
+                        );
+                      },
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ── Filter ──────────────────────────────────────────────────────────────────
+
+  Widget _filterBar(BuildContext context, int coachCount, int selfCount) {
+    return Container(
+      padding: EdgeInsetsDirectional.only(
+          start: 5.w, end: 5.w, top: 1.8.h, bottom: 0.4.h),
+      child: Row(
+        children: [
+          _chip(context, _LogFilter.all,
+              L.t('All', 'الكل'), coachCount + selfCount),
+          SizedBox(width: 2.w),
+          _chip(context, _LogFilter.coach,
+              L.t("Coach's", 'المدرّب'), coachCount),
+          SizedBox(width: 2.w),
+          _chip(context, _LogFilter.self, L.t('Mine', 'خطتي'), selfCount),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(
+      BuildContext context, _LogFilter value, String label, int count) {
+    final on = _filter == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _setFilter(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: EdgeInsets.symmetric(vertical: 1.1.h),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? NexusPalette.ink : const Color(0xFFF2F2F7),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            '$label · $count',
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: on ? Colors.white : const Color(0xFF8E8E93),
+            ),
+          ),
         ),
       ),
     );
@@ -190,13 +348,13 @@ class WorkoutLogScreen extends ConsumerWidget {
             forceStrutHeight: true,
           ),
         ),
-        SizedBox(height: 0.4.h),
+        SizedBox(height: 0.6.h),
         Text(
           label,
           style: TextStyle(
             fontSize: _kStatLabel.sp,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.55),
+            color: Colors.white.withValues(alpha: 0.75),
           ),
         ),
       ],
@@ -341,7 +499,9 @@ class WorkoutLogScreen extends ConsumerWidget {
     final done = sets.where((raw) => (raw as Map)['skipped'] != true).length;
 
     return Container(
-      padding: EdgeInsets.only(top: isFirst ? 0.6.h : 1.6.h),
+      // More air than the type grew by. Bigger text in the same gaps reads
+      // tighter, not clearer — the spacing has to move with it.
+      padding: EdgeInsets.only(top: isFirst ? 0.8.h : 2.h),
       decoration: BoxDecoration(
         // A hairline between exercises. Without it seven names and twenty-one
         // chips ran together as one block and there was no telling where one
@@ -375,7 +535,7 @@ class WorkoutLogScreen extends ConsumerWidget {
                 child: Text(
                   '$done/${sets.length}',
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: _kSetCount.sp,
                     fontWeight: FontWeight.w700,
                     color: done == 0 ? NexusPalette.faint : NexusPalette.muted,
                   ),
@@ -384,18 +544,32 @@ class WorkoutLogScreen extends ConsumerWidget {
             ],
           ),
           if (sets.isNotEmpty) ...[
-            SizedBox(height: 0.9.h),
+            SizedBox(height: 1.1.h),
             Wrap(
-              spacing: 1.8.w,
-              runSpacing: 0.9.h,
+              spacing: 2.w,
+              runSpacing: 1.h,
               children: sets.map<Widget>((raw) {
                 final st = raw as Map;
                 final reps = st['reps']?.toString() ?? '-';
-                final kg = st['kg']?.toString() ?? '-';
+                final kgRaw = st['kg']?.toString() ?? '';
                 final skipped = st['skipped'] == true;
+
+                // Bodyweight reads as reps, not as "× 0kg".
+                //
+                // A pull-up or a plank logs no weight, and printing zero says
+                // the player lifted nothing — which is both wrong and the
+                // most prominent thing on the chip. The number that means
+                // something is the rep count.
+                final weight = double.tryParse(kgRaw) ?? 0;
+                final label = skipped
+                    ? L.t('skipped', 'متخطّاة')
+                    : weight > 0
+                        ? '$reps × ${kgRaw}${L.t('kg', 'كغم')}'
+                        : '$reps ${L.t('reps', 'عدّة')}';
+
                 return Container(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+                      EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.8.h),
                   decoration: BoxDecoration(
                     // Skipped is an ABSENCE, not a failure.
                     //
@@ -403,17 +577,22 @@ class WorkoutLogScreen extends ConsumerWidget {
                     // logged came out as a row of red alerts — the page looked
                     // like a list of errors rather than a record of a workout.
                     // Grey says "nothing here" without accusing anyone.
-                    color: skipped ? Colors.white : NexusPalette.brand,
+                    //
+                    // But grey was white-on-near-white with faint text, which
+                    // made "nothing here" nearly invisible on a card that is
+                    // itself a light fill. A filled chip in a darker neutral
+                    // stays quiet next to the orange and is still legible.
+                    color: skipped
+                        ? const Color(0xFFEDEDF0)
+                        : NexusPalette.brand,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    skipped
-                        ? L.t('skipped', 'متخطّاة')
-                        : '$reps × $kg${L.t('kg', 'كغم')}',
+                    label,
                     style: TextStyle(
                       fontSize: _kSetChip.sp,
                       fontWeight: FontWeight.w700,
-                      color: skipped ? NexusPalette.faint : Colors.white,
+                      color: skipped ? NexusPalette.muted : Colors.white,
                     ),
                   ),
                 );
