@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import 'coach_workout_builder_screen.dart';
@@ -65,7 +66,10 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         ),
         iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
         actions: [
-          if (template != null)
+          // Same gate as the body: renaming is a write, and the rule refuses
+          // it on a template that is not the coach's.
+          if (template != null &&
+              template.canEdit(ref.watch(authStateProvider).asData?.value?.uid))
             IconButton(
               tooltip: 'إعادة تسمية القالب',
               icon: const Icon(Icons.drive_file_rename_outline_rounded,
@@ -79,7 +83,14 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               child: Text('القالب غير موجود',
                   style: TextStyle(fontSize: 13.sp, color: Colors.black54)),
             )
-          : _body(context, ref, template),
+          // A shared template opens read-only rather than not at all: the
+          // coach still needs to see what is in it before deciding to copy
+          // it. Every control that writes is what is withheld — the rule
+          // refuses those writes anyway, so showing them would only be a
+          // promise the server breaks.
+          : template.canEdit(ref.watch(authStateProvider).asData?.value?.uid)
+              ? _body(context, ref, template)
+              : _readOnlyBody(context, template),
     );
   }
 
@@ -89,6 +100,123 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
     final name = routine?.routineName.trim() ?? '';
     if (name.isEmpty || _genericNames.contains(name)) return 'تمرين ${index + 1}';
     return name;
+  }
+
+  // ── Read-only ─────────────────────────────────────────────────────────────
+
+  /// The same list without anything that writes.
+  ///
+  /// Shown for a template handed down from the admin panel. Tapping a card
+  /// does nothing here, so there is no editor to open and fail to save from;
+  /// the way to change one of these is to copy it from "قوالبي" first, which
+  /// the banner says.
+  Widget _readOnlyBody(BuildContext context, CoachWorkoutTemplate t) {
+    final slots = t.trainingDays;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
+      children: [
+        Container(
+          padding: EdgeInsets.all(3.5.w),
+          margin: EdgeInsets.only(bottom: 2.h),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A64B0).withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(3.w),
+            border: Border.all(
+                color: const Color(0xFF0A64B0).withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.lock_outline_rounded,
+                  color: Color(0xFF0A64B0), size: 20),
+              SizedBox(width: 2.5.w),
+              Expanded(
+                child: Text(
+                  'هذا القالب من الإدارة — بتقدر تشوفه وترسله، بس ما بتقدر '
+                  'تعدّله. إذا بدك تغيّر فيه، انسخه لقوالبك من «قوالبي».',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: const Color(0xFF1C1C1E),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(right: 1.w, bottom: 1.2.h),
+          child: Text(
+            '${slots.length} ${slots.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF8E8E93),
+            ),
+          ),
+        ),
+        for (var i = 0; i < slots.length; i++)
+          _readOnlyTile(t.days[slots[i]], i),
+      ],
+    );
+  }
+
+  Widget _readOnlyTile(RoutineModel? routine, int index) {
+    final count = routine?.exercises.length ?? 0;
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.4.h),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3.5.w),
+        border: Border.all(color: const Color(0xFFECECEC)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 9.w,
+            height: 9.w,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFF8E8E93),
+              borderRadius: BorderRadius.circular(2.w),
+            ),
+            child: Text(
+              '${index + 1}',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _titleFor(routine, index),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1C1C1E),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 0.3.h),
+                Text(
+                  '$count ${count == 1 ? 'تمرين' : 'تمارين'}',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    color: const Color(0xFF8E8E93),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ── Body ──────────────────────────────────────────────────────────────────

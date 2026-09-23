@@ -41,6 +41,28 @@ class CoachWorkoutTemplate {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// Which gyms may see this template. `['*']` means every gym.
+  ///
+  /// A coach's own template has an EMPTY list — it is found by coachId, the
+  /// way it always was, and nothing about that query changed. The list exists
+  /// for templates written by staff above the gym, who need to hand the same
+  /// program to one gym or to all of them without becoming a coach in each.
+  ///
+  /// Empty on every template written before this field existed, which is why
+  /// the own-templates query still stands on its own rather than being folded
+  /// into a single query over this list: no migration, and a coach's view of
+  /// their own work cannot be changed by a field they never set.
+  final List<String> visibleToGyms;
+
+  /// The role that created this template — 'super_admin' for one written from
+  /// the admin panel, empty for a coach's own.
+  ///
+  /// Read-only is a UI decision, not a storage one: the rules below are what
+  /// actually stop a coach writing to a template that is not theirs. This
+  /// field is how the app knows to offer "copy to my templates" instead of an
+  /// edit button that would fail.
+  final String createdByRole;
+
   const CoachWorkoutTemplate({
     required this.id,
     required this.name,
@@ -49,9 +71,20 @@ class CoachWorkoutTemplate {
     required this.days,
     this.createdAt,
     this.updatedAt,
+    this.visibleToGyms = const [],
+    this.createdByRole = '',
   });
 
   bool get isEmpty => days.isEmpty;
+
+  /// Whether this template came from above the gym rather than from a coach.
+  bool get isFromStaff => createdByRole.isNotEmpty;
+
+  /// Whether [uid] may edit this template directly.
+  ///
+  /// Mirrors the Firestore rule. Asking here first means the app never offers
+  /// a control whose write the server is going to refuse.
+  bool canEdit(String? uid) => !isFromStaff && uid != null && coachId == uid;
 
   /// The slot keys holding a workout, in pool order.
   ///
@@ -118,6 +151,9 @@ class CoachWorkoutTemplate {
       days: out,
       createdAt: parseDate(data['createdAt']),
       updatedAt: parseDate(data['updatedAt']),
+      visibleToGyms:
+          (data['visibleToGyms'] as List?)?.cast<String>() ?? const [],
+      createdByRole: data['createdByRole'] as String? ?? '',
     );
   }
 }
@@ -253,6 +289,41 @@ final playerPlanSourceProvider = StreamProvider.family<PlanPrefs, String>((
       });
 });
 
+/// The signed-in coach's own templates. Unchanged from before sharing
+/// existed, deliberately — see the note in [coachWorkoutTemplatesProvider].
+final _ownTemplatesProvider =
+    StreamProvider.autoDispose<List<CoachWorkoutTemplate>>((ref) {
+  final authUser = ref.watch(authStateProvider).asData?.value;
+  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  if (authUser == null || gymId == null || gymId.isEmpty) {
+    return Stream.value(const <CoachWorkoutTemplate>[]);
+  }
+  return FirebaseFirestore.instance
+      .collection('coachWorkoutTemplates')
+      .where('gymId', isEqualTo: gymId)
+      .where('coachId', isEqualTo: authUser.uid)
+      .snapshots()
+      .map((s) => s.docs.map(CoachWorkoutTemplate.fromDoc).toList());
+});
+
+/// Templates shared with this coach's gym, or with every gym.
+///
+/// Separate so that a failure here — a missing composite index, or rules that
+/// have not been deployed yet — surfaces as an error on THIS provider and
+/// leaves the coach's own templates showing.
+final _sharedTemplatesProvider =
+    StreamProvider.autoDispose<List<CoachWorkoutTemplate>>((ref) {
+  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  if (gymId == null || gymId.isEmpty) {
+    return Stream.value(const <CoachWorkoutTemplate>[]);
+  }
+  return FirebaseFirestore.instance
+      .collection('coachWorkoutTemplates')
+      .where('visibleToGyms', arrayContainsAny: [gymId, '*'])
+      .snapshots()
+      .map((s) => s.docs.map(CoachWorkoutTemplate.fromDoc).toList());
+});
+
 final coachWorkoutTemplatesProvider =
     StreamProvider.autoDispose<List<CoachWorkoutTemplate>>((ref) {
       final authUser = ref.watch(authStateProvider).asData?.value;
@@ -261,28 +332,46 @@ final coachWorkoutTemplatesProvider =
       if (authUser == null || gymId == null || gymId.isEmpty) {
         return Stream.value(const <CoachWorkoutTemplate>[]);
       }
-      return FirebaseFirestore.instance
-          .collection('coachWorkoutTemplates')
-          .where('gymId', isEqualTo: gymId)
-          .where('coachId', isEqualTo: authUser.uid)
-          .snapshots()
-          .map((snap) {
-            final templates = snap.docs
-                .map(CoachWorkoutTemplate.fromDoc)
-                .toList();
-            templates.sort((a, b) {
-              final ad =
-                  a.updatedAt ??
-                  a.createdAt ??
-                  DateTime.fromMillisecondsSinceEpoch(0);
-              final bd =
-                  b.updatedAt ??
-                  b.createdAt ??
-                  DateTime.fromMillisecondsSinceEpoch(0);
-              return bd.compareTo(ad);
-            });
-            return templates;
-          });
+      // TWO QUERIES, NOT ONE
+      // ────────────────────
+      // A coach's own templates are found by coachId, exactly as before.
+      // Templates handed down from the admin panel are found by the gyms they
+      // were shared with. Firestore cannot express "mine OR shared with my
+      // gym" as one indexed query across different fields — and more to the
+      // point it should not: leaving the own-templates query untouched means
+      // a coach's view of their own work cannot be broken by a field that
+      // only the second query reads. Templates written before sharing existed
+      // carry no visibleToGyms and simply never match the second.
+      //
+      // '*' is the every-gym marker, so arrayContainsAny covers a gym-specific
+      // share and a global one in the same pass.
+      //
+      // Combined by watching the two as separate providers rather than
+      // merging streams by hand: Riverpod already caches, re-emits and
+      // disposes them, and an error in one arrives as an AsyncError on that
+      // one alone — which is what keeps a failing shared query (a missing
+      // index, or rules not yet deployed) from blanking the coach's own list.
+      final mine = ref.watch(_ownTemplatesProvider).asData?.value ?? const [];
+      final shared = ref.watch(_sharedTemplatesProvider).asData?.value ?? const [];
+
+      // By id, so a template that matches both queries appears once.
+      final byId = <String, CoachWorkoutTemplate>{};
+      for (final t in [...mine, ...shared]) {
+        byId.putIfAbsent(t.id, () => t);
+      }
+      final templates = byId.values.toList();
+      templates.sort((x, y) {
+        // Staff templates first — they are the program the gym is meant to be
+        // running, and burying them under a coach's drafts is how a
+        // handed-down plan goes unused.
+        if (x.isFromStaff != y.isFromStaff) return x.isFromStaff ? -1 : 1;
+        final xd =
+            x.updatedAt ?? x.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final yd =
+            y.updatedAt ?? y.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return yd.compareTo(xd);
+      });
+      return Stream.value(templates);
     });
 
 /// Reads/writes the coach plan + the player's plan-source preference.

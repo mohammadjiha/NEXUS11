@@ -1373,9 +1373,29 @@ service cloud.firestore {
     match /coachWorkoutTemplates/{templateId} {
       allow read, write: if isSuperAdmin();
       allow read: if canManageGym() && resource.data.gymId == currentUserGymId();
+
+      // A template shared down from the admin panel is READABLE by the gyms
+      // it names, and by every gym when it carries '*'. There is no matching
+      // write rule on purpose: the update/delete clause below still requires
+      // coachId == request.auth.uid, so a coach can open a shared template
+      // and copy it, and cannot change or remove the original. The app offers
+      // "copy to my templates" instead of an edit button, but this is what
+      // actually enforces it — a modified client gets permission-denied.
+      allow read: if canManageGym() &&
+        'visibleToGyms' in resource.data &&
+        (currentUserGymId() in resource.data.visibleToGyms ||
+         '*' in resource.data.visibleToGyms);
+
       allow create: if canManageGym() &&
         request.resource.data.gymId == currentUserGymId() &&
         request.resource.data.coachId == request.auth.uid &&
+        // A coach cannot hand their own template to other gyms. Sharing is
+        // the admin panel's to do, and isSuperAdmin() above is what permits
+        // it — without this a coach could write visibleToGyms: ['*'] and put
+        // their draft in front of every gym in the system.
+        (!('visibleToGyms' in request.resource.data) ||
+         request.resource.data.visibleToGyms.size() == 0) &&
+        !('createdByRole' in request.resource.data) &&
         request.resource.data.name is string &&
         request.resource.data.name.size() > 0 &&
         request.resource.data.name.size() <= 80 &&
@@ -1385,7 +1405,18 @@ service cloud.firestore {
         withinSizeLimit(70000);
       allow update, delete: if canManageGym() &&
         resource.data.gymId == currentUserGymId() &&
-        resource.data.coachId == request.auth.uid;
+        resource.data.coachId == request.auth.uid &&
+        // Sharing is not editable from the app, only from the admin panel.
+        //
+        // Blocking it on create alone was not enough: a coach could create a
+        // plain template, which passes, and then UPDATE it to add
+        // visibleToGyms: ['*'] — putting their own draft in front of every
+        // gym in the system, from a rule that only ever looked at who owns
+        // the document. Both fields must come back unchanged.
+        request.resource.data.get('visibleToGyms', []) ==
+          resource.data.get('visibleToGyms', []) &&
+        request.resource.data.get('createdByRole', '') ==
+          resource.data.get('createdByRole', '');
     }
     match /coachNotifications/{notificationId} {
       allow read, write: if isSuperAdmin();

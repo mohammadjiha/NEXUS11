@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -183,7 +184,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   }
 
   Future<void> _send() async {
-    await showModalBottomSheet<void>(useSafeArea: true, 
+    await showModalBottomSheet<void>(useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -191,9 +192,59 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     );
   }
 
+  /// Take a template that is not yours and make one that is.
+  ///
+  /// The only thing a coach can do to a shared template other than send it.
+  /// The copy is an ordinary template of theirs — no visibleToGyms, no
+  /// createdByRole, which is also exactly what the create rule demands — so
+  /// from that moment it is theirs to edit, rename and delete, and the
+  /// original is untouched by any of it.
+  ///
+  /// The days are copied by value. Sharing the RoutineModel objects would
+  /// have been cheaper and wrong: two templates would point at one program,
+  /// and the coach's first edit would silently rewrite the admin's.
+  Future<void> _copyToMine() async {
+    final auth = ref.read(authStateProvider).asData?.value;
+    final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId;
+    if (auth == null || gymId == null || gymId.isEmpty) {
+      _toast('ما قدرنا نعرف ناديك. جرّب كمان مرة.');
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance.collection('coachWorkoutTemplates').add({
+        'name': _copyName(t.name),
+        'coachId': auth.uid,
+        'gymId': gymId,
+        'days': {
+          for (final e in t.days.entries) e.key: e.value.toJson(),
+        },
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      _toast('انتسخ لقوالبك. عدّل عليه براحتك.');
+    } catch (e) {
+      _toast('ما زبط النسخ. جرّب كمان مرة.');
+    }
+  }
+
+  /// "قاما ٦ أيام" → "قاما ٦ أيام (نسخة)".
+  ///
+  /// Capped at the 80 characters the create rule allows, counted on the
+  /// FINAL string: appending to a name already near the limit is what would
+  /// otherwise fail the write, and only on the templates with the longest
+  /// names.
+  static String _copyName(String original) {
+    const suffix = ' (نسخة)';
+    const room = 80 - suffix.length;
+    final base =
+        original.length > room ? original.substring(0, room).trim() : original;
+    return '$base$suffix';
+  }
+
   @override
   Widget build(BuildContext context) {
     final days = t.trainingDays;
+    final mine = t.canEdit(ref.watch(authStateProvider).asData?.value?.uid);
     return Container(
       margin: EdgeInsets.only(bottom: 1.6.h),
       decoration: BoxDecoration(
@@ -235,12 +286,38 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                           ),
                         ),
                         SizedBox(height: 0.4.h),
-                        Text(
-                          '${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: const Color(0xFF8E8E93),
-                          ),
+                        Row(
+                          children: [
+                            Text(
+                              '${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                color: const Color(0xFF8E8E93),
+                              ),
+                            ),
+                            // Says whose template this is, so the short menu
+                            // reads as a rule rather than a missing feature.
+                            if (t.isFromStaff) ...[
+                              SizedBox(width: 2.w),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 2.w, vertical: 0.2.h),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0A64B0)
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  'من الإدارة',
+                                  style: TextStyle(
+                                    fontSize: 10.5.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF0A64B0),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
@@ -253,13 +330,30 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                       if (v == 'send') _send();
                       if (v == 'rename') _rename();
                       if (v == 'delete') _delete();
+                      if (v == 'copy') _copyToMine();
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                          value: 'edit', child: Text('🏋️  تعديل التمارين')),
-                      PopupMenuItem(value: 'send', child: Text('📤  إرسال لمجموعة')),
-                      PopupMenuItem(value: 'rename', child: Text('✏️  إعادة تسمية')),
-                      PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),
+                    // Built per template, not const.
+                    //
+                    // A template shared down from the admin panel belongs to
+                    // whoever wrote it: the Firestore rule refuses an update
+                    // or delete from anyone else, so offering Edit, Rename
+                    // and Delete here would be offering three buttons that
+                    // end in permission-denied. Copy is what a coach can
+                    // actually do with one — take it and make it theirs.
+                    itemBuilder: (_) => [
+                      if (mine) ...const [
+                        PopupMenuItem(
+                            value: 'edit', child: Text('🏋️  تعديل التمارين')),
+                      ],
+                      const PopupMenuItem(
+                          value: 'send', child: Text('📤  إرسال لمجموعة')),
+                      const PopupMenuItem(
+                          value: 'copy', child: Text('📋  نسخ لقوالبي')),
+                      if (mine) ...const [
+                        PopupMenuItem(
+                            value: 'rename', child: Text('✏️  إعادة تسمية')),
+                        PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),
+                      ],
                     ],
                   ),
                   Icon(
