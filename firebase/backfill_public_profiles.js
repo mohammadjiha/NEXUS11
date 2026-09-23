@@ -55,6 +55,13 @@ const N = (d, f) => {
 const B = (d, f) => d.fields?.[f]?.booleanValue === true;
 
 function fv(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    return {
+      mapValue: {
+        fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fv(x)])),
+      },
+    };
+  }
   if (typeof v === "boolean") return { booleanValue: v };
   if (typeof v === "number")
     return Number.isInteger(v) ? { integerValue: v } : { doubleValue: v };
@@ -95,13 +102,16 @@ function fv(v) {
       [S(d, "firstName"), S(d, "lastName")].filter(Boolean).join(" ").trim() ||
       S(d, "name") || S(d, "displayName") || "";
 
-    // أثقل رقم في personalRecords — الخريطة نفسها لا تُنسخ.
-    let maxWeight = 0;
-    const pr = d.fields?.personalRecords?.mapValue?.fields || {};
-    for (const v of Object.values(pr)) {
-      const n = Number(v.doubleValue ?? v.integerValue ?? 0);
-      if (Number.isFinite(n) && n > maxWeight) maxWeight = n;
-    }
+    // الأرقام القياسية: أثقل خمسة بالاسم، وأثقلها رقماً مفرداً.
+    // نفس منطق topRecords في الدالة — أي اختلاف هنا يعني أن اللاعب يظهر
+    // بشكلٍ اليوم ويتبدّل شكله أول مرة يلمس فيها ملفه.
+    const prRaw = d.fields?.personalRecords?.mapValue?.fields || {};
+    const prs = Object.entries(prRaw)
+      .map(([k, v]) => [k, Number(v.doubleValue ?? v.integerValue ?? 0)])
+      .filter(([, v]) => Number.isFinite(v) && v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const personalRecords = Object.fromEntries(prs.slice(0, 5));
+    const maxWeight = prs.length ? prs[0][1] : 0;
 
     rows.push({
       uid, gymId, name,
@@ -110,6 +120,10 @@ function fv(v) {
       trophies: N(d, "trophies") || N(d, "cups"),
       strengthPoints: N(d, "strengthPoints"),
       maxWeight,
+      personalRecords,
+      currentStreak: N(d, "currentStreak"),
+      totalWorkouts: N(d, "totalSessionsCompleted"),
+      joinedAt: d.fields?.createdAt?.timestampValue || "",
     });
   }
 
@@ -127,9 +141,15 @@ function fv(v) {
   console.log(`\n  بلا اسم   : ${noName}${noName ? "  ← سيظهرون فارغين في القائمة" : ""}`);
   console.log(`  لهم صورة  : ${withPic}/${rows.length}`);
 
+  const withPR = rows.filter((r) => Object.keys(r.personalRecords).length).length;
+  console.log(`  لهم أرقام قياسية: ${withPR}/${rows.length}`);
+
   console.log("\n  أعلى ٥ بالكؤوس:");
-  [...rows].sort((a, b) => b.trophies - a.trophies).slice(0, 5).forEach((r, i) =>
-    console.log(`     ${i + 1}. ${(r.name || "(بلا اسم)").padEnd(28)} ${r.trophies} 🏆  ${r.maxWeight || "—"} kg`));
+  [...rows].sort((a, b) => b.trophies - a.trophies).slice(0, 5).forEach((r, i) => {
+    const n = Object.keys(r.personalRecords).length;
+    console.log(`     ${i + 1}. ${(r.name || "(بلا اسم)").padEnd(28)} ${r.trophies} 🏆  ` +
+      `${r.maxWeight || "—"} kg · ${n} رقم · ${r.totalWorkouts} تمرين`);
+  });
 
   if (!COMMIT) {
     console.log("\n── عرض فقط. ما انكتب إشي. ──");

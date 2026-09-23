@@ -1237,6 +1237,21 @@ async function sendFcmToUser(uid, title, body, data = {}) {
   }
 }
 
+/// The heaviest [n] entries of a personalRecords map, as a plain object.
+///
+/// Sorted by weight so a truncated list still holds the lifts worth showing —
+/// cutting the map at an arbitrary point would drop somebody's best squat and
+/// keep a warm-up.
+function topRecords(prs, n) {
+  return Object.fromEntries(
+    Object.entries(prs || {})
+      .map(([k, v]) => [k, Number(v)])
+      .filter(([, v]) => Number.isFinite(v) && v > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+  );
+}
+
 // ─── syncPublicProfile ────────────────────────────────────────────────────────
 // Mirrors the handful of fields one gym member may see of another into
 // publicProfiles/{uid}.
@@ -1281,6 +1296,7 @@ exports.syncPublicProfile = functions.firestore
     const WATCHED = [
       "firstName", "lastName", "name", "displayName", "photoUrl", "avatarId",
       "trophies", "cups", "strengthPoints", "personalRecords", "gymId",
+      "currentStreak", "totalSessionsCompleted", "createdAt",
       "deleted", "role",
     ];
     // Only write when something visible actually changed. users/{uid} is
@@ -1314,6 +1330,21 @@ exports.syncPublicProfile = functions.firestore
         trophies: Number(after.trophies ?? after.cups ?? 0) || 0,
         strengthPoints: Number(after.strengthPoints || 0) || 0,
         maxWeight,
+        // The lifts themselves, not just the heaviest.
+        //
+        // This was left out at first, on the reasoning that personalRecords
+        // is a training history and "what can they lift" is one number. That
+        // was wrong for the screen it feeds: one number with no exercise
+        // beside it says nothing, and three named lifts are the only reason
+        // a player opens somebody else's profile at all. It is what they
+        // came to compare.
+        //
+        // Capped at the top five by weight. The map grows with every
+        // exercise ever logged, and a profile card is not a spreadsheet.
+        personalRecords: topRecords(prs, 5),
+        currentStreak: Number(after.currentStreak || 0) || 0,
+        totalWorkouts: Number(after.totalSessionsCompleted || 0) || 0,
+        joinedAt: after.createdAt || null,
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
