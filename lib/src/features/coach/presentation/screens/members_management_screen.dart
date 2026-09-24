@@ -13,6 +13,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/avatar_catalog.dart';
@@ -386,23 +387,40 @@ class _MembersManagementScreenState
                 ],
               ),
               if (owes > 0)
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 2.5.w,
-                    vertical: 1.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE53935).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(2.w),
-                  ),
-                  child: Text(
-                    '${'coach_owes'.tr(context)} ${owes.toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFFE53935),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Paired with the red "owes" badge rather than placed on
+                    // its own: the amount and the way to ask for it should be
+                    // one glance, not two.
+                    WhatsAppDuesButton(
+                      phone: member.phone,
+                      playerName:
+                          '${member.firstName ?? ''} ${member.lastName ?? ''}'
+                              .trim(),
+                      amountDue: owes,
+                      compact: true,
                     ),
-                  ),
+                    SizedBox(width: 2.w),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 2.5.w,
+                        vertical: 1.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE53935).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(2.w),
+                      ),
+                      child: Text(
+                        '${'coach_owes'.tr(context)} ${owes.toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFFE53935),
+                        ),
+                      ),
+                    ),
+                  ],
                 )
               else
                 Container(

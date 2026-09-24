@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
@@ -706,7 +707,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
                 final days = p.subscriptionEnd!.difference(now).inDays;
                 return _buildExpiringRow(
-                    name, days, p.amountRemaining ?? 0);
+                    name, days, p.amountRemaining ?? 0, p.phone);
               }).toList(),
             ),
           ),
@@ -1071,7 +1072,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     );
   }
 
-  Widget _buildExpiringRow(String name, int days, double remaining) {
+  Widget _buildExpiringRow(
+      String name, int days, double remaining, String? phone) {
     final color = days <= 2
         ? const Color(0xFFFF3B30)
         : days <= 5
@@ -1117,6 +1119,16 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFFFF9500)),
             ),
+          SizedBox(width: 2.w),
+          // Beside the amount on purpose. This row is where the decision to
+          // chase someone actually gets made, and the message carries the very
+          // figure being read — nothing to look up, nothing to mistype.
+          WhatsAppDuesButton(
+            phone: phone,
+            playerName: name,
+            amountDue: remaining,
+            compact: true,
+          ),
         ],
       ),
     );

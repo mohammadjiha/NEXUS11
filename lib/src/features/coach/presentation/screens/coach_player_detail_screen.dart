@@ -14,6 +14,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../admin/data/admin_repository.dart' hide PaymentRecord;
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -537,6 +538,24 @@ class _CoachPlayerDetailScreenState
             '💰',
             'payment_label'.tr(context),
             () => setState(() => _currentTab = 4),
+          ),
+          SizedBox(width: 2.w),
+          // Right after Payment, because that is the tab the coach has just
+          // read the outstanding figure on. The message is prefilled with the
+          // same figure — no switching apps to look it up, no retyping it.
+          //
+          // Reaches a player who never installed NEXUS, which is most of
+          // them: WhatsApp is not our app, so it needs no token and no login.
+          _buildQaItem(
+            '📱',
+            'whatsapp_label'.tr(context),
+            () => openWhatsAppToPlayer(
+              context,
+              phone: player.phone,
+              playerName:
+                  '${player.firstName ?? ''} ${player.lastName ?? ''}'.trim(),
+              amountDue: player.amountRemaining,
+            ),
           ),
           SizedBox(width: 2.w),
           _buildQaItem(

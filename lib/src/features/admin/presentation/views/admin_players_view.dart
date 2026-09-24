@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/data/coach_repository.dart';
 import '../../../coach/presentation/screens/members_management_screen.dart';
@@ -1464,10 +1465,28 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                               ),
                             ),
                             SizedBox(height: 0.5.h),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: Colors.white30,
-                              size: 16.sp,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Its own tap target inside a tappable card.
+                                // HitTestBehavior.opaque on the button means
+                                // it wins the gesture, so this does not open
+                                // the detail sheet by accident.
+                                WhatsAppDuesButton(
+                                  phone: player.phone,
+                                  playerName:
+                                      '${player.firstName ?? ''} ${player.lastName ?? ''}'
+                                          .trim(),
+                                  amountDue: player.amountRemaining,
+                                  compact: true,
+                                ),
+                                SizedBox(width: 1.5.w),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Colors.white30,
+                                  size: 16.sp,
+                                ),
+                              ],
                             ),
                           ],
                         ),

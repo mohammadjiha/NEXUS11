@@ -3447,6 +3447,13 @@ exports.sendSubscriptionReminders = functions
     const snap = await db.collection("users").where("role", "==", "player").get();
 
     const REMINDER_DAYS = [3, 2, 1, 0];
+    // Days AFTER expiry on which an unpaid balance is chased again.
+    const OVERDUE_DAYS = [1, 3, 7, 14, 30];
+    // And BEFORE expiry, an unpaid balance is raised weekly — but only
+    // inside the last four weeks. A debt with three months left on the
+    // subscription is not yet a collection problem, and treating it as one
+    // is how an app gets muted before it has anything urgent to say.
+    const DUE_WEEKLY_MAX_DAYS = 28;
     const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
     const BATCH_LIMIT = 400;
@@ -3478,7 +3485,40 @@ exports.sendSubscriptionReminders = functions
       const subEndDay = new Date(Date.UTC(subEnd.getUTCFullYear(), subEnd.getUTCMonth(), subEnd.getUTCDate()));
       const daysLeft = Math.round((subEndDay.getTime() - today.getTime()) / MS_PER_DAY);
 
-      if (!REMINDER_DAYS.includes(daysLeft)) continue;
+      // OVERDUE_DAYS is why this is not a single `continue` any more.
+      //
+      // daysLeft goes negative the day after a subscription ends, matched
+      // nothing in REMINDER_DAYS, and hit `continue` — so a member went
+      // completely silent at the exact moment collection starts. The four
+      // reminders all landed BEFORE the money was late and none after.
+      //
+      // Now: the expiry notice still fires only on 3/2/1/0, but an unpaid
+      // balance keeps nudging afterwards on a decreasing cadence — day 1, 3,
+      // 7, 14, 30 past expiry. Not daily. A daily demand for money is how an
+      // app gets muted, and a muted app collects nothing.
+      const overdue = -daysLeft;
+      const amountRemaining = Number(data.amountRemaining || 0);
+      const owes = amountRemaining > 0;
+
+      const isReminderDay = REMINDER_DAYS.includes(daysLeft);
+      // `owes` is part of the condition, not just of what gets written.
+      // Without it the guard admitted a fully-paid member on every overdue
+      // day, walked the whole body, and enqueued nothing — five pointless
+      // passes per member per cycle, and a guard whose name no longer
+      // described what it let through.
+      const isOverdueDay =
+        owes && overdue > 0 && OVERDUE_DAYS.includes(overdue);
+      // The weekly pre-expiry nudge. Without this arm the outer guard still
+      // blocked every unpaid member who was not inside the four-day
+      // countdown — which was the whole point of decoupling the two, and a
+      // simulation caught that the first attempt had not actually done it.
+      const isWeeklyDueDay =
+        owes &&
+        daysLeft > 3 &&
+        daysLeft <= DUE_WEEKLY_MAX_DAYS &&
+        daysLeft % 7 === 0;
+
+      if (!isReminderDay && !isOverdueDay && !isWeeklyDueDay) continue;
 
       const uid = doc.id;
       const endDateStr = subEnd.toISOString().split("T")[0];
@@ -3488,21 +3528,38 @@ exports.sendSubscriptionReminders = functions
       const lastName = data.lastName || "";
       const name = [firstName, lastName].filter(Boolean).join(" ") || "عزيزي اللاعب";
 
-      const { title: exTitle, body: exBody } = _buildExpiryMessage(daysLeft, name);
+      // The expiry notice belongs to the countdown only. Sending "your
+      // subscription ends in 3 days" to someone 14 days past the end would
+      // be worse than silence.
+      if (isReminderDay) {
+        const { title: exTitle, body: exBody } = _buildExpiryMessage(daysLeft, name);
 
-      await enqueue(notifCol.doc(`expiry_${daysLeft}d_${endDateStr}`), {
-        title: exTitle,
-        body: exBody,
-        type: "subscription_reminder",
-        route: "/dashboard",
-        createdAt: FieldValue.serverTimestamp(),
-      });
+        await enqueue(notifCol.doc(`expiry_${daysLeft}d_${endDateStr}`), {
+          title: exTitle,
+          body: exBody,
+          type: "subscription_reminder",
+          route: "/dashboard",
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
 
-      const amountRemaining = Number(data.amountRemaining || 0);
-      if (amountRemaining > 0) {
-        await enqueue(notifCol.doc(`payment_reminder_${daysLeft}d_${endDateStr}`), {
-          title: "💰 تذكير بالمدفوعات",
-          body: `${name}، لديك مبلغ ${amountRemaining} JD غير مدفوع. يرجى التواصل مع المدرب لإتمام الدفع.`,
+      // The payment reminder used to be nested inside the expiry window, so a
+      // member owing 150 JD with a month left on their subscription was told
+      // nothing at all — the reminder only existed on four days of the month.
+      // A debt does not wait for a renewal date, so neither does this.
+      if (owes) {
+        // Keyed on the day offset so each nudge is its own document. The ID
+        // is deterministic, and onNotificationCreated fires on CREATE only —
+        // so a second run on the same day overwrites and pushes nothing.
+        const slot = isOverdueDay ? `over${overdue}d` : `${daysLeft}d`;
+        // `slot` is unique per day-offset either way, so the weekly arm and
+        // the countdown arm can never collide on the same document.
+        const late = overdue > 0;
+        await enqueue(notifCol.doc(`payment_reminder_${slot}_${endDateStr}`), {
+          title: late ? "⏰ مبلغ متأخّر" : "💰 تذكير بالمدفوعات",
+          body: late
+            ? `${name}، مضى ${overdue} يوم على انتهاء اشتراكك وباقي عليك ${amountRemaining} JD. تواصل مع المدرب لتجديد اشتراكك.`
+            : `${name}، لديك مبلغ ${amountRemaining} JD غير مدفوع. يرجى التواصل مع المدرب لإتمام الدفع.`,
           type: "payment_reminder",
           route: "/dashboard",
           createdAt: FieldValue.serverTimestamp(),
