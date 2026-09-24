@@ -245,13 +245,40 @@ class NotificationService {
   /// the rest of the session returns on this flag without a read or a write.
   static bool _tokenStored = false;
 
+  /// WHY `update` AND NOT `set(merge: true)`
+  /// ───────────────────────────────────────
+  /// merge-set CREATES the document when it is missing, and that matters
+  /// because this runs for whoever is signed in — including a uid that owns no
+  /// user document at all.
+  ///
+  /// That happens on a real path, not a hypothetical one. Password recovery
+  /// proves the phone number by calling `signInWithCredential` with the SMS
+  /// credential (forgot_phone_screen.dart), which signs the app in as the Auth
+  /// account that OWNS that number. For a phone-only account there is no
+  /// `users/{uid}` doc, and merge-set then did two harmful things at once:
+  ///
+  ///   • Firestore applies a write to the local cache before the server
+  ///     answers, so `watchUser` immediately received a phantom document
+  ///     holding nothing but these two fields — no `uid` — and
+  ///     `UserModel.fromMap` threw on the cast. That is the
+  ///     "type 'Null' is not a subtype of type 'String'" in the logs, twice,
+  ///     seconds after an OTP.
+  ///   • Where the number IS linked to a real member's account, the write
+  ///     succeeds (`fcmToken` is in selfEditableFields), so recovering a
+  ///     password would repoint that member's push notifications at the phone
+  ///     of whoever ran the recovery. On a shared family number that is a
+  ///     different person.
+  ///
+  /// `update` cannot create. On a missing document it throws `not-found`,
+  /// which the catch below logs and drops — exactly the right outcome: an
+  /// account with no profile has nothing to notify.
   static Future<void> _writeToken(String uid, String? token) async {
     if (token == null || token.isEmpty) return;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
         'fcmToken': token,
         'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
       _tokenStored = true;
     } catch (e) {
       debugPrint('NotificationService: could not save FCM token: $e');

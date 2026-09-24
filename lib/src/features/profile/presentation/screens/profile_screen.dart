@@ -136,6 +136,10 @@ class ProfileScreen extends ConsumerWidget {
     final userAsync = ref.watch(profileUserProvider);
 
     return userAsync.when(
+      // This sits inside Column > SingleChildScrollView (build(), above), so
+      // height here is unbounded. SkeletonListPage measures that itself and
+      // shrink-wraps — see the note on its build(). It used to throw and take
+      // the whole Scaffold's layout down with it.
       loading: () => const SkeletonListPage(count: 5),
       error: (e, st) =>
           Center(child: Text('${'error_loading_profile'.tr(context)}: $e')),

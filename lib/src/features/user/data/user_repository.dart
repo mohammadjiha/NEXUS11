@@ -425,7 +425,7 @@ class UserRepository {
     try {
       final doc = await _users.doc(uid).get();
       if (doc.exists && doc.data() != null) {
-        return UserModel.fromMap(doc.data()!);
+        return UserModel.fromMap(_withId(doc));
       }
       return null;
     } catch (e) {
@@ -434,11 +434,31 @@ class UserRepository {
     }
   }
 
+  /// The document's own data with `uid` forced to the document id.
+  ///
+  /// WHY NOT JUST READ THE FIELD
+  /// ───────────────────────────
+  /// `UserModel.fromMap` does `map['uid'] as String` — an unguarded cast, so a
+  /// document whose `uid` field is missing throws instead of parsing. The field
+  /// is redundant anyway: it is only ever written equal to the document id, and
+  /// the id is right here, guaranteed present, and cannot disagree with itself.
+  ///
+  /// This is not defensive decoration. Documents without the field reach this
+  /// code: anything created outside `UserModel.toMap()` (the super-admin panel,
+  /// a Cloud Function, a repair script) may omit it, and a local cache entry
+  /// from an in-flight partial write carries only the fields being written.
+  /// Reading the id instead means none of those can crash the stream that the
+  /// router and every screen depend on.
+  Map<String, dynamic> _withId(DocumentSnapshot<Map<String, dynamic>> doc) => {
+        ...doc.data()!,
+        'uid': doc.id,
+      };
+
   /// Real-time stream of a user document — used by [currentUserModelProvider].
   Stream<UserModel?> watchUser(String uid) {
     return _users.doc(uid).snapshots().map((doc) {
       if (doc.exists && doc.data() != null) {
-        return UserModel.fromMap(doc.data()!);
+        return UserModel.fromMap(_withId(doc));
       }
       return null;
     });

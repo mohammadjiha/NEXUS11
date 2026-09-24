@@ -151,7 +151,14 @@ class CoachRepository {
           })
           .map((doc) {
             try {
-              return UserModel.fromMap(doc.data());
+              // `uid` comes from the document id, not the field. The field is
+              // only ever written equal to the id, but a document created
+              // outside UserModel.toMap() (admin panel, Cloud Function, repair
+              // script) can omit it — and fromMap casts it unguarded, so it
+              // would throw. The catch below would then swallow the throw and
+              // the player would simply be MISSING from their coach's roster,
+              // with nothing logged anywhere.
+              return UserModel.fromMap({...doc.data(), 'uid': doc.id});
             } catch (e) {
               return null;
             }
@@ -785,7 +792,12 @@ class CoachRepository {
 
     final historyRef = _firestore.collection('coachNotifications').doc();
     final targetNames = targets.map(_displayName).toList();
-    final senderName = _displayName(UserModel.fromMap(currentUserData!));
+    // Same reason as the roster above: read the id, not the field. Here the
+    // throw would not be swallowed — it would surface as a failure to send a
+    // notification the coach had already queued.
+    final senderName = _displayName(
+      UserModel.fromMap({...currentUserData!, 'uid': currentUserDoc.id}),
+    );
 
     // Each target costs TWO writes (notification doc + lastNotifAt update),
     // and a Firestore batch is hard-capped at 500 operations. The old code put

@@ -211,16 +211,39 @@ class SkeletonListPage extends StatelessWidget {
   final int count;
   final EdgeInsetsGeometry? padding;
 
+  /// WHY THIS MEASURES ITS PARENT INSTEAD OF TRUSTING IT
+  /// ───────────────────────────────────────────────────
+  /// A vertical ListView placed where height is unbounded — a Column inside a
+  /// SingleChildScrollView, which is how profile_screen builds its body —
+  /// throws "Vertical viewport was given unbounded height". The throw does not
+  /// stay local: every ancestor up to the Scaffold then fails to lay out, so
+  /// the screen paints nothing AND cannot be tapped ("Cannot hit test a render
+  /// box with no size"). Roughly thirty exceptions a frame, for as long as the
+  /// data is loading.
+  ///
+  /// `shrinkWrap: true` fixes that case and would be wrong as a blanket
+  /// default: in a BOUNDED parent it sizes to its children instead of filling
+  /// the space, and since the physics below never scroll, a count taller than
+  /// the viewport would overflow with no way to reach the bottom.
+  ///
+  /// A constructor flag would put the choice on the caller — and there are
+  /// ~57 call sites, so that is 57 chances to get it wrong and one more
+  /// blank screen each time somebody wraps a loading view in a scroll view
+  /// later. The constraints already carry the answer, so this asks them.
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      // Never scrollable: this stands in for content that has not loaded, and
-      // a skeleton that scrolls invites the player to pull on a list that is
-      // not there yet.
-      physics: const NeverScrollableScrollPhysics(),
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-      itemCount: count,
-      itemBuilder: (_, _) => const SkeletonListTile(),
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView.builder(
+        shrinkWrap: !constraints.hasBoundedHeight,
+        // Never scrollable: this stands in for content that has not loaded, and
+        // a skeleton that scrolls invites the player to pull on a list that is
+        // not there yet.
+        physics: const NeverScrollableScrollPhysics(),
+        padding:
+            padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+        itemCount: count,
+        itemBuilder: (_, _) => const SkeletonListTile(),
+      ),
     );
   }
 }
