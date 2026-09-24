@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Background plate of the adaptive launcher icon, referenced by
+         mipmap-anydpi-v26/ic_launcher.xml.
+
+         RESTORED. This file already existed and held only this colour; a
+         previous edit here rewrote the whole file to add the notification
+         tint below and took it with it. Nothing in Dart or Gradle mentions
+         it, so the loss surfaced only as an Android resource-linking failure
+         at build time — `resource color/ic_launcher_background not found`.
+
+         Anything added to this file goes BESIDE this, never instead of it. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+
     <!-- Accent applied by Android to the notification silhouette and to the
          app name in the shade.
 
