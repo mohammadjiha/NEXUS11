@@ -561,10 +561,25 @@ bool _isAuthRoundTripUrl(String s) =>
 ///
 /// An unmatched location that IS '/'-rooted is a genuine bad route and still
 /// gets the recovery screen, which is what that screen is for.
+/// ADDENDUM — WHY THE SHAPE TESTS ABOVE WERE NOT ENOUGH ON iOS
+/// ───────────────────────────────────────────────────────────
+/// The reasoning above assumed a callback either carries a scheme or is not
+/// '/'-rooted. A screenshot from 1.3.1 on iPhone disproved it: the player
+/// landed on _RouterRecoveryScreen, which is the branch taken when this
+/// function returns FALSE. So the URL Firebase handed back was '/'-rooted and
+/// matched none of _isAuthRoundTripUrl's four strings — a fifth shape.
+///
+/// Chasing shapes is the losing move; there is always another one. But the
+/// screen that started the hop knows something no URL inspection can: whether
+/// a phone verification is in the air right now. During those two minutes an
+/// unmatched location is overwhelmingly the browser coming back, whatever it
+/// looks like. Outside them, a bad route is still a bad route and still gets
+/// the recovery screen.
 bool _isExternalCallback(Uri uri) {
   if (uri.hasScheme) return true;
   final s = uri.toString();
-  return !s.startsWith('/') || _isAuthRoundTripUrl(s);
+  if (!s.startsWith('/') || _isAuthRoundTripUrl(s)) return true;
+  return PendingPhoneVerification.inFlight;
 }
 
 void _rememberLocation(String loc) {

@@ -52,9 +52,33 @@ class PendingPhoneVerification {
   static int? resendToken;
   static String phone = '';
 
-  /// Set when the browser hop is expected, so the router can tell a returning
-  /// callback from a genuinely bad route.
-  static bool inFlight = false;
+  /// When the browser hop could still hand control back.
+  ///
+  /// WHY A DEADLINE AND NOT A BOOLEAN
+  /// ────────────────────────────────
+  /// This exists so app_router can tell a returning reCAPTCHA callback from a
+  /// genuinely bad route. As a plain bool it was raised before
+  /// `verifyPhoneNumber` and lowered again inside `codeSent` — and that is one
+  /// step too early. The iOS order is: the player solves reCAPTCHA in the
+  /// browser → Firebase accepts the token → the SMS request goes out →
+  /// `codeSent` fires → and only THEN does the browser close and hand the URL
+  /// back to the app. The flag was already false by the time the thing it was
+  /// meant to identify arrived, so the callback fell through to the router's
+  /// recovery screen — the "جارٍ إعادة توجيهك…" spinner.
+  ///
+  /// A deadline cannot be lowered too early by a callback firing out of the
+  /// order someone assumed. Two minutes is longer than any hop and short
+  /// enough that a genuinely broken route a minute later still gets the
+  /// recovery screen it deserves.
+  static DateTime? _hopDeadline;
+
+  /// True while a browser hand-back is still plausible.
+  static bool get inFlight =>
+      _hopDeadline != null && DateTime.now().isBefore(_hopDeadline!);
+
+  /// Call immediately before anything that may open the browser.
+  static void expectHop() =>
+      _hopDeadline = DateTime.now().add(const Duration(minutes: 2));
 
   static bool get hasCode =>
       (verificationId ?? '').isNotEmpty;
@@ -63,7 +87,7 @@ class PendingPhoneVerification {
     verificationId = null;
     resendToken = null;
     phone = '';
-    inFlight = false;
+    _hopDeadline = null;
   }
 }
 
@@ -193,7 +217,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
     // The browser hop may start on the next line. Marked BEFORE the call so
     // a callback that arrives faster than the setState still finds the flag.
-    PendingPhoneVerification.inFlight = true;
+    PendingPhoneVerification.expectHop();
     setState(() { _isLoading = true; _error = null; });
 
     await FirebaseAuth.instance.verifyPhoneNumber(
@@ -221,7 +245,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         PendingPhoneVerification.verificationId = verificationId;
         PendingPhoneVerification.resendToken = resendToken;
         PendingPhoneVerification.phone = phone;
-        PendingPhoneVerification.inFlight = false;
+        // Deliberately NOT ending the hop window here. On iOS the browser
+        // hands its URL back AFTER this fires — see _hopDeadline's note.
 
         if (!mounted) return;
         setState(() {
@@ -235,7 +260,6 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       },
       codeAutoRetrievalTimeout: (verificationId) {
         PendingPhoneVerification.verificationId = verificationId;
-        PendingPhoneVerification.inFlight = false;
         _verificationId = verificationId;
       },
     );
