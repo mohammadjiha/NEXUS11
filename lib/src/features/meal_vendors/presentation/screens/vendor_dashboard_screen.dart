@@ -55,7 +55,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       body: SafeArea(
         child: vid.when(
           loading: () => const SkeletonListPage(count: 4),
-          error: (_, __) => _problem(
+          error: (_, _) => _problem(
             L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك'),
           ),
           data: (vendorId) {
@@ -181,7 +181,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final stream = ref.watch(_vendorOrdersProvider(vendorId));
     return stream.when(
       loading: () => const SkeletonListPage(count: 4),
-      error: (e, __) => _problem(
+      error: (e, _) => _problem(
         L.t('Could not load orders', 'تعذّر تحميل الطلبات'),
       ),
       data: (all) {

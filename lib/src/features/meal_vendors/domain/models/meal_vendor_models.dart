@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 /// Meal kitchens, their menus, and the orders players place with them.
 ///
 /// WHY A KITCHEN IS NOT A GYM
@@ -24,6 +22,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 ///
 /// `ShopOrder` already works this way; this follows it on purpose.
 library;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // ── Vendor ────────────────────────────────────────────────────────────────
 
