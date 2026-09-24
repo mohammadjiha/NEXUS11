@@ -259,6 +259,7 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
     <button class="nav-item" id="nav-resources" onclick="showPage('resources')"><span class="nav-icon">📚</span>المكتبة</button>
     <button class="nav-item" id="nav-shopproducts" onclick="showPage('shopproducts')"><span class="nav-icon">🛍️</span>منتجات المتجر</button>
     <button class="nav-item" id="nav-shoporders" onclick="showPage('shoporders')"><span class="nav-icon">📦</span>طلبات المتجر</button>
+    <button class="nav-item" id="nav-vendors" onclick="showPage('vendors')"><span class="nav-icon">🍱</span>المطابخ</button>
     <div class="sidebar-section">إدارة</div>
     <button class="nav-item" id="nav-broadcast" onclick="openBroadcastAll()" style="color:var(--orange)"><span class="nav-icon">📢</span>إشعار عام</button>
     <button class="nav-item" id="nav-create" onclick="openCreateModal()"><span class="nav-icon">➕</span>نادي جديد</button>
@@ -539,6 +540,16 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <button class="btn-add" onclick="openResourceEditor()">➕ مادة جديدة</button>
       </div>
       <div id="resources-list"></div>
+    </div>
+
+    <div class="page" id="page-vendors">
+      <div class="page-title">المطابخ 🍱</div>
+      <div class="page-sub">شركات الوجبات الجاهزة. المطبخ يدخل من التطبيق نفسه بحسابه، ويرى طلباته فقط — لا يصل إلى المستخدمين ولا إلى الأندية.</div>
+      <div class="section-header">
+        <div class="section-title" id="vd-count">0 مطبخ</div>
+        <button class="btn-add" onclick="openVendorCreate()">➕ مطبخ جديد</button>
+      </div>
+      <div id="vendors-list"></div>
     </div>
 
     <div class="page" id="page-shopproducts">
@@ -1184,6 +1195,44 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
 </div>
 
 <!-- ══════════ BROADCAST ALL USERS MODAL ══════════ -->
+<div class="modal-overlay" id="vendor-create-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title">🍱 مطبخ جديد</div>
+      <button class="modal-close" onclick="closeModal('vendor-create-modal')">✕</button>
+    </div>
+    <div style="padding:14px 18px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.35);border-radius:10px;margin-bottom:14px;color:var(--orange);font-size:13px;line-height:1.7">
+      ⚠️ سيُنشأ حساب دخول للمطبخ على التطبيق. كلمة المرور تظهر <b>مرّة واحدة فقط</b> بعد الإنشاء — انسخها وسلّمها لهم، فهي لا تُحفظ في أي مكان.
+    </div>
+    <label class="field-label">اسم المطبخ</label>
+    <input class="field-input" id="vd-name" placeholder="مثال: مطبخ البروتين">
+    <label class="field-label">البريد الإلكتروني (للدخول)</label>
+    <input class="field-input" id="vd-email" type="email" placeholder="kitchen@example.com">
+    <label class="field-label">الهاتف</label>
+    <input class="field-input" id="vd-phone" placeholder="+9627...">
+    <label class="field-label">الوصف</label>
+    <input class="field-input" id="vd-desc" placeholder="وجبات رياضية بماكروز محسوبة">
+    <label class="field-label">مناطق التوصيل (افصل بفاصلة)</label>
+    <input class="field-input" id="vd-areas" placeholder="عمان, الزرقاء">
+    <div style="display:flex;gap:10px">
+      <div style="flex:1">
+        <label class="field-label">نسبة العمولة %</label>
+        <input class="field-input" id="vd-comm" type="number" min="0" max="100" value="10">
+      </div>
+      <div style="flex:1">
+        <label class="field-label">أقل طلب (د.أ)</label>
+        <input class="field-input" id="vd-min" type="number" min="0" value="0">
+      </div>
+    </div>
+    <div id="vd-error" style="display:none;color:#ff6b6b;font-size:13px;margin-top:10px"></div>
+    <div id="vd-result" style="display:none;margin-top:14px;padding:14px;background:rgba(52,199,89,.1);border:1px solid rgba(52,199,89,.4);border-radius:10px;font-size:13px;line-height:1.9"></div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-cancel" onclick="closeModal('vendor-create-modal')">إلغاء</button>
+      <button id="vd-save-btn" onclick="doCreateVendor()" style="padding:10px 20px;background:var(--orange);border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:700">إنشاء المطبخ</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="broadcast-modal">
   <div class="modal">
     <div class="modal-header">
@@ -2084,6 +2133,7 @@ function showPage(page) {
     payments:loadPaymentsPage,messages:loadMessagesPage,
     invoices:loadInvoicesPage,feedback:renderFeedback,
     shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage,
+    vendors:loadVendorsPage,
     resources:loadResourcesPage,
     workouttemplates:loadWorkoutTemplatesPage})[page]?.();
 }
@@ -3286,6 +3336,139 @@ window.deletePaymentRecord = (uid, payId) => {
 
 // ── Confirm + Delete ──
 // confirmDelete defined below (soft-delete version)
+
+// ── Meal vendors ───────────────────────────────────────────────────────────
+//
+// A kitchen is the only actor here that lives OUTSIDE every gym. It has no
+// gymId, it never appears in a gym's roster, and the Firestore rules refuse it
+// any read beyond its own orders and its own menu. This page is the one place
+// its account can be brought into existence.
+window.openVendorCreate = function openVendorCreate() {
+  ['vd-name','vd-email','vd-phone','vd-desc','vd-areas'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('vd-comm').value = '10';
+  document.getElementById('vd-min').value = '0';
+  document.getElementById('vd-error').style.display = 'none';
+  document.getElementById('vd-result').style.display = 'none';
+  document.getElementById('vd-save-btn').style.display = '';
+  document.getElementById('vendor-create-modal').classList.add('open');
+};
+
+window.doCreateVendor = async function doCreateVendor() {
+  const val = id => document.getElementById(id).value.trim();
+  const errEl = document.getElementById('vd-error');
+  const resEl = document.getElementById('vd-result');
+  const name = val('vd-name'), email = val('vd-email');
+  if (!name || !email) {
+    errEl.textContent = 'الاسم والبريد مطلوبان'; errEl.style.display = 'block'; return;
+  }
+  errEl.style.display = 'none';
+  const btn = document.getElementById('vd-save-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> جاري الإنشاء...';
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const resp = await fetch(
+      'https://us-central1-nexus-90e55.cloudfunctions.net/createMealVendor',
+      { method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+idToken },
+        body: JSON.stringify({ data: {
+          name, email,
+          phone: val('vd-phone'),
+          description: val('vd-desc'),
+          areas: val('vd-areas').split(',').map(a=>a.trim()).filter(Boolean),
+          commissionPercent: Number(val('vd-comm')||0),
+          minOrderAmount: Number(val('vd-min')||0),
+        }}) }
+    );
+    const json = await resp.json();
+    if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+    const r = json.result || {};
+    // Shown once and never again — the function does not store it, so this is
+    // the only moment it exists anywhere a human can read it.
+    resEl.innerHTML =
+      '✅ تم إنشاء المطبخ<br><b>المعرّف:</b> ' + r.vendorId +
+      '<br><b>البريد:</b> ' + r.email +
+      '<br><b>كلمة المرور:</b> <code style="background:#0006;padding:3px 8px;border-radius:6px;user-select:all">' + r.password + '</code>' +
+      '<br><span style="color:var(--orange)">انسخها الآن — لن تظهر مرّة أخرى.</span>';
+    resEl.style.display = 'block';
+    btn.style.display = 'none';
+    showToast('✅ تم إنشاء المطبخ', 'success');
+    loadVendorsPage();
+  } catch (e) {
+    errEl.textContent = 'خطأ: ' + (e.message || e);
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.innerHTML = 'إنشاء المطبخ';
+  }
+};
+
+async function loadVendorsPage() {
+  const box = document.getElementById('vendors-list');
+  box.innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted)">جاري التحميل...</div>';
+  try {
+    const snap = await db.collection('vendors').get();
+    const vendors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    document.getElementById('vd-count').textContent = vendors.length + ' مطبخ';
+    if (!vendors.length) {
+      box.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">ما في مطابخ بعد</div>';
+      return;
+    }
+    // Counts are fetched per vendor rather than by reading every order once
+    // and grouping: there are a handful of kitchens and the alternative reads
+    // the entire orders collection into the browser on every page open.
+    const rows = await Promise.all(vendors.map(async v => {
+      const [prod, ord] = await Promise.all([
+        db.collection('vendorProducts').where('vendorId','==',v.id).get(),
+        db.collection('mealOrders').where('vendorId','==',v.id).get(),
+      ]);
+      const orders = ord.docs.map(d => d.data());
+      const delivered = orders.filter(o => o.status === 'delivered');
+      const revenue = delivered.reduce((s,o) => s + Number(o.totalAmount||0), 0);
+      const due = delivered.reduce((s,o) => s + Number(o.commission||0), 0);
+      const live = orders.filter(o => !['delivered','cancelled'].includes(o.status)).length;
+      return { v, products: prod.size, orders: orders.length, live, revenue, due };
+    }));
+    box.innerHTML = rows.map(r => `
+      <div class="gym-card" style="margin-bottom:12px;display:block">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="font-size:17px;font-weight:800">${esc(r.v.name||'—')}</div>
+          <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:${r.v.isActive===false?'rgba(255,59,48,.15)':'rgba(52,199,89,.15)'};color:${r.v.isActive===false?'#ff6b6b':'#34c759'}">${r.v.isActive===false?'موقوف':'نشط'}</span>
+          <span style="font-size:12px;color:var(--muted)">${esc(r.v.id)}</span>
+          <div style="flex:1"></div>
+          <button class="btn-cancel" onclick="toggleVendorActive('${r.v.id}',${r.v.isActive===false})">${r.v.isActive===false?'تفعيل':'إيقاف'}</button>
+        </div>
+        <div style="margin-top:6px;color:var(--muted);font-size:13px">
+          ${esc(r.v.description||'')}${r.v.phone?' · '+esc(r.v.phone):''}${(r.v.areas||[]).length?' · '+esc((r.v.areas||[]).join('، ')):''}
+        </div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)">
+          ${vdStat('المنتجات', r.products)}
+          ${vdStat('كل الطلبات', r.orders)}
+          ${vdStat('قيد التنفيذ', r.live)}
+          ${vdStat('المبيعات', r.revenue.toFixed(0)+' د.أ')}
+          ${vdStat('عمولتنا', r.due.toFixed(1)+' د.أ')}
+          ${vdStat('النسبة', (r.v.commissionPercent||0)+'%')}
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    box.innerHTML = '<div style="padding:30px;text-align:center;color:#ff6b6b">خطأ: '+esc(e.message||String(e))+'</div>';
+  }
+}
+
+function vdStat(label, value) {
+  return '<div><div style="font-size:11px;color:var(--muted);letter-spacing:.3px">'+label+
+         '</div><div style="font-size:16px;font-weight:800;margin-top:2px">'+value+'</div></div>';
+}
+
+window.toggleVendorActive = async function toggleVendorActive(vendorId, makeActive) {
+  try {
+    await db.collection('vendors').doc(vendorId).update({ isActive: !!makeActive });
+    showToast(makeActive ? '✅ تم التفعيل' : '⏸️ تم الإيقاف', 'success');
+    loadVendorsPage();
+  } catch (e) { showToast('خطأ: '+(e.message||e), 'error'); }
+};
+
+window.loadVendorsPage = loadVendorsPage;
 
 // ── Global Broadcast (all users via Cloud Function) ──
 window.openBroadcastAll = function openBroadcastAll() {

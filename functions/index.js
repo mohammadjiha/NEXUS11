@@ -3220,6 +3220,125 @@ exports.broadcastToAllUsers = functions
     return { success: true, sentCount: sentTo };
   });
 
+// ─── createMealVendor ─────────────────────────────────────────────────────────
+// Super admin only. Creates a kitchen: an Auth account, its user document with
+// role `vendor` + vendorId, and the vendors/{id} profile.
+//
+// THIS IS THE ONLY PLACE vendorId IS EVER GRANTED.
+//
+// firestore.rules lets a vendor read every order addressed to it — including a
+// member's name, phone and home address. The whole boundary therefore rests on
+// nobody being able to hand themselves that field. selfEditableFields() is an
+// allowlist that omits it, the users rules never accept it from a client, and
+// this function refuses anyone who is not a super admin. Three independent
+// locks, because one of them will eventually be edited by someone who has
+// forgotten why it was there.
+//
+// The password is generated here and returned ONCE, in the response. It is
+// never stored in Firestore: a readable password on a document is a password
+// that leaks with the document.
+exports.createMealVendor = functions
+  .runWith({ timeoutSeconds: 60, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
+    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+
+    const name = String((data && data.name) || "").trim();
+    const email = String((data && data.email) || "").trim().toLowerCase();
+    const phone = String((data && data.phone) || "").trim();
+    const description = String((data && data.description) || "").trim();
+    const areas = Array.isArray(data && data.areas) ? data.areas.map(String) : [];
+    const commissionPercent = Number((data && data.commissionPercent) || 0);
+    const minOrderAmount = Number((data && data.minOrderAmount) || 0);
+
+    if (!name || !email) {
+      throw new functions.https.HttpsError("invalid-argument", "name and email required.");
+    }
+    if (!(commissionPercent >= 0 && commissionPercent <= 100)) {
+      throw new functions.https.HttpsError("invalid-argument", "commissionPercent must be 0..100.");
+    }
+
+    // Refuse to touch an existing account. Promoting whatever happens to sit
+    // on this address — a player, a coach — would grant it the vendor read
+    // scope, which is the one privilege escalation this whole design exists
+    // to prevent.
+    try {
+      await admin.auth().getUserByEmail(email);
+      throw new functions.https.HttpsError(
+        "already-exists",
+        "هذا البريد مستخدم بالفعل — استخدم بريداً آخر للمطبخ.",
+      );
+    } catch (e) {
+      if (e instanceof functions.https.HttpsError) throw e;
+      if (e.code !== "auth/user-not-found") {
+        throw new functions.https.HttpsError("internal", e.message || String(e));
+      }
+    }
+
+    // 20 chars from crypto, not Math.random. A kitchen password is the key to
+    // every delivery address that kitchen has ever been sent.
+    const password = require("crypto").randomBytes(15).toString("base64url");
+
+    const authUser = await admin.auth().createUser({
+      email,
+      password,
+      displayName: name,
+      emailVerified: true,
+    });
+    const uid = authUser.uid;
+    const vendorId = `VENDOR-${uid.slice(0, 8).toUpperCase()}`;
+
+    try {
+      const batch = db.batch();
+      batch.set(db.collection("vendors").doc(vendorId), {
+        name,
+        description,
+        phone,
+        areas,
+        logoUrl: "",
+        isActive: true,
+        commissionPercent,
+        minOrderAmount,
+        ownerUid: uid,
+        createdAt: FieldValue.serverTimestamp(),
+        createdBy: context.auth.uid,
+      });
+      batch.set(db.collection("users").doc(uid), {
+        uid,
+        email,
+        role: "vendor",
+        vendorId,
+        firstName: name,
+        lastName: "",
+        phone,
+        // No gymId ON PURPOSE. A kitchen is not a member of any club, and
+        // isSameGym() must never return true for it.
+        isActive: true,
+        termsAccepted: false,
+        createdAt: FieldValue.serverTimestamp(),
+        createdBy: context.auth.uid,
+      });
+      await batch.commit();
+    } catch (e) {
+      // Leave no Auth account behind that no document explains. An orphaned
+      // account is exactly the state that took a repair script to undo the
+      // last time it happened here.
+      await admin.auth().deleteUser(uid).catch(() => {});
+      throw new functions.https.HttpsError("internal", e.message || String(e));
+    }
+
+    console.log(`[createMealVendor] ${vendorId} by ${context.auth.uid}`);
+    // password travels back exactly once and is never persisted.
+    return { success: true, vendorId, uid, email, password };
+  });
+
 // ─── sendSubscriptionReminders ────────────────────────────────────────────────
 // Scheduled daily at 08:00 Asia/Amman. Sends expiry warnings at 3d / 2d / 1d /
 // 0d before subscriptionEnd, plus a payment-due reminder when a balance is
