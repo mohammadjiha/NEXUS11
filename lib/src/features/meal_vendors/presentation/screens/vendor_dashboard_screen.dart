@@ -11,6 +11,7 @@ import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import 'vendor_menu_screen.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
 ///
@@ -46,12 +47,35 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// archive of everything it has ever cooked.
   bool _showDone = false;
 
+  /// 0 = orders, 1 = menu.
+  int _tab = 0;
+
   @override
   Widget build(BuildContext context) {
     final vid = ref.watch(_myVendorIdProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        backgroundColor: Colors.white,
+        indicatorColor: NexusPalette.brand.withValues(alpha: 0.15),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon:
+                const Icon(Icons.receipt_long_rounded, color: NexusPalette.brand),
+            label: L.t('Orders', 'الطلبات'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.restaurant_menu_outlined),
+            selectedIcon: const Icon(Icons.restaurant_menu_rounded,
+                color: NexusPalette.brand),
+            label: L.t('Menu', 'القائمة'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: vid.when(
           loading: () => const SkeletonListPage(count: 4),
@@ -70,8 +94,14 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             return Column(
               children: [
                 _header(vendorId),
-                _filterBar(),
-                Expanded(child: _orders(vendorId)),
+                // Orders first and default. A kitchen opens this because
+                // something needs cooking; the menu is edited once a week at
+                // most, so it does not get the landing spot.
+                if (_tab == 0) ...[
+                  _filterBar(),
+                  Expanded(child: _orders(vendorId)),
+                ] else
+                  Expanded(child: VendorMenuScreen(vendorId: vendorId)),
               ],
             );
           },

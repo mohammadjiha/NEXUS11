@@ -1,0 +1,695 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../user/models/user_model.dart';
+import '../../domain/models/meal_vendor_models.dart';
+
+/// Prepared meals, ranked against the player's own calorie target.
+///
+/// WHY THIS IS NOT A FOOD-DELIVERY LIST
+/// ────────────────────────────────────
+/// A kitchen anywhere can list meals. The only reason to order one from
+/// inside a gym app is that the app knows what the player is supposed to eat —
+/// a coach wrote it down, in calories, this week.
+///
+/// So the menu is not sorted by price or by newest. It is sorted by how close
+/// each listing lands to that number, and every card says how close in words
+/// the player does not have to do arithmetic on. Remove that and this is a
+/// worse Talabat with fewer restaurants.
+///
+/// WHAT THE PLAYER GIVES UP BY ORDERING
+/// ────────────────────────────────────
+/// Their name, phone and address reach the kitchen — nothing else, and the
+/// sheet says so before they confirm rather than in a policy nobody opens. It
+/// is a real disclosure: the kitchen is a company outside the gym, and a
+/// member should know that before their home address travels to one.
+class MealMarketScreen extends ConsumerWidget {
+  const MealMarketScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final target = ref.watch(_calorieTargetProvider);
+    final menu = ref.watch(_marketProvider);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        title: Text(
+          L.t('Prepared meals', 'وجبات جاهزة'),
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: FontWeight.w900,
+            color: NexusPalette.ink,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ),
+      body: menu.when(
+        loading: () => const SkeletonListPage(count: 5),
+        error: (_, _) => _empty(
+          Icons.error_outline_rounded,
+          L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
+        ),
+        data: (rows) {
+          if (rows.isEmpty) {
+            return _empty(
+              Icons.storefront_outlined,
+              L.t('No kitchens are delivering yet',
+                  'ما في مطابخ بتوصّل لحد الآن'),
+            );
+          }
+          final kcal = target.asData?.value ?? 0;
+          final sorted = [...rows];
+          if (kcal > 0) {
+            sorted.sort((a, b) => b.product
+                .matchScore(kcal)
+                .compareTo(a.product.matchScore(kcal)));
+          }
+          return ListView.builder(
+            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 10.h),
+            itemCount: sorted.length + (kcal > 0 ? 1 : 0),
+            itemBuilder: (_, i) {
+              if (kcal > 0 && i == 0) return _targetBanner(kcal);
+              final row = sorted[i - (kcal > 0 ? 1 : 0)];
+              return _card(context, row, kcal);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _targetBanner(int kcal) => Container(
+        margin: EdgeInsets.only(bottom: 2.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: NexusPalette.brand.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(3.w),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.flag_rounded, size: 18.sp, color: NexusPalette.brand),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                L.t('Sorted against your plan — $kcal kcal a day',
+                    'مرتّبة حسب خطّتك — $kcal سعرة باليوم'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: NexusPalette.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _card(BuildContext context, _MarketRow row, int kcal) {
+    final p = row.product;
+    final score = kcal > 0 ? p.matchScore(kcal) : 0.0;
+    final diff = kcal > 0 ? p.calories - kcal : 0;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _OrderSheet.show(context, row: row),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.6.h),
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(3.w),
+          border: Border.all(color: NexusPalette.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    p.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      color: NexusPalette.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${p.price.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                    color: NexusPalette.brand,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 0.4.h),
+            Text(
+              '${row.vendorName} · ${p.kind.labelFor(L.isAr)}',
+              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+            ),
+            SizedBox(height: 1.2.h),
+            Row(
+              children: [
+                _chip('${p.calories}', L.t('kcal', 'سعرة'), NexusPalette.brand),
+                SizedBox(width: 2.w),
+                _chip('${p.protein.toStringAsFixed(0)}g',
+                    L.t('protein', 'بروتين'), NexusPalette.protein),
+              ],
+            ),
+            if (kcal > 0) ...[
+              SizedBox(height: 1.2.h),
+              // Said in words, not as a percentage. "92% match" means nothing
+              // to somebody holding a plan; "180 kcal over" is actionable.
+              Row(
+                children: [
+                  Icon(
+                    score >= 0.9
+                        ? Icons.check_circle_rounded
+                        : Icons.info_outline_rounded,
+                    size: 15.sp,
+                    color: score >= 0.9
+                        ? NexusPalette.good
+                        : NexusPalette.muted,
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Text(
+                    diff.abs() <= 50
+                        ? L.t('Matches your plan', 'مطابقة لخطّتك')
+                        : diff > 0
+                            ? L.t('$diff kcal over your plan',
+                                'أعلى من خطّتك بـ$diff سعرة')
+                            : L.t('${-diff} kcal under your plan',
+                                'أقل من خطّتك بـ${-diff} سعرة'),
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: score >= 0.9
+                          ? NexusPalette.good
+                          : NexusPalette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (p.allergens.isNotEmpty) ...[
+              SizedBox(height: 1.h),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 15.sp, color: NexusPalette.bad),
+                  SizedBox(width: 1.5.w),
+                  Expanded(
+                    child: Text(
+                      p.allergens.join('، '),
+                      style:
+                          TextStyle(fontSize: 13.sp, color: NexusPalette.bad),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String v, String label, Color c) => Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(2.4.w),
+        ),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(
+            text: v,
+            style: TextStyle(
+                fontSize: 14.sp, fontWeight: FontWeight.w900, color: c),
+          ),
+          TextSpan(
+            text: ' $label',
+            style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                color: c.withValues(alpha: 0.75)),
+          ),
+        ])),
+      );
+
+  Widget _empty(IconData icon, String text) => Center(
+        child: Padding(
+          padding: EdgeInsets.all(8.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 30.sp, color: NexusPalette.line),
+              SizedBox(height: 1.5.h),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+// ── Order sheet ─────────────────────────────────────────────────────────────
+
+class _OrderSheet extends ConsumerStatefulWidget {
+  const _OrderSheet({required this.row});
+
+  final _MarketRow row;
+
+  static Future<void> show(BuildContext context, {required _MarketRow row}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _OrderSheet(row: row),
+    );
+  }
+
+  @override
+  ConsumerState<_OrderSheet> createState() => _OrderSheetState();
+}
+
+class _OrderSheetState extends ConsumerState<_OrderSheet> {
+  final _address = TextEditingController();
+  final _note = TextEditingController();
+  int _qty = 1;
+  DateTime _start = DateTime.now().add(const Duration(days: 1));
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.row.product;
+    final total = p.price * _qty;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: 88.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 3.h),
+          children: [
+            Text(
+              p.name,
+              style: TextStyle(
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w900,
+                color: NexusPalette.ink,
+                letterSpacing: -0.5,
+              ),
+            ),
+            Text(
+              widget.row.vendorName,
+              style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+            ),
+            if (p.ingredients.trim().isNotEmpty) ...[
+              SizedBox(height: 1.4.h),
+              Text(
+                p.ingredients,
+                style: TextStyle(
+                    fontSize: 14.sp, color: NexusPalette.ink, height: 1.5),
+              ),
+            ],
+            SizedBox(height: 2.h),
+
+            Row(
+              children: [
+                Text(
+                  L.t('Quantity', 'الكمية'),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w700,
+                    color: NexusPalette.ink,
+                  ),
+                ),
+                const Spacer(),
+                _step(Icons.remove_rounded,
+                    () => setState(() => _qty = (_qty - 1).clamp(1, 50))),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+                  child: Text(
+                    '$_qty',
+                    style: TextStyle(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w900,
+                      color: NexusPalette.ink,
+                    ),
+                  ),
+                ),
+                _step(Icons.add_rounded,
+                    () => setState(() => _qty = (_qty + 1).clamp(1, 50))),
+              ],
+            ),
+            SizedBox(height: 1.6.h),
+
+            if (p.durationDays > 1) ...[
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _pickStart,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+                  decoration: BoxDecoration(
+                    color: NexusPalette.fill,
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.event_rounded,
+                          size: 17.sp, color: NexusPalette.muted),
+                      SizedBox(width: 3.w),
+                      Text(
+                        L.t('Starts ${_fmt(_start)}', 'يبدأ ${_fmt(_start)}'),
+                        style: TextStyle(
+                            fontSize: 15.sp, color: NexusPalette.ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.6.h),
+            ],
+
+            _field(_address, L.t('Delivery address', 'عنوان التوصيل'),
+                lines: 2),
+            _field(_note, L.t('Note for the kitchen (optional)',
+                'ملاحظة للمطبخ (اختياري)')),
+
+            // Said before they confirm, not buried in terms. The kitchen is a
+            // company outside the gym, and a member should know what reaches
+            // it before their home address does.
+            Container(
+              padding: EdgeInsets.all(3.5.w),
+              decoration: BoxDecoration(
+                color: NexusPalette.fill,
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_outline_rounded,
+                      size: 16.sp, color: NexusPalette.muted),
+                  SizedBox(width: 2.5.w),
+                  Expanded(
+                    child: Text(
+                      L.t(
+                        'The kitchen sees your name, phone and address — '
+                            'nothing else from your account.',
+                        'المطبخ بيشوف اسمك ورقمك وعنوانك — ولا شي غير هيك من حسابك.',
+                      ),
+                      style: TextStyle(
+                          fontSize: 13.sp,
+                          color: NexusPalette.muted,
+                          height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            if (_error != null) ...[
+              SizedBox(height: 1.2.h),
+              Text(_error!,
+                  style:
+                      TextStyle(fontSize: 14.sp, color: NexusPalette.bad)),
+            ],
+
+            SizedBox(height: 2.h),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _sending ? null : _place,
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 1.9.h),
+                decoration: BoxDecoration(
+                  color: _sending ? NexusPalette.faint : NexusPalette.brand,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _sending
+                      ? L.t('Sending…', 'جاري الإرسال…')
+                      : L.t('Order · ${total.toStringAsFixed(0)} JD',
+                          'اطلب · ${total.toStringAsFixed(0)} د.أ'),
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 1.h),
+            Text(
+              L.t('Payment on delivery', 'الدفع عند الاستلام'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickStart() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _start,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 120)),
+    );
+    if (picked != null) setState(() => _start = picked);
+  }
+
+  Future<void> _place() async {
+    final me = ref.read(_meProvider).asData?.value;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final address = _address.text.trim();
+
+    if (uid == null || me == null) {
+      setState(() => _error = L.t('Please sign in again', 'سجّل دخولك مجدداً'));
+      return;
+    }
+    if (address.isEmpty) {
+      setState(() =>
+          _error = L.t('Delivery address is required', 'عنوان التوصيل مطلوب'));
+      return;
+    }
+    // The kitchen cannot look a phone up — the order is all it gets — so an
+    // order without one is an order nobody can deliver.
+    final phone = (me.phone ?? '').trim();
+    if (phone.isEmpty) {
+      setState(() => _error = L.t(
+          'Add a phone number to your profile first',
+          'ضيف رقم هاتف لحسابك أولاً'));
+      return;
+    }
+
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+
+    final p = widget.row.product;
+    final total = p.price * _qty;
+    final order = MealOrder(
+      id: '',
+      vendorId: p.vendorId,
+      uid: uid,
+      playerName: [me.firstName, me.lastName]
+          .where((s) => (s ?? '').trim().isNotEmpty)
+          .join(' ')
+          .trim(),
+      phone: phone,
+      address: address,
+      note: _note.text.trim(),
+      productId: p.id,
+      productName: p.name,
+      kind: p.kind,
+      durationDays: p.durationDays,
+      unitPrice: p.price,
+      quantity: _qty,
+      totalAmount: total,
+      // Frozen from the vendor's current rate. Read here, at the moment of
+      // sale, so renegotiating it later cannot restate this order's books.
+      commission: total * widget.row.commissionPercent / 100,
+      status: MealOrderStatus.placed,
+      startDate: p.durationDays > 1 ? _start : null,
+    );
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('mealOrders')
+          .add(order.toMap());
+      if (mounted) {
+        Navigator.pop(context);
+        AppSnackbar.success(
+          context,
+          L.t('Order sent to the kitchen', 'وصل الطلب للمطبخ'),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = L.t('Could not send the order', 'تعذّر إرسال الطلب');
+        });
+      }
+    }
+  }
+
+  Widget _step(IconData icon, VoidCallback onTap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 9.w,
+          height: 9.w,
+          decoration: BoxDecoration(
+            color: NexusPalette.fill,
+            borderRadius: BorderRadius.circular(2.4.w),
+          ),
+          child: Icon(icon, size: 16.sp, color: NexusPalette.ink),
+        ),
+      );
+
+  Widget _field(TextEditingController c, String label, {int lines = 1}) =>
+      Padding(
+        padding: EdgeInsets.only(bottom: 1.6.h),
+        child: TextField(
+          controller: c,
+          maxLines: lines,
+          style: TextStyle(fontSize: 15.sp, color: NexusPalette.ink),
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+            filled: true,
+            fillColor: NexusPalette.fill,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(3.w),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+      );
+
+  static String _fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}
+
+// ── Data ────────────────────────────────────────────────────────────────────
+
+/// A listing plus the bits of its kitchen the player needs to judge it.
+class _MarketRow {
+  const _MarketRow({
+    required this.product,
+    required this.vendorName,
+    required this.commissionPercent,
+  });
+
+  final VendorProduct product;
+  final String vendorName;
+  final double commissionPercent;
+}
+
+final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return Stream.value(null);
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((d) => d.exists ? UserModel.fromMap({...d.data()!, 'uid': d.id}) : null);
+});
+
+/// The player's daily calorie target, from the coach's plan.
+///
+/// Zero when there is no plan, and the screen then drops the ranking entirely
+/// rather than sorting against a made-up number — a menu ordered by a target
+/// nobody set is worse than one in no order at all, because it looks
+/// deliberate.
+final _calorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return Stream.value(0);
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      // users/{uid}/coachNutritionPlan/current — verified against
+      // coach_nutrition_repository, not assumed. The first draft guessed
+      // appData/coach_nutrition_plan, which exists nowhere: it would have
+      // returned 0 forever and silently disabled the ranking, with the screen
+      // looking entirely healthy.
+      .collection('coachNutritionPlan')
+      .doc('current')
+      .snapshots()
+      .map((d) => (d.data()?['totalCalories'] as num?)?.toInt() ?? 0);
+});
+
+/// Every active listing from every active kitchen.
+///
+/// Two reads, not one per product: vendors are few, and joining in the client
+/// avoids denormalising the kitchen's name onto every listing — which would
+/// go stale the day a kitchen is renamed.
+final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
+  final db = FirebaseFirestore.instance;
+  return db.collection('vendors').snapshots().asyncMap((vs) async {
+    final vendors = {
+      for (final d in vs.docs)
+        if (d.data()['isActive'] != false) d.id: MealVendor.fromMap(d.id, d.data())
+    };
+    if (vendors.isEmpty) return <_MarketRow>[];
+
+    final ps = await db
+        .collection('vendorProducts')
+        .where('isActive', isEqualTo: true)
+        .get();
+
+    return ps.docs
+        .map((d) => VendorProduct.fromMap(d.id, d.data()))
+        // A listing whose kitchen was switched off must vanish with it,
+        // otherwise pausing a vendor leaves its menu orderable.
+        .where((p) => vendors.containsKey(p.vendorId))
+        .map((p) => _MarketRow(
+              product: p,
+              vendorName: vendors[p.vendorId]!.name,
+              commissionPercent: vendors[p.vendorId]!.commissionPercent,
+            ))
+        .toList();
+  });
+});
