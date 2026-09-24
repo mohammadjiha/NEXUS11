@@ -4,25 +4,22 @@
  *
  *   node firebase/audit_phone_recovery.js
  *
- * لماذا هذا الملف
- * ───────────────
- * diagnose_phone_recovery.js يفحص رقماً واحداً — نافع بعد شكوى، عديم النفع
- * قبلها. وقراءة الكود تُظهر أن كل منافذ الإنشاء تلمس accountRecovery، لكنها
- * لا تُظهر إن كانت قد لمستها بالمفتاح الصحيح، ولا ماذا حلّ بالحسابات
- * المُنشأة قبل توحيد المطبّع.
+ * يقيس التصميم الحالي
+ * ───────────────────
+ * resetPasswordViaPhone تستعلم users حيث phoneKey == مفتاح الرقم المُتحقَّق
+ * منه، ثم:
  *
- * السؤال الوحيد الذي يُجاب بالعدّ لا بالقراءة: كم حساباً اليوم مكسور؟
+ *   صفر أصحاب  ⇒ "لا حساب مرتبط بهذا الرقم"
+ *   صاحب واحد  ⇒ تُعيد تعيينه
+ *   أكثر       ⇒ ترفض وتعيد المرشّحين ليختار صاحب الرقم حسابه
  *
- * الأعطال الأربعة التي يعدّها — بالترتيب نفسه الذي تفشل به الدالة:
+ * فالأعطال الحقيقية اثنان فقط: رقمٌ صالح بلا phoneKey (لم يصله الباكفيل،
+ * وسيُقرأ كـ"لا حساب مرتبط")، ومفتاحٌ مشوّه لن يطابق أبداً ما يصل من مزوّد
+ * الـ OTP. أمّا الرقم المشترك فليس عطلاً — هو الحالة التي صُمِّم السؤال لها.
  *
- *   ١. لاعب بلا رقم أصلاً        ⇒ لا مسار استرداد له، وهذا ليس عطلاً
- *   ٢. رقم لا مستند استرداد له   ⇒ "لا حساب مرتبط بهذا الرقم"
- *   ٣. مستند استرداد يشير لغيره  ⇒ يعيد كلمة مرور شخص آخر (الأخطر)
- *   ٤. مستند بلا uid             ⇒ "خطأ داخلي"
- *
- * والحالة الخامسة — uid موجود في Firestore وغائب عن Auth — لا تُفحص هنا:
- * تحتاج Admin SDK، وهذا السكربت يعمل بصلاحيات firebase login فقط.
- * restore_auth_account.js هو مكانها.
+ * النسخة الأولى من هذا الملف كانت تفحص accountRecovery وتعدّ 72 عطلاً. تلك
+ * المجموعة لم تعد تُقرأ من مسار الاسترداد إطلاقاً، فكان المقياس يدقّق على
+ * فهرس بلا معنى — أرقامٌ صحيحة عن شيء لم يعد يحدث.
  */
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -106,79 +103,83 @@ async function listAll(headers, collection, fields) {
   const headers = { Authorization: `Bearer ${await token()}` };
 
   const users = await listAll(headers, "users", [
-    "phone", "role", "email", "firstName", "lastName", "isDeleted",
+    "phone", "phoneKey", "role", "email", "firstName", "lastName", "isDeleted",
   ]);
-  const recs = await listAll(headers, "accountRecovery", ["uid", "phone", "email"]);
-
-  const recByKey = new Map(recs.map((d) => [idOf(d), d]));
   const live = users.filter((d) => bool(d, "isDeleted") !== true);
 
-  const noPhone = [], noRecord = [], wrongUid = [], noUid = [], ok = [];
+  // يقيس ما تفعله resetPasswordViaPhone اليوم: استعلام users حيث phoneKey.
+  // النسخة الأولى من هذا الملف كانت تفحص accountRecovery — وهي مجموعة لم
+  // تعد الدالة تقرأها إطلاقاً بعد إعادة التصميم، فكان السكربت يدقّق على
+  // فهرس بلا معنى ويبلّغ عن 72 عطلاً لم يعد أيٌّ منها موجوداً.
+  const noPhone = [], noKey = [], malformed = [];
+  const byKey = new Map();
 
   for (const u of live) {
     const uid = idOf(u);
     const raw = str(u, "phone");
+    const key = str(u, "phoneKey");
+
     if (!isUsable(raw)) { noPhone.push({ uid, u, raw }); continue; }
+    if (!key) { noKey.push({ uid, u, raw }); continue; }
 
-    const key = phoneKey(raw);
-    const rec = recByKey.get(key);
-    if (!rec) { noRecord.push({ uid, u, key, raw }); continue; }
+    // رقم أردني صحيح: 962 + تسعة أرقام = 12 خانة. ما زاد أو نقص رقمٌ
+    // أُدخل خطأً — يمرّ من الفحوص لأنه "رقم"، ولن يطابق أبداً ما يصل من
+    // آبل أو جوجل بعد التحقّق، فصاحبه لن يسترد حسابه ولن يعرف لماذا.
+    if (key.length !== 12) malformed.push({ uid, u, key });
 
-    const target = str(rec, "uid");
-    if (!target) { noUid.push({ uid, u, key }); continue; }
-    if (target !== uid) { wrongUid.push({ uid, u, key, target }); continue; }
-    ok.push(uid);
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push({ uid, u });
   }
 
-  // مفاتيح استرداد لا يقابلها أي مستخدم حيّ — بقايا حذف أو تغيير رقم.
-  const liveUids = new Set(live.map(idOf));
-  const orphanRecs = recs.filter((r) => {
-    const t = str(r, "uid");
-    return t && !liveUids.has(t);
-  });
+  const alone = [...byKey.values()].filter((g) => g.length === 1);
+  const shared = [...byKey.entries()].filter(([, g]) => g.length > 1);
+  const sharedAccounts = shared.reduce((n, [, g]) => n + g.length, 0);
 
   const name = (u) =>
-    (str(u, "firstName") + " " + str(u, "lastName")).trim() ||
-    str(u, "email") || "—";
+    (str(u, "firstName") + " " + str(u, "lastName")).trim() || str(u, "email") || "—";
 
   const L = "═".repeat(70);
-  console.log(`\n${L}\nاسترداد كلمة المرور بالهاتف — مسح شامل\n${L}`);
-  console.log(`   حسابات حيّة            ${live.length}`);
-  console.log(`   مستندات استرداد        ${recs.length}\n`);
+  console.log(`\n${L}\nاسترداد كلمة المرور بالهاتف — التصميم الحالي\n${L}`);
+  console.log(`   حسابات حيّة              ${live.length}\n`);
+  console.log(`   ✅ يسترد مباشرة           ${alone.length}   ← رقمه له وحده`);
+  console.log(`   🔵 يُسأل أي حساب          ${sharedAccounts}   ← ${shared.length} رقماً مشتركاً، وهذا هو السلوك الصحيح`);
+  console.log(`   ⚪ بلا رقم صالح           ${noPhone.length}   ← لا مسار له`);
+  console.log(`   🔴 رقم بلا مفتاح          ${noKey.length}   ← "لا حساب مرتبط" — شغّل backfill_phone_keys`);
+  console.log(`   🟠 مفتاح مشوّه            ${malformed.length}   ← رقم مُدخل خطأً، لن يطابق أبداً`);
 
-  console.log(`   ✅ يعمل                 ${ok.length}`);
-  console.log(`   ⚪ بلا رقم صالح         ${noPhone.length}   ← لا مسار له، وهذا ليس عطلاً`);
-  console.log(`   🔴 بلا مستند استرداد    ${noRecord.length}   ← "لا حساب مرتبط بهذا الرقم"`);
-  console.log(`   🔴 مستند بلا uid        ${noUid.length}   ← "خطأ داخلي"`);
-  console.log(`   🚨 يشير لحساب آخر       ${wrongUid.length}   ← يعيد كلمة مرور شخص غيره`);
-  console.log(`   ⚪ مستندات يتيمة        ${orphanRecs.length}`);
+  if (shared.length) {
+    console.log(`\n${"─".repeat(70)}\n🔵 أرقام مشتركة — كلٌّ منهم سيختار حسابه:`);
+    shared.slice(0, 12).forEach(([k, g]) =>
+      console.log(`   ${k}  →  ${g.map((x) => name(x.u)).join("  |  ")}`)
+    );
+    if (shared.length > 12) console.log(`   … و${shared.length - 12} رقماً`);
+  }
 
   const show = (list, title, fmt) => {
     if (!list.length) return;
     console.log(`\n${"─".repeat(70)}\n${title}`);
-    list.slice(0, 15).forEach((x) => console.log("   " + fmt(x)));
-    if (list.length > 15) console.log(`   … و${list.length - 15} غيرهم`);
+    list.slice(0, 12).forEach((x) => console.log("   " + fmt(x)));
+    if (list.length > 12) console.log(`   … و${list.length - 12} غيرهم`);
   };
+  show(noKey, "🔴 رقم بلا مفتاح:", (x) => `${name(x.u).padEnd(26).slice(0, 26)} ${x.raw}`);
+  show(malformed, "🟠 مفتاح مشوّه (ليس 12 خانة):",
+    (x) => `${name(x.u).padEnd(26).slice(0, 26)} ${x.key}  (${x.key.length} خانة)`);
 
-  show(wrongUid, "🚨 خطر — مفتاح يشير إلى حساب آخر:",
-    (x) => `${name(x.u).padEnd(26).slice(0, 26)} key=${x.key}  →  ${x.target}`);
-  show(noRecord, "🔴 بلا مستند استرداد:",
-    (x) => `${name(x.u).padEnd(26).slice(0, 26)} ${x.raw}  key=${x.key}`);
-  show(noUid, "🔴 مستند بلا uid:",
-    (x) => `${name(x.u).padEnd(26).slice(0, 26)} key=${x.key}`);
-
-  const broken = noRecord.length + noUid.length + wrongUid.length;
   console.log(`\n${L}`);
+  const broken = noKey.length;
   if (broken === 0) {
-    console.log(`   🟢 ولا حساب مكسور. المسار سليم لكل من يملك رقماً.`);
+    console.log(`   🟢 لا حساب مكسور. المشتركون يُسألون، ولا أحد يُعاد تعيين حسابه بالخطأ.`);
   } else {
-    console.log(`   🔴 ${broken} حساباً سيفشل استرداده اليوم.`);
-    console.log(`      الإصلاح: node firebase/repair_account_recovery.js`);
+    console.log(`   🔴 ${broken} حساباً بلا مفتاح.  node firebase/backfill_phone_keys.js --apply`);
   }
-  // يُقال دائماً، لأنه لا يظهر في أي عدّ هنا: المسار كله يبدأ برسالة SMS،
-  // وعلى أندرويد لا تصل ما لم تُسجَّل بصمة SHA في Firebase.
-  console.log(`\n   ملاحظة: هذا يقيس البيانات فقط. إرسال الـ OTP نفسه يحتاج`);
-  console.log(`   بصمة SHA مسجَّلة لتطبيق أندرويد — وهي غير مسجَّلة حتى الآن.\n`);
+  if (malformed.length) {
+    console.log(`   🟠 ${malformed.length} رقماً مشوّهاً — يُصحَّح يدوياً من لوحة الإدارة، لا بسكربت:`);
+    console.log(`      لا أحد يعرف الرقم الصحيح غير صاحبه.`);
+  }
+  console.log(`\n   accountRecovery لم تعد تُقرأ من مسار الاسترداد. تُركت كما هي`);
+  console.log(`   لأن مسارات أخرى (فحص تفرّد الرقم عند الإضافة) ما زالت تكتبها.`);
+  console.log(`\n   وهذا يقيس البيانات فقط. الـ OTP نفسه يحتاج بصمة SHA`);
+  console.log(`   مسجَّلة لأندرويد — وهي غير مسجَّلة حتى الآن.\n`);
 })().catch((e) => {
   console.error("\n✖", e.message, "\n");
   process.exit(1);
