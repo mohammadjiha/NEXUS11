@@ -26,6 +26,7 @@ import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
+import '../../features/meal_vendors/presentation/screens/vendor_dashboard_screen.dart';
 import '../../features/onboarding/views/onboarding_view.dart';
 import '../../features/onboarding/views/splash_screen.dart';
 import '../../features/onboarding/views/user_goal_onboarding_screen.dart';
@@ -442,6 +443,11 @@ void completeTermsConsent() => _authNotifier.markTermsAccepted();
 String homeRouteForCurrentRole() {
   final role = _authNotifier.role?.toLowerCase();
   if (AppRole.isSuperAdmin(role)) return '/super_admin';
+  // Before the fallthrough, not after. An unknown role lands on /dashboard,
+  // and the player dashboard reads the gym the user belongs to — which a
+  // kitchen does not have. It would not have been a permission error so much
+  // as a screen quietly querying nothing, forever.
+  if (AppRole.isVendor(role)) return '/vendor';
   if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
     return '/admin';
   }
@@ -454,6 +460,7 @@ const _protectedPaths = {
   '/coach_dashboard',
   '/super_admin',
   '/admin',
+  '/vendor',
   '/subscription_expired',
   '/account_suspended',
   '/account_frozen',
@@ -918,6 +925,11 @@ final appRouter = GoRouter(
       path: '/dashboard',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const PlayerDashboardScreen()),
+    ),
+    GoRoute(
+      path: '/vendor',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const VendorDashboardScreen()),
     ),
     GoRoute(
       path: '/coach_dashboard',

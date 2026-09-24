@@ -13,6 +13,21 @@ class AppRole {
   /// Set manually in Firestore; never assigned through signup flow.
   static const String superAdmin = 'super_admin';
 
+  /// A meal kitchen. An OUTSIDE business, not a member of any gym.
+  ///
+  /// Deliberately absent from [privilegedRoles]: privilege here means "may
+  /// manage a gym", and a vendor manages nothing but its own menu and its own
+  /// orders. Adding it there would hand a supplier the coach and admin
+  /// screens — which read the gym's roster — for no reason beyond the word
+  /// "privileged" sounding like it fits.
+  ///
+  /// Granted only by a super admin writing `vendorId` onto the user document;
+  /// selfEditableFields() in firestore.rules is an allowlist that omits it,
+  /// so this role cannot be self-assigned.
+  static const String vendor = 'vendor';
+
+  static bool isVendor(String? role) => role?.toLowerCase() == vendor;
+
   /// All roles that may access admin/management features.
   static const Set<String> privilegedRoles = {coach, admin, owner, gymAdmin};
 

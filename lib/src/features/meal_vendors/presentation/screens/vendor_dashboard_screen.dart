@@ -1,0 +1,500 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/phone_utils.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../domain/models/meal_vendor_models.dart';
+
+/// What a meal kitchen sees when it opens NEXUS.
+///
+/// WHY THIS IS A SCREEN IN THE APP AND NOT A WEB PAGE
+/// ──────────────────────────────────────────────────
+/// A web page was the obvious build — no install, works on the kitchen's
+/// laptop. It was rejected on request, and the request is defensible: orders
+/// arrive while nobody is watching a browser tab. An account inside the app
+/// gets push notifications on the phone in someone's apron, which is the only
+/// way a lunch order placed at 11:40 gets cooked by 12:30.
+///
+/// WHAT THIS SCREEN DELIBERATELY CANNOT DO
+/// ───────────────────────────────────────
+/// It reads `mealOrders` filtered to this vendor and nothing else. It never
+/// touches `users` or `gyms`, and the Firestore rules refuse it if it tries.
+/// The order carries the four things a kitchen needs — name, phone, address,
+/// note — copied into the document, so there is nothing to look up and no
+/// door to leave ajar.
+///
+/// The gym's roster, its finances and every member who has not ordered food
+/// are not hidden from this screen; they are unreachable from it.
+class VendorDashboardScreen extends ConsumerStatefulWidget {
+  const VendorDashboardScreen({super.key});
+
+  @override
+  ConsumerState<VendorDashboardScreen> createState() =>
+      _VendorDashboardScreenState();
+}
+
+class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
+  /// Which statuses the list is showing. Defaults to the ones that need a
+  /// human — a kitchen opening this at 07:00 wants today's work, not an
+  /// archive of everything it has ever cooked.
+  bool _showDone = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final vid = ref.watch(_myVendorIdProvider);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: vid.when(
+          loading: () => const SkeletonListPage(count: 4),
+          error: (_, __) => _problem(
+            L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك'),
+          ),
+          data: (vendorId) {
+            if (vendorId == null || vendorId.isEmpty) {
+              // Reachable: an account carrying role `vendor` but no vendorId
+              // yet, between the super admin creating it and linking it.
+              return _problem(
+                L.t('This account is not linked to a kitchen yet',
+                    'هذا الحساب لسا مش مربوط بمطبخ'),
+              );
+            }
+            return Column(
+              children: [
+                _header(vendorId),
+                _filterBar(),
+                Expanded(child: _orders(vendorId)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ── Header ──────────────────────────────────────────────────────────────
+
+  Widget _header(String vendorId) {
+    final vendor = ref.watch(_vendorProvider(vendorId));
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
+      color: NexusPalette.ink,
+      child: Row(
+        children: [
+          Container(
+            width: 12.w,
+            height: 12.w,
+            decoration: BoxDecoration(
+              color: Colors.white10,
+              borderRadius: BorderRadius.circular(3.w),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.storefront_rounded,
+                color: NexusPalette.brand, size: 20.sp),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  vendor.asData?.value?.name ?? L.t('Kitchen', 'المطبخ'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  L.t('Orders', 'الطلبات'),
+                  style: TextStyle(fontSize: 13.sp, color: Colors.white54),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterBar() {
+    Widget tab(String label, bool selected, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 1.4.h),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: selected ? NexusPalette.brand : Colors.transparent,
+                    width: 2.5,
+                  ),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14.5.sp,
+                  fontWeight: FontWeight.w800,
+                  // Same contrast rule as the community tabs: the unselected
+                  // side is a choice, not a caption, so it does not get
+                  // caption grey.
+                  color: selected ? NexusPalette.ink : const Color(0xFF3A3A3C),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: NexusPalette.line)),
+      ),
+      child: Row(
+        children: [
+          tab(L.t('Active', 'قيد التنفيذ'), !_showDone,
+              () => setState(() => _showDone = false)),
+          tab(L.t('Finished', 'منتهية'), _showDone,
+              () => setState(() => _showDone = true)),
+        ],
+      ),
+    );
+  }
+
+  // ── Orders ──────────────────────────────────────────────────────────────
+
+  Widget _orders(String vendorId) {
+    final stream = ref.watch(_vendorOrdersProvider(vendorId));
+    return stream.when(
+      loading: () => const SkeletonListPage(count: 4),
+      error: (e, __) => _problem(
+        L.t('Could not load orders', 'تعذّر تحميل الطلبات'),
+      ),
+      data: (all) {
+        const done = {MealOrderStatus.delivered, MealOrderStatus.cancelled};
+        final list = all
+            .where((o) => done.contains(o.status) == _showDone)
+            .toList();
+        if (list.isEmpty) {
+          return _problem(
+            _showDone
+                ? L.t('Nothing finished yet', 'ما في طلبات منتهية')
+                : L.t('No orders right now', 'ما في طلبات حالياً'),
+            icon: Icons.receipt_long_outlined,
+          );
+        }
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 10.h),
+          itemCount: list.length,
+          itemBuilder: (_, i) => _orderCard(list[i]),
+        );
+      },
+    );
+  }
+
+  Widget _orderCard(MealOrder o) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.6.h),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3.w),
+        border: Border.all(color: NexusPalette.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  o.productName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: NexusPalette.ink,
+                  ),
+                ),
+              ),
+              _statusChip(o.status),
+            ],
+          ),
+          SizedBox(height: 0.6.h),
+          Text(
+            '${o.kind.labelFor(L.isAr)} · ${o.quantity}× · '
+            '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
+            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+          ),
+          Divider(height: 3.h, color: NexusPalette.line),
+
+          // The four fields, and only these four.
+          _line(Icons.person_outline_rounded, o.playerName),
+          _line(Icons.location_on_outlined, o.address),
+          if (o.note.trim().isNotEmpty)
+            _line(Icons.sticky_note_2_outlined, o.note),
+          if (o.startDate != null)
+            _line(
+              Icons.event_outlined,
+              L.t('Starts ${_d(o.startDate!)}', 'يبدأ ${_d(o.startDate!)}'),
+            ),
+
+          SizedBox(height: 1.4.h),
+          Row(
+            children: [
+              // Calling the customer is the single most common action in a
+              // delivery kitchen, so it is a button, not a number to copy.
+              _pill(
+                icon: Icons.phone_rounded,
+                label: L.t('Call', 'اتصال'),
+                color: NexusPalette.good,
+                onTap: () => _call(o.phone),
+              ),
+              SizedBox(width: 2.w),
+              Expanded(child: _advance(o)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The one button that moves an order forward.
+  ///
+  /// A kitchen should never be asked to pick a status from a list — it has
+  /// one next step at any moment, and naming it removes the decision. The
+  /// terminal states get no button at all.
+  Widget _advance(MealOrder o) {
+    final next = switch (o.status) {
+      MealOrderStatus.placed => MealOrderStatus.accepted,
+      MealOrderStatus.accepted => MealOrderStatus.preparing,
+      MealOrderStatus.preparing => MealOrderStatus.outForDelivery,
+      MealOrderStatus.outForDelivery => MealOrderStatus.delivered,
+      _ => null,
+    };
+    if (next == null) return const SizedBox.shrink();
+
+    final label = switch (next) {
+      MealOrderStatus.accepted => L.t('Accept', 'اقبل الطلب'),
+      MealOrderStatus.preparing => L.t('Start cooking', 'بدأ التحضير'),
+      MealOrderStatus.outForDelivery => L.t('Out for delivery', 'طلع للتوصيل'),
+      MealOrderStatus.delivered => L.t('Delivered', 'تم التسليم'),
+      _ => '',
+    };
+
+    return _pill(
+      icon: Icons.arrow_forward_rounded,
+      label: label,
+      color: NexusPalette.brand,
+      filled: true,
+      onTap: () => _setStatus(o, next),
+    );
+  }
+
+  Future<void> _setStatus(MealOrder o, MealOrderStatus next) async {
+    try {
+      // Only `status` and `updatedAt`. The rules refuse a write that alters
+      // uid, vendorId or totalAmount, and sending the whole object back would
+      // trip that the first time a model field drifted.
+      await FirebaseFirestore.instance
+          .collection('mealOrders')
+          .doc(o.id)
+          .update({
+        'status': next.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          L.t('Could not update the order', 'تعذّر تحديث الطلب'),
+        );
+      }
+    }
+  }
+
+  Future<void> _call(String phone) async {
+    final e164 = normalizePhone(phone);
+    if (!isUsablePhone(e164)) {
+      AppSnackbar.error(
+        context,
+        L.t('No phone number on this order', 'ما في رقم على هذا الطلب'),
+      );
+      return;
+    }
+    final uri = Uri.parse('tel:$e164');
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        AppSnackbar.error(context, L.t('Could not dial', 'تعذّر الاتصال'));
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(context, L.t('Could not dial', 'تعذّر الاتصال'));
+      }
+    }
+  }
+
+  // ── Pieces ──────────────────────────────────────────────────────────────
+
+  Widget _line(IconData icon, String text) => Padding(
+        padding: EdgeInsets.only(bottom: 0.8.h),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 15.sp, color: NexusPalette.muted),
+            SizedBox(width: 2.w),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _statusChip(MealOrderStatus s) {
+    final color = switch (s) {
+      MealOrderStatus.placed => NexusPalette.brand,
+      MealOrderStatus.delivered => NexusPalette.good,
+      MealOrderStatus.cancelled => NexusPalette.bad,
+      _ => const Color(0xFF3A3A3C),
+    };
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.5.h),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        s.labelFor(L.isAr),
+        style: TextStyle(
+          fontSize: 12.sp,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _pill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+    bool filled = false,
+  }) =>
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+          decoration: BoxDecoration(
+            color: filled ? color : color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(2.6.w),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 15.sp, color: filled ? Colors.white : color),
+              SizedBox(width: 1.5.w),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: filled ? Colors.white : color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _problem(String text, {IconData icon = Icons.error_outline_rounded}) =>
+      Center(
+        child: Padding(
+          padding: EdgeInsets.all(8.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 30.sp, color: NexusPalette.line),
+              SizedBox(height: 1.5.h),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  static String _d(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}
+
+// ── Data ────────────────────────────────────────────────────────────────────
+
+/// This account's vendorId, read from its own user document.
+///
+/// Not cached in the auth notifier: it is read once per session by one screen,
+/// and putting it in global auth state would mean every other screen carries a
+/// field that only a kitchen ever uses.
+final _myVendorIdProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return null;
+  final snap =
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+  return snap.data()?['vendorId'] as String?;
+});
+
+final _vendorProvider =
+    StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
+  return FirebaseFirestore.instance
+      .collection('vendors')
+      .doc(vid)
+      .snapshots()
+      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+});
+
+/// Every order for THIS kitchen.
+///
+/// The `where` is not a filter for convenience — it is what makes the query
+/// legal. Firestore evaluates the rules against every document a query would
+/// return, so an unconstrained read of `mealOrders` is refused outright
+/// rather than quietly trimmed.
+final _vendorOrdersProvider =
+    StreamProvider.autoDispose.family<List<MealOrder>, String>((ref, vid) {
+  return FirebaseFirestore.instance
+      .collection('mealOrders')
+      .where('vendorId', isEqualTo: vid)
+      .orderBy('createdAt', descending: true)
+      .limit(200)
+      .snapshots()
+      .map((q) =>
+          q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
+});
