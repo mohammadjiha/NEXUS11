@@ -296,7 +296,7 @@ class NotificationService {
           channelDescription: _kChannelDesc,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_stat_nexus',
           styleInformation: BigTextStyleInformation(body),
         ),
         iOS: const DarwinNotificationDetails(
@@ -314,7 +314,7 @@ class NotificationService {
   // ── Private helpers ─────────────────────────────────────────────────────────
 
   static Future<void> _initLocalPlugin() async {
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@drawable/ic_stat_nexus');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: false, // requested separately at sign-in
       requestBadgePermission: false,
@@ -365,7 +365,7 @@ class NotificationService {
           channelDescription: _kChannelDesc,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_stat_nexus',
           styleInformation: notif.body != null
               ? BigTextStyleInformation(notif.body!)
               : null,

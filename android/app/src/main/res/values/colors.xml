@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Accent applied by Android to the notification silhouette and to the
+         app name in the shade.
+
+         The icon itself cannot carry colour — Android keeps only its alpha
+         and fills the shape with white — so this is the ONLY place the brand
+         reaches a push notification.
+
+         Same value as NexusPalette.brand and kBrandOrange. If that ever
+         changes, this changes with it; there is no way to share one constant
+         between Dart and Android resources. -->
+    <color name="nexus_notification_color">#F97316</color>
 </resources>

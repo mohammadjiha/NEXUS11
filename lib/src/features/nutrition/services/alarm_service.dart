@@ -78,7 +78,7 @@ class AlarmService {
     }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_nexus');
     
     // For iOS
     const DarwinInitializationSettings initializationSettingsIOS = DarwinInitializationSettings(

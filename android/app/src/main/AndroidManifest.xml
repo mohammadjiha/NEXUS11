@@ -53,6 +53,34 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="nexus_push_channel"/>
 
+        <!-- Status-bar icon for every push.
+
+             Android throws away the COLOURS of a notification icon and keeps
+             only its alpha channel, then fills the remaining shape with white.
+             Without this line it falls back to @mipmap/ic_launcher, and an
+             icon with no transparency comes out as a featureless white square
+             — the usual cause of "the notification shows a blank box".
+
+             ic_stat_nexus is generated from ic_launcher's own alpha, so it is
+             the same mark, and it survives the treatment because the logo is
+             already a shape on transparency rather than a filled tile. It is
+             inset ~15%, because Android adds no padding of its own and the
+             untrimmed mark would sit larger than every neighbouring icon.
+
+             It lives in res/drawable-*, NOT res/mipmap-*: FCM resolves this
+             name against drawable only, and a mipmap-only icon silently fails
+             to resolve and falls back to the launcher icon again. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_nexus"/>
+
+        <!-- Tints the white silhouette and the app name in the shade. Only
+             the brand orange survives here; the icon itself cannot carry
+             colour. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/nexus_notification_color"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

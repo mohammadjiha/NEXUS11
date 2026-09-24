@@ -1380,7 +1380,21 @@ exports.onNotificationCreated = functions.firestore
       workout_nudge: "💪",
       meals_nudge: "🍽️",
     })[type] || "🔔";
-    const pushTitle = title.startsWith(emoji) ? title : `${emoji} ${title}`;
+    // Skip the prefix when the title ALREADY opens with an emoji — any emoji,
+    // not just this type's.
+    //
+    // The old check was `title.startsWith(emoji)`, which only recognised an
+    // exact match with the mapped one. Every type whose title carried a
+    // DIFFERENT emoji shipped both: "🔔 💰 تذكير بالمدفوعات",
+    // "🔔 ⏰ مبلغ متأخّر", "🔔 ⏳ اشتراكك ينتهي غداً".
+    //
+    // Adding the missing types to the map above would not have fixed it.
+    // payment_reminder alone sends two different titles — 💰 when a balance
+    // is outstanding and ⏰ once it is late — and one entry per type can only
+    // ever match one of them. The map is a fallback for titles with NO emoji;
+    // it was never the right place to decide this.
+    const startsWithEmoji = /^\p{Extended_Pictographic}/u.test(title.trim());
+    const pushTitle = startsWithEmoji ? title : `${emoji} ${title}`;
     // Carry the destination, not just the kind.
     //
     // The app already handles a tapped notification end to end: it listens on
