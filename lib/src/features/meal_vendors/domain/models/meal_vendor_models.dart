@@ -1,0 +1,403 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Meal kitchens, their menus, and the orders players place with them.
+///
+/// WHY A KITCHEN IS NOT A GYM
+/// ──────────────────────────
+/// Every other actor in NEXUS hangs off a `gymId`. A kitchen deliberately
+/// does not. It is an outside business that sells to players across every
+/// gym, so tying it to one would mean re-negotiating a supplier for each new
+/// club — and would put a third party inside the gym's data boundary, which
+/// is the one place it must never be.
+///
+/// WHY THE ORDER COPIES INSTEAD OF REFERENCES
+/// ──────────────────────────────────────────
+/// [MealOrder] carries the player's name, phone and address as plain fields
+/// rather than a uid to look up. That is not duplication for convenience —
+/// it is what makes it possible to let an outsider read the order at all.
+///
+/// Firestore has no field-level security: a document is readable or it is
+/// not. If the kitchen had to resolve a uid it would need read access to
+/// `users`, and that is a gym's entire member list — names, phones, weights,
+/// subscriptions. A self-contained order gives the kitchen exactly the four
+/// things it needs to cook and deliver, and leaves nothing to reach through.
+///
+/// `ShopOrder` already works this way; this follows it on purpose.
+library;
+
+// ── Vendor ────────────────────────────────────────────────────────────────
+
+class MealVendor {
+  const MealVendor({
+    required this.id,
+    required this.name,
+    this.description = '',
+    this.logoUrl = '',
+    this.phone = '',
+    this.areas = const [],
+    this.isActive = true,
+    this.commissionPercent = 0,
+    this.minOrderAmount = 0,
+    this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final String logoUrl;
+
+  /// The kitchen's own number, shown to the player. Not the player's.
+  final String phone;
+
+  /// Delivery areas, free text ("عمان - الصويفية"). Display only for now:
+  /// the player reads them and decides. Validating an address against a
+  /// polygon is a later problem and a worse first version.
+  final List<String> areas;
+
+  final bool isActive;
+
+  /// The platform's cut, in percent. Stored on the vendor rather than on the
+  /// order so a renegotiated rate does not rewrite history — an order keeps
+  /// whatever was agreed the day it was placed (see [MealOrder.commission]).
+  final double commissionPercent;
+
+  final double minOrderAmount;
+  final DateTime? createdAt;
+
+  factory MealVendor.fromMap(String id, Map<String, dynamic> m) => MealVendor(
+        id: id,
+        name: (m['name'] ?? '') as String,
+        description: (m['description'] ?? '') as String,
+        logoUrl: (m['logoUrl'] ?? '') as String,
+        phone: (m['phone'] ?? '') as String,
+        areas: ((m['areas'] as List?) ?? const []).map((e) => '$e').toList(),
+        isActive: m['isActive'] != false,
+        commissionPercent: _d(m['commissionPercent']),
+        minOrderAmount: _d(m['minOrderAmount']),
+        createdAt: _dt(m['createdAt']),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'description': description,
+        'logoUrl': logoUrl,
+        'phone': phone,
+        'areas': areas,
+        'isActive': isActive,
+        'commissionPercent': commissionPercent,
+        'minOrderAmount': minOrderAmount,
+        if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+      };
+}
+
+// ── Product ───────────────────────────────────────────────────────────────
+
+/// What a kitchen is selling in one listing.
+///
+/// One type covers a single meal and a yearly subscription alike, because the
+/// kitchen decides — it was asked for that way. The difference between them
+/// is [durationDays] and [mealsPerDay], not a different model: a single meal
+/// is simply 1 day × 1 meal. Splitting them into separate types would mean
+/// two menus, two order paths and two sets of rules for one business idea.
+enum MealPlanKind {
+  singleMeal,
+  dayPackage,
+  weekly,
+  monthly,
+  yearly;
+
+  static MealPlanKind fromId(String? v) => MealPlanKind.values.firstWhere(
+        (e) => e.id == v,
+        orElse: () => MealPlanKind.singleMeal,
+      );
+
+  String get id => switch (this) {
+        MealPlanKind.singleMeal => 'single_meal',
+        MealPlanKind.dayPackage => 'day_package',
+        MealPlanKind.weekly => 'weekly',
+        MealPlanKind.monthly => 'monthly',
+        MealPlanKind.yearly => 'yearly',
+      };
+
+  String labelFor(bool isAr) => switch (this) {
+        MealPlanKind.singleMeal => isAr ? 'وجبة' : 'Single meal',
+        MealPlanKind.dayPackage => isAr ? 'باقة يوم' : 'Full day',
+        MealPlanKind.weekly => isAr ? 'اشتراك أسبوعي' : 'Weekly',
+        MealPlanKind.monthly => isAr ? 'اشتراك شهري' : 'Monthly',
+        MealPlanKind.yearly => isAr ? 'اشتراك سنوي' : 'Yearly',
+      };
+
+  /// Default span. The kitchen may override it — a "weekly" box that runs
+  /// five working days is a real product.
+  int get defaultDays => switch (this) {
+        MealPlanKind.singleMeal => 1,
+        MealPlanKind.dayPackage => 1,
+        MealPlanKind.weekly => 7,
+        MealPlanKind.monthly => 30,
+        MealPlanKind.yearly => 365,
+      };
+}
+
+class VendorProduct {
+  const VendorProduct({
+    required this.id,
+    required this.vendorId,
+    required this.name,
+    required this.kind,
+    required this.price,
+    this.description = '',
+    this.images = const [],
+    this.durationDays = 1,
+    this.mealsPerDay = 1,
+    this.calories = 0,
+    this.protein = 0,
+    this.carbs = 0,
+    this.fat = 0,
+    this.ingredients = '',
+    this.allergens = const [],
+    this.isActive = true,
+    this.createdAt,
+  });
+
+  final String id;
+  final String vendorId;
+  final String name;
+  final String description;
+  final List<String> images;
+  final MealPlanKind kind;
+
+  /// Price for the WHOLE listing, not per day. A monthly plan is priced once.
+  final double price;
+
+  final int durationDays;
+  final int mealsPerDay;
+
+  /// Macros per DAY, so a single meal and a monthly plan can be compared
+  /// against the same coach target without the UI dividing anything.
+  final int calories;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  final String ingredients;
+
+  /// Named so a player can avoid them. Free text per entry; a fixed
+  /// vocabulary would be wrong in Arabic and wrong for a small kitchen.
+  final List<String> allergens;
+
+  final bool isActive;
+  final DateTime? createdAt;
+
+  double get pricePerDay => durationDays <= 0 ? price : price / durationDays;
+
+  /// How close this is to a daily calorie target, 0..1. Used to sort a menu
+  /// against the coach's plan rather than making the player do arithmetic.
+  double matchScore(int targetCalories) {
+    if (targetCalories <= 0 || calories <= 0) return 0;
+    final diff = (calories - targetCalories).abs() / targetCalories;
+    return diff >= 1 ? 0 : 1 - diff;
+  }
+
+  factory VendorProduct.fromMap(String id, Map<String, dynamic> m) =>
+      VendorProduct(
+        id: id,
+        vendorId: (m['vendorId'] ?? '') as String,
+        name: (m['name'] ?? '') as String,
+        description: (m['description'] ?? '') as String,
+        images: ((m['images'] as List?) ?? const []).map((e) => '$e').toList(),
+        kind: MealPlanKind.fromId(m['kind'] as String?),
+        price: _d(m['price']),
+        durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
+        mealsPerDay: (m['mealsPerDay'] as num?)?.toInt() ?? 1,
+        calories: (m['calories'] as num?)?.toInt() ?? 0,
+        protein: _d(m['protein']),
+        carbs: _d(m['carbs']),
+        fat: _d(m['fat']),
+        ingredients: (m['ingredients'] ?? '') as String,
+        allergens:
+            ((m['allergens'] as List?) ?? const []).map((e) => '$e').toList(),
+        isActive: m['isActive'] != false,
+        createdAt: _dt(m['createdAt']),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'vendorId': vendorId,
+        'name': name,
+        'description': description,
+        'images': images,
+        'kind': kind.id,
+        'price': price,
+        'durationDays': durationDays,
+        'mealsPerDay': mealsPerDay,
+        'calories': calories,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'ingredients': ingredients,
+        'allergens': allergens,
+        'isActive': isActive,
+        'createdAt': createdAt == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(createdAt!),
+      };
+}
+
+// ── Order ─────────────────────────────────────────────────────────────────
+
+enum MealOrderStatus {
+  placed,
+  accepted,
+  preparing,
+  outForDelivery,
+  delivered,
+  cancelled;
+
+  static MealOrderStatus fromId(String? v) => MealOrderStatus.values.firstWhere(
+        (e) => e.id == v,
+        orElse: () => MealOrderStatus.placed,
+      );
+
+  String get id => switch (this) {
+        MealOrderStatus.placed => 'placed',
+        MealOrderStatus.accepted => 'accepted',
+        MealOrderStatus.preparing => 'preparing',
+        MealOrderStatus.outForDelivery => 'out_for_delivery',
+        MealOrderStatus.delivered => 'delivered',
+        MealOrderStatus.cancelled => 'cancelled',
+      };
+
+  String labelFor(bool isAr) => switch (this) {
+        MealOrderStatus.placed => isAr ? 'بانتظار القبول' : 'Placed',
+        MealOrderStatus.accepted => isAr ? 'مقبول' : 'Accepted',
+        MealOrderStatus.preparing => isAr ? 'قيد التحضير' : 'Preparing',
+        MealOrderStatus.outForDelivery => isAr ? 'بالطريق' : 'On the way',
+        MealOrderStatus.delivered => isAr ? 'تم التسليم' : 'Delivered',
+        MealOrderStatus.cancelled => isAr ? 'ملغى' : 'Cancelled',
+      };
+
+  /// The player may withdraw only before a kitchen has committed to cooking.
+  /// Mirrored in firestore.rules — the rule is what enforces it; this only
+  /// keeps the button from being offered when it would be refused.
+  bool get playerCanCancel => this == MealOrderStatus.placed;
+}
+
+class MealOrder {
+  const MealOrder({
+    required this.id,
+    required this.vendorId,
+    required this.uid,
+    required this.playerName,
+    required this.phone,
+    required this.address,
+    required this.productId,
+    required this.productName,
+    required this.kind,
+    required this.unitPrice,
+    required this.quantity,
+    required this.totalAmount,
+    required this.status,
+    this.productImage = '',
+    this.durationDays = 1,
+    this.commission = 0,
+    this.note = '',
+    this.startDate,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String id;
+  final String vendorId;
+
+  /// The buyer. Present so the PLAYER can find their own order — the kitchen
+  /// is not meant to resolve it to anything, and the rules do not let it.
+  final String uid;
+
+  // ── The four things a kitchen is given, and the only four ───────────────
+  final String playerName;
+  final String phone;
+  final String address;
+  final String note;
+
+  final String productId;
+  final String productName;
+  final String productImage;
+  final MealPlanKind kind;
+  final int durationDays;
+
+  final double unitPrice;
+  final int quantity;
+  final double totalAmount;
+
+  /// The platform's cut, frozen at the moment of ordering. Copied from the
+  /// vendor's rate rather than read live, so renegotiating a rate next month
+  /// does not silently restate last month's books.
+  final double commission;
+
+  final MealOrderStatus status;
+
+  /// When the plan starts. A subscription ordered on Thursday may be meant to
+  /// begin on Sunday, and the kitchen needs to know which.
+  final DateTime? startDate;
+
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  DateTime? get endDate =>
+      startDate?.add(Duration(days: durationDays.clamp(1, 366)));
+
+  factory MealOrder.fromMap(String id, Map<String, dynamic> m) => MealOrder(
+        id: id,
+        vendorId: (m['vendorId'] ?? '') as String,
+        uid: (m['uid'] ?? '') as String,
+        playerName: (m['playerName'] ?? '') as String,
+        phone: (m['phone'] ?? '') as String,
+        address: (m['address'] ?? '') as String,
+        note: (m['note'] ?? '') as String,
+        productId: (m['productId'] ?? '') as String,
+        productName: (m['productName'] ?? '') as String,
+        productImage: (m['productImage'] ?? '') as String,
+        kind: MealPlanKind.fromId(m['kind'] as String?),
+        durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
+        unitPrice: _d(m['unitPrice']),
+        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+        totalAmount: _d(m['totalAmount']),
+        commission: _d(m['commission']),
+        status: MealOrderStatus.fromId(m['status'] as String?),
+        startDate: _dt(m['startDate']),
+        createdAt: _dt(m['createdAt']),
+        updatedAt: _dt(m['updatedAt']),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'vendorId': vendorId,
+        'uid': uid,
+        'playerName': playerName,
+        'phone': phone,
+        'address': address,
+        'note': note,
+        'productId': productId,
+        'productName': productName,
+        'productImage': productImage,
+        'kind': kind.id,
+        'durationDays': durationDays,
+        'unitPrice': unitPrice,
+        'quantity': quantity,
+        'totalAmount': totalAmount,
+        'commission': commission,
+        'status': status.id,
+        if (startDate != null) 'startDate': Timestamp.fromDate(startDate!),
+        'createdAt': createdAt == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(createdAt!),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+}
+
+// ── Parsing helpers ───────────────────────────────────────────────────────
+
+double _d(dynamic v) =>
+    v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
+
+DateTime? _dt(dynamic v) => v is Timestamp
+    ? v.toDate()
+    : (v is String ? DateTime.tryParse(v) : null);

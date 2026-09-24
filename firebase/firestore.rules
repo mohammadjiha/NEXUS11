@@ -704,6 +704,86 @@ service cloud.firestore {
       allow read: if signedIn() && isSameGym(resource.data.gymId);
     }
 
+    // ── Meal vendors ─────────────────────────────────────────────────────────
+    //
+    // A kitchen is an OUTSIDE party. It is not a gym, it does not belong to a
+    // gym, and it must never be able to read `users` or `gyms` — the order
+    // document carries everything a kitchen needs, copied into it, exactly
+    // the way ShopOrder already does. That is what lets an outsider be given
+    // read access at all: there is nothing to reach through to.
+    //
+    // A vendor is identified by `vendorId` on their own user document. It is
+    // written only by a super admin (see the users rules), so a player cannot
+    // promote themselves by editing their own profile.
+
+    function vendorId() {
+      return signedIn() ? currentUser().get('vendorId', '') : '';
+    }
+
+    function isVendor(id) {
+      return id is string && id != '' && vendorId() == id;
+    }
+
+    // The kitchen's own profile. Every signed-in member can read it — a name
+    // and a logo is the whole point — but only its owner and a super admin
+    // may write it.
+    match /vendors/{vid} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+      allow update: if isVendor(vid);
+    }
+
+    // The menu. Readable by anyone signed in, writable only by the kitchen
+    // that owns it. `vendorId` is checked on BOTH the old and the new
+    // document on update, so a vendor cannot reassign a product to someone
+    // else's menu, and cannot create one under another vendor's id.
+    match /vendorProducts/{productId} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+      allow create: if isVendor(request.resource.data.vendorId);
+      allow update, delete: if isVendor(resource.data.vendorId) &&
+        (!('vendorId' in request.resource.data) ||
+          request.resource.data.vendorId == resource.data.vendorId);
+    }
+
+    // The order. This is the sensitive one: it carries a real person's name,
+    // phone and home address.
+    //
+    // Readable by exactly two parties — the player who placed it and the
+    // kitchen filling it. NOT by the gym, NOT by a coach, NOT by another
+    // member. A meal order is between a member and a kitchen; the gym is not
+    // a party to it and has no business reading anyone's home address.
+    //
+    // This is also why `mealOrders` MUST appear in the catch-all exclusions
+    // at the bottom of this file. Firestore rules combine with OR, so the
+    // catch-all can only ever WIDEN what is decided here — and it would have
+    // handed every member of a gym every other member's address.
+    match /mealOrders/{orderId} {
+      allow read, write: if isSuperAdmin();
+
+      allow read: if signedIn() &&
+        (resource.data.uid == request.auth.uid || isVendor(resource.data.vendorId));
+
+      // The player places it, for themselves, and cannot invent its status.
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.vendorId is string &&
+        request.resource.data.status == 'placed';
+
+      // The kitchen moves it through its lifecycle. It may not rewrite who
+      // the order belongs to, which kitchen it is for, or what was paid.
+      allow update: if isVendor(resource.data.vendorId) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.vendorId == resource.data.vendorId &&
+        request.resource.data.totalAmount == resource.data.totalAmount;
+
+      // The player may cancel, but only before the kitchen has accepted it.
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        resource.data.status == 'placed' &&
+        request.resource.data.status == 'cancelled';
+    }
+
     match /users/{userId} {
 
       // ── 1. Super Admin ──────────────────────────────────────────────────────
@@ -1533,12 +1613,26 @@ service cloud.firestore {
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'users', 'accountRecovery',
-                         'publicProfiles']) &&
+                         'publicProfiles',
+                         // A kitchen is not a gym member, and an order holds
+                         // a home address. Without these three the catch-all
+                         // below would hand every member of a gym every other
+                         // member's address — rules combine with OR, so this
+                         // block can only ever WIDEN what the specific rules
+                         // above decided.
+                         'vendors', 'vendorProducts', 'mealOrders']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'users', 'accountRecovery',
-                         'publicProfiles']) &&
+                         'publicProfiles',
+                         // A kitchen is not a gym member, and an order holds
+                         // a home address. Without these three the catch-all
+                         // below would hand every member of a gym every other
+                         // member's address — rules combine with OR, so this
+                         // block can only ever WIDEN what the specific rules
+                         // above decided.
+                         'vendors', 'vendorProducts', 'mealOrders']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -1553,11 +1647,13 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'publicProfiles']) &&
+                         'users', 'accountRecovery', 'publicProfiles',
+                         'vendors', 'vendorProducts', 'mealOrders']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'publicProfiles']) &&
+                         'users', 'accountRecovery', 'publicProfiles',
+                         'vendors', 'vendorProducts', 'mealOrders']) &&
         isSameGym(request.resource.data.gymId);
     }
   }
