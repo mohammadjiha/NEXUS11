@@ -2814,6 +2814,91 @@ exports.recordLoginResult = functions
 // admin/coach flows whenever a player's phone is set (see
 // admin_repository.dart / coach_repository.dart) and maps a phone number to
 // the Firebase Auth uid + email it belongs to.
+// ─── Phone identity ───────────────────────────────────────────────────────────
+//
+// normalizePhone/phoneKey, transcribed from lib/src/core/utils/phone_utils.dart.
+// Two normalisers drift; this one is marked as a copy so the next person knows
+// which is the original.
+function _foldDigits(s) {
+  let out = "";
+  for (const ch of String(s || "")) {
+    const c = ch.codePointAt(0);
+    if (c >= 0x0660 && c <= 0x0669) out += String.fromCharCode(0x30 + (c - 0x0660));
+    else if (c >= 0x06f0 && c <= 0x06f9) out += String.fromCharCode(0x30 + (c - 0x06f0));
+    else out += ch;
+  }
+  return out;
+}
+const _PHONE_SEPARATORS =
+  /[\s()\-.\u00A0\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+function normalizePhone(input) {
+  let v = _foldDigits(input).replace(_PHONE_SEPARATORS, "").trim();
+  if (!v) return "";
+  if (v.startsWith("00")) v = "+" + v.slice(2);
+  if (v.startsWith("+")) return v;
+  if (v.startsWith("962")) return "+" + v;
+  if (v.startsWith("0")) return "+962" + v.slice(1);
+  return "+962" + v;
+}
+
+/// Digits only. Empty when the number cannot identify anybody — a country
+/// code alone, or a fragment.
+function phoneKeyOf(input) {
+  const k = normalizePhone(input).replace(/[^0-9]/g, "");
+  return k.length >= 11 && k !== "962" ? k : "";
+}
+
+// ─── syncPhoneKey ─────────────────────────────────────────────────────────────
+// Derives users/{uid}.phoneKey from users/{uid}.phone, server-side.
+//
+// WHY A TRIGGER AND NOT A FIELD THE CLIENT WRITES
+// ───────────────────────────────────────────────
+// Six client paths create or edit a player, and every one of them would have
+// to remember to normalise the phone the same way. One that forgets does not
+// error — it produces an account that cannot be recovered, silently, and the
+// only symptom appears months later when somebody taps "forgot password".
+//
+// The server derives it instead. The client keeps writing `phone` exactly as
+// it does today, and no path can miss this.
+exports.syncPhoneKey = functions.firestore
+  .document("users/{uid}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return null;
+    const after = change.after.data() || {};
+    const before = change.before.exists ? change.before.data() || {} : {};
+
+    const want = phoneKeyOf(after.phone || "");
+    const have = after.phoneKey || "";
+    if (want === have) return null;
+
+    // Guard against a write loop: this function writes phoneKey, which fires
+    // it again. The equality check above already stops the second pass, and
+    // this second check makes that explicit rather than incidental.
+    if ((before.phone || "") === (after.phone || "") &&
+        (before.phoneKey || "") !== have) {
+      return null;
+    }
+
+    await change.after.ref.update({
+      phoneKey: want || FieldValue.delete(),
+    });
+    console.log(`[syncPhoneKey] ${context.params.uid}: "${have}" -> "${want}"`);
+    return null;
+  });
+
+// Masks an email for display during recovery: "mohammad@gmail.com" becomes
+// "m*******d@gmail.com". Enough for somebody to recognise their own address
+// and not enough to learn a stranger's.
+function _maskEmail(email) {
+  const at = String(email || "").indexOf("@");
+  if (at < 1) return "";
+  const local = email.slice(0, at);
+  const domain = email.slice(at);
+  if (local.length <= 2) return local[0] + "*" + domain;
+  return local[0] + "*".repeat(Math.min(local.length - 2, 8)) + local.slice(-1) + domain;
+}
+
 exports.resetPasswordViaPhone = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
@@ -2839,17 +2924,66 @@ exports.resetPasswordViaPhone = functions
     const deviceId = String((data && data.deviceId) || "").trim();
 
     const db = getFirestore();
-    const phoneKey = verifiedPhone.replace(/\D/g, "");
-    const recoverySnap = await db.collection("accountRecovery").doc(phoneKey).get();
+    const key = phoneKeyOf(verifiedPhone);
+    if (!key) {
+      throw new functions.https.HttpsError("invalid-argument", "Unusable phone number.");
+    }
 
-    if (!recoverySnap.exists) {
+    // ── Who owns this number? ────────────────────────────────────────────────
+    //
+    // THIS IS THE ACCOUNT-TAKEOVER FIX.
+    //
+    // It used to read accountRecovery/{key}.uid and reset whatever it found.
+    // That document holds ONE uid, and 68 of 269 accounts in this gym share a
+    // phone with somebody else — brothers on a father's number, a family on
+    // one line. So the index pointed at whichever account wrote to it last,
+    // and a member proving ownership of a shared number was silently handed
+    // control of a RELATIVE'S account. It did not error. It succeeded, on the
+    // wrong person, and nothing anywhere reported it.
+    //
+    // The users collection is the source of truth; accountRecovery was only
+    // ever an index over it, and an index that can disagree with its source
+    // is worse than no index. This function runs with admin privileges, so it
+    // can ask the source directly — the client still cannot, which is why the
+    // collection exists at all.
+    const q = await db.collection("users").where("phoneKey", "==", key).get();
+    const owners = q.docs
+      .filter((d) => d.data().isDeleted !== true)
+      .map((d) => ({ uid: d.id, ...d.data() }));
+
+    if (owners.length === 0) {
       throw new functions.https.HttpsError("not-found", "No account linked to this phone number.");
     }
 
-    const recoveryData = recoverySnap.data();
-    const uid = recoveryData.uid;
-    if (!uid) {
-      throw new functions.https.HttpsError("internal", "Incomplete account data.");
+    // Shared number. Refuse to guess, and hand back enough for the caller to
+    // ask the human which account is theirs — a first name and a masked
+    // email. Never a full email: proving control of a phone must not turn
+    // into a way to read the addresses of everyone else who shares it.
+    const chosenUid = String((data && data.chosenUid) || "").trim();
+    if (owners.length > 1 && !chosenUid) {
+      return {
+        success: false,
+        needsChoice: true,
+        candidates: owners.map((o) => ({
+          uid: o.uid,
+          name: [o.firstName, o.lastName].filter(Boolean).join(" ").trim() || "—",
+          emailHint: _maskEmail(o.email || ""),
+        })),
+      };
+    }
+
+    let uid = owners[0].uid;
+    if (chosenUid) {
+      // The choice is validated against the set the SERVER computed. A uid
+      // sent by the client is otherwise just a uid — accepting it unchecked
+      // would rebuild the same takeover through the front door.
+      if (!owners.some((o) => o.uid === chosenUid)) {
+        throw new functions.https.HttpsError(
+          "permission-denied",
+          "That account is not on this phone number.",
+        );
+      }
+      uid = chosenUid;
     }
 
     try {
@@ -2882,7 +3016,7 @@ exports.resetPasswordViaPhone = functions
       console.warn("[resetPasswordViaPhone] post-reset cleanup skipped:", e.message);
     }
 
-    const email = recoveryData.email || "";
+    const email = (owners.find((o) => o.uid === uid) || {}).email || "";
     return { success: true, email };
   });
 
