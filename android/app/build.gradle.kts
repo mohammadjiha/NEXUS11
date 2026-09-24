@@ -39,7 +39,19 @@ android {
 
     defaultConfig {
         applicationId = "com.veltrionnexus.core"
-        minSdk = 28
+        // Android 12 and up. Was 28 (Android 9, 2018).
+        //
+        // This is a DISTRIBUTION decision, not a technical one — nothing in
+        // the app needed 31. It keeps the build off hardware old enough that
+        // the camera analysis, the ML Kit pose detection and the health sync
+        // all behave unpredictably on it, and those are the three features
+        // hardest to support remotely when a gym owner reports "it doesn't
+        // work".
+        //
+        // 31 covers roughly nine in ten Android phones in use. 34 was the
+        // alternative and was rejected: it would refuse to install on a phone
+        // bought in 2022, which is an ordinary phone for a gym member here.
+        minSdk = 31
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
