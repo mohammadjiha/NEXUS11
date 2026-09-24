@@ -65,13 +65,42 @@ class DefaultFirebaseOptions {
     storageBucket: 'nexus-90e55.firebasestorage.app',
   );
 
+  /// THE APP REGISTERED ITSELF UNDER THE WRONG IDENTITY ON iOS
+  /// ─────────────────────────────────────────────────────────
+  /// `appId` and `iosBundleId` used to name `com.example.nexus` — the default
+  /// bundle id Flutter ships with, registered in this Firebase project as a
+  /// second iOS app alongside the real one. main.dart passes these options to
+  /// `Firebase.initializeApp`, and options OVERRIDE GoogleService-Info.plist
+  /// entirely, so the correct plist sat in ios/Runner and was never read.
+  ///
+  /// The two registrations are not interchangeable. The APNs authentication
+  /// key is attached to `com.veltrionnexus.core`; `com.example.nexus` has
+  /// none. And iOS phone auth verifies the app with a SILENT PUSH before it
+  /// will send an OTP — so Firebase was asking APNs to vouch for an app it had
+  /// no credentials for, failing, and falling back to a reCAPTCHA page in the
+  /// browser. That fallback is the "جارٍ إعادة توجيهك…" screen a player hits
+  /// after asking to reset their password.
+  ///
+  /// The same mismatch explains why iOS push notifications never arrived: 6
+  /// stored FCM tokens across 269 accounts. Android was untouched throughout —
+  /// it verifies via Play Integrity and uses the android options below.
+  ///
+  /// Proved before changing, by three independent sources agreeing:
+  /// `node firebase/probe_ios_registration.js`.
+  ///
+  /// `iosClientId` is deliberately LEFT pointing at the old registration. The
+  /// matching REVERSED_CLIENT_ID URL scheme in ios/Runner/Info.plist is what
+  /// lets a reCAPTCHA callback find its way back into the app; removing it
+  /// would break the return trip on the days the fallback still happens. It is
+  /// unused otherwise — Google sign-in is not wired to any button, on any
+  /// screen, so nothing reads it.
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyA2sks5jKWuOkohW8m3JNo4pU0zjaWKDws',
-    appId: '1:266704213953:ios:8dfa19213c7c7baf9c8140',
+    appId: '1:266704213953:ios:73b780022f8445c99c8140',
     messagingSenderId: '266704213953',
     projectId: 'nexus-90e55',
     storageBucket: 'nexus-90e55.firebasestorage.app',
     iosClientId: '266704213953-jr8tjov25i1egrvps5m1m709ifuj2j3a.apps.googleusercontent.com',
-    iosBundleId: 'com.example.nexus',
+    iosBundleId: 'com.veltrionnexus.core',
   );
 }
