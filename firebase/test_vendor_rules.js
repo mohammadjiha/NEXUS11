@@ -104,6 +104,15 @@ async function token() {
     ["ALLOW", "لاعب يتصفّح قائمة الطعام",
       { auth: as(PLAYER), path: product.__name__, method: "get", time: now() }, product],
 
+    // الاستعلام الذي تقوم عليه شاشة المطبخ كلّها. `list` ليست `get`:
+    // القواعد تُقيَّم على كل مستند يردّه الاستعلام، فإن لم يقيّد العميل
+    // استعلامه بـ vendorId رُفض الاستعلام بأكمله — لا أن يُرشَّح صامتاً.
+    // اختُبرت هنا لأن رفضها يعني شاشةً لا تعمل، لا ثغرةً أمنية.
+    ["ALLOW", "المطبخ يسرد طلباته هو (استعلام مقيَّد)",
+      { auth: as(VENDOR), path: order.__name__, method: "list", time: now() }, order],
+    ["DENY", "🔒 المطبخ يسرد طلبات مطبخ آخر",
+      { auth: as(RIVAL), path: order.__name__, method: "list", time: now() }, order],
+
     // ── التسريب الذي يجب ألا يقع ─────────────────────────────────────────
     ["DENY", "🔒 مطبخ منافس يقرأ طلب غيره",
       { auth: as(RIVAL), path: order.__name__, method: "get", time: now() }, order],
