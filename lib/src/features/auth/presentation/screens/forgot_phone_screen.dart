@@ -29,6 +29,44 @@ class ForgotPhoneScreen extends StatefulWidget {
   State<ForgotPhoneScreen> createState() => _ForgotPhoneScreenState();
 }
 
+/// The phone verification in flight, held OUTSIDE any widget.
+///
+/// WHY THIS IS NOT STATE ON THE SCREEN
+/// ───────────────────────────────────
+/// On iOS, Firebase phone auth opens a reCAPTCHA page in a browser and hands
+/// control back through a URL. GoRouter does not match that URL, the error
+/// route replaces this screen, and the State object — with `_verificationId`
+/// and `_step` inside it — is disposed. When the router bounces back, a FRESH
+/// screen is built at step one.
+///
+/// So the SMS arrives and the app is asking for the phone number again, with
+/// nowhere to type the code. From the outside the app looks like it broke at
+/// the exact moment somebody asked for help getting back in.
+///
+/// Keeping it here means the round-trip cannot erase it, whatever the router
+/// does with the callback URL and whatever shape that URL takes next year.
+class PendingPhoneVerification {
+  PendingPhoneVerification._();
+
+  static String? verificationId;
+  static int? resendToken;
+  static String phone = '';
+
+  /// Set when the browser hop is expected, so the router can tell a returning
+  /// callback from a genuinely bad route.
+  static bool inFlight = false;
+
+  static bool get hasCode =>
+      (verificationId ?? '').isNotEmpty;
+
+  static void clear() {
+    verificationId = null;
+    resendToken = null;
+    phone = '';
+    inFlight = false;
+  }
+}
+
 class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   final _phoneController    = TextEditingController();
   final _otpController      = TextEditingController();
@@ -36,11 +74,27 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   final _confirmController  = TextEditingController();
 
   _Step   _step          = _Step.phone;
+
+  @override
+  void initState() {
+    super.initState();
+    // Resume, do not restart. A verification already in flight means the
+    // browser hop happened and the SMS is either here or on its way — asking
+    // for the phone number again is the failure this holder exists to stop.
+    if (PendingPhoneVerification.hasCode) {
+      _step = _Step.otp;
+      _phoneController.text = PendingPhoneVerification.phone;
+    }
+  }
   bool    _isLoading     = false;
   String? _error;
 
-  String? _verificationId;
-  int?    _resendToken;
+  // Proxied onto PendingPhoneVerification so a browser round-trip cannot
+  // take them with it. The local names stay so every call site reads the same.
+  String? get _verificationId => PendingPhoneVerification.verificationId;
+  set _verificationId(String? v) => PendingPhoneVerification.verificationId = v;
+  int? get _resendToken => PendingPhoneVerification.resendToken;
+  set _resendToken(int? v) => PendingPhoneVerification.resendToken = v;
 
   Timer? _resendTimer;
   int    _resendSeconds = 0;
@@ -137,6 +191,9 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       return;
     }
 
+    // The browser hop may start on the next line. Marked BEFORE the call so
+    // a callback that arrives faster than the setState still finds the flag.
+    PendingPhoneVerification.inFlight = true;
     setState(() { _isLoading = true; _error = null; });
 
     await FirebaseAuth.instance.verifyPhoneNumber(
@@ -153,6 +210,19 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       },
       codeSent: (verificationId, resendToken) {
         OtpRateLimiter.recordSend(phone);
+
+        // Stored BEFORE the mounted check, and this ordering is the whole
+        // point. The reCAPTCHA hop can dispose this screen while the request
+        // is still open; codeSent then fires on a dead State, hit
+        // `if (!mounted) return` and threw the verificationId away. The SMS
+        // arrived and the app had nothing to match it against — which is
+        // exactly what a user sees as "the code came but the app went back to
+        // asking for my number".
+        PendingPhoneVerification.verificationId = verificationId;
+        PendingPhoneVerification.resendToken = resendToken;
+        PendingPhoneVerification.phone = phone;
+        PendingPhoneVerification.inFlight = false;
+
         if (!mounted) return;
         setState(() {
           _verificationId = verificationId;
@@ -164,6 +234,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         _startResendCountdown();
       },
       codeAutoRetrievalTimeout: (verificationId) {
+        PendingPhoneVerification.verificationId = verificationId;
+        PendingPhoneVerification.inFlight = false;
         _verificationId = verificationId;
       },
     );
@@ -246,6 +318,10 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       final emailParam = (email != null && email.isNotEmpty)
           ? '?email=${Uri.encodeComponent(email)}'
           : '';
+      // Done. Left behind, this would send the NEXT person who opens this
+      // screen straight to a code entry for a verification that has already
+      // been spent.
+      PendingPhoneVerification.clear();
       context.go('/login$emailParam');
     } on FirebaseFunctionsException catch (e) {
       await FirebaseAuth.instance.signOut();
@@ -299,6 +375,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
               } else {
                 // Reached here via context.go (canonical location), so there's
                 // nothing to pop — go back to login explicitly.
+                PendingPhoneVerification.clear();
                 context.go('/login');
               }
             },
