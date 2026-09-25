@@ -352,7 +352,11 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
             // with no sign anything happened.
             onOrder: () {
               Navigator.of(context).pop();
-              MealOrderSheet.show(context, row: row);
+              MealOrderSheet.showFor(
+                context,
+                product: row.product,
+                vendor: row.vendor,
+              );
             },
           ),
         ),
@@ -547,13 +551,17 @@ class MealOrderSheet extends ConsumerStatefulWidget {
   final VendorProduct product;
   final MealVendor vendor;
 
-  static Future<void> show(BuildContext context, {required _MarketRow row}) =>
-      showFor(context, product: row.product, vendor: row.vendor);
-
   /// Opens the sheet from anywhere — the market list, the kitchen's page, or
   /// the detail screen. One entry point, so the commission maths and the
   /// disclosure about what the kitchen receives are never reimplemented by a
   /// second caller.
+  ///
+  /// There was a second entry taking a _MarketRow, kept "for compatibility"
+  /// with the one call site inside this file. It put a library-private type
+  /// on a public class — the analyzer's last remaining complaint — in
+  /// exchange for saving two lines at that call site. Deleted rather than
+  /// hidden: an API whose only user is the file that declares it is not an
+  /// API.
   static Future<void> showFor(
     BuildContext context, {
     required VendorProduct product,
