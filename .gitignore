@@ -104,3 +104,4 @@ generate_90_plans*.dart
 # Build artifacts
 flutter_output.txt
 analyze_output.txt
+android/build/
