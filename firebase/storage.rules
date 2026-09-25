@@ -85,6 +85,44 @@ service firebase.storage {
         ).data.get('gymId', '') == gymId;
     }
 
+    // Meal-kitchen artwork: the company logo and one photo per listing.
+    //
+    // WHY THE WRITER IS MATCHED ON vendorId AND NOT ON uid
+    // ───────────────────────────────────────────────────
+    // A kitchen account is an ordinary user document carrying role 'vendor'
+    // and a vendorId pointing at the kitchen it runs — the same pair
+    // firestore.rules' isVendor() checks. The folder is named after the
+    // KITCHEN, not the person, because a kitchen may later have two staff
+    // logins and both must reach the same artwork. So the test is "does your
+    // user document name this vendor", not "is this your uid".
+    //
+    // Read is every signed-in member, deliberately. The logo's entire purpose
+    // is to be seen by players deciding what to order, and a player has no
+    // relationship to the kitchen that a narrower rule could key on — meal
+    // vendors serve every gym.
+    //
+    // A player cannot write here at all: they have no vendorId, so
+    // vendorOwns() compares '' against a non-empty folder name and fails.
+    function vendorOwns(vendorId) {
+      return isSignedIn()
+             && vendorId is string
+             && vendorId != ''
+             && firestore.get(
+                  /databases/(default)/documents/users/$(request.auth.uid)
+                ).data.get('vendorId', '') == vendorId;
+    }
+
+    match /vendorAssets/{vendorId}/{allPaths=**} {
+      allow read: if isSignedIn();
+      // 5 MB: a logo and a dish photo, after the client downscales them. Large
+      // enough for a phone photo that has been resized, small enough that a
+      // raw 12-megapixel camera dump is refused rather than served to every
+      // player who opens the market.
+      allow write: if (vendorOwns(vendorId) || isSuperAdmin())
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
     // User uploads (profile pictures): owner only, max 5 MB, images only.
     match /users/{userId}/{allPaths=**} {
       allow read:  if isSignedIn() && request.auth.uid == userId;

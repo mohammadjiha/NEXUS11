@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 /// The kitchen's menu — what it sells, and the numbers a player will judge it
@@ -279,6 +283,19 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   bool _saving = false;
   String? _error;
 
+  /// The dish photo: an already-uploaded URL, or bytes waiting to go up.
+  ///
+  /// WHY THE UPLOAD WAITS FOR SAVE
+  /// ─────────────────────────────
+  /// Uploading on pick would be simpler to write and worse to live with: a
+  /// kitchen that picks a photo, changes its mind and closes the sheet would
+  /// leave a paid-for file in Storage referenced by nothing, and a NEW item
+  /// has no id yet to name the file after. So the bytes are held here and
+  /// uploaded in _save(), once, when there is an id to key them to.
+  String _photoUrl = '';
+  Uint8List? _pendingPhoto;
+  bool _uploading = false;
+
   @override
   void initState() {
     super.initState();
@@ -296,6 +313,13 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     _allergens = TextEditingController(text: e?.allergens.join('، ') ?? '');
     _kind = e?.kind ?? MealPlanKind.singleMeal;
     _active = e?.isActive ?? true;
+    _photoUrl = (e?.images.isNotEmpty ?? false) ? e!.images.first : '';
+  }
+
+  Future<void> _pickPhoto() async {
+    final bytes = await VendorImageService.pickAndShrink();
+    if (bytes == null || !mounted) return;
+    setState(() => _pendingPhoto = bytes);
   }
 
   static String _num(double v) =>
@@ -344,6 +368,9 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                       letterSpacing: -0.5,
                     ),
                   ),
+                  SizedBox(height: 2.h),
+
+                  _photoPicker(),
                   SizedBox(height: 2.h),
 
                   _field(_name, L.t('Name', 'الاسم')),
@@ -580,11 +607,48 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 
     try {
       final col = FirebaseFirestore.instance.collection('vendorProducts');
-      if (widget.existing == null) {
-        await col.add(product.toMap());
-      } else {
-        await col.doc(widget.existing!.id).update(product.toMap());
+
+      // Write first, upload second, then patch the URL in.
+      //
+      // WHY NOT UPLOAD BEFORE WRITING
+      // ─────────────────────────────
+      // A new listing has no id until Firestore assigns one, and the photo is
+      // stored at vendorAssets/{vendorId}/{productId}.jpg so that re-uploading
+      // REPLACES it instead of piling up orphaned files nobody references and
+      // everybody pays for. Uploading first would mean inventing a name now
+      // and reconciling it later — or uploading to a random name and leaking a
+      // file every time a kitchen changes a photo.
+      final id = widget.existing == null
+          ? (await col.add(product.toMap())).id
+          : widget.existing!.id;
+      if (widget.existing != null) {
+        await col.doc(id).update(product.toMap());
       }
+
+      final pending = _pendingPhoto;
+      if (pending != null) {
+        if (mounted) setState(() => _uploading = true);
+        final url = await VendorImageService.upload(
+          vendorId: widget.vendorId,
+          slot: id,
+          bytes: pending,
+        );
+        // A failed upload does NOT fail the save. The listing — name, price,
+        // macros, the things a player is matched against — is already safely
+        // written; losing it because a picture would not upload would be the
+        // wrong trade. The kitchen sees the item saved without its photo and
+        // can try again.
+        if (url != null) {
+          await col.doc(id).update({'images': [url]});
+        } else if (mounted) {
+          AppSnackbar.error(
+            context,
+            L.t('Saved, but the photo did not upload',
+                'انحفظ، بس الصورة ما انرفعت'),
+          );
+        }
+      }
+
       if (mounted) {
         Navigator.pop(context);
         AppSnackbar.success(context, L.t('Saved', 'تم الحفظ'));
@@ -641,6 +705,52 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   }
 
   // ── Pieces ────────────────────────────────────────────────────────────────
+
+  /// Optional, and it says so.
+  ///
+  /// The macros above are refused when missing because a listing without them
+  /// cannot be ranked. A photo changes nothing about the ranking — so it is
+  /// marked optional, and a kitchen in a hurry at 07:00 is not blocked from
+  /// listing today's food by a picture it does not have.
+  Widget _photoPicker() {
+    final pending = _pendingPhoto;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _saving ? null : _pickPhoto,
+      child: Container(
+        height: 18.h,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: NexusPalette.fill,
+          borderRadius: BorderRadius.circular(3.w),
+          border: Border.all(color: NexusPalette.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: pending != null
+            ? Image.memory(pending, fit: BoxFit.cover)
+            : _photoUrl.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: _photoUrl,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) => _photoPrompt(),
+                  )
+                : _photoPrompt(),
+      ),
+    );
+  }
+
+  Widget _photoPrompt() => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.add_photo_alternate_outlined,
+              size: 26.sp, color: NexusPalette.muted),
+          SizedBox(height: 0.8.h),
+          Text(
+            L.t('Add a photo (optional)', 'أضف صورة (اختياري)'),
+            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+          ),
+        ],
+      );
 
   Widget _grabber() => Padding(
         padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),

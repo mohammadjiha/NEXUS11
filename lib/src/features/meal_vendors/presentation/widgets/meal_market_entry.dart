@@ -32,6 +32,22 @@ class MealMarketEntry extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final available = ref.watch(mealMarketAvailableProvider);
 
+    // Silence is right for the player and wrong for whoever has to work out
+    // why nothing appeared. Rendering nothing looks identical whether the
+    // gate said no, threw, or was still loading — three different problems
+    // wearing the same blank space, which is what made the first attempt to
+    // explain an empty nutrition tab a guessing game.
+    //
+    // assert(() {...}()) runs in debug only: the analyzer strips the whole
+    // block from a release build, so this costs the shipped app nothing.
+    assert(() {
+      debugPrint(
+        'MealMarketEntry: '
+        '${available.isLoading ? "LOADING" : available.hasError ? "ERROR ${available.error}" : "value=${available.asData?.value}"}',
+      );
+      return true;
+    }());
+
     // Loading and error both render nothing. This is an optional shortcut, not
     // content — a skeleton or a red box for it would be louder than the thing
     // it stands in for, on four screens at once.
@@ -139,6 +155,28 @@ final mealMarketAvailableProvider = StreamProvider<bool>((ref) {
   final db = FirebaseFirestore.instance;
   return db.collection('vendors').snapshots().asyncMap((vs) async {
     final anyVendor = vs.docs.any((d) => d.data()['isActive'] != false);
+
+    // Counts, not conclusions. "The card did not show" can mean the vendors
+    // read was refused, the collection was empty, every kitchen was paused,
+    // or the products query came back empty — and every one of those looks
+    // the same from the outside. Debug-only, like the block in build().
+    // fromCache is the field that separates the two ways of seeing zero.
+    //
+    // Firestore answers a listen from its local cache the moment you subscribe
+    // and only then goes to the server. On a device that cannot reach
+    // Firestore — an emulator with no working network, say — the cached answer
+    // is the ONLY answer, and an empty cache reports an empty collection with
+    // no error at all. Counting documents cannot tell that apart from a
+    // collection that is genuinely empty, which is how a seeded vendor and a
+    // missing one produced the same log line.
+    assert(() {
+      debugPrint('MealMarketEntry gate: vendors=${vs.docs.length} '
+          'active=${vs.docs.where((d) => d.data()['isActive'] != false).length} '
+          'fromCache=${vs.metadata.isFromCache} '
+          'pendingWrites=${vs.metadata.hasPendingWrites}');
+      return true;
+    }());
+
     if (!anyVendor) return false;
 
     final p = await db
@@ -146,6 +184,12 @@ final mealMarketAvailableProvider = StreamProvider<bool>((ref) {
         .where('isActive', isEqualTo: true)
         .limit(1)
         .get();
+
+    assert(() {
+      debugPrint('MealMarketEntry gate: activeProducts=${p.docs.length}');
+      return true;
+    }());
+
     return p.docs.isNotEmpty;
   });
 });

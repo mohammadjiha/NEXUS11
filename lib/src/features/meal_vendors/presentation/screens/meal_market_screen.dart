@@ -10,6 +10,8 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../widgets/vendor_avatar.dart';
+import 'meal_detail_screen.dart';
 
 /// Prepared meals, ranked against the player's own calorie target.
 ///
@@ -35,7 +37,7 @@ class MealMarketScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final target = ref.watch(_calorieTargetProvider);
+    final target = ref.watch(mealCalorieTargetProvider);
     final menu = ref.watch(_marketProvider);
 
     return Scaffold(
@@ -122,7 +124,27 @@ class MealMarketScreen extends ConsumerWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _OrderSheet.show(context, row: row),
+      // The card opens the detail screen, not the order sheet. Ordering used
+      // to be one tap from a list row carrying four facts — no macros beyond
+      // protein, no ingredients, no allergens, and nothing at all about the
+      // company the player was about to give their home address to. The sheet
+      // is still one tap away, from a screen that has answered those first.
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MealDetailScreen(
+            product: p,
+            vendor: row.vendor,
+            targetCalories: kcal,
+            // Pop the detail first, so backing out of the sheet does not
+            // leave the player staring at the page they just ordered from
+            // with no sign anything happened.
+            onOrder: () {
+              Navigator.of(context).pop();
+              MealOrderSheet.show(context, row: row);
+            },
+          ),
+        ),
+      ),
       child: Container(
         margin: EdgeInsets.only(bottom: 1.6.h),
         padding: EdgeInsets.all(4.w),
@@ -158,10 +180,32 @@ class MealMarketScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            SizedBox(height: 0.4.h),
-            Text(
-              '${row.vendorName} · ${p.kind.labelFor(L.isAr)}',
-              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+            SizedBox(height: 0.6.h),
+            // The kitchen, with its mark. A name in grey text made every row
+            // look like it came from the same place; a logo is the fastest
+            // way to tell two kitchens apart while scrolling.
+            Row(
+              children: [
+                VendorAvatar(
+                  name: row.vendorName,
+                  vendorId: row.vendor.id,
+                  logoUrl: row.vendor.logoUrl,
+                  size: 6.w,
+                  radiusFactor: 0.3,
+                ),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: Text(
+                    '${row.vendorName} · ${p.kind.labelFor(L.isAr)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      color: NexusPalette.muted,
+                    ),
+                  ),
+                ),
+              ],
             ),
             SizedBox(height: 1.2.h),
             Row(
@@ -274,8 +318,8 @@ class MealMarketScreen extends ConsumerWidget {
 
 // ── Order sheet ─────────────────────────────────────────────────────────────
 
-class _OrderSheet extends ConsumerStatefulWidget {
-  const _OrderSheet({required this.row});
+class MealOrderSheet extends ConsumerStatefulWidget {
+  const MealOrderSheet({required this.row});
 
   final _MarketRow row;
 
@@ -285,15 +329,15 @@ class _OrderSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _OrderSheet(row: row),
+      builder: (_) => MealOrderSheet(row: row),
     );
   }
 
   @override
-  ConsumerState<_OrderSheet> createState() => _OrderSheetState();
+  ConsumerState<MealOrderSheet> createState() => MealOrderSheetState();
 }
 
-class _OrderSheetState extends ConsumerState<_OrderSheet> {
+class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
   final _address = TextEditingController();
   final _note = TextEditingController();
   int _qty = 1;
@@ -616,16 +660,24 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
 // ── Data ────────────────────────────────────────────────────────────────────
 
 /// A listing plus the bits of its kitchen the player needs to judge it.
+/// A listing paired with the kitchen selling it.
+///
+/// WHY THE WHOLE VENDOR AND NOT TWO FIELDS OF IT
+/// ─────────────────────────────────────────────
+/// This used to copy out `name` and `commissionPercent` and drop the rest,
+/// which meant the detail screen could not show a logo, a delivery area or a
+/// minimum order without fetching the kitchen a second time — for a document
+/// the provider below had already built and thrown away.
+///
+/// The two old fields stay as getters so every call site reads the same.
 class _MarketRow {
-  const _MarketRow({
-    required this.product,
-    required this.vendorName,
-    required this.commissionPercent,
-  });
+  const _MarketRow({required this.product, required this.vendor});
 
   final VendorProduct product;
-  final String vendorName;
-  final double commissionPercent;
+  final MealVendor vendor;
+
+  String get vendorName => vendor.name;
+  double get commissionPercent => vendor.commissionPercent;
 }
 
 final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
@@ -644,7 +696,7 @@ final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
 /// rather than sorting against a made-up number — a menu ordered by a target
 /// nobody set is worse than one in no order at all, because it looks
 /// deliberate.
-final _calorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
+final mealCalorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return Stream.value(0);
   return FirebaseFirestore.instance
@@ -687,8 +739,7 @@ final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
         .where((p) => vendors.containsKey(p.vendorId))
         .map((p) => _MarketRow(
               product: p,
-              vendorName: vendors[p.vendorId]!.name,
-              commissionPercent: vendors[p.vendorId]!.commissionPercent,
+              vendor: vendors[p.vendorId]!,
             ))
         .toList();
   });

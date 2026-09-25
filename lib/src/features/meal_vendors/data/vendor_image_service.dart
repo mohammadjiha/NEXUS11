@@ -1,0 +1,70 @@
+import 'dart:typed_data';
+
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
+
+/// Pick, shrink and upload the two pictures a kitchen owns: its logo and one
+/// photo per listing.
+///
+/// WHY THE RESIZE IS NOT OPTIONAL
+/// ──────────────────────────────
+/// A phone camera writes 3–8 MB per shot. The storage rule refuses anything
+/// over 5 MB, so half of them would fail outright — and the half that got
+/// through would be worse, because every player opening the market downloads
+/// them. A menu of ten dishes at 4 MB each is a 40 MB screen.
+///
+/// The shrink is handed to image_picker rather than decoded in Dart. That is
+/// what profile_photo_service.dart already does (`imageQuality: 82,
+/// maxWidth: 1200`), it runs in platform code instead of on the UI isolate,
+/// and it avoids taking on `package:image`, which this project does not
+/// depend on directly.
+class VendorImageService {
+  const VendorImageService._();
+
+  static final _storage = FirebaseStorage.instance;
+
+  /// Opens the gallery and returns downscaled JPEG bytes, or null if the
+  /// person backed out.
+  ///
+  /// 1200px and quality 82 are copied from the profile-photo path on purpose:
+  /// a logo is drawn at roughly 12% of screen width and a dish photo at full
+  /// width, and both look right at this size. Two different budgets would be
+  /// two numbers to keep in step for a saving measured in kilobytes.
+  static Future<Uint8List?> pickAndShrink() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+      maxWidth: 1200,
+    );
+    if (file == null) return null;
+    return file.readAsBytes();
+  }
+
+  /// Uploads to `vendorAssets/{vendorId}/...` and returns the download URL.
+  ///
+  /// The path is keyed on the KITCHEN, not on the person uploading — see the
+  /// matching note in storage.rules. A kitchen with two staff logins keeps one
+  /// set of artwork.
+  ///
+  /// [slot] is 'logo' or a product id. A fixed slot name means re-uploading
+  /// replaces the old file instead of leaving it orphaned in Storage, paid for
+  /// and referenced by nothing.
+  static Future<String?> upload({
+    required String vendorId,
+    required String slot,
+    required Uint8List bytes,
+  }) async {
+    if (vendorId.trim().isEmpty || slot.trim().isEmpty) return null;
+    try {
+      final ref = _storage.ref().child('vendorAssets/$vendorId/$slot.jpg');
+      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      return await ref.getDownloadURL();
+    } catch (e) {
+      // Returned as null rather than thrown: a missing picture must never be
+      // the reason a kitchen cannot save a meal it has already typed out.
+      debugPrint('VendorImageService: upload failed — $e');
+      return null;
+    }
+  }
+}

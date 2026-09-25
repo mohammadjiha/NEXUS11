@@ -10,7 +10,9 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../widgets/vendor_avatar.dart';
 import 'vendor_menu_screen.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
@@ -49,6 +51,54 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
   /// 0 = orders, 1 = menu.
   int _tab = 0;
+
+  bool _logoUploading = false;
+
+  /// Picks a logo, uploads it, and points the kitchen's document at it.
+  ///
+  /// The slot is the literal string 'logo', so a kitchen that changes its logo
+  /// overwrites one file rather than accumulating one per change — see
+  /// VendorImageService.upload.
+  Future<void> _pickLogo(String vendorId) async {
+    if (_logoUploading) return;
+    final bytes = await VendorImageService.pickAndShrink();
+    if (bytes == null || !mounted) return;
+
+    setState(() => _logoUploading = true);
+    final url = await VendorImageService.upload(
+      vendorId: vendorId,
+      slot: 'logo',
+      bytes: bytes,
+    );
+    if (!mounted) return;
+
+    if (url == null) {
+      setState(() => _logoUploading = false);
+      AppSnackbar.error(
+        context,
+        L.t('Could not upload the logo', 'تعذّر رفع الشعار'),
+      );
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance
+          .collection('vendors')
+          .doc(vendorId)
+          .update({'logoUrl': url});
+    } catch (_) {
+      // The file is up but the document did not take the URL — so the logo
+      // exists and nothing points at it. Said out loud rather than left as a
+      // picture that silently never changed.
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          L.t('Uploaded, but could not save it',
+              'انرفعت، بس ما انحفظت'),
+        );
+      }
+    }
+    if (mounted) setState(() => _logoUploading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,16 +170,50 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       color: NexusPalette.ink,
       child: Row(
         children: [
-          Container(
-            width: 12.w,
-            height: 12.w,
-            decoration: BoxDecoration(
-              color: Colors.white10,
-              borderRadius: BorderRadius.circular(3.w),
+          // Tap to change the logo. No separate settings screen for it: this
+          // is the only picture a kitchen owns about itself, it is already on
+          // screen, and the thing you tap to change a picture should be the
+          // picture.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pickLogo(vendorId),
+            child: Stack(
+              alignment: Alignment.bottomLeft,
+              children: [
+                VendorAvatar(
+                  name: vendor.asData?.value?.name ?? '',
+                  vendorId: vendorId,
+                  logoUrl: vendor.asData?.value?.logoUrl ?? '',
+                  size: 12.w,
+                  radiusFactor: 0.25,
+                ),
+                if (_logoUploading)
+                  Container(
+                    width: 12.w,
+                    height: 12.w,
+                    color: Colors.black54,
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: 4.w,
+                      height: 4.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    padding: EdgeInsets.all(0.6.w),
+                    decoration: const BoxDecoration(
+                      color: NexusPalette.brand,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.edit_rounded,
+                        size: 9.sp, color: NexusPalette.ink),
+                  ),
+              ],
             ),
-            alignment: Alignment.center,
-            child: Icon(Icons.storefront_rounded,
-                color: NexusPalette.brand, size: 20.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
