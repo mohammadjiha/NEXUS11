@@ -380,9 +380,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             children: [
               Expanded(
                 child: Text(
-                  o.productName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  L.t('${o.itemCount} items', '${o.itemCount} صنف'),
                   style: TextStyle(
                     fontSize: 15.5.sp,
                     fontWeight: FontWeight.w900,
@@ -393,11 +391,72 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               _statusChip(o.status),
             ],
           ),
-          SizedBox(height: 0.6.h),
+          SizedBox(height: 0.8.h),
+
+          // Every line, spelled out. An order is a cooking list before it is
+          // a number — a kitchen reading "3 items · 26 JD" would have to open
+          // something else to find out what to cook, and there is nothing
+          // else to open.
+          ...o.lines.map(
+            (l) => Padding(
+              padding: EdgeInsets.only(bottom: 0.5.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${l.quantity}×',
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: NexusPalette.brand,
+                    ),
+                  ),
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.productName,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: NexusPalette.ink,
+                          ),
+                        ),
+                        // The extras are part of the instruction, not a price
+                        // detail: a bowl with garlic bread is made
+                        // differently from one without.
+                        if (l.options.isNotEmpty)
+                          Text(
+                            '+ ${l.options.map((x) => x.name).join('، ')}',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: NexusPalette.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    l.lineTotal.toStringAsFixed(0),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: NexusPalette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 0.4.h),
           Text(
-            '${o.kind.labelFor(L.isAr)} · ${o.quantity}× · '
-            '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
-            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+            '${L.t('Total', 'المجموع')} ${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w900,
+              color: NexusPalette.ink,
+            ),
           ),
           Divider(height: 3.h, color: NexusPalette.line),
 

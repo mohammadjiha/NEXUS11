@@ -170,6 +170,7 @@ class VendorProduct {
     this.fat = 0,
     this.ingredients = '',
     this.allergens = const [],
+    this.options = const [],
     this.isActive = true,
     this.createdAt,
   });
@@ -199,6 +200,11 @@ class VendorProduct {
   /// Named so a player can avoid them. Free text per entry; a fixed
   /// vocabulary would be wrong in Arabic and wrong for a small kitchen.
   final List<String> allergens;
+
+  /// Paid extras the player may tick. Empty for most listings — a monthly
+  /// subscription has nothing to customise — and the UI hides the whole
+  /// section when it is.
+  final List<ProductOption> options;
 
   final bool isActive;
   final DateTime? createdAt;
@@ -231,6 +237,10 @@ class VendorProduct {
         ingredients: (m['ingredients'] ?? '') as String,
         allergens:
             ((m['allergens'] as List?) ?? const []).map((e) => '$e').toList(),
+        options: ((m['options'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
+            .toList(),
         isActive: m['isActive'] != false,
         createdAt: _dt(m['createdAt']),
       );
@@ -250,6 +260,7 @@ class VendorProduct {
         'fat': fat,
         'ingredients': ingredients,
         'allergens': allergens,
+        'options': options.map((o) => o.toMap()).toList(),
         'isActive': isActive,
         'createdAt': createdAt == null
             ? FieldValue.serverTimestamp()
@@ -257,7 +268,123 @@ class VendorProduct {
       };
 }
 
+// ── Product options ───────────────────────────────────────────────────────
+
+/// A paid extra on one listing: "garlic bread +2 JD".
+///
+/// WHY CALORIES ARE ON IT
+/// ──────────────────────
+/// Every other app treats an add-on as a price. Here a meal's whole claim is
+/// that it lands near a number a coach wrote down — and two pieces of garlic
+/// bread move that number. An add-on without calories would let a player
+/// assemble something 400 kcal over their plan while the screen still says
+/// "matches your plan", which is worse than not showing the match at all.
+///
+/// Zero is allowed and means "nothing worth counting" (a sauce swap), not
+/// "unknown".
+class ProductOption {
+  const ProductOption({
+    required this.name,
+    this.price = 0,
+    this.calories = 0,
+  });
+
+  final String name;
+  final double price;
+  final int calories;
+
+  factory ProductOption.fromMap(Map<String, dynamic> m) => ProductOption(
+        name: (m['name'] ?? '') as String,
+        price: _d(m['price']),
+        calories: (m['calories'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'price': price,
+        'calories': calories,
+      };
+}
+
 // ── Order ─────────────────────────────────────────────────────────────────
+
+/// One listing inside an order, with whatever extras were ticked.
+///
+/// WHY AN ORDER HAS LINES NOW
+/// ──────────────────────────
+/// It used to be one listing per order. A cart — several dishes from one
+/// kitchen, one delivery — cannot be expressed that way without writing
+/// several orders that happen to share an address, which the kitchen would
+/// receive as several separate jobs and the player would pay delivery on
+/// several times.
+///
+/// The names and prices are COPIED, not referenced. A kitchen that renames a
+/// dish or raises its price next week must not rewrite what someone already
+/// agreed to pay — the same reason deleting a listing does not disturb an
+/// order that was already placed.
+class MealOrderLine {
+  const MealOrderLine({
+    required this.productId,
+    required this.productName,
+    required this.unitPrice,
+    required this.quantity,
+    this.productImage = '',
+    this.kind = MealPlanKind.singleMeal,
+    this.durationDays = 1,
+    this.calories = 0,
+    this.options = const [],
+  });
+
+  final String productId;
+  final String productName;
+  final String productImage;
+  final MealPlanKind kind;
+  final int durationDays;
+
+  /// Per-day calories of the listing itself, before options.
+  final int calories;
+
+  final double unitPrice;
+  final int quantity;
+  final List<ProductOption> options;
+
+  /// Price of one unit including its extras.
+  double get unitWithOptions =>
+      unitPrice + options.fold<double>(0, (s, o) => s + o.price);
+
+  double get lineTotal => unitWithOptions * quantity;
+
+  /// Calories of one unit including its extras — what the plan is judged on.
+  int get caloriesWithOptions =>
+      calories + options.fold<int>(0, (s, o) => s + o.calories);
+
+  factory MealOrderLine.fromMap(Map<String, dynamic> m) => MealOrderLine(
+        productId: (m['productId'] ?? '') as String,
+        productName: (m['productName'] ?? '') as String,
+        productImage: (m['productImage'] ?? '') as String,
+        kind: MealPlanKind.fromId(m['kind'] as String?),
+        durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
+        calories: (m['calories'] as num?)?.toInt() ?? 0,
+        unitPrice: _d(m['unitPrice']),
+        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+        options: ((m['options'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'productId': productId,
+        'productName': productName,
+        'productImage': productImage,
+        'kind': kind.id,
+        'durationDays': durationDays,
+        'calories': calories,
+        'unitPrice': unitPrice,
+        'quantity': quantity,
+        'options': options.map((o) => o.toMap()).toList(),
+      };
+}
 
 enum MealOrderStatus {
   placed,
@@ -304,15 +431,9 @@ class MealOrder {
     required this.playerName,
     required this.phone,
     required this.address,
-    required this.productId,
-    required this.productName,
-    required this.kind,
-    required this.unitPrice,
-    required this.quantity,
+    required this.lines,
     required this.totalAmount,
     required this.status,
-    this.productImage = '',
-    this.durationDays = 1,
     this.commission = 0,
     this.note = '',
     this.startDate,
@@ -333,14 +454,11 @@ class MealOrder {
   final String address;
   final String note;
 
-  final String productId;
-  final String productName;
-  final String productImage;
-  final MealPlanKind kind;
-  final int durationDays;
+  /// What was ordered. Never empty in practice — the checkout refuses an
+  /// empty cart — but read defensively below, because a document is not a
+  /// promise.
+  final List<MealOrderLine> lines;
 
-  final double unitPrice;
-  final int quantity;
   final double totalAmount;
 
   /// The platform's cut, frozen at the moment of ordering. Copied from the
@@ -357,8 +475,25 @@ class MealOrder {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// Longest span in the order — a cart mixing a single meal and a monthly
+  /// plan runs until the monthly one ends.
+  int get durationDays => lines.isEmpty
+      ? 1
+      : lines.map((l) => l.durationDays).reduce((a, b) => a > b ? a : b);
+
   DateTime? get endDate =>
       startDate?.add(Duration(days: durationDays.clamp(1, 366)));
+
+  /// A one-line description for a list row: the first dish, plus how many more.
+  String summaryFor(bool isAr) {
+    if (lines.isEmpty) return isAr ? 'طلب فارغ' : 'Empty order';
+    final first = lines.first.productName;
+    final rest = lines.length - 1;
+    if (rest == 0) return first;
+    return isAr ? '$first و$rest غيره' : '$first and $rest more';
+  }
+
+  int get itemCount => lines.fold<int>(0, (s, l) => s + l.quantity);
 
   factory MealOrder.fromMap(String id, Map<String, dynamic> m) => MealOrder(
         id: id,
@@ -368,13 +503,10 @@ class MealOrder {
         phone: (m['phone'] ?? '') as String,
         address: (m['address'] ?? '') as String,
         note: (m['note'] ?? '') as String,
-        productId: (m['productId'] ?? '') as String,
-        productName: (m['productName'] ?? '') as String,
-        productImage: (m['productImage'] ?? '') as String,
-        kind: MealPlanKind.fromId(m['kind'] as String?),
-        durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
-        unitPrice: _d(m['unitPrice']),
-        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+        lines: ((m['lines'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => MealOrderLine.fromMap(Map<String, dynamic>.from(e)))
+            .toList(),
         totalAmount: _d(m['totalAmount']),
         commission: _d(m['commission']),
         status: MealOrderStatus.fromId(m['status'] as String?),
@@ -390,13 +522,12 @@ class MealOrder {
         'phone': phone,
         'address': address,
         'note': note,
-        'productId': productId,
-        'productName': productName,
-        'productImage': productImage,
-        'kind': kind.id,
-        'durationDays': durationDays,
-        'unitPrice': unitPrice,
-        'quantity': quantity,
+        'lines': lines.map((l) => l.toMap()).toList(),
+        // Denormalised so the kitchen's list can show "3 items" without
+        // walking every line, and so a rule can guard the figure the player
+        // agreed to — see firestore.rules, which refuses an update that
+        // changes totalAmount.
+        'itemCount': itemCount,
         'totalAmount': totalAmount,
         'commission': commission,
         'status': status.id,

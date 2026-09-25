@@ -1,6 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:firebase_storage/firebase_storage.dart';
+// foundation, not dart:typed_data — it re-exports Uint8List, and importing
+// both is what the analyzer's unnecessary_import flags.
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 

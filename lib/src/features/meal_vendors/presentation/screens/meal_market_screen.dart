@@ -34,6 +34,7 @@ import 'vendor_storefront_screen.dart';
 /// sheet says so before they confirm rather than in a policy nobody opens. It
 /// is a real disclosure: the kitchen is a company outside the gym, and a
 /// member should know that before their home address travels to one.
+///
 /// TWO WAYS IN, AND WHY BOTH
 /// ─────────────────────────
 /// The kitchens tab is what anyone expects from something that sells food:
@@ -529,35 +530,42 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
 
 // ── Order sheet ─────────────────────────────────────────────────────────────
 
+/// WHY THIS TAKES TWO MODELS AND NOT A _MarketRow
+/// ──────────────────────────────────────────────
+/// It used to take the row, which put a library-private type in a public
+/// widget's API — the analyzer's `library_private_types_in_public_api`, and a
+/// fair complaint: a caller outside this file could see the class and could
+/// not name its argument. _MarketRow exists to pair a listing with its kitchen
+/// for the LIST; the sheet only ever wanted the two halves.
 class MealOrderSheet extends ConsumerStatefulWidget {
-  const MealOrderSheet({required this.row});
+  const MealOrderSheet({
+    super.key,
+    required this.product,
+    required this.vendor,
+  });
 
-  final _MarketRow row;
+  final VendorProduct product;
+  final MealVendor vendor;
 
-  static Future<void> show(BuildContext context, {required _MarketRow row}) {
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => MealOrderSheet(row: row),
-    );
-  }
+  static Future<void> show(BuildContext context, {required _MarketRow row}) =>
+      showFor(context, product: row.product, vendor: row.vendor);
 
-  /// The same sheet, opened from outside this file.
-  ///
-  /// The storefront screen has a product and a kitchen in hand but no
-  /// _MarketRow — that pairing is private to the market list, and making it
-  /// public would export a type whose only job is to be an implementation
-  /// detail of one screen. This pairs them here instead, so the commission
-  /// figure and the ordering logic stay in one place rather than being
-  /// reimplemented by the second caller.
+  /// Opens the sheet from anywhere — the market list, the kitchen's page, or
+  /// the detail screen. One entry point, so the commission maths and the
+  /// disclosure about what the kitchen receives are never reimplemented by a
+  /// second caller.
   static Future<void> showFor(
     BuildContext context, {
     required VendorProduct product,
     required MealVendor vendor,
   }) {
-    return show(context, row: _MarketRow(product: product, vendor: vendor));
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MealOrderSheet(product: product, vendor: vendor),
+    );
   }
 
   @override
@@ -581,7 +589,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.row.product;
+    final p = widget.product;
     final total = p.price * _qty;
 
     return Padding(
@@ -606,7 +614,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               ),
             ),
             Text(
-              widget.row.vendorName,
+              widget.vendor.name,
               style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
             ),
             if (p.ingredients.trim().isNotEmpty) ...[
@@ -797,8 +805,21 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       _error = null;
     });
 
-    final p = widget.row.product;
-    final total = p.price * _qty;
+    final p = widget.product;
+    // One line, because this sheet orders one listing directly. The cart
+    // builds its own lines and calls the same writer — the order document
+    // does not know or care which path filled it.
+    final line = MealOrderLine(
+      productId: p.id,
+      productName: p.name,
+      productImage: p.images.isNotEmpty ? p.images.first : '',
+      kind: p.kind,
+      durationDays: p.durationDays,
+      calories: p.calories,
+      unitPrice: p.price,
+      quantity: _qty,
+    );
+    final total = line.lineTotal;
     final order = MealOrder(
       id: '',
       vendorId: p.vendorId,
@@ -810,16 +831,11 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       phone: phone,
       address: address,
       note: _note.text.trim(),
-      productId: p.id,
-      productName: p.name,
-      kind: p.kind,
-      durationDays: p.durationDays,
-      unitPrice: p.price,
-      quantity: _qty,
+      lines: [line],
       totalAmount: total,
       // Frozen from the vendor's current rate. Read here, at the moment of
       // sale, so renegotiating it later cannot restate this order's books.
-      commission: total * widget.row.commissionPercent / 100,
+      commission: total * widget.vendor.commissionPercent / 100,
       status: MealOrderStatus.placed,
       startDate: p.durationDays > 1 ? _start : null,
     );

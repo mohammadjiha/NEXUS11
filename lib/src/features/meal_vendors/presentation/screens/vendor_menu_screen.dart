@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -294,7 +292,6 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   /// uploaded in _save(), once, when there is an id to key them to.
   String _photoUrl = '';
   Uint8List? _pendingPhoto;
-  bool _uploading = false;
 
   @override
   void initState() {
@@ -627,7 +624,11 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 
       final pending = _pendingPhoto;
       if (pending != null) {
-        if (mounted) setState(() => _uploading = true);
+        // No separate _uploading flag: _saving is already true for the whole
+        // of this method and already drives the button's spinner. A second
+        // field that nothing reads is a state variable pretending to be one —
+        // the analyzer caught it as an unused field, which is exactly what it
+        // was.
         final url = await VendorImageService.upload(
           vendorId: widget.vendorId,
           slot: id,
