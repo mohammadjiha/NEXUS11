@@ -3416,9 +3416,37 @@ exports.createMealVendor = functions
       }
     }
 
-    // 20 chars from crypto, not Math.random. A kitchen password is the key to
-    // every delivery address that kitchen has ever been sent.
-    const password = require("crypto").randomBytes(15).toString("base64url");
+    // Still crypto, never Math.random — a kitchen password is the key to every
+    // delivery address that kitchen has ever been sent.
+    //
+    // WHY NOT randomBytes(15).toString("base64url") ANY MORE
+    // ──────────────────────────────────────────────────────
+    // That produced things like xK9_mQ2vTp-Lw8Zn4RbA: 20 characters mixing
+    // case, digits, hyphens and underscores. It is read off a screen in the
+    // super-admin panel, relayed to a kitchen owner by phone or WhatsApp, and
+    // typed into a phone keyboard — a path with four chances to turn l into 1
+    // or _ into -, and no way to recover, because password reset in this app
+    // goes through phone OTP and a kitchen signs in with an email that has no
+    // phone attached to it.
+    //
+    // NEXUS-4821-KFMR is 15 characters, unambiguous out loud, and carries
+    // 10^4 * 24^4 ≈ 3.3e9 possibilities (24, not 26 — see the omissions
+    // below). Weaker than the old string — and it
+    // does not matter, because it is valid for exactly one login: the account
+    // is created with temporaryPasswordSet, so the router forces a change
+    // before the kitchen can reach any screen. Optimising the entropy of a
+    // string that dies on first use, at the cost of the person having to type
+    // it, is optimising the wrong end.
+    //
+    // I and O are left out of the letters on purpose; they are the pair that
+    // gets read back as 1 and 0.
+    const crypto = require("crypto");
+    const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I, no O
+    const pick = (set, n) =>
+      Array.from(crypto.randomBytes(n))
+        .map((b) => set[b % set.length])
+        .join("");
+    const password = `NEXUS-${pick("0123456789", 4)}-${pick(LETTERS, 4)}`;
 
     const authUser = await admin.auth().createUser({
       email,
@@ -3455,7 +3483,29 @@ exports.createMealVendor = functions
         // No gymId ON PURPOSE. A kitchen is not a member of any club, and
         // isSameGym() must never return true for it.
         isActive: true,
-        termsAccepted: false,
+        // Forces /change_password on the very first sign-in.
+        //
+        // app_router.dart reads exactly this field name into
+        // _temporaryPasswordSet, and mustChangePassword outranks every gate
+        // below it except a forced app update — so the kitchen cannot reach
+        // its dashboard, or anything else, while the generated password is
+        // still live.
+        //
+        // Without it the string printed once in the super-admin panel stays
+        // the account's real password forever, held by whoever read that
+        // screen or photographed it.
+        temporaryPasswordSet: true,
+        // TRUE, not false.
+        //
+        // The consent screen presents gym membership terms written for
+        // players. A kitchen is not a member of any gym — it has no gymId at
+        // all — so that screen has nothing to say to it, and the router's
+        // consent gate would have trapped every kitchen on a page of text
+        // about somebody else's contract with no way past.
+        //
+        // The kitchen's own agreement is the commercial one made off-app when
+        // its account was commissioned, which is what this flag records.
+        termsAccepted: true,
         createdAt: FieldValue.serverTimestamp(),
         createdBy: context.auth.uid,
       });

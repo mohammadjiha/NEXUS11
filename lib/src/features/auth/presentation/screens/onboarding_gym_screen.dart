@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +60,31 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
     super.dispose();
   }
 
+  /// The code a kitchen types instead of a gym code.
+  ///
+  /// WHY A KITCHEN NEEDED ONE AT ALL
+  /// ───────────────────────────────
+  /// A fresh install goes /splash → /onboarding → /onboarding_gym → /login,
+  /// and this screen is not skippable: the only way forward is a code that
+  /// findGymByCode resolves to a real gym, and the only other control is Back.
+  ///
+  /// A kitchen belongs to no gym — createMealVendor writes its user document
+  /// with no gymId at all, deliberately, so isSameGym() can never return true
+  /// for it. So it has no code, cannot obtain one, and could not reach the
+  /// login screen. The account created in the super-admin panel was correct in
+  /// every detail and impossible to use.
+  ///
+  /// NOT A SECRET, AND NOTHING IS GATED ON IT
+  /// ────────────────────────────────────────
+  /// This only chooses which screen comes next. Anyone may type it; what they
+  /// reach is the ordinary login form, where they still need an email and a
+  /// password that Firebase Auth accepts. It grants nothing on its own, which
+  /// is why it can be a constant in the app rather than a lookup.
+  ///
+  /// Matched case-insensitively, and in both scripts, because it is going to
+  /// be read down a phone line to somebody typing on an Arabic keyboard.
+  static const _kitchenCodes = {'kitchen', 'مطبخ', 'nexus-kitchen'};
+
   // ── Logic below is unchanged ───────────────────────────────────────────────
 
   Future<void> _handleContinue() async {
@@ -66,6 +93,21 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('auth_enter_gym_code'.tr(context))));
+      return;
+    }
+
+    // Straight to login, and deliberately WITHOUT touching pendingGymId or
+    // pendingGymCode. Those two are read after sign-in to attach a new player
+    // to a club; a kitchen attached to a club is the one thing this whole
+    // design exists to prevent. Checked before findGymByCode so it costs no
+    // Firestore read, and so a gym that ever registered the literal code
+    // "kitchen" could not shadow it.
+    if (_kitchenCodes.contains(gymCode.toLowerCase())) {
+      // unawaited, not bare: push returns a Future that completes when the
+      // pushed route is popped, which is not something this handler waits for.
+      // Saying so explicitly is what tells the analyzer — and the next reader
+      // — that the Future is dropped deliberately.
+      unawaited(context.push('/login'));
       return;
     }
 
@@ -78,7 +120,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
       if (gym != null) {
         ref.read(pendingGymIdProvider.notifier).set(gym.id);
         ref.read(pendingGymCodeProvider.notifier).set(gym.code);
-        context.push('/login');
+        unawaited(context.push('/login'));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

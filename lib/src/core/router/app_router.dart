@@ -798,6 +798,20 @@ final appRouter = GoRouter(
         // consent screen and then bounced them home. userDocLoaded is only
         // ever set by the snapshot itself, so a cache cannot satisfy it.
         _authNotifier.userDocLoaded &&
+        // A kitchen is not a gym member and never sees this screen.
+        //
+        // /terms_consent presents the membership terms a player agrees to
+        // when they join a club. A vendor account has no gymId at all — by
+        // design, so isSameGym() can never return true for it — so that text
+        // describes a contract it is not party to and cannot meaningfully
+        // accept. Without this the consent gate traps every kitchen on a page
+        // about somebody else's agreement, with no way past it to the
+        // dashboard they signed in for.
+        //
+        // createMealVendor also writes termsAccepted: true on new vendor
+        // documents. This clause is what covers the ones created before that
+        // change, which would otherwise need a migration to unstick.
+        !AppRole.isVendor(_authNotifier.role) &&
         !_authNotifier.termsAccepted) {
       blocked = '/terms_consent';
     }
