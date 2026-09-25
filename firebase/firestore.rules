@@ -604,6 +604,12 @@ service cloud.firestore {
         // Self-editable — only ever contains other UIDs to hide from this
         // user's own feed; can't affect anyone else's data.
         'blockedUsers',
+        // What the player cannot eat, typed by them and copied onto every
+        // meal order. Self-editable and safe to be: it only ever travels TO
+        // a kitchen they chose to order from, and nothing else reads it. The
+        // one thing that would be dangerous — somebody else editing it — is
+        // already impossible, since this whole block is uid == userId.
+        'allergies',
         // Cooldown timestamps bumped alongside a subcollection log create —
         // see workoutLogCooldownPassed()/activityLogCooldownPassed() above
         // and workout_history_provider.dart / daily_meal_tracking_repository

@@ -250,9 +250,15 @@ class VendorStorefrontScreen extends ConsumerWidget {
             product: p,
             vendor: vendor,
             targetCalories: target,
-            onOrder: () {
+            onOrder: (options, note) {
               Navigator.of(context).pop();
-              MealOrderSheet.showFor(context, product: p, vendor: vendor);
+              MealOrderSheet.showFor(
+                context,
+                product: p,
+                vendor: vendor,
+                options: options,
+                note: note,
+              );
             },
           ),
         ),

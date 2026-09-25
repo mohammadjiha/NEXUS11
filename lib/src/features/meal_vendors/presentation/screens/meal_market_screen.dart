@@ -350,12 +350,14 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
             // Pop the detail first, so backing out of the sheet does not
             // leave the player staring at the page they just ordered from
             // with no sign anything happened.
-            onOrder: () {
+            onOrder: (options, note) {
               Navigator.of(context).pop();
               MealOrderSheet.showFor(
                 context,
                 product: row.product,
                 vendor: row.vendor,
+                options: options,
+                note: note,
               );
             },
           ),
@@ -546,10 +548,20 @@ class MealOrderSheet extends ConsumerStatefulWidget {
     super.key,
     required this.product,
     required this.vendor,
+    this.options = const [],
+    this.itemNote = '',
   });
 
   final VendorProduct product;
   final MealVendor vendor;
+
+  /// Chosen on the detail screen, carried through so the sheet prices and the
+  /// order records exactly what the player ticked.
+  final List<ProductOption> options;
+
+  /// "No onions" — about this dish, not about the order. Kept separate from
+  /// the delivery note below, which is about finding the door.
+  final String itemNote;
 
   /// Opens the sheet from anywhere — the market list, the kitchen's page, or
   /// the detail screen. One entry point, so the commission maths and the
@@ -566,13 +578,20 @@ class MealOrderSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required VendorProduct product,
     required MealVendor vendor,
+    List<ProductOption> options = const [],
+    String note = '',
   }) {
     return showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => MealOrderSheet(product: product, vendor: vendor),
+      builder: (_) => MealOrderSheet(
+        product: product,
+        vendor: vendor,
+        options: options,
+        itemNote: note,
+      ),
     );
   }
 
@@ -826,6 +845,8 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       calories: p.calories,
       unitPrice: p.price,
       quantity: _qty,
+      options: widget.options,
+      note: widget.itemNote,
     );
     final total = line.lineTotal;
     final order = MealOrder(
@@ -839,6 +860,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       phone: phone,
       address: address,
       note: _note.text.trim(),
+      // Copied from the profile, not asked for again. An allergy re-typed per
+      // order is an allergy that is right every time except the once somebody
+      // is in a hurry — and that once is the whole point of asking.
+      allergies: (me.allergies).trim(),
       lines: [line],
       totalAmount: total,
       // Frozen from the vendor's current rate. Read here, at the moment of

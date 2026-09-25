@@ -333,6 +333,7 @@ class MealOrderLine {
     this.durationDays = 1,
     this.calories = 0,
     this.options = const [],
+    this.note = '',
   });
 
   final String productId;
@@ -347,6 +348,18 @@ class MealOrderLine {
   final double unitPrice;
   final int quantity;
   final List<ProductOption> options;
+
+  /// What this dish in particular needs: "no onions", "extra spicy".
+  ///
+  /// WHY PER LINE AND NOT ONE NOTE ON THE ORDER
+  /// ──────────────────────────────────────────
+  /// An order can carry three dishes. "No onions" written once at the bottom
+  /// does not say which of them — the kitchen either asks, guesses, or applies
+  /// it to all three. Attached to the dish, it arrives where it is cooked.
+  ///
+  /// NOT the place for an allergy. An allergy is about the person, not the
+  /// dish, and belongs where it cannot be forgotten — see MealOrder.allergies.
+  final String note;
 
   /// Price of one unit including its extras.
   double get unitWithOptions =>
@@ -371,9 +384,11 @@ class MealOrderLine {
             .whereType<Map>()
             .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
             .toList(),
+        note: (m['note'] ?? '') as String,
       );
 
   Map<String, dynamic> toMap() => {
+        'note': note,
         'productId': productId,
         'productName': productName,
         'productImage': productImage,
@@ -436,6 +451,7 @@ class MealOrder {
     required this.status,
     this.commission = 0,
     this.note = '',
+    this.allergies = '',
     this.startDate,
     this.createdAt,
     this.updatedAt,
@@ -453,6 +469,22 @@ class MealOrder {
   final String phone;
   final String address;
   final String note;
+
+  /// What this person cannot eat, copied from their profile at checkout.
+  ///
+  /// WHY IT IS NOT TYPED WITH THE ORDER
+  /// ──────────────────────────────────
+  /// An allergy is a fact about a person, not about an order. Asking for it
+  /// every time means it is right every time except the once somebody is in a
+  /// hurry — and that once is the whole reason to ask at all. It is stored on
+  /// the player's profile, attached automatically here, and shown to them
+  /// before they confirm so it is never silently wrong.
+  ///
+  /// Copied rather than referenced, like everything else on an order: a
+  /// kitchen reading last month's ticket must see what it was told then. And
+  /// the kitchen cannot read a player's profile — the rules forbid it — so a
+  /// reference would arrive as an id it can do nothing with.
+  final String allergies;
 
   /// What was ordered. Never empty in practice — the checkout refuses an
   /// empty cart — but read defensively below, because a document is not a
@@ -503,6 +535,7 @@ class MealOrder {
         phone: (m['phone'] ?? '') as String,
         address: (m['address'] ?? '') as String,
         note: (m['note'] ?? '') as String,
+        allergies: (m['allergies'] ?? '') as String,
         lines: ((m['lines'] as List?) ?? const [])
             .whereType<Map>()
             .map((e) => MealOrderLine.fromMap(Map<String, dynamic>.from(e)))
@@ -522,6 +555,7 @@ class MealOrder {
         'phone': phone,
         'address': address,
         'note': note,
+        'allergies': allergies,
         'lines': lines.map((l) => l.toMap()).toList(),
         // Denormalised so the kitchen's list can show "3 items" without
         // walking every line, and so a rule can guard the figure the player

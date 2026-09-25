@@ -143,6 +143,14 @@ class UserModel {
   // Their posts/comments are hidden from this user's community feed.
   final List<String> blockedUsers;
 
+  /// What this person cannot eat, in their own words.
+  ///
+  /// Free text, not a checklist. A fixed vocabulary would be wrong in Arabic,
+  /// wrong for "سمك ما عدا التونة", and wrong for anything a small kitchen
+  /// actually needs told. It is copied onto every meal order so the kitchen
+  /// is told without the player having to remember — see MealOrder.allergies.
+  final String allergies;
+
   bool get isSubscriptionExpired =>
       subscriptionEnd != null && subscriptionEnd!.isBefore(DateTime.now());
 
@@ -209,6 +217,7 @@ class UserModel {
     this.proFormCheck = false,
     this.adsDisabled = false,
     this.blockedUsers = const [],
+    this.allergies = '',
   });
 
   Map<String, dynamic> toMap() => {
@@ -281,6 +290,7 @@ class UserModel {
     'proFormCheck': proFormCheck,
     'adsDisabled': adsDisabled,
     'blockedUsers': blockedUsers,
+    'allergies': allergies,
   };
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
@@ -359,6 +369,7 @@ class UserModel {
                 ?.map((e) => e.toString())
                 .toList() ??
             const [],
+        allergies: map['allergies'] as String? ?? '',
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -460,6 +471,7 @@ class UserModel {
     bool? proFormCheck,
     bool? adsDisabled,
     List<String>? blockedUsers,
+    String? allergies,
   }) {
     return UserModel(
       uid: uid,
@@ -522,6 +534,7 @@ class UserModel {
       proFormCheck: proFormCheck ?? this.proFormCheck,
       adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
+      allergies: allergies ?? this.allergies,
     );
   }
 }

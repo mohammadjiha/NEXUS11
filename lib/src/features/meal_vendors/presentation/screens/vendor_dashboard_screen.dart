@@ -435,6 +435,19 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                               color: NexusPalette.muted,
                             ),
                           ),
+                        // "No onions", attached to the dish it is about.
+                        // Brand-coloured, not grey: it is an instruction, and
+                        // a kitchen skimming a ticket must not read it as a
+                        // caption.
+                        if (l.note.trim().isNotEmpty)
+                          Text(
+                            '« ${l.note} »',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: NexusPalette.brand,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -458,6 +471,57 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               color: NexusPalette.ink,
             ),
           ),
+          // Above the customer block, not buried under it. This is the one
+          // line on the ticket where getting it wrong hurts somebody, so it
+          // is given the loudest treatment on the screen and placed where a
+          // kitchen reads before it starts cooking rather than after.
+          if (o.allergies.trim().isNotEmpty) ...[
+            SizedBox(height: 1.2.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(3.w),
+              decoration: BoxDecoration(
+                color: NexusPalette.bad.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(2.6.w),
+                border: Border.all(
+                  color: NexusPalette.bad.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 16.sp, color: NexusPalette.bad),
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          L.t('Allergy', 'حساسية'),
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: NexusPalette.bad,
+                          ),
+                        ),
+                        Text(
+                          o.allergies,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: NexusPalette.ink,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           Divider(height: 3.h, color: NexusPalette.line),
 
           // The four fields, and only these four.
