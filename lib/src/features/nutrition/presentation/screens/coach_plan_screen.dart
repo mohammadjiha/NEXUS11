@@ -8,6 +8,7 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
+import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
@@ -262,6 +263,10 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
             children: [
               _buildCoachCard(context, plan),
               _buildTodayProgress(context, plan, tracking),
+              // Directly under the calorie figure it is ranked against, so
+              // the offer reads as "something that fits this number" rather
+              // than an ad for food. Hides itself when no kitchen is open.
+              const MealMarketEntry(),
               _buildCoachNote(context, plan),
               _buildMealsSection(context, plan, tracking),
             ],

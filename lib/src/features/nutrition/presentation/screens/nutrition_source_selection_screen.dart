@@ -8,6 +8,7 @@ import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
@@ -160,6 +161,16 @@ class _NutritionSourceSelectionScreenState
                         ],
                       ),
                     ),
+
+                    // Not one of the option cards above, and deliberately
+                    // shaped unlike them: those pick which PLAN the player
+                    // follows, this orders one meal today. Giving it the same
+                    // card would invite tapping it expecting a plan.
+                    //
+                    // No horizontal padding of its own — the scroll view
+                    // already insets 5.w, and passing the default would
+                    // indent it past everything beside it.
+                    MealMarketEntry(padding: EdgeInsets.only(top: 2.h)),
 
                     _sectionHead(context, L.t('Tools', 'أدوات')),
                     IntrinsicHeight(

@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
@@ -126,6 +127,10 @@ class MealTrackingScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              // Between "3 of 5 meals completed" and the meals themselves —
+              // the moment a player is looking at what they still owe the
+              // plan today, which is when a ready meal is worth offering.
+              const MealMarketEntry(),
               // ── Meals list ──────────────────────────────────────────────
               Expanded(
                 child: ListView.separated(

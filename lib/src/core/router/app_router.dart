@@ -26,6 +26,7 @@ import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
+import '../../features/meal_vendors/presentation/screens/meal_market_screen.dart';
 import '../../features/meal_vendors/presentation/screens/vendor_dashboard_screen.dart';
 import '../../features/onboarding/views/onboarding_view.dart';
 import '../../features/onboarding/views/splash_screen.dart';
@@ -461,6 +462,9 @@ const _protectedPaths = {
   '/super_admin',
   '/admin',
   '/vendor',
+  // Ordering food is done AS somebody: the screen reads the player's own
+  // calorie target and copies their name, phone and address onto the order.
+  '/meal_market',
   '/subscription_expired',
   '/account_suspended',
   '/account_frozen',
@@ -945,6 +949,14 @@ final appRouter = GoRouter(
       path: '/vendor',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const VendorDashboardScreen()),
+    ),
+    // The player side of the same feature. Pushed (not go'd) from four
+    // screens via MealMarketEntry, so it keeps a back button to wherever the
+    // player came from instead of replacing their tab.
+    GoRoute(
+      path: '/meal_market',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const MealMarketScreen()),
     ),
     GoRoute(
       path: '/coach_dashboard',

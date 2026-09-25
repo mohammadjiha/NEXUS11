@@ -28,6 +28,7 @@ import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../features/community/presentation/screens/community_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
+import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/profile/providers/body_metrics_provider.dart';
@@ -499,6 +500,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 );
               },
             ),
+
+            // Directly under the nutrition strip, so it belongs to that band
+            // rather than floating as a promo. Vanishes on its own when no
+            // kitchen is open, which is why it carries no heading of its own
+            // — a heading would leave an orphaned title behind it.
+            //
+            // EdgeInsets.zero: this Column is already inset 4.w all round,
+            // and the widget's default would indent it past every card here.
+            const MealMarketEntry(padding: EdgeInsets.zero),
+            SizedBox(height: 3.3.h),
 
             // ── Activities ──────────────────────────────────────────────────
             _buildSectionHeader(
