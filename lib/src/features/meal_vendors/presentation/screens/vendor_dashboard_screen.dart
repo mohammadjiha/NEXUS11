@@ -53,30 +53,45 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   int _tab = 0;
 
   bool _logoUploading = false;
+  bool _coverUploading = false;
 
-  /// Picks a logo, uploads it, and points the kitchen's document at it.
+  /// Picks a picture, uploads it, and points the kitchen's document at it.
   ///
-  /// The slot is the literal string 'logo', so a kitchen that changes its logo
-  /// overwrites one file rather than accumulating one per change — see
-  /// VendorImageService.upload.
-  Future<void> _pickLogo(String vendorId) async {
-    if (_logoUploading) return;
+  /// One method for both slots rather than two near-identical ones: the only
+  /// difference between a logo and a cover here is which field takes the URL
+  /// and which flag drives the spinner. Two copies would be two places to fix
+  /// the day the error handling changes.
+  ///
+  /// [slot] is also the file name, so re-uploading REPLACES rather than piling
+  /// up orphans — see VendorImageService.upload.
+  Future<void> _pickImage(String vendorId, String slot) async {
+    final busy = slot == 'logo' ? _logoUploading : _coverUploading;
+    if (busy) return;
+
     final bytes = await VendorImageService.pickAndShrink();
     if (bytes == null || !mounted) return;
 
-    setState(() => _logoUploading = true);
+    void setBusy(bool v) => setState(() {
+          if (slot == 'logo') {
+            _logoUploading = v;
+          } else {
+            _coverUploading = v;
+          }
+        });
+
+    setBusy(true);
     final url = await VendorImageService.upload(
       vendorId: vendorId,
-      slot: 'logo',
+      slot: slot,
       bytes: bytes,
     );
     if (!mounted) return;
 
     if (url == null) {
-      setState(() => _logoUploading = false);
+      setBusy(false);
       AppSnackbar.error(
         context,
-        L.t('Could not upload the logo', 'تعذّر رفع الشعار'),
+        L.t('Could not upload the picture', 'تعذّر رفع الصورة'),
       );
       return;
     }
@@ -84,20 +99,19 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       await FirebaseFirestore.instance
           .collection('vendors')
           .doc(vendorId)
-          .update({'logoUrl': url});
+          .update({slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
     } catch (_) {
-      // The file is up but the document did not take the URL — so the logo
+      // The file is up but the document did not take the URL — so the picture
       // exists and nothing points at it. Said out loud rather than left as a
       // picture that silently never changed.
       if (mounted) {
         AppSnackbar.error(
           context,
-          L.t('Uploaded, but could not save it',
-              'انرفعت، بس ما انحفظت'),
+          L.t('Uploaded, but could not save it', 'انرفعت، بس ما انحفظت'),
         );
       }
     }
-    if (mounted) setState(() => _logoUploading = false);
+    if (mounted) setBusy(false);
   }
 
   @override
@@ -176,7 +190,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // picture.
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _pickLogo(vendorId),
+            onTap: () => _pickImage(vendorId, 'logo'),
             child: Stack(
               alignment: Alignment.bottomLeft,
               children: [
@@ -231,9 +245,39 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                     letterSpacing: -0.5,
                   ),
                 ),
-                Text(
-                  L.t('Orders', 'الطلبات'),
-                  style: TextStyle(fontSize: 13.sp, color: Colors.white54),
+                // Was the static word "Orders". Replaced with the one action
+                // a kitchen cannot find anywhere else on this screen: the
+                // banner players see at the top of its page. A label that
+                // never changes was not worth the line.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _pickImage(vendorId, 'cover'),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _coverUploading
+                            ? Icons.hourglass_top_rounded
+                            : (vendor.asData?.value?.coverUrl ?? '').isEmpty
+                                ? Icons.add_photo_alternate_outlined
+                                : Icons.image_rounded,
+                        size: 12.sp,
+                        color: NexusPalette.brand,
+                      ),
+                      SizedBox(width: 1.5.w),
+                      Text(
+                        _coverUploading
+                            ? L.t('Uploading…', 'جارٍ الرفع…')
+                            : (vendor.asData?.value?.coverUrl ?? '').isEmpty
+                                ? L.t('Add a banner', 'أضف صورة غلاف')
+                                : L.t('Change banner', 'غيّر صورة الغلاف'),
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: NexusPalette.brand,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

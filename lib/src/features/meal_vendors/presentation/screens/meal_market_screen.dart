@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../../../user/models/user_model.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
 import 'meal_detail_screen.dart';
+import 'vendor_storefront_screen.dart';
 
 /// Prepared meals, ranked against the player's own calorie target.
 ///
@@ -32,14 +34,29 @@ import 'meal_detail_screen.dart';
 /// sheet says so before they confirm rather than in a policy nobody opens. It
 /// is a real disclosure: the kitchen is a company outside the gym, and a
 /// member should know that before their home address travels to one.
-class MealMarketScreen extends ConsumerWidget {
+/// TWO WAYS IN, AND WHY BOTH
+/// ─────────────────────────
+/// The kitchens tab is what anyone expects from something that sells food:
+/// pick a place, then look at its menu. It opens first because that is the
+/// familiar move.
+///
+/// The second tab is the one that cannot be copied. Every kitchen could put
+/// its menu on any delivery app tomorrow; none of them know what this player's
+/// coach wrote down this week. Folding that into "browse by kitchen" would
+/// have quietly deleted the only reason to order from here — so it keeps its
+/// own tab, ranked across every kitchen at once.
+class MealMarketScreen extends ConsumerStatefulWidget {
   const MealMarketScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final target = ref.watch(mealCalorieTargetProvider);
-    final menu = ref.watch(_marketProvider);
+  ConsumerState<MealMarketScreen> createState() => _MealMarketScreenState();
+}
 
+class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -55,8 +72,203 @@ class MealMarketScreen extends ConsumerWidget {
             letterSpacing: -0.5,
           ),
         ),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(5.h),
+          child: Row(
+            children: [
+              _tabButton(0, L.t('Kitchens', 'المطابخ')),
+              _tabButton(1, L.t('Fits your plan', 'يناسب خطتك')),
+            ],
+          ),
+        ),
       ),
-      body: menu.when(
+      body: _tab == 0 ? _kitchensTab() : _rankedTab(),
+    );
+  }
+
+  Widget _tabButton(int index, String label) {
+    final on = _tab == index;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _tab = index),
+        child: Container(
+          padding: EdgeInsets.only(bottom: 1.2.h),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: on ? NexusPalette.brand : NexusPalette.line,
+                width: on ? 2.5 : 1,
+              ),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.5.sp,
+              fontWeight: FontWeight.w800,
+              // The unselected side is a choice, not a caption — the same
+              // contrast rule the community tabs settled on. Caption grey at
+              // 2.3:1 reads as disabled.
+              color: on ? NexusPalette.ink : const Color(0xFF3A3A3C),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Tab 1: kitchens ─────────────────────────────────────────────────────
+
+  Widget _kitchensTab() {
+    final kitchens = ref.watch(_kitchensProvider);
+    return kitchens.when(
+      loading: () => const SkeletonListPage(count: 4),
+      error: (_, _) => _empty(
+        Icons.error_outline_rounded,
+        L.t('Could not load kitchens', 'تعذّر تحميل المطابخ'),
+      ),
+      data: (list) {
+        if (list.isEmpty) {
+          return _empty(
+            Icons.storefront_outlined,
+            L.t('No kitchens are delivering yet',
+                'ما في مطابخ بتوصّل لحد الآن'),
+          );
+        }
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 10.h),
+          itemCount: list.length,
+          itemBuilder: (_, i) => _kitchenCard(list[i]),
+        );
+      },
+    );
+  }
+
+  Widget _kitchenCard(_KitchenRow k) {
+    final v = k.vendor;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => VendorStorefrontScreen(vendor: v),
+        ),
+      ),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.8.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(3.w),
+          border: Border.all(color: NexusPalette.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 14.h,
+              width: double.infinity,
+              child: v.coverUrl.trim().isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: v.coverUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => _coverTint(v.id),
+                      errorWidget: (_, _, _) => _coverTint(v.id),
+                    )
+                  : _coverTint(v.id),
+            ),
+            Padding(
+              padding: EdgeInsets.all(4.w),
+              child: Row(
+                children: [
+                  VendorAvatar(
+                    name: v.name,
+                    vendorId: v.id,
+                    logoUrl: v.logoUrl,
+                    size: 13.w,
+                  ),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          v.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: NexusPalette.ink,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        if (v.description.trim().isNotEmpty) ...[
+                          SizedBox(height: 0.2.h),
+                          Text(
+                            v.description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              color: NexusPalette.muted,
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: 0.6.h),
+                        // Counts, not adjectives. "12 items · from 4 JD" is
+                        // what decides whether a kitchen is worth opening;
+                        // "great food" is what every kitchen would write.
+                        Text(
+                          [
+                            L.t('${k.itemCount} items', '${k.itemCount} صنف'),
+                            if (k.cheapest > 0)
+                              L.t('from ${_money(k.cheapest)} JD',
+                                  'من ${_money(k.cheapest)} د.أ'),
+                            if (v.areas.isNotEmpty) v.areas.first,
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: NexusPalette.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward_rounded,
+                      size: 15.sp, color: NexusPalette.brand),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _coverTint(String vendorId) => Container(
+        color: VendorAvatar.colourFor(vendorId).withValues(alpha: 0.85),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.restaurant_menu_rounded,
+          size: 26.sp,
+          color: Colors.white.withValues(alpha: 0.35),
+        ),
+      );
+
+  static String _money(double v) =>
+      v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+
+  // ── Tab 2: ranked against the plan ──────────────────────────────────────
+
+  Widget _rankedTab() {
+    final target = ref.watch(mealCalorieTargetProvider);
+    final menu = ref.watch(_marketProvider);
+    return menu.when(
         loading: () => const SkeletonListPage(count: 5),
         error: (_, _) => _empty(
           Icons.error_outline_rounded,
@@ -87,8 +299,7 @@ class MealMarketScreen extends ConsumerWidget {
             },
           );
         },
-      ),
-    );
+      );
   }
 
   Widget _targetBanner(int kcal) => Container(
@@ -331,6 +542,22 @@ class MealOrderSheet extends ConsumerStatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => MealOrderSheet(row: row),
     );
+  }
+
+  /// The same sheet, opened from outside this file.
+  ///
+  /// The storefront screen has a product and a kitchen in hand but no
+  /// _MarketRow — that pairing is private to the market list, and making it
+  /// public would export a type whose only job is to be an implementation
+  /// detail of one screen. This pairs them here instead, so the commission
+  /// figure and the ordering logic stay in one place rather than being
+  /// reimplemented by the second caller.
+  static Future<void> showFor(
+    BuildContext context, {
+    required VendorProduct product,
+    required MealVendor vendor,
+  }) {
+    return show(context, row: _MarketRow(product: product, vendor: vendor));
   }
 
   @override
@@ -718,6 +945,71 @@ final mealCalorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
 /// Two reads, not one per product: vendors are few, and joining in the client
 /// avoids denormalising the kitchen's name onto every listing — which would
 /// go stale the day a kitchen is renamed.
+/// A kitchen plus the two numbers that decide whether it is worth opening.
+class _KitchenRow {
+  const _KitchenRow({
+    required this.vendor,
+    required this.itemCount,
+    required this.cheapest,
+  });
+
+  final MealVendor vendor;
+  final int itemCount;
+  final double cheapest;
+}
+
+/// Every kitchen that is switched on AND has something to sell.
+///
+/// WHY A KITCHEN WITH AN EMPTY MENU IS HIDDEN
+/// ──────────────────────────────────────────
+/// It would otherwise sit in the list looking open, take a tap, and show
+/// "nothing listed yet". That is a dead end dressed as a choice — and the
+/// first one a player meets, since a kitchen's first day is exactly when its
+/// menu is empty.
+///
+/// Sorted by how much they have, most first. Not by name, which would freeze
+/// the order alphabetically forever, and not by newest, which would reward
+/// signing up rather than cooking.
+final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
+  final db = FirebaseFirestore.instance;
+  return db.collection('vendors').snapshots().asyncMap((vs) async {
+    final vendors = {
+      for (final d in vs.docs)
+        if (d.data()['isActive'] != false)
+          d.id: MealVendor.fromMap(d.id, d.data())
+    };
+    if (vendors.isEmpty) return <_KitchenRow>[];
+
+    final ps = await db
+        .collection('vendorProducts')
+        .where('isActive', isEqualTo: true)
+        .get();
+
+    final counts = <String, int>{};
+    final cheapest = <String, double>{};
+    for (final d in ps.docs) {
+      final p = VendorProduct.fromMap(d.id, d.data());
+      // A listing whose kitchen is paused must not count towards a kitchen
+      // that is open — nor resurrect the paused one into the list.
+      if (!vendors.containsKey(p.vendorId)) continue;
+      counts[p.vendorId] = (counts[p.vendorId] ?? 0) + 1;
+      final c = cheapest[p.vendorId];
+      if (c == null || p.price < c) cheapest[p.vendorId] = p.price;
+    }
+
+    final rows = vendors.values
+        .where((v) => (counts[v.id] ?? 0) > 0)
+        .map((v) => _KitchenRow(
+              vendor: v,
+              itemCount: counts[v.id] ?? 0,
+              cheapest: cheapest[v.id] ?? 0,
+            ))
+        .toList();
+    rows.sort((a, b) => b.itemCount.compareTo(a.itemCount));
+    return rows;
+  });
+});
+
 final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
   final db = FirebaseFirestore.instance;
   return db.collection('vendors').snapshots().asyncMap((vs) async {

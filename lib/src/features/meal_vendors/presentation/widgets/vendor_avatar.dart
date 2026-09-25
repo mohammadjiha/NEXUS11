@@ -49,7 +49,12 @@ class VendorAvatar extends StatelessWidget {
     NexusPalette.fiber,
   ];
 
-  Color get _colour {
+  /// The colour this kitchen is drawn in, wherever it appears.
+  ///
+  /// Public and static because the storefront paints its cover fallback with
+  /// it. A kitchen whose banner is one colour and whose logo tile is another
+  /// looks like two kitchens on the same page.
+  static Color colourFor(String vendorId) {
     if (vendorId.isEmpty) return NexusPalette.brand;
     // Sum of code units, not hashCode. Dart's String.hashCode is not
     // guaranteed stable across runs or platforms, so the same kitchen could
@@ -60,6 +65,8 @@ class VendorAvatar extends StatelessWidget {
     }
     return _colours[sum % _colours.length];
   }
+
+  Color get _colour => colourFor(vendorId);
 
   /// First character of the name, or '؟' when there is nothing to show.
   ///

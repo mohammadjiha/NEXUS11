@@ -33,6 +33,7 @@ class MealVendor {
     required this.name,
     this.description = '',
     this.logoUrl = '',
+    this.coverUrl = '',
     this.phone = '',
     this.areas = const [],
     this.isActive = true,
@@ -45,6 +46,18 @@ class MealVendor {
   final String name;
   final String description;
   final String logoUrl;
+
+  /// Wide banner across the top of the kitchen's page.
+  ///
+  /// Separate from [logoUrl] because they are cropped differently and read
+  /// differently: a logo is a square mark that must stay legible at 24px on a
+  /// list row, a cover is a wide photograph of food that exists to set a tone.
+  /// Stretching one into the other's shape is how a kitchen ends up with a
+  /// blurred logo as a banner, or a slice of a photo as a mark.
+  ///
+  /// Optional. A kitchen that uploads neither still has a page — see
+  /// VendorAvatar and the cover fallback on the kitchen screen.
+  final String coverUrl;
 
   /// The kitchen's own number, shown to the player. Not the player's.
   final String phone;
@@ -69,6 +82,7 @@ class MealVendor {
         name: (m['name'] ?? '') as String,
         description: (m['description'] ?? '') as String,
         logoUrl: (m['logoUrl'] ?? '') as String,
+        coverUrl: (m['coverUrl'] ?? '') as String,
         phone: (m['phone'] ?? '') as String,
         areas: ((m['areas'] as List?) ?? const []).map((e) => '$e').toList(),
         isActive: m['isActive'] != false,
@@ -81,6 +95,7 @@ class MealVendor {
         'name': name,
         'description': description,
         'logoUrl': logoUrl,
+        'coverUrl': coverUrl,
         'phone': phone,
         'areas': areas,
         'isActive': isActive,
