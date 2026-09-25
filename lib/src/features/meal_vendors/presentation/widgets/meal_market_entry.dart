@@ -28,6 +28,15 @@ class MealMarketEntry extends ConsumerWidget {
   /// Lets a host control its own spacing without this widget guessing.
   final EdgeInsetsGeometry? padding;
 
+  /// The banner photograph.
+  ///
+  /// It lives under assets/images/meals/, which pubspec.yaml already declares
+  /// as a directory — so dropping the file in needs no pubspec edit and no
+  /// second `flutter pub get`. Named here once rather than inline, because a
+  /// string literal buried in a build method is the kind of thing that gets
+  /// renamed on disk and not in the code.
+  static const bannerAsset = 'assets/images/meals/market_banner.jpg';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final available = ref.watch(mealMarketAvailableProvider);
@@ -58,77 +67,191 @@ class MealMarketEntry extends ConsumerWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.push('/meal_market'),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: NexusPalette.brand.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(3.w),
-            border: Border.all(
-              color: NexusPalette.brand.withValues(alpha: 0.25),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(4.w),
+          child: SizedBox(
+            height: 20.h,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // ── The photograph ────────────────────────────────────────
+                Image.asset(
+                  bannerAsset,
+                  fit: BoxFit.cover,
+                  // The card must survive the asset being absent. Until the
+                  // photograph is dropped in, and on any future rename, this
+                  // falls back to the brand gradient instead of throwing a
+                  // grey exception box onto four different screens.
+                  errorBuilder: (_, _, _) => const _BannerFallback(),
+                ),
+
+                // ── The scrim ─────────────────────────────────────────────
+                //
+                // Not decoration. The text below is white, and white on an
+                // arbitrary photograph has no guaranteed contrast — a bright
+                // plate on a pale table would drop it to unreadable. This
+                // darkens the bottom of the card to 0.72 black.
+                //
+                // 0.72 is measured, not picked. The worst case this has to
+                // survive is somebody dropping in a pure white image: white
+                // compositing to sRGB 0.28 has a relative luminance of 0.0636,
+                // which puts white text at 8.2:1 — past the 4.5:1 floor with
+                // room to spare. Going darker than this buys contrast nobody
+                // needs and costs the food, which is the whole point of the
+                // card. The top stays nearly clear.
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x14000000),
+                        Color(0x57000000),
+                        Color(0xB8000000),
+                      ],
+                      stops: [0.0, 0.52, 1.0],
+                    ),
+                  ),
+                ),
+
+                // ── The words ─────────────────────────────────────────────
+                Padding(
+                  padding: EdgeInsets.fromLTRB(4.5.w, 3.w, 4.5.w, 3.5.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Eyebrow, top corner — the only element in the clear
+                      // part of the image, so it carries its own solid ground
+                      // rather than relying on the scrim.
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 2.6.w, vertical: 0.5.h),
+                        decoration: BoxDecoration(
+                          color: NexusPalette.brand,
+                          borderRadius: BorderRadius.circular(10.w),
+                        ),
+                        child: Text(
+                          L.t('NEW', 'جديد'),
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w900,
+                            // Ink on brand, not white: white on #F97316 is
+                            // 2.80:1 and fails; ink on it is 6.93:1.
+                            color: NexusPalette.ink,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        L.t('Prepared meals, delivered', 'وجبات جاهزة توصلك'),
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: -0.6,
+                          height: 1.1,
+                        ),
+                      ),
+                      SizedBox(height: 0.5.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              // The one claim that separates this from an
+                              // advertisement for a delivery app. An ad-shaped
+                              // card that drops it loses the whole reason the
+                              // feature lives inside a gym app.
+                              L.t(
+                                'Ranked against your calorie target',
+                                'مرتّبة حسب هدف سعراتك اليومي',
+                              ),
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.88),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 3.w),
+                          // The call to action. White ground, ink text — the
+                          // highest-contrast pair available over a photograph,
+                          // and the only thing on the card shaped like a
+                          // button.
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 3.4.w, vertical: 0.8.h),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10.w),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  L.t('Order now', 'اطلب الآن'),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: NexusPalette.ink,
+                                  ),
+                                ),
+                                SizedBox(width: 1.4.w),
+                                Icon(
+                                  // Carries matchTextDirection, so it mirrors
+                                  // in Arabic. The _ios_ variants do not.
+                                  Icons.arrow_forward_rounded,
+                                  size: 13.sp,
+                                  color: NexusPalette.brand,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: NexusPalette.brand,
-                  borderRadius: BorderRadius.circular(2.6.w),
-                ),
-                alignment: Alignment.center,
-                // Ink on brand, not white. White on #F97316 is 2.80:1 and
-                // fails the 3:1 floor for icons; ink on the same orange is
-                // 6.93:1.
-                child: Icon(
-                  Icons.restaurant_menu_rounded,
-                  color: NexusPalette.ink,
-                  size: 19.sp,
-                ),
-              ),
-              SizedBox(width: 3.5.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Prepared meals', 'وجبات جاهزة'),
-                      style: TextStyle(
-                        fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w900,
-                        color: NexusPalette.ink,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    SizedBox(height: 0.3.h),
-                    Text(
-                      // Says what the screen does that a food-delivery app
-                      // does not: it ranks against the player's own target.
-                      L.t(
-                        'Ranked against your calorie target',
-                        'مرتّبة حسب هدف سعراتك',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        color: NexusPalette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                // Carries matchTextDirection, so it mirrors in Arabic. The
-                // _ios_ variants do not.
-                Icons.arrow_forward_rounded,
-                size: 16.sp,
-                color: NexusPalette.brand,
-              ),
-            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Stands in for the banner photograph while it does not exist.
+///
+/// Deliberately not a grey box: this renders on up to four screens at once,
+/// and an empty rectangle there reads as something failing to load rather
+/// than as a placeholder.
+class _BannerFallback extends StatelessWidget {
+  const _BannerFallback();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFF97316), Color(0xFF9A3412)],
+          ),
+        ),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: EdgeInsets.all(6.w),
+            child: Icon(
+              Icons.restaurant_menu_rounded,
+              size: 30.sp,
+              color: Colors.white.withValues(alpha: 0.22),
+            ),
+          ),
+        ),
+      );
 }
 
 /// True when there is at least one kitchen switched on and at least one
