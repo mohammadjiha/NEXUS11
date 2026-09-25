@@ -27,6 +27,7 @@ import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
 import '../../features/meal_vendors/presentation/screens/meal_market_screen.dart';
+import '../../features/meal_vendors/presentation/screens/my_meal_orders_screen.dart';
 import '../../features/meal_vendors/presentation/screens/vendor_dashboard_screen.dart';
 import '../../features/onboarding/views/onboarding_view.dart';
 import '../../features/onboarding/views/splash_screen.dart';
@@ -465,6 +466,10 @@ const _protectedPaths = {
   // Ordering food is done AS somebody: the screen reads the player's own
   // calorie target and copies their name, phone and address onto the order.
   '/meal_market',
+  // Somebody's own order history, and the screen where they confirm or
+  // dispute a delivery. The query is `where uid == me` — signed out there is
+  // no "me", and the stream would come back empty rather than refused.
+  '/my_meal_orders',
   '/subscription_expired',
   '/account_suspended',
   '/account_frozen',
@@ -642,6 +647,15 @@ final appRouter = GoRouter(
         await Future.delayed(const Duration(milliseconds: 600));
         if (context.mounted) context.go(_lastGoodLocation);
       });
+      // NOT an error screen, despite what this used to say.
+      //
+      // Reaching here means the verification challenge FINISHED and the
+      // browser is handing control back — on iOS without silent-push
+      // verification this is the normal, successful path, and the SMS has
+      // usually already arrived by the time this paints. The old copy read
+      // "تعذر التحقق من هذا الجهاز", which told the user the opposite of what
+      // had happened and made a working flow look broken. It shows for ~600ms
+      // and then the OTP step reappears, so it should read as a hand-off.
       return const Scaffold(
         backgroundColor: Colors.white,
         body: Center(
@@ -650,14 +664,17 @@ final appRouter = GoRouter(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.error_outline_rounded,
-                  color: Color(0xFFE53935),
-                  size: 40,
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor: AlwaysStoppedAnimation(Color(0xFFF97316)),
+                  ),
                 ),
-                SizedBox(height: 16),
+                SizedBox(height: 18),
                 Text(
-                  'تعذر التحقق من هذا الجهاز. حاول مرة أخرى.',
+                  'تم التحقق. جارٍ إعادتك لإدخال الرمز…',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
@@ -957,6 +974,14 @@ final appRouter = GoRouter(
       path: '/meal_market',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const MealMarketScreen()),
+    ),
+    GoRoute(
+      // The route the delivery notification opens. onMealDelivered writes
+      // this exact string into the notification document — if one is renamed
+      // the other must be, or the push lands on the router's error page.
+      path: '/my_meal_orders',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const MyMealOrdersScreen()),
     ),
     GoRoute(
       path: '/coach_dashboard',

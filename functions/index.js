@@ -3837,3 +3837,176 @@ exports.sendSubscriptionReminders = functions
     await flush();
     console.log(`[sendSubscriptionReminders] processed ${snap.size} players, today=${today.toISOString()}`);
   });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MEAL DELIVERY HAND-OFF
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// A delivery has two claims, made by two different parties:
+//
+//   status  = 'delivered'   the KITCHEN says it handed the food over
+//   receipt = confirmed |   the PLAYER says whether it actually arrived
+//             disputed
+//
+// They are separate fields because they are separate facts. A design that
+// stores them in one field has to destroy one of them the moment they
+// disagree — which is precisely the moment anybody cares.
+//
+// firestore.rules enforces the split: the kitchen's update clause allows only
+// ['status','deliveredAt','updatedAt'], so a kitchen cannot confirm its own
+// delivery or award itself a rating, and the player's clauses only fire from
+// the exact state the other party left behind.
+//
+// The three functions below are the parts that cannot live in the app:
+//   onMealDelivered        — the kitchen may not write into a player's
+//                            notifications subcollection (no rule permits it)
+//   autoConfirmMealDeliveries — nobody is running the app 24 hours later
+//   onMealRated            — a player may not write to a kitchen's document
+
+// ─── onMealDelivered ─────────────────────────────────────────────────────────
+// Raises the "did it arrive?" prompt the moment a kitchen marks an order
+// delivered.
+//
+// WHY THIS IS A TRIGGER AND NOT A WRITE FROM THE KITCHEN'S APP
+// ────────────────────────────────────────────────────────────
+// Every `allow create` branch on users/{uid}/notifications requires
+// canManageGym() (same gym — a kitchen has no gymId at all, on purpose), a
+// chat thread, or a player writing to their own coach. A kitchen matches
+// none of them. The client write was written, and would have been refused
+// silently inside a catch: no notification, no error, and nothing in any log
+// to explain why players never got asked.
+exports.onMealDelivered = functions.firestore
+  .document("mealOrders/{orderId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+
+    // The TRANSITION, not the state. Without the before-check this fires on
+    // every subsequent edit of an already-delivered order and re-notifies the
+    // player each time.
+    if (before.status === "delivered" || after.status !== "delivered") return null;
+    if (!after.uid) return null;
+
+    const db = getFirestore();
+    let kitchen = "المطبخ";
+    try {
+      const v = await db.collection("vendors").doc(String(after.vendorId || "")).get();
+      if (v.exists && v.data().name) kitchen = v.data().name;
+    } catch (_) {
+      // Name is decoration; the question still makes sense without it.
+    }
+
+    await db.collection("users").doc(after.uid).collection("notifications").add({
+      title: "📦 وصل طلبك؟",
+      body: `${kitchen} علّم طلبك كمُسلَّم. أكّد إنك استلمته، أو بلّغ إذا ما وصل.`,
+      type: "meal_delivery",
+      // Lands them where the two buttons actually are. A notification that
+      // asks a question and opens a screen with no answer on it is worse than
+      // no notification.
+      route: "/my_meal_orders",
+      orderId: context.params.orderId,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    console.log(`[onMealDelivered] asked ${after.uid} about ${context.params.orderId}`);
+    return null;
+  });
+
+// ─── autoConfirmMealDeliveries ───────────────────────────────────────────────
+// Closes deliveries the player never answered.
+//
+// WHY A TIMEOUT EXISTS AT ALL
+// ───────────────────────────
+// Most people will not tap anything. Without this, orders sit at
+// receipt='pending' forever: the player can never rate (rating requires
+// 'confirmed'), and a kitchen's rating count never leaves zero. The feature
+// would look built and produce nothing.
+//
+// 24 hours, counted from deliveredAt — NOT updatedAt, which moves on every
+// write and would let a kitchen restart the player's window to object simply
+// by editing the order.
+//
+// Silence is read as agreement, which is the same convention every delivery
+// platform uses, and the direction that errs toward the party who was
+// actually there.
+exports.autoConfirmMealDeliveries = functions
+  .runWith({ timeoutSeconds: 300, memory: "256MB" })
+  .pubsub.schedule("0 * * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    // deliveredAt < cutoff does the date filtering in Firestore rather than
+    // in memory. Orders written before this feature shipped have no
+    // deliveredAt field, so they do not match this query at all — which is
+    // correct: nobody was ever asked about them.
+    const snap = await db
+      .collection("mealOrders")
+      .where("status", "==", "delivered")
+      .where("receipt", "==", "pending")
+      .where("deliveredAt", "<", cutoff)
+      .limit(400)
+      .get();
+
+    if (snap.empty) return null;
+
+    const batch = db.batch();
+    for (const doc of snap.docs) {
+      batch.update(doc.ref, {
+        receipt: "confirmed",
+        receiptAt: FieldValue.serverTimestamp(),
+        // Marked so a dispute raised later can be told apart from a player
+        // who actually pressed the button. Nothing branches on it today; it
+        // exists so the question "did they confirm or did we?" has an answer
+        // when somebody eventually asks it.
+        receiptAuto: true,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+
+    console.log(`[autoConfirmMealDeliveries] closed ${snap.size} orders`);
+    return null;
+  });
+
+// ─── onMealRated ─────────────────────────────────────────────────────────────
+// Keeps vendors/{id}.ratingSum and .ratingCount.
+//
+// WHY THE APP CANNOT DO THIS
+// ──────────────────────────
+// A player has no write access to a kitchen's document, and giving them one
+// so they could bump a counter would hand every signed-in user the ability to
+// rewrite any kitchen's name, phone and commission rate.
+//
+// WHY SUM AND COUNT RATHER THAN AN AVERAGE
+// ────────────────────────────────────────
+// An average has to be read before it can be updated, which makes two players
+// rating the same kitchen in the same second a lost write. increment() is
+// applied atomically on the server, so concurrent raters cannot tread on each
+// other.
+exports.onMealRated = functions.firestore
+  .document("mealOrders/{orderId}")
+  .onUpdate(async (change, _context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+
+    const was = Number(before.rating || 0);
+    const now = Number(after.rating || 0);
+
+    // First rating only. The rules already refuse a second one
+    // (resource.data.get('rating',0) == 0), so `was` should always be 0 here
+    // — this is the second lock, for the paths that bypass rules entirely:
+    // the Admin SDK, a console edit, a future migration script.
+    if (was !== 0 || now < 1 || now > 5) return null;
+    if (!after.vendorId) return null;
+
+    await getFirestore().collection("vendors").doc(String(after.vendorId)).update({
+      ratingSum: FieldValue.increment(now),
+      ratingCount: FieldValue.increment(1),
+    });
+
+    console.log(`[onMealRated] ${after.vendorId} += ${now}`);
+    return null;
+  });

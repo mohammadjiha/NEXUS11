@@ -169,7 +169,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                         Text(
                           vendor.description,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 13.5.sp,
                             color: NexusPalette.muted,
                             height: 1.4,
                           ),
@@ -181,6 +181,20 @@ class VendorStorefrontScreen extends ConsumerWidget {
               ],
             ),
             SizedBox(height: 1.6.h),
+            // Shown only once somebody has actually rated. ratingAvg is null
+            // rather than 0 for exactly this reason — a new kitchen would
+            // otherwise display "0.0 ★", which reads as a terrible kitchen
+            // instead of an unrated one.
+            if (vendor.ratingAvg != null)
+              _fact(
+                Icons.star_rounded,
+                L.t(
+                  '${vendor.ratingAvg!.toStringAsFixed(1)} from '
+                      '${vendor.ratingCount} ratings',
+                  '${vendor.ratingAvg!.toStringAsFixed(1)} من '
+                      '${vendor.ratingCount} تقييم',
+                ),
+              ),
             if (vendor.areas.isNotEmpty)
               _fact(Icons.place_outlined, vendor.areas.join('، ')),
             if (vendor.minOrderAmount > 0)
@@ -325,7 +339,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 13.5.sp,
                         color: NexusPalette.muted,
                         height: 1.4,
                       ),
@@ -354,7 +368,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                               : L.t('${-diff} kcal under your plan',
                                   'أقل من خطّتك بـ${-diff} سعرة'),
                       style: TextStyle(
-                        fontSize: 12.5.sp,
+                        fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
                         color: diff.abs() <= 50
                             ? NexusPalette.good
@@ -380,7 +394,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
         child: Text(
           label.isEmpty ? value : '$value $label',
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w800,
             color: colour,
           ),

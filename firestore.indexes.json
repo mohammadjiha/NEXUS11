@@ -1,6 +1,16 @@
 {
   "indexes": [
     {
+      "_comment": "autoConfirmMealDeliveries (functions/index.js) runs hourly and queries status == delivered AND receipt == pending AND deliveredAt < cutoff. Two equalities plus a range need a composite index; without it the scheduled job throws FAILED_PRECONDITION every hour and every unanswered delivery stays pending forever.",
+      "collectionGroup": "mealOrders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status",      "order": "ASCENDING" },
+        { "fieldPath": "receipt",     "order": "ASCENDING" },
+        { "fieldPath": "deliveredAt", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "users",
       "queryScope": "COLLECTION",
       "fields": [

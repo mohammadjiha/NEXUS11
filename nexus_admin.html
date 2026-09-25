@@ -550,6 +550,20 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <button class="btn-add" onclick="openVendorCreate()">➕ مطبخ جديد</button>
       </div>
       <div id="vendors-list"></div>
+
+      <!--
+        DISPUTES.
+
+        A delivery has two claims: the kitchen's (status = delivered) and the
+        player's (receipt = confirmed | disputed). When they disagree, this is
+        where it surfaces. The kitchen sees the complaint on its own ticket —
+        but a complaint whose only reader is the party being complained about
+        is not a complaint, which is why it also lands here.
+      -->
+      <div class="section-header" style="margin-top:28px">
+        <div class="section-title" id="vd-dispute-count">البلاغات</div>
+      </div>
+      <div id="vendor-disputes"></div>
     </div>
 
     <div class="page" id="page-shopproducts">
@@ -3448,10 +3462,64 @@ async function loadVendorsPage() {
           ${vdStat('المبيعات', r.revenue.toFixed(0)+' د.أ')}
           ${vdStat('عمولتنا', r.due.toFixed(1)+' د.أ')}
           ${vdStat('النسبة', (r.v.commissionPercent||0)+'%')}
+          ${vdStat('التقييم', r.v.ratingCount ? (r.v.ratingSum/r.v.ratingCount).toFixed(1)+' ★ ('+r.v.ratingCount+')' : '—')}
+        </div>
+      </div>`).join('');
+    loadVendorDisputes(vendors);
+  } catch (e) {
+    box.innerHTML = '<div style="padding:30px;text-align:center;color:#ff6b6b">خطأ: '+esc(e.message||String(e))+'</div>';
+  }
+}
+
+// ── Disputes ───────────────────────────────────────────────────────────────
+//
+// Orders the kitchen marked delivered and the player says never arrived.
+//
+// WHY A SINGLE QUERY ON receipt AND NOT ONE PER KITCHEN
+// ─────────────────────────────────────────────────────
+// Disputes are rare by construction — most orders auto-confirm after 24
+// hours. One equality query returns all of them across every kitchen, where
+// the per-vendor counts above need a query each because they are counting
+// things that are NOT rare.
+//
+// receipt == 'disputed' needs no composite index: a single equality on one
+// field is served by the automatic single-field index.
+async function loadVendorDisputes(vendors) {
+  const box = document.getElementById('vendor-disputes');
+  const nameOf = Object.fromEntries((vendors || []).map(v => [v.id, v.name || v.id]));
+  try {
+    const snap = await db.collection('mealOrders')
+      .where('receipt', '==', 'disputed')
+      .limit(100)
+      .get();
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Newest first, in memory. Ordering in Firestore would add a composite
+    // index for a list that is capped at 100 rows.
+    rows.sort((a, b) => (b.receiptAt?.seconds || 0) - (a.receiptAt?.seconds || 0));
+
+    document.getElementById('vd-dispute-count').textContent =
+      rows.length ? ('البلاغات (' + rows.length + ')') : 'البلاغات';
+
+    if (!rows.length) {
+      box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">ما في بلاغات ✅</div>';
+      return;
+    }
+    box.innerHTML = rows.map(r => `
+      <div class="gym-card" style="margin-bottom:10px;display:block;border-right:3px solid #ff6b6b">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,59,48,.15);color:#ff6b6b;font-weight:800">ما وصل</span>
+          <div style="font-size:15px;font-weight:800">${esc(nameOf[r.vendorId] || r.vendorId || '—')}</div>
+          <span style="font-size:12px;color:var(--muted)">${esc(r.playerName || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</span>
+          <div style="flex:1"></div>
+          <span style="font-size:12px;color:var(--muted)">${Number(r.totalAmount || 0).toFixed(2)} د.أ</span>
+        </div>
+        ${r.disputeNote ? '<div style="margin-top:8px;padding:10px;background:rgba(255,255,255,.04);border-radius:8px;font-size:13px;line-height:1.7">«' + esc(r.disputeNote) + '»</div>' : ''}
+        <div style="margin-top:8px;font-size:12px;color:var(--muted)">
+          ${esc(r.address || '')} · ${r.receiptAt ? new Date(r.receiptAt.seconds * 1000).toLocaleString('ar') : ''}
         </div>
       </div>`).join('');
   } catch (e) {
-    box.innerHTML = '<div style="padding:30px;text-align:center;color:#ff6b6b">خطأ: '+esc(e.message||String(e))+'</div>';
+    box.innerHTML = '<div style="padding:24px;text-align:center;color:#ff6b6b">خطأ: '+esc(e.message||String(e))+'</div>';
   }
 }
 

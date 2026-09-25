@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -73,6 +74,22 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
             letterSpacing: -0.5,
           ),
         ),
+        actions: [
+          // The only way into order history that does not depend on a
+          // notification arriving. A player who dismissed the push, or is on
+          // a device where notifications are off, still has to be able to
+          // confirm a delivery — otherwise their answer is decided for them
+          // by the 24-hour timeout every time.
+          IconButton(
+            tooltip: L.t('My orders', 'طلباتي'),
+            onPressed: () => context.push('/my_meal_orders'),
+            icon: Icon(
+              Icons.receipt_long_rounded,
+              size: 20.sp,
+              color: NexusPalette.ink,
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(5.h),
           child: Row(
@@ -212,7 +229,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.5.sp,
+                              fontSize: 13.5.sp,
                               color: NexusPalette.muted,
                             ),
                           ),
@@ -221,8 +238,16 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                         // Counts, not adjectives. "12 items · from 4 JD" is
                         // what decides whether a kitchen is worth opening;
                         // "great food" is what every kitchen would write.
+                        //
+                        // The rating joins the same line rather than getting
+                        // its own row, and it is ABSENT — not zero, not "no
+                        // rating yet" — for a kitchen nobody has rated. A new
+                        // kitchen should not be made to wear a blank score
+                        // that reads as a bad one.
                         Text(
                           [
+                            if (v.ratingAvg != null)
+                              '★ ${v.ratingAvg!.toStringAsFixed(1)} (${v.ratingCount})',
                             L.t('${k.itemCount} items', '${k.itemCount} صنف'),
                             if (k.cheapest > 0)
                               L.t('from ${_money(k.cheapest)} JD',
@@ -232,7 +257,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.5.sp,
+                            fontSize: 13.5.sp,
                             fontWeight: FontWeight.w700,
                             color: NexusPalette.ink,
                           ),
@@ -481,7 +506,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                     child: Text(
                       p.allergens.join('، '),
                       style:
-                          TextStyle(fontSize: 13.sp, color: NexusPalette.bad),
+                          TextStyle(fontSize: 13.5.sp, color: NexusPalette.bad),
                     ),
                   ),
                 ],
@@ -508,7 +533,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           TextSpan(
             text: ' $label',
             style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
                 color: c.withValues(alpha: 0.75)),
           ),
@@ -740,7 +765,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                         'المطبخ بيشوف اسمك ورقمك وعنوانك — ولا شي غير هيك من حسابك.',
                       ),
                       style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 13.5.sp,
                           color: NexusPalette.muted,
                           height: 1.5),
                     ),
@@ -784,7 +809,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
             Text(
               L.t('Payment on delivery', 'الدفع عند الاستلام'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
             ),
           ],
         ),

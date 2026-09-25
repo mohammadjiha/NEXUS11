@@ -271,7 +271,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                                 ? L.t('Add a banner', 'أضف صورة غلاف')
                                 : L.t('Change banner', 'غيّر صورة الغلاف'),
                         style: TextStyle(
-                          fontSize: 12.5.sp,
+                          fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
                           color: NexusPalette.brand,
                         ),
@@ -431,7 +431,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                           Text(
                             '+ ${l.options.map((x) => x.name).join('، ')}',
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               color: NexusPalette.muted,
                             ),
                           ),
@@ -443,7 +443,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                           Text(
                             '« ${l.note} »',
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
                               color: NexusPalette.brand,
                             ),
@@ -454,7 +454,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   Text(
                     l.lineTotal.toStringAsFixed(0),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 13.5.sp,
                       color: NexusPalette.muted,
                     ),
                   ),
@@ -471,6 +471,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               color: NexusPalette.ink,
             ),
           ),
+          // ── The player's answer about the delivery ──────────────────────
+          //
+          // Read-only here, and that is the point: firestore.rules allows a
+          // kitchen to write only ['status','deliveredAt','updatedAt'], so
+          // `receipt` is a field this screen can show and cannot touch. The
+          // kitchen learns what the customer said; it does not get to edit it.
+          if (o.status == MealOrderStatus.delivered) ...[
+            SizedBox(height: 1.2.h),
+            _receiptBlock(o),
+          ],
           // Above the customer block, not buried under it. This is the one
           // line on the ticket where getting it wrong hurts somebody, so it
           // is given the loudest treatment on the screen and placed where a
@@ -500,7 +510,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         Text(
                           L.t('Allergy', 'حساسية'),
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w900,
                             color: NexusPalette.bad,
                           ),
@@ -588,17 +598,35 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   }
 
   Future<void> _setStatus(MealOrder o, MealOrderStatus next) async {
+    final isDelivery = next == MealOrderStatus.delivered;
     try {
-      // Only `status` and `updatedAt`. The rules refuse a write that alters
-      // uid, vendorId or totalAmount, and sending the whole object back would
-      // trip that the first time a model field drifted.
+      // status, updatedAt, and on the last step deliveredAt. The rules hold
+      // the kitchen to exactly these three keys — deliberately NOT `receipt`,
+      // which is the player's word and not the kitchen's.
       await FirebaseFirestore.instance
           .collection('mealOrders')
           .doc(o.id)
           .update({
         'status': next.id,
+        // Written once, by the kitchen, and never touched again. This is what
+        // the 24-hour auto-confirm counts from — not `updatedAt`, which moves
+        // on every write and would let any later edit quietly restart the
+        // player's window to object.
+        if (isDelivery) 'deliveredAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+
+      // No notification is written from here.
+      //
+      // The player's "did it arrive?" prompt is raised by onMealDelivered in
+      // functions/index.js, watching for exactly this status transition.
+      //
+      // Not a preference. firestore.rules has no clause that lets a kitchen
+      // create a document under users/{uid}/notifications — every create
+      // branch requires canManageGym() (same gym, and a kitchen has no
+      // gymId), a chat thread, or a player writing to their own coach. A
+      // write attempted here would be REFUSED, and refused inside a catch
+      // that swallows it: no notification, no error, nothing to find later.
     } catch (e) {
       if (mounted) {
         AppSnackbar.error(
@@ -607,6 +635,86 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         );
       }
     }
+  }
+
+  /// What the customer said about a delivery this kitchen marked done.
+  ///
+  /// Three states, three different things a kitchen needs to do:
+  ///   pending   — nothing yet; say so plainly rather than implying agreement
+  ///   confirmed — closed, no action
+  ///   disputed  — a complaint, with the customer's own words if they wrote
+  ///               any, and loud enough to be acted on
+  Widget _receiptBlock(MealOrder o) {
+    final isAr = L.isAr;
+    final (Color c, IconData icon, String text) = switch (o.receipt) {
+      MealReceipt.pending => (
+          NexusPalette.muted,
+          Icons.hourglass_empty_rounded,
+          isAr
+              ? 'بانتظار تأكيد العميل — يتأكّد تلقائياً بعد ٢٤ ساعة'
+              : 'Awaiting the customer — auto-confirms after 24 hours',
+        ),
+      MealReceipt.confirmed => (
+          NexusPalette.good,
+          Icons.check_circle_rounded,
+          isAr ? 'العميل أكّد الاستلام' : 'Customer confirmed receipt',
+        ),
+      MealReceipt.disputed => (
+          NexusPalette.bad,
+          Icons.flag_rounded,
+          isAr ? 'العميل بلّغ إنه ما وصله' : 'Customer reports it never arrived',
+        ),
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(2.6.w),
+        border: o.receipt == MealReceipt.disputed
+            ? Border.all(color: c.withValues(alpha: 0.45), width: 1.4)
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 15.sp, color: c),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: c,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Verbatim, never summarised. This is the customer's account of
+          // what happened, and it is the only part of the ticket the kitchen
+          // did not write itself.
+          if (o.disputeNote.trim().isNotEmpty) ...[
+            SizedBox(height: 0.8.h),
+            Text(
+              '«${o.disputeNote}»',
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w700,
+                color: NexusPalette.ink,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _call(String phone) async {
@@ -666,7 +774,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       child: Text(
         s.labelFor(L.isAr),
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 13.sp,
           fontWeight: FontWeight.w800,
           color: color,
         ),

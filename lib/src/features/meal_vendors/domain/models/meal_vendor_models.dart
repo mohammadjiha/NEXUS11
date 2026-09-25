@@ -40,6 +40,8 @@ class MealVendor {
     this.commissionPercent = 0,
     this.minOrderAmount = 0,
     this.createdAt,
+    this.ratingSum = 0,
+    this.ratingCount = 0,
   });
 
   final String id;
@@ -77,6 +79,31 @@ class MealVendor {
   final double minOrderAmount;
   final DateTime? createdAt;
 
+  // ── Ratings ─────────────────────────────────────────────────────────────
+  //
+  // Sum and count, not an average.
+  //
+  // An average cannot be updated without first reading it, which makes two
+  // players rating the same kitchen at the same moment a lost write. Sum and
+  // count are both increments, and FieldValue.increment is atomic on the
+  // server — concurrent raters cannot tread on each other.
+  //
+  // Both are maintained by a Cloud Function, never by the app: a player has
+  // no write access to a kitchen's document, and giving them one so they
+  // could bump a counter would hand every signed-in user the ability to
+  // rewrite any kitchen's name.
+
+  final int ratingSum;
+  final int ratingCount;
+
+  /// Null when nobody has rated yet — NOT 0.
+  ///
+  /// Zero would render as "0.0 ★", which reads as a terrible kitchen rather
+  /// than a new one. The caller has to handle the null, which is the point:
+  /// it forces the difference to be shown instead of averaged away.
+  double? get ratingAvg =>
+      ratingCount == 0 ? null : ratingSum / ratingCount;
+
   factory MealVendor.fromMap(String id, Map<String, dynamic> m) => MealVendor(
         id: id,
         name: (m['name'] ?? '') as String,
@@ -89,6 +116,8 @@ class MealVendor {
         commissionPercent: _d(m['commissionPercent']),
         minOrderAmount: _d(m['minOrderAmount']),
         createdAt: _dt(m['createdAt']),
+        ratingSum: (m['ratingSum'] as num?)?.toInt() ?? 0,
+        ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
       );
 
   Map<String, dynamic> toMap() => {
@@ -102,6 +131,13 @@ class MealVendor {
         'commissionPercent': commissionPercent,
         'minOrderAmount': minOrderAmount,
         if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+        // NOT written here on purpose.
+        //
+        // ratingSum and ratingCount belong to the Cloud Function that keeps
+        // them. If toMap included them, any screen that saved a vendor —
+        // the kitchen editing its own name, say — would write back whatever
+        // count it happened to have loaded, silently reverting every rating
+        // submitted since the page opened.
       };
 }
 
@@ -438,6 +474,57 @@ enum MealOrderStatus {
   bool get playerCanCancel => this == MealOrderStatus.placed;
 }
 
+/// Whether the PLAYER agrees the food arrived.
+///
+/// WHY THIS IS NOT A SIXTH STATUS
+/// ──────────────────────────────
+/// `delivered` already means something to code that was written before this
+/// existed: the super-admin panel sums revenue and commission over orders
+/// whose status is `delivered`, the kitchen's board files them under "done",
+/// and firestore.rules keys several clauses off it. Redefining it to mean
+/// "and the player agreed" would have moved money out of those totals until a
+/// player tapped a button — and most players never tap anything.
+///
+/// So `delivered` keeps its meaning — the kitchen pressed the button — and
+/// this second, independent axis records what the player says about it.
+/// Nothing that reads `status` had to change, and the two claims stay
+/// distinguishable, which is the entire point: a kitchen saying "delivered"
+/// and a player saying "it never came" are different facts, and a design that
+/// stores them in one field has to destroy one of them.
+enum MealReceipt {
+  /// The kitchen says it arrived; the player has not answered yet.
+  pending,
+
+  /// The player confirmed — or 24 hours passed and the scheduled job did it
+  /// for them. Deliberately not distinguished: for every purpose downstream
+  /// (rating, books, the kitchen's view) an unchallenged delivery and a
+  /// confirmed one are the same thing, and a third value would only invite
+  /// code to treat them differently by accident.
+  confirmed,
+
+  /// The player says it did not arrive. Visible to the kitchen AND to the
+  /// super admin — see firestore.rules. A complaint whose only reader is the
+  /// party complained about is not a complaint.
+  disputed;
+
+  static MealReceipt fromId(String? v) => MealReceipt.values.firstWhere(
+        (e) => e.id == v,
+        orElse: () => MealReceipt.pending,
+      );
+
+  String get id => switch (this) {
+        MealReceipt.pending => 'pending',
+        MealReceipt.confirmed => 'confirmed',
+        MealReceipt.disputed => 'disputed',
+      };
+
+  String labelFor(bool isAr) => switch (this) {
+        MealReceipt.pending => isAr ? 'بانتظار تأكيدك' : 'Awaiting your confirmation',
+        MealReceipt.confirmed => isAr ? 'تم الاستلام' : 'Received',
+        MealReceipt.disputed => isAr ? 'بلاغ: لم يصل' : 'Reported: never arrived',
+      };
+}
+
 class MealOrder {
   const MealOrder({
     required this.id,
@@ -455,6 +542,13 @@ class MealOrder {
     this.startDate,
     this.createdAt,
     this.updatedAt,
+    this.receipt = MealReceipt.pending,
+    this.deliveredAt,
+    this.receiptAt,
+    this.disputeNote = '',
+    this.rating = 0,
+    this.ratingComment = '',
+    this.ratedAt,
   });
 
   final String id;
@@ -507,6 +601,55 @@ class MealOrder {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  // ── The delivery hand-off ───────────────────────────────────────────────
+
+  /// What the player says about the delivery. See [MealReceipt].
+  final MealReceipt receipt;
+
+  /// When the kitchen pressed "delivered".
+  ///
+  /// Written by the kitchen, and it is what the 24-hour auto-confirm counts
+  /// from. Deliberately NOT `updatedAt`: that field moves on every write, so
+  /// a kitchen editing anything at all would have reset the player's window
+  /// to object — quietly, and in the kitchen's favour.
+  final DateTime? deliveredAt;
+
+  /// When the player answered (or the job answered for them).
+  final DateTime? receiptAt;
+
+  /// What the player wrote when they said it never arrived. Free text, shown
+  /// verbatim to the kitchen and the super admin.
+  final String disputeNote;
+
+  // ── The rating ──────────────────────────────────────────────────────────
+
+  /// 1–5 for the KITCHEN, not the dish. 0 means not rated.
+  ///
+  /// Stored on the order rather than in a ratings collection because an order
+  /// is already the proof that this person bought from this kitchen once.
+  /// A separate collection would need its own rule to establish the same
+  /// thing, and that rule would be the place a fake review gets in.
+  final int rating;
+  final String ratingComment;
+  final DateTime? ratedAt;
+
+  /// The player may answer only what the kitchen has actually claimed.
+  ///
+  /// Mirrored in firestore.rules. As with [MealOrderStatus.playerCanCancel],
+  /// the rule is what enforces this; this only keeps the app from offering a
+  /// button that would be refused.
+  bool get playerCanConfirm =>
+      status == MealOrderStatus.delivered && receipt == MealReceipt.pending;
+
+  /// Rating is unlocked by an agreed delivery, not by the kitchen's claim.
+  ///
+  /// A disputed order stays unrateable ON PURPOSE. A one-star review is a
+  /// weaker and noisier signal than an open complaint, and letting the
+  /// dispute convert into a rating would close the complaint by turning it
+  /// into something the kitchen can simply average away.
+  bool get playerCanRate =>
+      receipt == MealReceipt.confirmed && rating == 0;
+
   /// Longest span in the order — a cart mixing a single meal and a monthly
   /// plan runs until the monthly one ends.
   int get durationDays => lines.isEmpty
@@ -546,6 +689,16 @@ class MealOrder {
         startDate: _dt(m['startDate']),
         createdAt: _dt(m['createdAt']),
         updatedAt: _dt(m['updatedAt']),
+        // Every order written before this feature existed has no 'receipt'
+        // field at all, and fromId defaults a missing value to pending. That
+        // is the right reading: nobody ever asked those players anything.
+        receipt: MealReceipt.fromId(m['receipt'] as String?),
+        deliveredAt: _dt(m['deliveredAt']),
+        receiptAt: _dt(m['receiptAt']),
+        disputeNote: (m['disputeNote'] ?? '') as String,
+        rating: (m['rating'] as num?)?.toInt() ?? 0,
+        ratingComment: (m['ratingComment'] ?? '') as String,
+        ratedAt: _dt(m['ratedAt']),
       );
 
   Map<String, dynamic> toMap() => {
@@ -565,6 +718,16 @@ class MealOrder {
         'totalAmount': totalAmount,
         'commission': commission,
         'status': status.id,
+        // Written at creation so the field exists from the start. A rule that
+        // has to cope with both "absent" and "pending" is a rule with two
+        // branches, and the second one is the branch nobody tests.
+        'receipt': receipt.id,
+        'rating': rating,
+        if (deliveredAt != null) 'deliveredAt': Timestamp.fromDate(deliveredAt!),
+        if (receiptAt != null) 'receiptAt': Timestamp.fromDate(receiptAt!),
+        if (disputeNote.isNotEmpty) 'disputeNote': disputeNote,
+        if (ratingComment.isNotEmpty) 'ratingComment': ratingComment,
+        if (ratedAt != null) 'ratedAt': Timestamp.fromDate(ratedAt!),
         if (startDate != null) 'startDate': Timestamp.fromDate(startDate!),
         'createdAt': createdAt == null
             ? FieldValue.serverTimestamp()

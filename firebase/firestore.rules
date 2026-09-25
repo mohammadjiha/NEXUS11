@@ -776,18 +776,79 @@ service cloud.firestore {
         request.resource.data.vendorId is string &&
         request.resource.data.status == 'placed';
 
-      // The kitchen moves it through its lifecycle. It may not rewrite who
-      // the order belongs to, which kitchen it is for, or what was paid.
+      // ── The kitchen moves it through its lifecycle ──────────────────────
+      //
+      // AN ALLOWLIST, NOT A DENYLIST. This used to read "anything except uid,
+      // vendorId and totalAmount", which was adequate only for as long as
+      // those were the only fields worth protecting. The moment `receipt` and
+      // `rating` were added to this document, that shape would have let a
+      // kitchen confirm its own delivery and award itself five stars — and
+      // nothing about the rule would have looked different.
+      //
+      // Naming what the kitchen MAY write fails closed instead: a field added
+      // next year is refused until somebody deliberately lists it here.
       allow update: if isVendor(resource.data.vendorId) &&
-        request.resource.data.uid == resource.data.uid &&
-        request.resource.data.vendorId == resource.data.vendorId &&
-        request.resource.data.totalAmount == resource.data.totalAmount;
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'deliveredAt', 'updatedAt']);
 
-      // The player may cancel, but only before the kitchen has accepted it.
+      // ── The player cancels ──────────────────────────────────────────────
+      //
+      // Only before the kitchen has committed to cooking. hasOnly is new
+      // here too: the old clause checked that the new status was 'cancelled'
+      // and stopped, so a cancel could have carried an edited totalAmount
+      // along with it.
       allow update: if signedIn() &&
         resource.data.uid == request.auth.uid &&
         resource.data.status == 'placed' &&
-        request.resource.data.status == 'cancelled';
+        request.resource.data.status == 'cancelled' &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt']);
+
+      // ── The player answers the delivery ─────────────────────────────────
+      //
+      // The whole point of the two-party hand-off: the kitchen's claim that
+      // food arrived and the player's agreement are written by DIFFERENT
+      // people, and neither can produce the other's.
+      //
+      // Only from the exact state the kitchen put it in — status 'delivered'
+      // and receipt still 'pending'. That single condition also makes the
+      // answer final: once it is 'confirmed' or 'disputed', this clause no
+      // longer matches, so a player cannot quietly withdraw a complaint, and
+      // cannot dispute an order they already confirmed a week ago.
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        resource.data.status == 'delivered' &&
+        resource.data.get('receipt', 'pending') == 'pending' &&
+        // .get() on the INCOMING data too, not just the stored data.
+        // Reading a key that is not there is an error in rules, not a null,
+        // and an erroring clause denies. A write that simply omits `receipt`
+        // should fall through to the other clauses and be judged on its own
+        // merits — not blow up this one on the way past.
+        request.resource.data.get('receipt', '') in ['confirmed', 'disputed'] &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['receipt', 'receiptAt', 'disputeNote', 'updatedAt']);
+
+      // ── The player rates the kitchen ────────────────────────────────────
+      //
+      // Unlocked by an AGREED delivery, not by the kitchen's claim — so the
+      // kitchen cannot manufacture the precondition for its own reviews.
+      //
+      // `resource.data.get('rating', 0) == 0` makes it once and once only.
+      // Without it a player could edit a rating repeatedly, and the Cloud
+      // Function that aggregates these counts each write: ten edits would be
+      // ten ratings.
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        resource.data.get('receipt', 'pending') == 'confirmed' &&
+        resource.data.get('rating', 0) == 0 &&
+        // Same reason as the receipt clause above: .get() with a default that
+        // fails the range check, so an absent field is a clean "no" instead
+        // of an error.
+        request.resource.data.get('rating', 0) is int &&
+        request.resource.data.get('rating', 0) >= 1 &&
+        request.resource.data.get('rating', 0) <= 5 &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['rating', 'ratingComment', 'ratedAt', 'updatedAt']);
     }
 
     match /users/{userId} {
