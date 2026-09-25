@@ -256,7 +256,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                     L.t('${_money(product.pricePerDay)} / day',
                         '${_money(product.pricePerDay)} / اليوم'),
                     style: TextStyle(
-                      fontSize: 12.5.sp,
+                      fontSize: 13.5.sp,
                       color: NexusPalette.muted,
                     ),
                   ),
@@ -276,7 +276,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       return Text(
         L.t('No coach plan yet — meals are not ranked',
             'ما في خطة كوتش بعد — الوجبات غير مرتّبة'),
-        style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
       );
     }
     final diff = calories - targetCalories;
@@ -337,7 +337,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
         children: [
           Text(
             L.t('Per day', 'لكل يوم'),
-            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+            style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
           ),
           SizedBox(height: 0.8.h),
           Row(
@@ -407,7 +407,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.sp, color: NexusPalette.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
               ),
             ],
           ),
@@ -472,7 +472,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           if (product.ingredients.trim().isNotEmpty) ...[
             Text(
               L.t('Ingredients', 'المكوّنات'),
-              style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
+              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
             ),
             SizedBox(height: 0.3.h),
             Text(
@@ -520,7 +520,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                           ? Icons.check_box_rounded
                           : Icons.check_box_outline_blank_rounded,
                       size: 18.sp,
-                      color: on ? NexusPalette.brand : NexusPalette.faint,
+                      color: on ? NexusPalette.brand : NexusPalette.muted,
                     ),
                     SizedBox(width: 2.5.w),
                     Expanded(
@@ -540,7 +540,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                               L.t('+${o.calories} kcal',
                                   '+${o.calories} سعرة'),
                               style: TextStyle(
-                                fontSize: 11.5.sp,
+                                fontSize: 13.sp,
                                 color: NexusPalette.muted,
                               ),
                             ),
@@ -596,7 +596,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             decoration: InputDecoration(
               hintText: L.t('e.g. no onions, extra spicy',
                   'مثلاً: بدون بصل، زيادة حرّ'),
-              hintStyle: TextStyle(fontSize: 13.sp, color: NexusPalette.faint),
+              hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
               filled: true,
               fillColor: NexusPalette.fill,
               border: OutlineInputBorder(
@@ -619,7 +619,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                       'الحساسية محفوظة بحسابك وبتنبعت مع كل طلب — '
                       'ما بدّك تعيدها هون.'),
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 13.sp,
                     color: NexusPalette.muted,
                     height: 1.4,
                   ),
@@ -699,7 +699,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                           Text(
                             vendor.description,
                             style: TextStyle(
-                              fontSize: 12.5.sp,
+                              fontSize: 13.5.sp,
                               color: NexusPalette.muted,
                               height: 1.4,
                             ),

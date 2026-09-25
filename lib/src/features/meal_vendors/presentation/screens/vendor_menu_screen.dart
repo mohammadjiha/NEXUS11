@@ -149,7 +149,7 @@ class VendorMenuScreen extends ConsumerWidget {
                     child: Text(
                       L.t('Hidden', 'مخفي'),
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                         color: NexusPalette.bad,
                       ),
@@ -191,7 +191,7 @@ class VendorMenuScreen extends ConsumerWidget {
                     child: Text(
                       p.allergens.join('، '),
                       style:
-                          TextStyle(fontSize: 13.sp, color: NexusPalette.bad),
+                          TextStyle(fontSize: 13.5.sp, color: NexusPalette.bad),
                     ),
                   ),
                 ],
@@ -222,7 +222,7 @@ class VendorMenuScreen extends ConsumerWidget {
             TextSpan(
               text: ' $label',
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
                 color: color.withValues(alpha: 0.75),
               ),
@@ -748,7 +748,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           SizedBox(height: 0.8.h),
           Text(
             L.t('Add a photo (optional)', 'أضف صورة (اختياري)'),
-            style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+            style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
           ),
         ],
       );
@@ -772,7 +772,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: 13.5.sp,
             fontWeight: FontWeight.w800,
             color: NexusPalette.muted,
             letterSpacing: 0.3,
