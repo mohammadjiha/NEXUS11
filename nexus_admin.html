@@ -3403,8 +3403,39 @@ window.doCreateVendor = async function doCreateVendor() {
     resEl.innerHTML =
       '✅ تم إنشاء المطبخ<br><b>المعرّف:</b> ' + r.vendorId +
       '<br><b>البريد:</b> ' + r.email +
-      '<br><b>كلمة المرور:</b> <code style="background:#0006;padding:3px 8px;border-radius:6px;user-select:all">' + r.password + '</code>' +
-      '<br><span style="color:var(--orange)">انسخها الآن — لن تظهر مرّة أخرى.</span>';
+      // Large, spaced and monospaced, because this string's whole job is to
+      // be read aloud down a phone line and typed into a handset by somebody
+      // else. It is a temporary password: the account is created with
+      // temporaryPasswordSet, so the kitchen is forced to change it before it
+      // can reach any screen.
+      '<br><b>كلمة المرور المؤقتة:</b>' +
+      '<div style="margin:8px 0;padding:12px;background:#0008;border-radius:8px;text-align:center">' +
+        '<code style="font-size:22px;font-weight:800;letter-spacing:3px;user-select:all;font-family:monospace">' + r.password + '</code>' +
+      '</div>' +
+      '<span style="color:var(--orange)">انسخها الآن — لن تظهر مرّة أخرى.</span>' +
+      // THE GYM-CODE STEP.
+      //
+      // Without this line the panel hands over an email and a password and
+      // the kitchen still cannot get in: a fresh install goes
+      // /onboarding_gym before /login, that screen is not skippable, and a
+      // kitchen has no gym code because it belongs to no gym. KITCHEN is the
+      // constant in onboarding_gym_screen.dart that routes past it.
+      //
+      // Spelled out as numbered steps, and offered as one copyable message,
+      // because whoever reads this screen is about to relay it to a kitchen
+      // owner over WhatsApp. Three facts recited from memory is where one of
+      // them gets dropped.
+      '<div style="margin-top:14px;padding:12px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.3);border-radius:10px;line-height:2">' +
+        '<b>كيف يدخل المطبخ:</b><br>' +
+        '1. ينزّل تطبيق NEXUS<br>' +
+        '2. في خانة <b>كود النادي</b> يكتب: <code style="background:#0006;padding:2px 8px;border-radius:5px;font-weight:800;user-select:all">KITCHEN</code><br>' +
+        '3. يدخل بالبريد وكلمة المرور أعلاه<br>' +
+        '4. سيُطلب منه تغيير كلمة المرور فوراً' +
+      '</div>' +
+      '<button onclick="copyVendorHandover(this)" data-email="' + esc(r.email) + '" data-pass="' + esc(r.password) + '" ' +
+        'style="margin-top:12px;width:100%;padding:11px;background:var(--orange);border:none;border-radius:9px;color:#111;font-size:14px;font-weight:800;cursor:pointer">' +
+        'نسخ رسالة التسليم للمطبخ' +
+      '</button>';
     resEl.style.display = 'block';
     btn.style.display = 'none';
     showToast('✅ تم إنشاء المطبخ', 'success');
@@ -3417,11 +3448,39 @@ window.doCreateVendor = async function doCreateVendor() {
   }
 };
 
+// The whole hand-off as one message, ready to paste into WhatsApp.
+//
+// Reads from data- attributes rather than closing over the values: this
+// button is written into innerHTML, so a closure would not survive, and
+// re-reading the DOM means the message can never disagree with what is on
+// screen.
+window.copyVendorHandover = function copyVendorHandover(btn) {
+  const msg =
+    'أهلاً بك في NEXUS 🍱\n\n' +
+    'حساب مطبخك جاهز. للدخول:\n\n' +
+    '1. نزّل تطبيق NEXUS من App Store\n' +
+    '2. في خانة "كود النادي" اكتب: KITCHEN\n' +
+    '3. سجّل الدخول بـ:\n' +
+    '   البريد: ' + btn.dataset.email + '\n' +
+    '   كلمة المرور: ' + btn.dataset.pass + '\n\n' +
+    '4. سيطلب منك التطبيق تغيير كلمة المرور فوراً — اختر كلمة مرور تتذكرها.\n\n' +
+    'بعدها ستصلك طلبات الزبائن مباشرة على التطبيق.';
+  navigator.clipboard.writeText(msg)
+    .then(() => showToast('✅ تم نسخ رسالة التسليم', 'success'))
+    .catch(() => showToast('تعذّر النسخ — انسخ يدوياً', 'error'));
+};
+
 async function loadVendorsPage() {
   const box = document.getElementById('vendors-list');
   box.innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted)">جاري التحميل...</div>';
   try {
-    const snap = await db.collection('vendors').get();
+    // Modular SDK (v10), NOT db.collection(...). This file imports
+    // { collection, getDocs, query, where, limit, doc, updateDoc } at the
+    // top; `db` is a Firestore instance with no .collection() method on it
+    // at all, so the namespaced form throws "db.collection is not a
+    // function" the moment the page opens. Every call below was written the
+    // old way and this page had therefore never once loaded.
+    const snap = await getDocs(collection(db, 'vendors'));
     const vendors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     document.getElementById('vd-count').textContent = vendors.length + ' مطبخ';
     if (!vendors.length) {
@@ -3433,8 +3492,8 @@ async function loadVendorsPage() {
     // the entire orders collection into the browser on every page open.
     const rows = await Promise.all(vendors.map(async v => {
       const [prod, ord] = await Promise.all([
-        db.collection('vendorProducts').where('vendorId','==',v.id).get(),
-        db.collection('mealOrders').where('vendorId','==',v.id).get(),
+        getDocs(query(collection(db, 'vendorProducts'), where('vendorId','==',v.id))),
+        getDocs(query(collection(db, 'mealOrders'), where('vendorId','==',v.id))),
       ]);
       const orders = ord.docs.map(d => d.data());
       const delivered = orders.filter(o => o.status === 'delivered');
@@ -3488,10 +3547,11 @@ async function loadVendorDisputes(vendors) {
   const box = document.getElementById('vendor-disputes');
   const nameOf = Object.fromEntries((vendors || []).map(v => [v.id, v.name || v.id]));
   try {
-    const snap = await db.collection('mealOrders')
-      .where('receipt', '==', 'disputed')
-      .limit(100)
-      .get();
+    const snap = await getDocs(query(
+      collection(db, 'mealOrders'),
+      where('receipt', '==', 'disputed'),
+      limit(100),
+    ));
     const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     // Newest first, in memory. Ordering in Firestore would add a composite
     // index for a list that is capped at 100 rows.
@@ -3530,7 +3590,7 @@ function vdStat(label, value) {
 
 window.toggleVendorActive = async function toggleVendorActive(vendorId, makeActive) {
   try {
-    await db.collection('vendors').doc(vendorId).update({ isActive: !!makeActive });
+    await updateDoc(doc(db, 'vendors', vendorId), { isActive: !!makeActive });
     showToast(makeActive ? '✅ تم التفعيل' : '⏸️ تم الإيقاف', 'success');
     loadVendorsPage();
   } catch (e) { showToast('خطأ: '+(e.message||e), 'error'); }
