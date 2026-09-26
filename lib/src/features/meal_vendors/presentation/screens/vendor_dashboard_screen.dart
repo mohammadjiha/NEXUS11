@@ -129,26 +129,33 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     return Scaffold(
       backgroundColor: NxColor.ground,
       bottomNavigationBar: _bottomNav(),
-      body: SafeArea(
-        bottom: false,
-        child: vid.when(
-          loading: () => const SkeletonListPage(count: 4),
-          error: (_, _) =>
-              _problem(L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك')),
-          data: (vendorId) {
-            if (vendorId == null || vendorId.isEmpty) {
-              // Reachable: an account carrying role `vendor` but no vendorId
-              // yet, between the super admin creating it and linking it.
-              return _problem(
+      body: vid.when(
+        loading: () =>
+            const SafeArea(child: SkeletonListPage(count: 4)),
+        error: (_, _) => SafeArea(
+          child: _problem(
+            L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك'),
+          ),
+        ),
+        data: (vendorId) {
+          if (vendorId == null || vendorId.isEmpty) {
+            // Reachable: an account carrying role `vendor` but no vendorId
+            // yet, between the super admin creating it and linking it.
+            return SafeArea(
+              child: _problem(
                 L.t(
                   'This account is not linked to a kitchen yet',
                   'هذا الحساب لسا مش مربوط بمطبخ',
                 ),
-              );
-            }
-            return Column(
+              ),
+            );
+          }
+          // White status-bar icons over the dark pass.
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: Column(
               children: [
-                _header(vendorId),
+                _pass(vendorId),
                 // Orders first and default. A kitchen opens this because
                 // something needs cooking; the menu is edited once a week.
                 Expanded(
@@ -166,126 +173,177 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   ),
                 ),
               ],
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  // ── Header ──────────────────────────────────────────────────────────────
+  // ── The pass ────────────────────────────────────────────────────────────
+  //
+  // In a restaurant the pass is the counter between the kitchen and the
+  // floor, where tickets hang and the chef calls them. This panel is that:
+  // who you are, whether players can see you, and three live numbers — on
+  // ink, like the kitchen display screens it is modelled on, because it is
+  // read in a glance by someone whose hands are busy.
+  //
+  // It replaces three white cards each carrying an orange icon in a pale
+  // circle. Those said "new / active / done" three times over (icon, colour,
+  // word) and made every number the same size as its label. Here the numbers
+  // are the biggest type in the app, the labels are small, and orange appears
+  // exactly once — on "new", and only when there is something new.
 
-  Widget _header(String vendorId) {
+  Widget _pass(String vendorId) {
     final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
-    return Padding(
+    final orders = ref.watch(_vendorOrdersProvider(vendorId)).asData?.value;
+    final board = orders == null ? null : _board(orders);
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         NxSpace.lg,
-        NxSpace.md,
+        top + NxSpace.sm,
         NxSpace.lg,
-        NxSpace.sm,
+        NxSpace.lg,
       ),
-      child: Row(
+      decoration: BoxDecoration(
+        color: NxColor.panel,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(NxRadius.sheet),
+        ),
+      ),
+      child: Column(
         children: [
-          // Tap the logo to change it — the thing you tap to change a
-          // picture should be the picture.
-          Pressable(
-            onTap: () => _pickImage(vendorId, 'logo'),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: NxRadius.mdAll,
-                    boxShadow: NxShadow.card,
-                  ),
-                  child: VendorAvatar(
-                    name: vendor?.name ?? '',
-                    vendorId: vendorId,
-                    logoUrl: vendor?.logoUrl ?? '',
-                    size: 14.w,
-                    radiusFactor: 0.25,
-                  ),
-                ),
-                if (_logoUploading)
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: NxRadius.mdAll,
-                      ),
-                      alignment: Alignment.center,
-                      child: SizedBox.square(
-                        dimension: NxSpace.md,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: NxColor.onInk,
-                        ),
-                      ),
-                    ),
+          _identity(vendorId, vendor),
+          // The counts belong to the orders tab. On the menu the pass folds
+          // down to the name and gives the dishes the room.
+          AnimatedSize(
+            duration: NxMotion.base,
+            curve: NxMotion.enter,
+            alignment: Alignment.topCenter,
+            child: _tab == 0 && board != null
+                ? Padding(
+                    padding: EdgeInsets.only(top: NxSpace.lg),
+                    child: _counts(board),
                   )
-                else
-                  PositionedDirectional(
-                    bottom: -NxSpace.xxs,
-                    end: -NxSpace.xxs,
-                    child: Container(
-                      padding: EdgeInsets.all(NxSpace.xxs * 1.5),
-                      decoration: BoxDecoration(
-                        color: NxColor.brand,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: NxColor.ground, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.edit_rounded,
-                        size: NxIconSize.xs,
-                        color: NxColor.onBrand,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+                : const SizedBox(width: double.infinity),
           ),
-          SizedBox(width: NxSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vendor?.name ?? L.t('Kitchen', 'المطبخ'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NxType.display,
-                ),
-                // Whether players can see this kitchen right now — a paused
-                // kitchen used to see a dashboard identical to a live one.
-                if (vendor != null) ...[
-                  SizedBox(height: NxSpace.xxs),
-                  _visibility(vendor.isActive),
-                ],
-              ],
-            ),
-          ),
-          // Only once the document has loaded: the sheets pre-fill from it.
-          if (vendor != null)
-            NxIconButton(
-              icon: Icons.settings_rounded,
-              circle: true,
-              size: 11.w,
-              semanticLabel: L.t('Settings', 'الإعدادات'),
-              onTap: () => showVendorSettingsSheet(
-                context,
-                vendor,
-                // The picker and its upload spinner live in this State, so
-                // the sheet borrows them rather than copying them.
-                onChangeCover: () => _pickImage(vendorId, 'cover'),
-              ),
-            ),
         ],
       ),
     );
   }
 
+  Widget _identity(String vendorId, MealVendor? vendor) => Row(
+    children: [
+      // Tap the logo to change it — the thing you tap to change a picture
+      // should be the picture.
+      Pressable(
+        onTap: () => _pickImage(vendorId, 'logo'),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            VendorAvatar(
+              name: vendor?.name ?? '',
+              vendorId: vendorId,
+              logoUrl: vendor?.logoUrl ?? '',
+              size: 13.w,
+              radiusFactor: 0.28,
+            ),
+            if (_logoUploading)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: NxRadius.mdAll,
+                  ),
+                  alignment: Alignment.center,
+                  child: SizedBox.square(
+                    dimension: NxSpace.md,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: NxColor.onInk,
+                    ),
+                  ),
+                ),
+              )
+            else
+              PositionedDirectional(
+                bottom: -NxSpace.xxs,
+                end: -NxSpace.xxs,
+                child: Container(
+                  padding: EdgeInsets.all(NxSpace.xxs),
+                  decoration: BoxDecoration(
+                    color: NxColor.brand,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: NxColor.panel, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.photo_camera_rounded,
+                    size: NxIconSize.xs * 0.85,
+                    color: NxColor.onBrand,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      SizedBox(width: NxSpace.sm),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              vendor?.name ?? L.t('Kitchen', 'المطبخ'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NxType.display.copyWith(color: NxColor.onPanel),
+            ),
+            // Whether players can see this kitchen right now — a paused
+            // kitchen used to see a dashboard identical to a live one.
+            if (vendor != null) ...[
+              SizedBox(height: NxSpace.xxs),
+              _visibility(vendor.isActive),
+            ],
+          ],
+        ),
+      ),
+      // Only once the document has loaded: the sheets pre-fill from it.
+      if (vendor != null)
+        Semantics(
+          button: true,
+          label: L.t('Settings', 'الإعدادات'),
+          child: Pressable(
+            onTap: () => showVendorSettingsSheet(
+              context,
+              vendor,
+              // The picker and its upload spinner live in this State, so
+              // the sheet borrows them rather than copying them.
+              onChangeCover: () => _pickImage(vendorId, 'cover'),
+            ),
+            child: Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: const BoxDecoration(
+                color: NxColor.panelRaised,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.tune_rounded,
+                size: NxIconSize.md,
+                color: NxColor.onPanel,
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+
   Widget _visibility(bool live) {
-    final c = live ? NxColor.good : NxColor.bad;
+    // Green on the dark panel is brighter than on white; the paused state
+    // uses the brand, not red — it is a situation, not an error.
+    final c = live ? const Color(0xFF4ADE80) : NxColor.brand;
     return Row(
       children: [
         Container(
@@ -297,54 +355,82 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         Flexible(
           child: Text(
             live
-                ? L.t('Visible to players', 'ظاهر للاعبين')
+                ? L.t('Open · visible to players', 'مفتوح · ظاهر للاعبين')
                 : L.t('Paused — contact NEXUS', 'موقوف — تواصل مع الإدارة'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: NxType.caption.copyWith(fontWeight: NxType.strong, color: c),
+            style: NxType.caption.copyWith(
+              fontWeight: NxType.emphasis,
+              color: NxColor.onPanelMuted,
+            ),
           ),
         ),
       ],
     );
   }
 
-  /// Three counts that are also the filter. Tap a card to narrow the list to
-  /// it; tap again to go back to every order in progress. One control for one
-  /// decision (Hick's law) — the old pill row that duplicated it is gone.
-  Widget _stats(int fresh, int cooking, int doneToday) {
-    Widget card(
-      _Filter f,
-      int n,
-      String label,
-      IconData icon, {
-      bool hot = false,
-    }) {
+  /// Three counts that are also the filter. Tap one to narrow the list to
+  /// it; tap again to go back to every order in progress. The chosen one
+  /// lifts onto a raised tile with an orange rule under it.
+  Widget _counts(_BoardCounts b) {
+    Widget cell(_Filter f, int n, String label, {bool hot = false}) {
       final selected = _filter == f;
       return Expanded(
-        child: NxPulse(
-          active: hot,
-          child: NxCard(
-            color: hot ? NxColor.brand : null,
-            selected: selected,
-            padding: EdgeInsets.all(NxSpace.sm),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _filter = selected ? null : f);
-            },
+        child: Pressable(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _filter = selected ? null : f);
+          },
+          child: AnimatedContainer(
+            duration: NxMotion.fast,
+            padding: EdgeInsets.fromLTRB(
+              NxSpace.sm,
+              NxSpace.sm,
+              NxSpace.sm,
+              NxSpace.xs,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? NxColor.panelRaised : Colors.transparent,
+              borderRadius: NxRadius.mdAll,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NxIconTile(icon, circle: true, onFill: hot),
-                SizedBox(height: NxSpace.sm),
-                NxCountUp(n),
-                SizedBox(height: NxSpace.xxs),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NxType.caption.copyWith(
-                    fontWeight: NxType.strong,
-                    color: hot ? NxColor.onBrand : NxColor.muted,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxType.caption.copyWith(
+                          fontWeight: NxType.emphasis,
+                          color: hot ? NxColor.brand : NxColor.onPanelMuted,
+                        ),
+                      ),
+                    ),
+                    if (hot) ...[
+                      SizedBox(width: NxSpace.xxs),
+                      const NxLiveDot(),
+                    ],
+                  ],
+                ),
+                SizedBox(height: NxSpace.xs),
+                NxCountUp(
+                  n,
+                  style: NxType.numeral.copyWith(
+                    color: hot ? NxColor.brand : NxColor.onPanel,
+                  ),
+                ),
+                SizedBox(height: NxSpace.xs),
+                AnimatedContainer(
+                  duration: NxMotion.base,
+                  curve: NxMotion.enter,
+                  height: 3,
+                  width: selected ? 7.w : 0,
+                  decoration: BoxDecoration(
+                    color: NxColor.brand,
+                    borderRadius: NxRadius.pillAll,
                   ),
                 ),
               ],
@@ -354,29 +440,20 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       );
     }
 
+    Widget rule() => Container(
+      width: 1,
+      height: 12.w,
+      margin: EdgeInsets.symmetric(horizontal: NxSpace.xxs),
+      color: NxColor.panelLine,
+    );
+
     return Row(
       children: [
-        card(
-          _Filter.fresh,
-          fresh,
-          L.t('New', 'جديدة'),
-          Icons.notifications_active_rounded,
-          hot: fresh > 0,
-        ),
-        SizedBox(width: NxSpace.xs),
-        card(
-          _Filter.cooking,
-          cooking,
-          L.t('Active', 'شغّالة'),
-          Icons.local_fire_department_rounded,
-        ),
-        SizedBox(width: NxSpace.xs),
-        card(
-          _Filter.done,
-          doneToday,
-          L.t('Done today', 'خلصت اليوم'),
-          Icons.check_circle_rounded,
-        ),
+        cell(_Filter.fresh, b.fresh, L.t('New', 'جديدة'), hot: b.fresh > 0),
+        rule(),
+        cell(_Filter.cooking, b.cooking, L.t('Active', 'شغّالة')),
+        rule(),
+        cell(_Filter.done, b.doneToday, L.t('Done today', 'خلصت اليوم')),
       ],
     );
   }
@@ -395,11 +472,12 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     onAction: () => setState(() => _filter = null),
   );
 
-  /// Floating dark tab bar.
+  /// Floating dark tab bar — the same ink as the pass, so the screen is held
+  /// between two dark bookends and the grey middle is where the work is.
   Widget _bottomNav() {
     Widget item(int i, IconData icon, String label) {
       final on = _tab == i;
-      final fg = on ? NxColor.onBrand : NxColor.onInkMuted;
+      final fg = on ? NxColor.onBrand : NxColor.onPanelMuted;
       return Expanded(
         child: Pressable(
           onTap: () {
@@ -444,7 +522,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         ),
         padding: EdgeInsets.all(NxSpace.xxs * 1.5),
         decoration: BoxDecoration(
-          color: NxColor.ink,
+          color: NxColor.panel,
           borderRadius: NxRadius.pillAll,
           boxShadow: NxShadow.floating,
         ),
@@ -460,6 +538,46 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
   // ── Orders ──────────────────────────────────────────────────────────────
 
+  /// The same sorting the list always did, in one place so the pass and the
+  /// list cannot disagree about what "active" means.
+  _BoardCounts _board(List<MealOrder> all) {
+    const done = {MealOrderStatus.delivered, MealOrderStatus.cancelled};
+    const cooking = {
+      MealOrderStatus.accepted,
+      MealOrderStatus.preparing,
+      MealOrderStatus.outForDelivery,
+    };
+    final list = all
+        .where(
+          (o) => switch (_filter) {
+            null => !done.contains(o.status),
+            _Filter.fresh => o.status == MealOrderStatus.placed,
+            _Filter.cooking => cooking.contains(o.status),
+            _Filter.done => done.contains(o.status),
+          },
+        )
+        .toList();
+    final now = DateTime.now();
+    bool today(DateTime? d) =>
+        d != null &&
+        d.year == now.year &&
+        d.month == now.month &&
+        d.day == now.day;
+    final doneToday = all
+        .where(
+          (o) =>
+              o.status == MealOrderStatus.delivered &&
+              today(o.deliveredAt ?? o.updatedAt),
+        )
+        .length;
+    return (
+      list: list,
+      fresh: all.where((o) => o.status == MealOrderStatus.placed).length,
+      cooking: all.where((o) => cooking.contains(o.status)).length,
+      doneToday: doneToday,
+    );
+  }
+
   Widget _orders(String vendorId) {
     final stream = ref.watch(_vendorOrdersProvider(vendorId));
     return stream.when(
@@ -467,49 +585,15 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       error: (e, _) =>
           _problem(L.t('Could not load orders', 'تعذّر تحميل الطلبات')),
       data: (all) {
-        const done = {MealOrderStatus.delivered, MealOrderStatus.cancelled};
-        const cooking = {
-          MealOrderStatus.accepted,
-          MealOrderStatus.preparing,
-          MealOrderStatus.outForDelivery,
-        };
-        final list = all
-            .where(
-              (o) => switch (_filter) {
-                null => !done.contains(o.status),
-                _Filter.fresh => o.status == MealOrderStatus.placed,
-                _Filter.cooking => cooking.contains(o.status),
-                _Filter.done => done.contains(o.status),
-              },
-            )
-            .toList();
-        final now = DateTime.now();
-        bool today(DateTime? d) =>
-            d != null &&
-            d.year == now.year &&
-            d.month == now.month &&
-            d.day == now.day;
-        final doneToday = all
-            .where(
-              (o) =>
-                  o.status == MealOrderStatus.delivered &&
-                  today(o.deliveredAt ?? o.updatedAt),
-            )
-            .length;
+        final list = _board(all).list;
         return ListView(
           padding: EdgeInsets.fromLTRB(
             NxSpace.gutter,
-            NxSpace.xxs,
+            NxSpace.lg,
             NxSpace.gutter,
             NxSpace.xl,
           ),
           children: [
-            _stats(
-              all.where((o) => o.status == MealOrderStatus.placed).length,
-              all.where((o) => cooking.contains(o.status)).length,
-              doneToday,
-            ),
-            SizedBox(height: NxSpace.lg),
             _listTitle(list.length),
             SizedBox(height: NxSpace.sm),
             if (list.isEmpty)
@@ -556,13 +640,19 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     }
     return NxEmptyState(
       icon: Icons.notifications_none_rounded,
+      title: L.t('All caught up', 'ما في شي ينطبخ هلأ'),
       message: L.t(
-        "No orders right now — you'll get a notification when one arrives",
-        'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب',
+        "You'll get a notification the moment an order arrives",
+        'رح يوصلك إشعار أول ما يوصل طلب',
       ),
     );
   }
 
+  /// A ticket, not a card. The time it came in is the headline — a kitchen
+  /// cooks in order of arrival — then a tear line, the dishes, another tear
+  /// line, the total. A new order carries an orange edge until it is
+  /// accepted: the one colour on the list, on the one card that needs a
+  /// decision.
   Widget _orderCard(MealOrder o) {
     final t = o.createdAt;
     final when = t == null
@@ -571,25 +661,32 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final shortId = o.id.length >= 5
         ? o.id.substring(0, 5).toUpperCase()
         : o.id;
-    return NxCard(
-      margin: EdgeInsets.only(bottom: NxSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final fresh = o.status == MealOrderStatus.placed;
+    final pad = NxSpace.md;
+
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(pad, pad, pad, NxSpace.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NxIconTile(Icons.receipt_long_rounded),
-              SizedBox(width: NxSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('#$shortId', style: NxType.heading),
+                    Text(
+                      when.isNotEmpty ? when : '#$shortId',
+                      textDirection: TextDirection.ltr,
+                      style: NxType.title,
+                    ),
+                    SizedBox(height: NxSpace.xxs * 0.5),
                     Text(
                       [
+                        if (when.isNotEmpty) '#$shortId',
                         L.t('${o.itemCount} items', '${o.itemCount} صنف'),
-                        if (when.isNotEmpty) when,
-                      ].join(' · '),
+                      ].join('  ·  '),
                       style: NxType.caption,
                     ),
                   ],
@@ -608,139 +705,175 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               ),
             ],
           ),
-          SizedBox(height: NxSpace.md),
+        ),
+        const NxDashedLine(),
 
-          // Every line, spelled out — an order is a cooking list before it
-          // is a number.
-          ...o.lines.map(
-            (l) => Padding(
-              padding: EdgeInsets.only(bottom: NxSpace.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NxBadge('${l.quantity}×'),
-                  SizedBox(width: NxSpace.xs),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l.productName,
-                          style: NxType.body.copyWith(
-                            fontWeight: NxType.emphasis,
-                          ),
-                        ),
-                        // The extras are part of the instruction.
-                        if (l.options.isNotEmpty)
-                          Text(
-                            '+ ${l.options.map((x) => x.name).join('، ')}',
-                            style: NxType.caption,
-                          ),
-                        // "No onions" — brandInk, not grey: an instruction,
-                        // not a caption. (Was brand orange, 2.8:1 on white.)
-                        if (l.note.trim().isNotEmpty)
-                          Text(
-                            '« ${l.note} »',
-                            style: NxType.caption.copyWith(
-                              fontWeight: NxType.strong,
-                              color: NxColor.brandInk,
+        // Every line, spelled out — an order is a cooking list before it
+        // is a number.
+        Padding(
+          padding: EdgeInsets.fromLTRB(pad, NxSpace.sm, pad, NxSpace.xxs),
+          child: Column(
+            children: [
+              for (final l in o.lines)
+                Padding(
+                  padding: EdgeInsets.only(bottom: NxSpace.xs),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      NxBadge('${l.quantity}×'),
+                      SizedBox(width: NxSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.productName,
+                              style: NxType.body.copyWith(
+                                fontWeight: NxType.emphasis,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                            // The extras are part of the instruction.
+                            if (l.options.isNotEmpty)
+                              Text(
+                                '+ ${l.options.map((x) => x.name).join('، ')}',
+                                style: NxType.caption,
+                              ),
+                            // "No onions" — an instruction, not a caption.
+                            if (l.note.trim().isNotEmpty)
+                              Text(
+                                '« ${l.note} »',
+                                style: NxType.caption.copyWith(
+                                  fontWeight: NxType.strong,
+                                  color: NxColor.brandInk,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        l.lineTotal.toStringAsFixed(0),
+                        style: NxType.body.copyWith(
+                          color: NxColor.muted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+            ],
+          ),
+        ),
+        const NxDashedLine(),
+        Padding(
+          padding: EdgeInsets.all(pad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
                   Text(
-                    l.lineTotal.toStringAsFixed(0),
+                    L.t('Total', 'المجموع'),
                     style: NxType.body.copyWith(color: NxColor.muted),
                   ),
+                  const Spacer(),
+                  Text(o.totalAmount.toStringAsFixed(0), style: NxType.title),
+                  SizedBox(width: NxSpace.xxs),
+                  Text(L.t('JD', 'د.أ'), style: NxType.caption),
                 ],
               ),
-            ),
-          ),
-          Divider(height: NxSpace.md, thickness: 1, color: NxColor.ground),
-          Row(
-            children: [
-              Text(
-                L.t('Total', 'المجموع'),
-                style: NxType.body.copyWith(
-                  fontWeight: NxType.emphasis,
-                  color: NxColor.muted,
+              // The player's answer about the delivery. Read-only: the rules
+              // let a kitchen write only status/deliveredAt/updatedAt.
+              if (o.status == MealOrderStatus.delivered) ...[
+                SizedBox(height: NxSpace.sm),
+                _receiptBlock(o),
+              ],
+              // Above the customer block: the one line where getting it
+              // wrong hurts somebody gets the loudest treatment.
+              if (o.allergies.trim().isNotEmpty) ...[
+                SizedBox(height: NxSpace.sm),
+                NxNotice(
+                  color: NxColor.bad,
+                  icon: Icons.warning_amber_rounded,
+                  title: L.t('Allergy', 'حساسية'),
+                  text: o.allergies,
+                  urgent: true,
+                ),
+              ],
+              SizedBox(height: NxSpace.sm),
+
+              // The four fields, and only these four.
+              NxInset(
+                padding: EdgeInsets.fromLTRB(
+                  NxSpace.sm,
+                  NxSpace.sm,
+                  NxSpace.sm,
+                  NxSpace.xxs,
+                ),
+                child: Column(
+                  children: [
+                    _line(Icons.person_outline_rounded, o.playerName),
+                    _line(Icons.location_on_outlined, o.address),
+                    if (o.note.trim().isNotEmpty)
+                      _line(Icons.sticky_note_2_outlined, o.note),
+                    if (o.startDate != null)
+                      _line(
+                        Icons.event_outlined,
+                        L.t(
+                          'Starts ${_d(o.startDate!)}',
+                          'يبدأ ${_d(o.startDate!)}',
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
-                style: NxType.title,
-              ),
-            ],
-          ),
-          // The player's answer about the delivery. Read-only: the rules let
-          // a kitchen write only status/deliveredAt/updatedAt.
-          if (o.status == MealOrderStatus.delivered) ...[
-            SizedBox(height: NxSpace.sm),
-            _receiptBlock(o),
-          ],
-          // Above the customer block: the one line where getting it wrong
-          // hurts somebody gets the loudest treatment on the screen.
-          if (o.allergies.trim().isNotEmpty) ...[
-            SizedBox(height: NxSpace.sm),
-            NxNotice(
-              color: NxColor.bad,
-              icon: Icons.warning_amber_rounded,
-              title: L.t('Allergy', 'حساسية'),
-              text: o.allergies,
-              urgent: true,
-            ),
-          ],
-
-          SizedBox(height: NxSpace.sm),
-
-          // The four fields, and only these four.
-          NxInset(
-            padding: EdgeInsets.fromLTRB(
-              NxSpace.sm,
-              NxSpace.sm,
-              NxSpace.sm,
-              NxSpace.xxs,
-            ),
-            child: Column(
-              children: [
-                _line(Icons.person_outline_rounded, o.playerName),
-                _line(Icons.location_on_outlined, o.address),
-                if (o.note.trim().isNotEmpty)
-                  _line(Icons.sticky_note_2_outlined, o.note),
-                if (o.startDate != null)
-                  _line(
-                    Icons.event_outlined,
-                    L.t(
-                      'Starts ${_d(o.startDate!)}',
-                      'يبدأ ${_d(o.startDate!)}',
-                    ),
+              SizedBox(height: NxSpace.md),
+              Row(
+                children: [
+                  // Calling the customer is the most common action in a
+                  // delivery kitchen, so it is a button, not a number.
+                  NxIconButton(
+                    icon: Icons.phone_rounded,
+                    color: NxColor.good,
+                    tinted: true,
+                    semanticLabel: L.t('Call customer', 'اتصل بالزبون'),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _call(o.phone);
+                    },
                   ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: NxSpace.md),
-          Row(
-            children: [
-              // Calling the customer is the most common action in a delivery
-              // kitchen, so it is a button, not a number to copy.
-              NxIconButton(
-                icon: Icons.phone_rounded,
-                color: NxColor.good,
-                tinted: true,
-                semanticLabel: L.t('Call customer', 'اتصل بالزبون'),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _call(o.phone);
-                },
+                  SizedBox(width: NxSpace.xs),
+                  Expanded(child: _advance(o)),
+                ],
               ),
-              SizedBox(width: NxSpace.xs),
-              Expanded(child: _advance(o)),
             ],
           ),
-        ],
+        ),
+      ],
+    );
+
+    return NxCard(
+      margin: EdgeInsets.only(bottom: NxSpace.md),
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: NxRadius.lgAll,
+        child: Stack(
+          children: [
+            body,
+            // The orange edge on a ticket nobody has picked up yet.
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              child: AnimatedContainer(
+                duration: NxMotion.base,
+                width: fresh ? NxSpace.xxs : 0,
+                color: NxColor.brand,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -954,6 +1087,14 @@ final _vendorOrdersProvider = StreamProvider.autoDispose
                 q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
           );
     });
+
+/// What the pass and the list both read from one sort of the orders.
+typedef _BoardCounts = ({
+  List<MealOrder> list,
+  int fresh,
+  int cooking,
+  int doneToday,
+});
 
 /// Which slice of the orders the list shows. Null means every order still
 /// in progress (new + active).

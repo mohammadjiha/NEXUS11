@@ -77,6 +77,18 @@ class NxColor {
   /// A status that is neither good nor bad nor new — "in progress".
   static const neutral = Color(0xFF3A3A3C);
 
+  // The pass — the dark panel at the top of a working screen.
+  //
+  // A kitchen display system is dark for a reason: it is read at a glance,
+  // across a room, under strip lights, by someone holding a pan. The panel
+  // borrows that — the kitchen's live numbers sit on ink, where white
+  // figures and one orange signal are the only things that can be seen.
+  static const panel = Color(0xFF141416);
+  static const onPanel = Colors.white;
+  static const onPanelMuted = Color(0x99FFFFFF); // white 60%
+  static const panelLine = Color(0x1AFFFFFF); // white 10%
+  static const panelRaised = Color(0x14FFFFFF); // white 8%
+
   /// The pale ground behind a coloured icon or chip. One alpha everywhere —
   /// the audit found .10, .12 and .35 used for the same job.
   static Color tint(Color c) => c.withValues(alpha: 0.11);
@@ -87,18 +99,19 @@ class NxColor {
 
 // ── Type ────────────────────────────────────────────────────────────────────
 
-/// Five sizes, two weights. That is the whole scale.
+/// A major-third scale (×1.2–1.4), two weights.
 ///
-///   display  20  screen & sheet titles, the big numbers
-///   title    17  a card's headline figure, a dialog title
-///   heading 15.5 section headers, card titles, button labels
+///   numeral  34  the live counts on the pass — read from across a counter
+///   display  24  screen & sheet titles
+///   title    19  a ticket's headline (its time, its total), dialog titles
+///   heading  16  card titles, section headers, button labels
 ///   body     14  everything you read
 ///   caption 12.5 metadata, labels under numbers, chips
 ///
-/// Each step is ≥ 1.1× the one below — enough to be SEEN as a different
-/// level, which 13 → 13.5 → 14 is not. Weights: w800 for anything that is a
-/// label or a title, regular for anything that is read. w700 is kept for
-/// emphasis inside body text only.
+/// The first version of this scale topped out at 20 with body at 14 — a
+/// 1.4× spread from top to bottom, which is why everything read at the same
+/// volume. This one spreads 2.7×: the number that matters is unmistakably
+/// the number that matters. Tracking tightens as size grows.
 ///
 /// Tajawal is already applied app-wide by AppTheme, so no fontFamily here.
 class NxType {
@@ -106,40 +119,56 @@ class NxType {
 
   static const strong = FontWeight.w800;
   static const emphasis = FontWeight.w700;
+  static const _tabular = [FontFeature.tabularFigures()];
 
-  static TextStyle get display => TextStyle(
-    fontSize: 20.sp,
+  static TextStyle get numeral => TextStyle(
+    fontSize: 34.sp,
     fontWeight: strong,
     color: NxColor.ink,
-    letterSpacing: -0.4,
-    height: 1.2,
+    letterSpacing: -1.2,
+    height: 1,
+    fontFeatures: _tabular,
+  );
+
+  static TextStyle get display => TextStyle(
+    fontSize: 24.sp,
+    fontWeight: strong,
+    color: NxColor.ink,
+    letterSpacing: -0.6,
+    height: 1.15,
   );
 
   static TextStyle get title => TextStyle(
-    fontSize: 17.sp,
+    fontSize: 19.sp,
     fontWeight: strong,
     color: NxColor.ink,
-    height: 1.25,
+    letterSpacing: -0.3,
+    height: 1.2,
+    fontFeatures: _tabular,
   );
 
   static TextStyle get heading => TextStyle(
-    fontSize: 15.5.sp,
+    fontSize: 16.sp,
     fontWeight: strong,
     color: NxColor.ink,
     height: 1.3,
   );
 
   static TextStyle get body =>
-      TextStyle(fontSize: 14.sp, color: NxColor.ink, height: 1.45);
+      TextStyle(fontSize: 14.sp, color: NxColor.ink, height: 1.5);
 
   static TextStyle get caption =>
       TextStyle(fontSize: 12.5.sp, color: NxColor.muted, height: 1.35);
 
-  /// Counters that animate — tabular so 9 → 10 does not shift the layout.
-  static TextStyle get figure => display.copyWith(
-    height: 1,
-    fontFeatures: const [FontFeature.tabularFigures()],
+  /// A small label that names a group ("النوع", "لليوم الواحد").
+  static TextStyle get overline => caption.copyWith(
+    fontWeight: strong,
+    color: NxColor.muted,
+    letterSpacing: 0.4,
   );
+
+  /// Counters that animate — tabular so 9 → 10 does not shift the layout.
+  static TextStyle get figure => numeral;
 }
 
 // ── Space ───────────────────────────────────────────────────────────────────
@@ -201,19 +230,44 @@ class NxShadow {
 
   static const List<BoxShadow> none = [];
 
+  // Two layers each — a tight contact shadow plus a soft ambient one — in a
+  // warm near-black (stone-900) rather than pure black. One flat black blur
+  // is the default every template ships; the pair reads as an object
+  // resting on a surface.
+  static const _warm = Color(0xFF1C1917);
+
   static final List<BoxShadow> card = [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.05),
-      blurRadius: 14,
-      offset: const Offset(0, 4),
+      color: _warm.withValues(alpha: 0.04),
+      blurRadius: 2,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: _warm.withValues(alpha: 0.06),
+      blurRadius: 16,
+      offset: const Offset(0, 6),
     ),
   ];
 
   static final List<BoxShadow> floating = [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.18),
-      blurRadius: 18,
-      offset: const Offset(0, 6),
+      color: _warm.withValues(alpha: 0.10),
+      blurRadius: 4,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: _warm.withValues(alpha: 0.22),
+      blurRadius: 28,
+      offset: const Offset(0, 12),
+    ),
+  ];
+
+  /// Under the brand-orange action — the glow of the colour, not a grey.
+  static final List<BoxShadow> brand = [
+    BoxShadow(
+      color: NxColor.brand.withValues(alpha: 0.35),
+      blurRadius: 20,
+      offset: const Offset(0, 8),
     ),
   ];
 }
@@ -226,7 +280,8 @@ class NxIconSize {
   static double get xs => 15.sp; // inline with caption text, badges
   static double get sm => 17.sp; // inline with body text
   static double get md => 20.sp; // in a tile or button
-  static double get hero => 46.sp; // empty states
+  static double get lg => 24.sp; // empty-state medallion
+  static double get hero => 46.sp;
 }
 
 // ── Motion ──────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_design.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -41,222 +42,253 @@ class VendorMenuScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(vendorMenuProvider(vendorId));
+    final hasItems = menu.asData?.value.isNotEmpty ?? false;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: NexusPalette.brand,
-        onPressed: () => VendorProductEditor.show(context, vendorId: vendorId),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text(
-          L.t('Add item', 'أضف صنف'),
-          style: TextStyle(
-            fontSize: 14.5.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-      ),
+      // The dashboard's grey shows through, so the tab reads as the same
+      // screen and not a white page dropped into it.
+      backgroundColor: Colors.transparent,
+      // Only once there is something on the menu. On an empty one the
+      // empty state carries the button itself — two "add" buttons on one
+      // blank screen is one too many.
+      floatingActionButton: hasItems
+          ? NxFab(
+              label: L.t('Add item', 'أضف صنف'),
+              onTap: () => VendorProductEditor.show(context, vendorId: vendorId),
+            )
+          : null,
       body: menu.when(
         loading: () => const SkeletonListPage(count: 4),
         error: (_, _) => Center(
-          child: Text(
-            L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
-            style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
+          child: NxEmptyState(
+            icon: Icons.cloud_off_rounded,
+            message: L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
           ),
         ),
         data: (items) {
           if (items.isEmpty) {
             return Center(
-              child: Padding(
-                padding: EdgeInsets.all(8.w),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.restaurant_menu_rounded,
-                      size: 30.sp,
-                      color: NexusPalette.line,
-                    ),
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      L.t('Your menu is empty', 'قائمتك فاضية'),
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        color: NexusPalette.ink,
-                      ),
-                    ),
-                    SizedBox(height: 0.6.h),
-                    Text(
-                      L.t(
-                        'Players cannot order until you add something',
-                        'اللاعب ما بيقدر يطلب لحد ما تضيف شي',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: NexusPalette.muted,
-                      ),
-                    ),
-                  ],
+              child: SingleChildScrollView(
+                child: NxEmptyState(
+                  accent: true,
+                  icon: Icons.restaurant_menu_rounded,
+                  title: L.t('Your menu is empty', 'قائمتك فاضية'),
+                  message: L.t(
+                    'Players cannot order until you add something',
+                    'اللاعب ما بيقدر يطلب لحد ما تضيف شي',
+                  ),
+                  actionLabel: L.t('Add your first dish', 'أضف أول صنف'),
+                  actionIcon: Icons.add_rounded,
+                  onAction: () =>
+                      VendorProductEditor.show(context, vendorId: vendorId),
                 ),
               ),
             );
           }
-          return ListView.builder(
-            padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 14.h),
-            itemCount: items.length,
-            itemBuilder: (_, i) => _card(context, items[i]),
+          final live = items.where((p) => p.isActive).length;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              NxSpace.gutter,
+              NxSpace.lg,
+              NxSpace.gutter,
+              NxSpace.xxl * 3,
+            ),
+            children: [
+              NxSectionHeader(L.t('Your menu', 'قائمتك'), count: items.length),
+              if (live < items.length) ...[
+                SizedBox(height: NxSpace.xxs),
+                Text(
+                  L.t(
+                    '${items.length - live} hidden from players',
+                    '${items.length - live} مخفي عن اللاعبين',
+                  ),
+                  style: NxType.caption,
+                ),
+              ],
+              SizedBox(height: NxSpace.sm),
+              for (final (i, p) in items.indexed)
+                NxEnter(
+                  key: ValueKey('dish-${p.id}'),
+                  index: i,
+                  child: _card(context, p),
+                ),
+            ],
           );
         },
       ),
     );
   }
 
+  /// A dish as a player would meet it: picture first, then name and price,
+  /// then the numbers a coach's plan is matched against.
   Widget _card(BuildContext context, VendorProduct p) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final photo = p.images.isNotEmpty ? p.images.first : '';
+    final thumb = 22.w;
+    return NxCard(
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
+      padding: EdgeInsets.all(NxSpace.sm),
       onTap: () =>
           VendorProductEditor.show(context, vendorId: vendorId, existing: p),
-      child: Container(
-        margin: EdgeInsets.only(bottom: 1.6.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(
-            color: p.isActive ? NexusPalette.line : NexusPalette.bad,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A hidden dish is dimmed where the eye lands first — its picture.
+          Opacity(
+            opacity: p.isActive ? 1 : 0.4,
+            child: ClipRRect(
+              borderRadius: NxRadius.mdAll,
+              child: SizedBox.square(
+                dimension: thumb,
+                child: photo.isEmpty
+                    ? Container(
+                        color: NxColor.inset,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.restaurant_rounded,
+                          size: NxIconSize.md,
+                          color: NxColor.faint,
+                        ),
+                      )
+                    : CachedNetworkImage(
+                        imageUrl: photo,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) =>
+                            const ColoredBox(color: NxColor.inset),
+                        errorWidget: (_, _, _) =>
+                            const ColoredBox(color: NxColor.inset),
+                      ),
+              ),
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          SizedBox(width: NxSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    p.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15.5.sp,
-                      fontWeight: FontWeight.w900,
-                      color: NexusPalette.ink,
-                    ),
-                  ),
-                ),
-                if (!p.isActive)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.4.w,
-                      vertical: 0.4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: NexusPalette.bad.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      L.t('Hidden', 'مخفي'),
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
-                        color: NexusPalette.bad,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxType.heading,
                       ),
                     ),
-                  ),
-              ],
-            ),
-            SizedBox(height: 0.6.h),
-            Text(
-              '${p.kind.labelFor(L.isAr)} · '
-              '${p.price.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}'
-              '${p.durationDays > 1 ? ' · ${p.pricePerDay.toStringAsFixed(1)}/${L.t('day', 'يوم')}' : ''}',
-              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
-            ),
-            SizedBox(height: 1.2.h),
-            Wrap(
-              spacing: 2.w,
-              runSpacing: 0.8.h,
-              children: [
-                _macro(
-                  '${p.calories}',
-                  L.t('kcal', 'سعرة'),
-                  NexusPalette.brand,
-                ),
-                _macro(
-                  '${p.protein.toStringAsFixed(0)}g',
-                  L.t('protein', 'بروتين'),
-                  NexusPalette.protein,
-                ),
-                _macro(
-                  '${p.carbs.toStringAsFixed(0)}g',
-                  L.t('carbs', 'كارب'),
-                  NexusPalette.carbs,
-                ),
-                _macro(
-                  '${p.fat.toStringAsFixed(0)}g',
-                  L.t('fat', 'دهون'),
-                  NexusPalette.fat,
-                ),
-              ],
-            ),
-            if (p.allergens.isNotEmpty) ...[
-              SizedBox(height: 1.2.h),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 15.sp,
-                    color: NexusPalette.bad,
-                  ),
-                  SizedBox(width: 1.5.w),
-                  Expanded(
-                    child: Text(
-                      p.allergens.join('، '),
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        color: NexusPalette.bad,
+                    SizedBox(width: NxSpace.xs),
+                    if (!p.isActive)
+                      NxChip(L.t('Hidden', 'مخفي'), color: NxColor.muted)
+                    else
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: p.price.toStringAsFixed(0),
+                              style: NxType.heading.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' ${L.t('JD', 'د.أ')}',
+                              style: NxType.caption,
+                            ),
+                          ],
+                        ),
                       ),
+                  ],
+                ),
+                SizedBox(height: NxSpace.xxs * 0.5),
+                Text(
+                  [
+                    p.kind.labelFor(L.isAr),
+                    if (!p.isActive)
+                      '${p.price.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
+                    if (p.durationDays > 1)
+                      '${p.pricePerDay.toStringAsFixed(1)}/${L.t('day', 'يوم')}',
+                  ].join('  ·  '),
+                  style: NxType.caption,
+                ),
+                SizedBox(height: NxSpace.sm),
+                // The four numbers, quiet. They used to be four saturated
+                // chips — the loudest thing on the card, louder than the
+                // name. A dot of each macro's colour keeps them findable.
+                Wrap(
+                  spacing: NxSpace.sm,
+                  runSpacing: NxSpace.xxs,
+                  children: [
+                    _macro('${p.calories}', L.t('kcal', 'سعرة'), NxColor.brand),
+                    _macro(
+                      '${p.protein.toStringAsFixed(0)}g',
+                      L.t('protein', 'بروتين'),
+                      NexusPalette.protein,
                     ),
+                    _macro(
+                      '${p.carbs.toStringAsFixed(0)}g',
+                      L.t('carbs', 'كارب'),
+                      NexusPalette.carbs,
+                    ),
+                    _macro(
+                      '${p.fat.toStringAsFixed(0)}g',
+                      L.t('fat', 'دهون'),
+                      NexusPalette.fat,
+                    ),
+                  ],
+                ),
+                if (p.allergens.isNotEmpty) ...[
+                  SizedBox(height: NxSpace.xs),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: NxIconSize.xs,
+                        color: NxColor.bad,
+                      ),
+                      SizedBox(width: NxSpace.xxs),
+                      Expanded(
+                        child: Text(
+                          p.allergens.join('، '),
+                          style: NxType.caption.copyWith(color: NxColor.bad),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _macro(String value, String label, Color color) => Container(
-    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(2.4.w),
-    ),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: value,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
-          ),
-          TextSpan(
-            text: ' $label',
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: color.withValues(alpha: 0.75),
+              ],
             ),
           ),
         ],
       ),
-    ),
+    );
+  }
+
+  Widget _macro(String value, String label, Color color) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 1.6.w,
+        height: 1.6.w,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      SizedBox(width: NxSpace.xxs),
+      Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: value,
+              style: NxType.caption.copyWith(
+                fontWeight: NxType.strong,
+                color: NxColor.ink,
+              ),
+            ),
+            TextSpan(text: ' $label', style: NxType.caption),
+          ],
+        ),
+      ),
+    ],
   );
 }
 
@@ -368,6 +400,15 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 
   @override
   Widget build(BuildContext context) {
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: a),
+        SizedBox(width: NxSpace.sm),
+        Expanded(child: b),
+      ],
+    );
+
     return Padding(
       // Without this the keyboard covers the field being typed into — every
       // field here is below the fold on a short phone.
@@ -375,8 +416,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       child: Container(
         constraints: BoxConstraints(maxHeight: 88.h),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+          color: NxColor.surface,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(NxRadius.sheet),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -385,89 +428,53 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
             _grabber(),
             Expanded(
               child: ListView(
-                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 3.h),
+                padding: EdgeInsets.fromLTRB(
+                  NxSpace.lg,
+                  NxSpace.xs,
+                  NxSpace.lg,
+                  NxSpace.xl,
+                ),
                 children: [
                   Text(
                     widget.existing == null
                         ? L.t('New item', 'صنف جديد')
                         : L.t('Edit item', 'تعديل الصنف'),
-                    style: TextStyle(
-                      fontSize: 19.sp,
-                      fontWeight: FontWeight.w900,
-                      color: NexusPalette.ink,
-                      letterSpacing: -0.5,
-                    ),
+                    style: NxType.display,
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: NxSpace.lg),
 
                   _photoPicker(),
-                  SizedBox(height: 2.h),
 
+                  _label(L.t('The dish', 'الصنف')),
                   _field(_name, L.t('Name', 'الاسم')),
                   _field(_desc, L.t('Description', 'الوصف'), lines: 2),
 
                   _label(L.t('Type', 'النوع')),
                   Wrap(
-                    spacing: 2.w,
-                    runSpacing: 1.h,
-                    children: MealPlanKind.values.map((k) {
-                      final on = k == _kind;
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() {
-                          _kind = k;
-                          // Follow the type unless the kitchen has already
-                          // typed its own span — a five-day "weekly" box is a
-                          // real product and must survive a tap here.
-                          if (widget.existing == null) {
-                            _days.text = '${k.defaultDays}';
-                          }
-                        }),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 3.5.w,
-                            vertical: 0.9.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: on ? NexusPalette.brand : NexusPalette.fill,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            k.labelFor(L.isAr),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w800,
-                              // Ink on the orange, not white: white on brand
-                              // orange measures 2.80:1.
-                              color: on
-                                  ? NexusPalette.ink
-                                  : const Color(0xFF3A3A3C),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  SizedBox(height: 2.h),
-
-                  Row(
+                    spacing: NxSpace.xs,
+                    runSpacing: NxSpace.xs,
                     children: [
-                      Expanded(
-                        child: _field(
-                          _price,
-                          L.t('Price (JD)', 'السعر (د.أ)'),
-                          number: true,
+                      for (final k in MealPlanKind.values)
+                        NxChoice(
+                          label: k.labelFor(L.isAr),
+                          selected: k == _kind,
+                          onTap: () => setState(() {
+                            _kind = k;
+                            // Follow the type unless the kitchen has already
+                            // typed its own span — a five-day "weekly" box is
+                            // a real product and must survive a tap here.
+                            if (widget.existing == null) {
+                              _days.text = '${k.defaultDays}';
+                            }
+                          }),
                         ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: _field(
-                          _days,
-                          L.t('Days', 'عدد الأيام'),
-                          number: true,
-                        ),
-                      ),
                     ],
+                  ),
+
+                  _label(L.t('Price', 'السعر')),
+                  pair(
+                    _field(_price, L.t('Price (JD)', 'السعر (د.أ)'), number: true),
+                    _field(_days, L.t('Days', 'عدد الأيام'), number: true),
                   ),
                   _field(
                     _meals,
@@ -475,46 +482,19 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     number: true,
                   ),
 
-                  _label(L.t('Per day', 'لليوم الواحد')),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _field(
-                          _kcal,
-                          L.t('Calories', 'سعرات'),
-                          number: true,
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: _field(
-                          _protein,
-                          L.t('Protein g', 'بروتين غ'),
-                          number: true,
-                        ),
-                      ),
-                    ],
+                  _label(
+                    L.t('Nutrition — per day', 'القيم الغذائية — لليوم الواحد'),
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _field(
-                          _carbs,
-                          L.t('Carbs g', 'كارب غ'),
-                          number: true,
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: _field(
-                          _fat,
-                          L.t('Fat g', 'دهون غ'),
-                          number: true,
-                        ),
-                      ),
-                    ],
+                  pair(
+                    _field(_kcal, L.t('Calories', 'سعرات'), number: true),
+                    _field(_protein, L.t('Protein g', 'بروتين غ'), number: true),
+                  ),
+                  pair(
+                    _field(_carbs, L.t('Carbs g', 'كارب غ'), number: true),
+                    _field(_fat, L.t('Fat g', 'دهون غ'), number: true),
                   ),
 
+                  _label(L.t('Details', 'تفاصيل')),
                   _field(
                     _ingredients,
                     L.t('Ingredients', 'المكوّنات'),
@@ -528,72 +508,47 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     ),
                   ),
 
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: NexusPalette.brand,
+                  NxSwitchRow(
+                    label: L.t('Visible to players', 'ظاهر للاعبين'),
+                    hint: _active
+                        ? null
+                        : L.t(
+                            'Hidden — players will not see it',
+                            'مخفي — اللاعبين ما رح يشوفوه',
+                          ),
                     value: _active,
                     onChanged: (v) => setState(() => _active = v),
-                    title: Text(
-                      L.t('Visible to players', 'ظاهر للاعبين'),
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                        color: NexusPalette.ink,
-                      ),
-                    ),
                   ),
 
                   if (_error != null) ...[
-                    SizedBox(height: 1.h),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: NexusPalette.bad,
-                      ),
+                    SizedBox(height: NxSpace.sm),
+                    NxNotice(
+                      color: NxColor.bad,
+                      icon: Icons.error_outline_rounded,
+                      text: _error!,
                     ),
                   ],
 
-                  SizedBox(height: 2.h),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _saving ? null : _save,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                      decoration: BoxDecoration(
-                        color: _saving
-                            ? NexusPalette.faint
-                            : NexusPalette.brand,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _saving
-                            ? L.t('Saving…', 'جاري الحفظ…')
-                            : L.t('Save', 'حفظ'),
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
+                  SizedBox(height: NxSpace.lg),
+                  NxButton(
+                    label: L.t('Save', 'حفظ'),
+                    loading: _saving,
+                    onPressed: _save,
                   ),
 
                   if (widget.existing != null) ...[
-                    SizedBox(height: 1.2.h),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                    SizedBox(height: NxSpace.xs),
+                    Pressable(
                       onTap: _saving ? null : _confirmDelete,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(vertical: 1.6.h),
-                        alignment: Alignment.center,
-                        child: Text(
-                          L.t('Delete item', 'احذف الصنف'),
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w800,
-                            color: NexusPalette.bad,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: NxSpace.md),
+                        child: Center(
+                          child: Text(
+                            L.t('Delete item', 'احذف الصنف'),
+                            style: NxType.body.copyWith(
+                              fontWeight: NxType.strong,
+                              color: NxColor.bad,
+                            ),
                           ),
                         ),
                       ),
@@ -741,8 +696,12 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: Text(L.t('Delete this item?', 'تحذف هذا الصنف؟')),
+        backgroundColor: NxColor.surface,
+        shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
+        title: Text(
+          L.t('Delete this item?', 'تحذف هذا الصنف؟'),
+          style: NxType.title,
+        ),
         // Orders keep a copy of the product name and price, so deleting a
         // listing never rewrites an order that was already placed.
         content: Text(
@@ -760,7 +719,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
             onPressed: () => Navigator.pop(c, true),
             child: Text(
               L.t('Delete', 'حذف'),
-              style: const TextStyle(color: NexusPalette.bad),
+              style: NxType.body.copyWith(
+                fontWeight: NxType.strong,
+                color: NxColor.bad,
+              ),
             ),
           ),
         ],
@@ -790,72 +752,121 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   /// listing today's food by a picture it does not have.
   Widget _photoPicker() {
     final pending = _pendingPhoto;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final has = pending != null || _photoUrl.isNotEmpty;
+    final image = pending != null
+        ? Image.memory(pending, fit: BoxFit.cover)
+        : _photoUrl.isNotEmpty
+        ? CachedNetworkImage(
+            imageUrl: _photoUrl,
+            fit: BoxFit.cover,
+            errorWidget: (_, _, _) => _photoPrompt(),
+          )
+        : null;
+    return Pressable(
+      scale: 0.98,
       onTap: _saving ? null : _pickPhoto,
-      child: Container(
-        height: 18.h,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: NexusPalette.fill,
-          borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: NexusPalette.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: pending != null
-            ? Image.memory(pending, fit: BoxFit.cover)
-            : _photoUrl.isNotEmpty
-            ? CachedNetworkImage(
-                imageUrl: _photoUrl,
-                fit: BoxFit.cover,
-                errorWidget: (_, _, _) => _photoPrompt(),
-              )
-            : _photoPrompt(),
-      ),
+      child: has
+          ? ClipRRect(
+              borderRadius: NxRadius.lgAll,
+              child: SizedBox(
+                height: 48.w,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    image!,
+                    // "Change" chip over the picture, so a set photo still
+                    // says it can be tapped.
+                    PositionedDirectional(
+                      bottom: NxSpace.sm,
+                      end: NxSpace.sm,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: NxSpace.sm,
+                          vertical: NxSpace.xxs * 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: NxColor.panel.withValues(alpha: 0.75),
+                          borderRadius: NxRadius.pillAll,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.photo_camera_rounded,
+                              size: NxIconSize.xs,
+                              color: NxColor.onPanel,
+                            ),
+                            SizedBox(width: NxSpace.xxs),
+                            Text(
+                              L.t('Change', 'غيّر'),
+                              style: NxType.caption.copyWith(
+                                fontWeight: NxType.strong,
+                                color: NxColor.onPanel,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : NxDropZone(height: 40.w, child: _photoPrompt()),
     );
   }
 
   Widget _photoPrompt() => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Icon(
-        Icons.add_photo_alternate_outlined,
-        size: 26.sp,
-        color: NexusPalette.muted,
+      Container(
+        width: 12.w,
+        height: 12.w,
+        decoration: BoxDecoration(
+          color: NxColor.surface,
+          shape: BoxShape.circle,
+          boxShadow: NxShadow.card,
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.add_a_photo_rounded,
+          size: NxIconSize.md,
+          color: NxColor.ink,
+        ),
       ),
-      SizedBox(height: 0.8.h),
+      SizedBox(height: NxSpace.sm),
       Text(
-        L.t('Add a photo (optional)', 'أضف صورة (اختياري)'),
-        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+        L.t('Add a photo', 'أضف صورة'),
+        style: NxType.body.copyWith(fontWeight: NxType.emphasis),
+      ),
+      Text(
+        L.t(
+          'Optional — dishes with a photo sell better',
+          'اختياري — الأصناف يلي إلها صورة بتنطلب أكثر',
+        ),
+        style: NxType.caption,
       ),
     ],
   );
 
   Widget _grabber() => Padding(
-    padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),
+    padding: EdgeInsets.only(top: NxSpace.sm, bottom: NxSpace.xxs),
     child: Center(
       child: Container(
-        width: 10.w,
-        height: 0.5.h,
+        width: 12.w,
+        height: 1.2.w,
         decoration: BoxDecoration(
-          color: NexusPalette.line,
-          borderRadius: BorderRadius.circular(99),
+          color: NxColor.line,
+          borderRadius: NxRadius.pillAll,
         ),
       ),
     ),
   );
 
   Widget _label(String text) => Padding(
-    padding: EdgeInsets.only(top: 1.h, bottom: 0.8.h),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 13.5.sp,
-        fontWeight: FontWeight.w800,
-        color: NexusPalette.muted,
-        letterSpacing: 0.3,
-      ),
-    ),
+    padding: EdgeInsets.only(top: NxSpace.xl, bottom: NxSpace.sm),
+    child: Text(text, style: NxType.overline),
   );
 
   Widget _field(
@@ -864,31 +875,21 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     bool number = false,
     int lines = 1,
   }) => Padding(
-    padding: EdgeInsets.only(bottom: 1.4.h),
-    child: TextField(
+    padding: EdgeInsets.only(bottom: NxSpace.sm),
+    child: NxTextField(
       controller: c,
-      maxLines: lines,
-      keyboardType: number
+      label: label,
+      lines: lines,
+      keyboard: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : null,
-      inputFormatters: number
+      formatters: number
           // Arabic-Indic digits reach double.tryParse as null, and the
           // field would silently save 0. Restricting the input is the
           // only place this can be caught before it becomes a listing
           // nobody can order.
           ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
           : null,
-      style: TextStyle(fontSize: 15.sp, color: NexusPalette.ink),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-        filled: true,
-        fillColor: NexusPalette.fill,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(3.w),
-          borderSide: BorderSide.none,
-        ),
-      ),
     ),
   );
 }

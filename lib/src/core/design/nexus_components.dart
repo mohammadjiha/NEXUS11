@@ -220,9 +220,12 @@ class NxButton extends StatelessWidget {
         child: Container(
           height: height,
           width: expand ? double.infinity : null,
-          padding: EdgeInsets.symmetric(horizontal: NxSpace.lg),
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.xl),
           decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
-          alignment: Alignment.center,
+          // Only when filling the width. A Container with an alignment grows
+          // to its constraints — which is how the "shrink-wrapped" empty-state
+          // button came out full width.
+          alignment: expand ? Alignment.center : null,
           child: content,
         ),
       ),
@@ -419,7 +422,24 @@ class NxSectionHeader extends StatelessWidget {
       Text(title, style: NxType.heading),
       if (count != null) ...[
         SizedBox(width: NxSpace.xs),
-        Text('($count)', style: NxType.body.copyWith(color: NxColor.muted)),
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: NxSpace.xs,
+            vertical: NxSpace.xxs * 0.5,
+          ),
+          decoration: BoxDecoration(
+            color: NxColor.ink.withValues(alpha: 0.06),
+            borderRadius: NxRadius.pillAll,
+          ),
+          child: Text(
+            '$count',
+            style: NxType.caption.copyWith(
+              fontWeight: NxType.strong,
+              color: NxColor.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
       ],
       const Spacer(),
       if (actionLabel != null && onAction != null)
@@ -467,27 +487,43 @@ class NxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.all(NxSpace.xxl),
+    padding: EdgeInsets.symmetric(horizontal: NxSpace.xl, vertical: NxSpace.xxl),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: NxIconSize.hero,
-          color: accent ? NxColor.brandInk : NxColor.line,
+        // A medallion, not a giant glyph. The old 46sp icon in brand orange
+        // was the loudest thing on an empty screen — louder than the words
+        // that say what to do.
+        Container(
+          width: 22.w,
+          height: 22.w,
+          decoration: BoxDecoration(
+            color: NxColor.surface,
+            shape: BoxShape.circle,
+            boxShadow: NxShadow.card,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            icon,
+            size: NxIconSize.lg,
+            color: accent ? NxColor.brandInk : NxColor.muted,
+          ),
         ),
-        SizedBox(height: NxSpace.md),
+        SizedBox(height: NxSpace.lg),
         if (title != null) ...[
           Text(title!, textAlign: TextAlign.center, style: NxType.title),
           SizedBox(height: NxSpace.xs),
         ],
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: NxType.body.copyWith(color: NxColor.muted),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 70.w),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: NxType.body.copyWith(color: NxColor.muted),
+          ),
         ),
         if (actionLabel != null && onAction != null) ...[
-          SizedBox(height: NxSpace.lg),
+          SizedBox(height: NxSpace.xl),
           NxButton(
             label: actionLabel!,
             icon: actionIcon,
@@ -595,7 +631,22 @@ class NxGroup extends StatelessWidget {
       borderRadius: NxRadius.lgAll,
     ),
     clipBehavior: Clip.antiAlias,
-    child: Column(children: rows),
+    child: Column(
+      children: [
+        for (final (i, r) in rows.indexed) ...[
+          if (i > 0)
+            // Hairline, inset to the text so the icons read as one column.
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: NxSpace.md + NxIconSize.md + NxSpace.md,
+              endIndent: NxSpace.md,
+              color: NxColor.ground,
+            ),
+          r,
+        ],
+      ],
+    ),
   );
 }
 
@@ -617,19 +668,22 @@ class NxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = danger ? NxColor.bad : NxColor.brandInk;
+    final c = danger ? NxColor.bad : NxColor.ink;
     return Pressable(
       scale: 0.98,
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: NxSpace.md,
-          vertical: NxSpace.sm,
+          vertical: NxSpace.md,
         ),
         child: Row(
           children: [
-            NxIconTile(icon, color: c),
-            SizedBox(width: NxSpace.sm),
+            // A plain line icon. The tinted square behind every icon was the
+            // single most "generated" thing on the settings sheet: seven
+            // identical orange tiles saying nothing the words did not.
+            Icon(icon, size: NxIconSize.md, color: c),
+            SizedBox(width: NxSpace.md),
             Expanded(
               child: Text(
                 label,
@@ -645,7 +699,7 @@ class NxRow extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: NxIconSize.md,
-              color: NxColor.muted,
+              color: NxColor.faint,
             ),
           ],
         ),
@@ -663,8 +717,10 @@ class NxTextField extends StatelessWidget {
     this.lines = 1,
     this.maxLength,
     this.keyboard,
+    this.formatters,
   });
 
+  final List<TextInputFormatter>? formatters;
   final TextEditingController controller;
   final String? label;
   final IconData? icon;
@@ -678,6 +734,7 @@ class NxTextField extends StatelessWidget {
     maxLines: lines,
     maxLength: maxLength,
     keyboardType: keyboard,
+    inputFormatters: formatters,
     style: NxType.body,
     decoration: InputDecoration(
       labelText: label,
@@ -700,7 +757,322 @@ class NxTextField extends StatelessWidget {
   );
 }
 
+// ── Choice & toggles ────────────────────────────────────────────────────────
+
+/// One option in a single-choice set. Selected = ink fill, white label; the
+/// rest are outlined. Ink rather than orange: orange is reserved for the one
+/// thing on a screen that needs you, and a chosen option does not.
+class NxChoice extends StatelessWidget {
+  const NxChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: () {
+      HapticFeedback.selectionClick();
+      onTap();
+    },
+    child: AnimatedContainer(
+      duration: NxMotion.fast,
+      padding: EdgeInsets.symmetric(
+        horizontal: NxSpace.md,
+        vertical: NxSpace.xs + 1,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? NxColor.ink : NxColor.surface,
+        borderRadius: NxRadius.pillAll,
+        border: Border.all(color: selected ? NxColor.ink : NxColor.line),
+      ),
+      child: Text(
+        label,
+        style: NxType.body.copyWith(
+          fontWeight: NxType.emphasis,
+          color: selected ? NxColor.onInk : NxColor.ink,
+          height: 1.2,
+        ),
+      ),
+    ),
+  );
+}
+
+class NxSwitchRow extends StatelessWidget {
+  const NxSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => NxInset(
+    padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.xs),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: NxType.body.copyWith(fontWeight: NxType.emphasis),
+              ),
+              if (hint != null) Text(hint!, style: NxType.caption),
+            ],
+          ),
+        ),
+        Switch.adaptive(
+          value: value,
+          onChanged: onChanged,
+          activeTrackColor: NxColor.good,
+        ),
+      ],
+    ),
+  );
+}
+
+/// The screen's one floating action. Ink pill with an orange disc — the
+/// orange is the "+" you reach for, the ink keeps it from shouting.
+class NxFab extends StatelessWidget {
+  const NxFab({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon = Icons.add_rounded,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: () {
+      HapticFeedback.lightImpact();
+      onTap();
+    },
+    child: Container(
+      height: NxButton.height,
+      padding: EdgeInsetsDirectional.fromSTEB(
+        NxSpace.xs,
+        0,
+        NxSpace.lg,
+        0,
+      ),
+      decoration: BoxDecoration(
+        color: NxColor.ink,
+        borderRadius: NxRadius.pillAll,
+        boxShadow: NxShadow.floating,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 9.5.w,
+            height: 9.5.w,
+            decoration: const BoxDecoration(
+              color: NxColor.brand,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: NxIconSize.md, color: NxColor.onBrand),
+          ),
+          SizedBox(width: NxSpace.sm),
+          Text(label, style: NxType.heading.copyWith(color: NxColor.onInk)),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── Lines ───────────────────────────────────────────────────────────────────
+
+/// A perforation — the tear line on a kitchen ticket. Separates what was
+/// ordered from what it costs.
+class NxDashedLine extends StatelessWidget {
+  const NxDashedLine({super.key, this.color = NxColor.line});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 1,
+    width: double.infinity,
+    child: CustomPaint(painter: _DashPainter(color)),
+  );
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    const dash = 5.0, gap = 4.0;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      canvas.drawLine(Offset(x, 0), Offset(x + dash, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter old) => old.color != color;
+}
+
+/// A drop zone: a dashed rounded outline around an empty slot ("add a
+/// photo"). Solid borders say "field"; a dashed one says "put something here".
+class NxDropZone extends StatelessWidget {
+  const NxDropZone({super.key, required this.child, this.height});
+
+  final Widget child;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: _DashedRRectPainter(NxRadius.lg),
+    child: Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: NxColor.inset,
+        borderRadius: NxRadius.lgAll,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  const _DashedRRectPainter(this.radius);
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    ).deflate(0.75);
+    final path = Path()..addRRect(rrect);
+    final p = Paint()
+      ..color = NxColor.faint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 11) {
+        canvas.drawPath(m.extractPath(d, d + 6), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter old) => old.radius != radius;
+}
+
 // ── Motion ──────────────────────────────────────────────────────────────────
+
+/// A live dot: solid centre, a ring that swells and fades behind it. The
+/// "something is waiting" signal on the pass — small enough not to nag, and
+/// still whenever the system asks for reduced motion.
+class NxLiveDot extends StatefulWidget {
+  const NxLiveDot({super.key, this.color = NxColor.brand, this.active = true});
+
+  final Color color;
+  final bool active;
+
+  @override
+  State<NxLiveDot> createState() => _NxLiveDotState();
+}
+
+class _NxLiveDotState extends State<NxLiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  bool get _run =>
+      widget.active && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(NxLiveDot old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (_run && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!_run && _c.isAnimating) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = NxSpace.xs;
+    return SizedBox.square(
+      dimension: d * 2.4,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => Stack(
+          alignment: Alignment.center,
+          children: [
+            if (_c.isAnimating)
+              Container(
+                width: d * (1 + 1.4 * _c.value),
+                height: d * (1 + 1.4 * _c.value),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.color.withValues(
+                    alpha: 0.45 * (1 - _c.value),
+                  ),
+                ),
+              ),
+            Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                color: widget.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Fades and slides a child up the first time it is built. With a stable key
 /// it animates once per element — a stream rebuilding the list does not set
