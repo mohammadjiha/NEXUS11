@@ -3446,7 +3446,12 @@ exports.createMealVendor = functions
       Array.from(crypto.randomBytes(n))
         .map((b) => set[b % set.length])
         .join("");
-    const password = `NEXUS-${pick("0123456789", 4)}-${pick(LETTERS, 4)}`;
+    // No dashes. NEXUS-4821-KFMR read as three separate things on the panel,
+    // and a dash is one more character someone has to find on a phone
+    // keyboard. Four letters then four digits — KFMR4821 — is the same
+    // 24^4 * 10^4 ≈ 3.3e9 space in 8 characters, and still temporary: the
+    // account is created with temporaryPasswordSet.
+    const password = `${pick(LETTERS, 4)}${pick("0123456789", 4)}`;
 
     // ── The kitchen's own join code ───────────────────────────────────────
     //
