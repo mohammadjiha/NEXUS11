@@ -33,13 +33,15 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
   late final _desc = TextEditingController(text: widget.vendor.description);
   late final _phone = TextEditingController(text: widget.vendor.phone);
   // Typed as one line, "عمان، الزرقاء" — split on either comma on save.
-  late final _areas =
-      TextEditingController(text: widget.vendor.areas.join('، '));
+  late final _areas = TextEditingController(
+    text: widget.vendor.areas.join('، '),
+  );
   late final _min = TextEditingController(
     text: widget.vendor.minOrderAmount == 0
         ? ''
         : widget.vendor.minOrderAmount.toStringAsFixed(
-            widget.vendor.minOrderAmount % 1 == 0 ? 0 : 2),
+            widget.vendor.minOrderAmount % 1 == 0 ? 0 : 2,
+          ),
   );
   bool _saving = false;
   String? _error;
@@ -68,8 +70,12 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
       return;
     }
     if (min < 0 || min > 1000) {
-      setState(() => _error =
-          L.t('Minimum order must be 0–1000', 'أقل طلب لازم يكون بين ٠ و١٠٠٠'));
+      setState(
+        () => _error = L.t(
+          'Minimum order must be 0–1000',
+          'أقل طلب لازم يكون بين ٠ و١٠٠٠',
+        ),
+      );
       return;
     }
 
@@ -82,11 +88,11 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
           .collection('vendors')
           .doc(widget.vendor.id)
           .update({
-        'description': _desc.text.trim(),
-        'phone': _phone.text.trim(),
-        'areas': areas,
-        'minOrderAmount': min,
-      });
+            'description': _desc.text.trim(),
+            'phone': _phone.text.trim(),
+            'areas': areas,
+            'minOrderAmount': min,
+          });
       if (!mounted) return;
       HapticFeedback.lightImpact();
       Navigator.pop(context);
@@ -104,8 +110,10 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
   Widget build(BuildContext context) {
     return NxSheet(
       title: L.t('Kitchen details', 'بيانات المطبخ'),
-      subtitle: L.t('Players see these on your page',
-          'هاي البيانات بتظهر للاعبين بصفحة مطبخك'),
+      subtitle: L.t(
+        'Players see these on your page',
+        'هاي البيانات بتظهر للاعبين بصفحة مطبخك',
+      ),
       children: [
         for (final f in [
           NxTextField(
@@ -124,8 +132,10 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
           ),
           NxTextField(
             controller: _areas,
-            label: L.t('Delivery areas (comma separated)',
-                'مناطق التوصيل (افصل بفاصلة)'),
+            label: L.t(
+              'Delivery areas (comma separated)',
+              'مناطق التوصيل (افصل بفاصلة)',
+            ),
             icon: Icons.place_rounded,
           ),
           NxTextField(
@@ -134,17 +144,17 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
             icon: Icons.shopping_bag_rounded,
             keyboard: const TextInputType.numberWithOptions(decimal: true),
           ),
-        ]) ...[
-          f,
-          SizedBox(height: NxSpace.sm),
-        ],
+        ]) ...[f, SizedBox(height: NxSpace.sm)],
 
         // Shown, not editable — the terms the kitchen is on.
         NxInset(
           child: Row(
             children: [
-              Icon(Icons.lock_rounded,
-                  size: NxIconSize.sm, color: NxColor.muted),
+              Icon(
+                Icons.lock_rounded,
+                size: NxIconSize.sm,
+                color: NxColor.muted,
+              ),
               SizedBox(width: NxSpace.xs),
               Expanded(
                 child: Text(

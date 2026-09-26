@@ -36,44 +36,53 @@ enum VendorImageKind {
   final int quality;
 
   String get size => switch (this) {
-        VendorImageKind.logo => '1024 × 1024',
-        VendorImageKind.cover => '1600 × 800',
-        VendorImageKind.dish => '1600 × 1000',
-      };
+    VendorImageKind.logo => '1024 × 1024',
+    VendorImageKind.cover => '1600 × 800',
+    VendorImageKind.dish => '1600 × 1000',
+  };
 
   String get ratio => switch (this) {
-        VendorImageKind.logo => L.t('Square 1:1', 'مربّعة 1:1'),
-        VendorImageKind.cover => L.t('Wide 2:1', 'عريضة 2:1'),
-        VendorImageKind.dish => L.t('Wide 16:10', 'عريضة 16:10'),
-      };
+    VendorImageKind.logo => L.t('Square 1:1', 'مربّعة 1:1'),
+    VendorImageKind.cover => L.t('Wide 2:1', 'عريضة 2:1'),
+    VendorImageKind.dish => L.t('Wide 16:10', 'عريضة 16:10'),
+  };
 
   String get title => switch (this) {
-        VendorImageKind.logo => L.t('Kitchen logo', 'شعار المطبخ'),
-        VendorImageKind.cover => L.t('Cover banner', 'صورة الغلاف'),
-        VendorImageKind.dish => L.t('Dish photo', 'صورة الصنف'),
-      };
+    VendorImageKind.logo => L.t('Kitchen logo', 'شعار المطبخ'),
+    VendorImageKind.cover => L.t('Cover banner', 'صورة الغلاف'),
+    VendorImageKind.dish => L.t('Dish photo', 'صورة الصنف'),
+  };
 
   /// What goes wrong with THIS kind of picture, specifically.
   List<String> get tips => switch (this) {
-        VendorImageKind.logo => [
-            L.t('Plain background, logo centred',
-                'خلفية سادة والشعار بالنص'),
-            L.t('Leave a margin — the corners are rounded',
-                'اترك مسافة حول الشعار، الزوايا بتنقص لأنها مدوّرة'),
-          ],
-        VendorImageKind.cover => [
-            L.t('Keep the food in the middle — edges crop on some phones',
-                'خلّي الأكل بالنص، الأطراف بتنقص على بعض الشاشات'),
-            L.t('No text on the picture — your name is shown under it',
-                'بلا كتابة على الصورة، اسم المطبخ بيظهر تحتها'),
-          ],
-        VendorImageKind.dish => [
-            L.t('A real photo of THIS dish, not a stock image',
-                'صورة حقيقية لنفس الصنف، مش صورة من النت'),
-            L.t('Daylight, close up, the plate in the middle',
-                'ضوء نهار، من قريب، والصحن بالنص'),
-          ],
-      };
+    VendorImageKind.logo => [
+      L.t('Plain background, logo centred', 'خلفية سادة والشعار بالنص'),
+      L.t(
+        'Leave a margin — the corners are rounded',
+        'اترك مسافة حول الشعار، الزوايا بتنقص لأنها مدوّرة',
+      ),
+    ],
+    VendorImageKind.cover => [
+      L.t(
+        'Keep the food in the middle — edges crop on some phones',
+        'خلّي الأكل بالنص، الأطراف بتنقص على بعض الشاشات',
+      ),
+      L.t(
+        'No text on the picture — your name is shown under it',
+        'بلا كتابة على الصورة، اسم المطبخ بيظهر تحتها',
+      ),
+    ],
+    VendorImageKind.dish => [
+      L.t(
+        'A real photo of THIS dish, not a stock image',
+        'صورة حقيقية لنفس الصنف، مش صورة من النت',
+      ),
+      L.t(
+        'Daylight, close up, the plate in the middle',
+        'ضوء نهار، من قريب، والصحن بالنص',
+      ),
+    ],
+  };
 }
 
 /// Explains what makes a good picture, lets the kitchen pick one, and warns
@@ -167,17 +176,25 @@ class _GuideSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return NxSheet(
       title: kind.title,
-      subtitle: L.t('For a sharp picture on every phone',
-          'عشان تطلع واضحة على كل الشاشات'),
+      subtitle: L.t(
+        'For a sharp picture on every phone',
+        'عشان تطلع واضحة على كل الشاشات',
+      ),
       children: [
         // The two numbers, big — the thing they came here to read.
         Row(
           children: [
-            _spec(Icons.aspect_ratio_rounded, L.t('Shape', 'الشكل'),
-                kind.ratio),
+            _spec(
+              Icons.aspect_ratio_rounded,
+              L.t('Shape', 'الشكل'),
+              kind.ratio,
+            ),
             SizedBox(width: NxSpace.xs),
-            _spec(Icons.photo_size_select_large_rounded,
-                L.t('Best size', 'أفضل مقاس'), kind.size),
+            _spec(
+              Icons.photo_size_select_large_rounded,
+              L.t('Best size', 'أفضل مقاس'),
+              kind.size,
+            ),
           ],
         ),
         SizedBox(height: NxSpace.lg),
@@ -185,16 +202,21 @@ class _GuideSheet extends StatelessWidget {
         for (final t in [
           ...kind.tips,
           L.t('JPG or PNG, under 5 MB', 'JPG أو PNG، وأقل من 5 ميجا'),
-          L.t('Not a screenshot, not forwarded from WhatsApp',
-              'مش سكرين شوت، ومش منقولة من واتساب'),
+          L.t(
+            'Not a screenshot, not forwarded from WhatsApp',
+            'مش سكرين شوت، ومش منقولة من واتساب',
+          ),
         ])
           Padding(
             padding: EdgeInsets.only(bottom: NxSpace.xs),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.check_circle_rounded,
-                    size: NxIconSize.sm, color: NxColor.good),
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: NxIconSize.sm,
+                  color: NxColor.good,
+                ),
                 SizedBox(width: NxSpace.xs),
                 Expanded(child: Text(t, style: NxType.body)),
               ],
@@ -212,21 +234,21 @@ class _GuideSheet extends StatelessWidget {
   }
 
   Widget _spec(IconData icon, String label, String value) => Expanded(
-        child: NxInset(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
-              SizedBox(height: NxSpace.xs),
-              Text(label, style: NxType.caption),
-              Text(
-                value,
-                // Digits stay left-to-right inside Arabic text.
-                textDirection: TextDirection.ltr,
-                style: NxType.heading,
-              ),
-            ],
+    child: NxInset(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
+          SizedBox(height: NxSpace.xs),
+          Text(label, style: NxType.caption),
+          Text(
+            value,
+            // Digits stay left-to-right inside Arabic text.
+            textDirection: TextDirection.ltr,
+            style: NxType.heading,
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }

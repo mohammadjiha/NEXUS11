@@ -108,44 +108,38 @@ class NxType {
   static const emphasis = FontWeight.w700;
 
   static TextStyle get display => TextStyle(
-        fontSize: 20.sp,
-        fontWeight: strong,
-        color: NxColor.ink,
-        letterSpacing: -0.4,
-        height: 1.2,
-      );
+    fontSize: 20.sp,
+    fontWeight: strong,
+    color: NxColor.ink,
+    letterSpacing: -0.4,
+    height: 1.2,
+  );
 
   static TextStyle get title => TextStyle(
-        fontSize: 17.sp,
-        fontWeight: strong,
-        color: NxColor.ink,
-        height: 1.25,
-      );
+    fontSize: 17.sp,
+    fontWeight: strong,
+    color: NxColor.ink,
+    height: 1.25,
+  );
 
   static TextStyle get heading => TextStyle(
-        fontSize: 15.5.sp,
-        fontWeight: strong,
-        color: NxColor.ink,
-        height: 1.3,
-      );
+    fontSize: 15.5.sp,
+    fontWeight: strong,
+    color: NxColor.ink,
+    height: 1.3,
+  );
 
-  static TextStyle get body => TextStyle(
-        fontSize: 14.sp,
-        color: NxColor.ink,
-        height: 1.45,
-      );
+  static TextStyle get body =>
+      TextStyle(fontSize: 14.sp, color: NxColor.ink, height: 1.45);
 
-  static TextStyle get caption => TextStyle(
-        fontSize: 12.5.sp,
-        color: NxColor.muted,
-        height: 1.35,
-      );
+  static TextStyle get caption =>
+      TextStyle(fontSize: 12.5.sp, color: NxColor.muted, height: 1.35);
 
   /// Counters that animate — tabular so 9 → 10 does not shift the layout.
   static TextStyle get figure => display.copyWith(
-        height: 1,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+    height: 1,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
 
 // ── Space ───────────────────────────────────────────────────────────────────

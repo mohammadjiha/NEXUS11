@@ -101,44 +101,43 @@ class MealVendor {
   /// Zero would render as "0.0 ★", which reads as a terrible kitchen rather
   /// than a new one. The caller has to handle the null, which is the point:
   /// it forces the difference to be shown instead of averaged away.
-  double? get ratingAvg =>
-      ratingCount == 0 ? null : ratingSum / ratingCount;
+  double? get ratingAvg => ratingCount == 0 ? null : ratingSum / ratingCount;
 
   factory MealVendor.fromMap(String id, Map<String, dynamic> m) => MealVendor(
-        id: id,
-        name: (m['name'] ?? '') as String,
-        description: (m['description'] ?? '') as String,
-        logoUrl: (m['logoUrl'] ?? '') as String,
-        coverUrl: (m['coverUrl'] ?? '') as String,
-        phone: (m['phone'] ?? '') as String,
-        areas: ((m['areas'] as List?) ?? const []).map((e) => '$e').toList(),
-        isActive: m['isActive'] != false,
-        commissionPercent: _d(m['commissionPercent']),
-        minOrderAmount: _d(m['minOrderAmount']),
-        createdAt: _dt(m['createdAt']),
-        ratingSum: (m['ratingSum'] as num?)?.toInt() ?? 0,
-        ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
-      );
+    id: id,
+    name: (m['name'] ?? '') as String,
+    description: (m['description'] ?? '') as String,
+    logoUrl: (m['logoUrl'] ?? '') as String,
+    coverUrl: (m['coverUrl'] ?? '') as String,
+    phone: (m['phone'] ?? '') as String,
+    areas: ((m['areas'] as List?) ?? const []).map((e) => '$e').toList(),
+    isActive: m['isActive'] != false,
+    commissionPercent: _d(m['commissionPercent']),
+    minOrderAmount: _d(m['minOrderAmount']),
+    createdAt: _dt(m['createdAt']),
+    ratingSum: (m['ratingSum'] as num?)?.toInt() ?? 0,
+    ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
+  );
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'description': description,
-        'logoUrl': logoUrl,
-        'coverUrl': coverUrl,
-        'phone': phone,
-        'areas': areas,
-        'isActive': isActive,
-        'commissionPercent': commissionPercent,
-        'minOrderAmount': minOrderAmount,
-        if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
-        // NOT written here on purpose.
-        //
-        // ratingSum and ratingCount belong to the Cloud Function that keeps
-        // them. If toMap included them, any screen that saved a vendor —
-        // the kitchen editing its own name, say — would write back whatever
-        // count it happened to have loaded, silently reverting every rating
-        // submitted since the page opened.
-      };
+    'name': name,
+    'description': description,
+    'logoUrl': logoUrl,
+    'coverUrl': coverUrl,
+    'phone': phone,
+    'areas': areas,
+    'isActive': isActive,
+    'commissionPercent': commissionPercent,
+    'minOrderAmount': minOrderAmount,
+    if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+    // NOT written here on purpose.
+    //
+    // ratingSum and ratingCount belong to the Cloud Function that keeps
+    // them. If toMap included them, any screen that saved a vendor —
+    // the kitchen editing its own name, say — would write back whatever
+    // count it happened to have loaded, silently reverting every rating
+    // submitted since the page opened.
+  };
 }
 
 // ── Product ───────────────────────────────────────────────────────────────
@@ -158,35 +157,35 @@ enum MealPlanKind {
   yearly;
 
   static MealPlanKind fromId(String? v) => MealPlanKind.values.firstWhere(
-        (e) => e.id == v,
-        orElse: () => MealPlanKind.singleMeal,
-      );
+    (e) => e.id == v,
+    orElse: () => MealPlanKind.singleMeal,
+  );
 
   String get id => switch (this) {
-        MealPlanKind.singleMeal => 'single_meal',
-        MealPlanKind.dayPackage => 'day_package',
-        MealPlanKind.weekly => 'weekly',
-        MealPlanKind.monthly => 'monthly',
-        MealPlanKind.yearly => 'yearly',
-      };
+    MealPlanKind.singleMeal => 'single_meal',
+    MealPlanKind.dayPackage => 'day_package',
+    MealPlanKind.weekly => 'weekly',
+    MealPlanKind.monthly => 'monthly',
+    MealPlanKind.yearly => 'yearly',
+  };
 
   String labelFor(bool isAr) => switch (this) {
-        MealPlanKind.singleMeal => isAr ? 'وجبة' : 'Single meal',
-        MealPlanKind.dayPackage => isAr ? 'باقة يوم' : 'Full day',
-        MealPlanKind.weekly => isAr ? 'اشتراك أسبوعي' : 'Weekly',
-        MealPlanKind.monthly => isAr ? 'اشتراك شهري' : 'Monthly',
-        MealPlanKind.yearly => isAr ? 'اشتراك سنوي' : 'Yearly',
-      };
+    MealPlanKind.singleMeal => isAr ? 'وجبة' : 'Single meal',
+    MealPlanKind.dayPackage => isAr ? 'باقة يوم' : 'Full day',
+    MealPlanKind.weekly => isAr ? 'اشتراك أسبوعي' : 'Weekly',
+    MealPlanKind.monthly => isAr ? 'اشتراك شهري' : 'Monthly',
+    MealPlanKind.yearly => isAr ? 'اشتراك سنوي' : 'Yearly',
+  };
 
   /// Default span. The kitchen may override it — a "weekly" box that runs
   /// five working days is a real product.
   int get defaultDays => switch (this) {
-        MealPlanKind.singleMeal => 1,
-        MealPlanKind.dayPackage => 1,
-        MealPlanKind.weekly => 7,
-        MealPlanKind.monthly => 30,
-        MealPlanKind.yearly => 365,
-      };
+    MealPlanKind.singleMeal => 1,
+    MealPlanKind.dayPackage => 1,
+    MealPlanKind.weekly => 7,
+    MealPlanKind.monthly => 30,
+    MealPlanKind.yearly => 365,
+  };
 }
 
 class VendorProduct {
@@ -271,8 +270,9 @@ class VendorProduct {
         carbs: _d(m['carbs']),
         fat: _d(m['fat']),
         ingredients: (m['ingredients'] ?? '') as String,
-        allergens:
-            ((m['allergens'] as List?) ?? const []).map((e) => '$e').toList(),
+        allergens: ((m['allergens'] as List?) ?? const [])
+            .map((e) => '$e')
+            .toList(),
         options: ((m['options'] as List?) ?? const [])
             .whereType<Map>()
             .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
@@ -282,26 +282,26 @@ class VendorProduct {
       );
 
   Map<String, dynamic> toMap() => {
-        'vendorId': vendorId,
-        'name': name,
-        'description': description,
-        'images': images,
-        'kind': kind.id,
-        'price': price,
-        'durationDays': durationDays,
-        'mealsPerDay': mealsPerDay,
-        'calories': calories,
-        'protein': protein,
-        'carbs': carbs,
-        'fat': fat,
-        'ingredients': ingredients,
-        'allergens': allergens,
-        'options': options.map((o) => o.toMap()).toList(),
-        'isActive': isActive,
-        'createdAt': createdAt == null
-            ? FieldValue.serverTimestamp()
-            : Timestamp.fromDate(createdAt!),
-      };
+    'vendorId': vendorId,
+    'name': name,
+    'description': description,
+    'images': images,
+    'kind': kind.id,
+    'price': price,
+    'durationDays': durationDays,
+    'mealsPerDay': mealsPerDay,
+    'calories': calories,
+    'protein': protein,
+    'carbs': carbs,
+    'fat': fat,
+    'ingredients': ingredients,
+    'allergens': allergens,
+    'options': options.map((o) => o.toMap()).toList(),
+    'isActive': isActive,
+    'createdAt': createdAt == null
+        ? FieldValue.serverTimestamp()
+        : Timestamp.fromDate(createdAt!),
+  };
 }
 
 // ── Product options ───────────────────────────────────────────────────────
@@ -319,27 +319,23 @@ class VendorProduct {
 /// Zero is allowed and means "nothing worth counting" (a sauce swap), not
 /// "unknown".
 class ProductOption {
-  const ProductOption({
-    required this.name,
-    this.price = 0,
-    this.calories = 0,
-  });
+  const ProductOption({required this.name, this.price = 0, this.calories = 0});
 
   final String name;
   final double price;
   final int calories;
 
   factory ProductOption.fromMap(Map<String, dynamic> m) => ProductOption(
-        name: (m['name'] ?? '') as String,
-        price: _d(m['price']),
-        calories: (m['calories'] as num?)?.toInt() ?? 0,
-      );
+    name: (m['name'] ?? '') as String,
+    price: _d(m['price']),
+    calories: (m['calories'] as num?)?.toInt() ?? 0,
+  );
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'price': price,
-        'calories': calories,
-      };
+    'name': name,
+    'price': price,
+    'calories': calories,
+  };
 }
 
 // ── Order ─────────────────────────────────────────────────────────────────
@@ -408,33 +404,33 @@ class MealOrderLine {
       calories + options.fold<int>(0, (s, o) => s + o.calories);
 
   factory MealOrderLine.fromMap(Map<String, dynamic> m) => MealOrderLine(
-        productId: (m['productId'] ?? '') as String,
-        productName: (m['productName'] ?? '') as String,
-        productImage: (m['productImage'] ?? '') as String,
-        kind: MealPlanKind.fromId(m['kind'] as String?),
-        durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
-        calories: (m['calories'] as num?)?.toInt() ?? 0,
-        unitPrice: _d(m['unitPrice']),
-        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
-        options: ((m['options'] as List?) ?? const [])
-            .whereType<Map>()
-            .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
-            .toList(),
-        note: (m['note'] ?? '') as String,
-      );
+    productId: (m['productId'] ?? '') as String,
+    productName: (m['productName'] ?? '') as String,
+    productImage: (m['productImage'] ?? '') as String,
+    kind: MealPlanKind.fromId(m['kind'] as String?),
+    durationDays: (m['durationDays'] as num?)?.toInt() ?? 1,
+    calories: (m['calories'] as num?)?.toInt() ?? 0,
+    unitPrice: _d(m['unitPrice']),
+    quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+    options: ((m['options'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
+        .toList(),
+    note: (m['note'] ?? '') as String,
+  );
 
   Map<String, dynamic> toMap() => {
-        'note': note,
-        'productId': productId,
-        'productName': productName,
-        'productImage': productImage,
-        'kind': kind.id,
-        'durationDays': durationDays,
-        'calories': calories,
-        'unitPrice': unitPrice,
-        'quantity': quantity,
-        'options': options.map((o) => o.toMap()).toList(),
-      };
+    'note': note,
+    'productId': productId,
+    'productName': productName,
+    'productImage': productImage,
+    'kind': kind.id,
+    'durationDays': durationDays,
+    'calories': calories,
+    'unitPrice': unitPrice,
+    'quantity': quantity,
+    'options': options.map((o) => o.toMap()).toList(),
+  };
 }
 
 enum MealOrderStatus {
@@ -446,27 +442,27 @@ enum MealOrderStatus {
   cancelled;
 
   static MealOrderStatus fromId(String? v) => MealOrderStatus.values.firstWhere(
-        (e) => e.id == v,
-        orElse: () => MealOrderStatus.placed,
-      );
+    (e) => e.id == v,
+    orElse: () => MealOrderStatus.placed,
+  );
 
   String get id => switch (this) {
-        MealOrderStatus.placed => 'placed',
-        MealOrderStatus.accepted => 'accepted',
-        MealOrderStatus.preparing => 'preparing',
-        MealOrderStatus.outForDelivery => 'out_for_delivery',
-        MealOrderStatus.delivered => 'delivered',
-        MealOrderStatus.cancelled => 'cancelled',
-      };
+    MealOrderStatus.placed => 'placed',
+    MealOrderStatus.accepted => 'accepted',
+    MealOrderStatus.preparing => 'preparing',
+    MealOrderStatus.outForDelivery => 'out_for_delivery',
+    MealOrderStatus.delivered => 'delivered',
+    MealOrderStatus.cancelled => 'cancelled',
+  };
 
   String labelFor(bool isAr) => switch (this) {
-        MealOrderStatus.placed => isAr ? 'بانتظار القبول' : 'Placed',
-        MealOrderStatus.accepted => isAr ? 'مقبول' : 'Accepted',
-        MealOrderStatus.preparing => isAr ? 'قيد التحضير' : 'Preparing',
-        MealOrderStatus.outForDelivery => isAr ? 'بالطريق' : 'On the way',
-        MealOrderStatus.delivered => isAr ? 'تم التسليم' : 'Delivered',
-        MealOrderStatus.cancelled => isAr ? 'ملغى' : 'Cancelled',
-      };
+    MealOrderStatus.placed => isAr ? 'بانتظار القبول' : 'Placed',
+    MealOrderStatus.accepted => isAr ? 'مقبول' : 'Accepted',
+    MealOrderStatus.preparing => isAr ? 'قيد التحضير' : 'Preparing',
+    MealOrderStatus.outForDelivery => isAr ? 'بالطريق' : 'On the way',
+    MealOrderStatus.delivered => isAr ? 'تم التسليم' : 'Delivered',
+    MealOrderStatus.cancelled => isAr ? 'ملغى' : 'Cancelled',
+  };
 
   /// The player may withdraw only before a kitchen has committed to cooking.
   /// Mirrored in firestore.rules — the rule is what enforces it; this only
@@ -508,21 +504,22 @@ enum MealReceipt {
   disputed;
 
   static MealReceipt fromId(String? v) => MealReceipt.values.firstWhere(
-        (e) => e.id == v,
-        orElse: () => MealReceipt.pending,
-      );
+    (e) => e.id == v,
+    orElse: () => MealReceipt.pending,
+  );
 
   String get id => switch (this) {
-        MealReceipt.pending => 'pending',
-        MealReceipt.confirmed => 'confirmed',
-        MealReceipt.disputed => 'disputed',
-      };
+    MealReceipt.pending => 'pending',
+    MealReceipt.confirmed => 'confirmed',
+    MealReceipt.disputed => 'disputed',
+  };
 
   String labelFor(bool isAr) => switch (this) {
-        MealReceipt.pending => isAr ? 'بانتظار تأكيدك' : 'Awaiting your confirmation',
-        MealReceipt.confirmed => isAr ? 'تم الاستلام' : 'Received',
-        MealReceipt.disputed => isAr ? 'بلاغ: لم يصل' : 'Reported: never arrived',
-      };
+    MealReceipt.pending =>
+      isAr ? 'بانتظار تأكيدك' : 'Awaiting your confirmation',
+    MealReceipt.confirmed => isAr ? 'تم الاستلام' : 'Received',
+    MealReceipt.disputed => isAr ? 'بلاغ: لم يصل' : 'Reported: never arrived',
+  };
 }
 
 class MealOrder {
@@ -647,8 +644,7 @@ class MealOrder {
   /// weaker and noisier signal than an open complaint, and letting the
   /// dispute convert into a rating would close the complaint by turning it
   /// into something the kitchen can simply average away.
-  bool get playerCanRate =>
-      receipt == MealReceipt.confirmed && rating == 0;
+  bool get playerCanRate => receipt == MealReceipt.confirmed && rating == 0;
 
   /// Longest span in the order — a cart mixing a single meal and a monthly
   /// plan runs until the monthly one ends.
@@ -671,69 +667,69 @@ class MealOrder {
   int get itemCount => lines.fold<int>(0, (s, l) => s + l.quantity);
 
   factory MealOrder.fromMap(String id, Map<String, dynamic> m) => MealOrder(
-        id: id,
-        vendorId: (m['vendorId'] ?? '') as String,
-        uid: (m['uid'] ?? '') as String,
-        playerName: (m['playerName'] ?? '') as String,
-        phone: (m['phone'] ?? '') as String,
-        address: (m['address'] ?? '') as String,
-        note: (m['note'] ?? '') as String,
-        allergies: (m['allergies'] ?? '') as String,
-        lines: ((m['lines'] as List?) ?? const [])
-            .whereType<Map>()
-            .map((e) => MealOrderLine.fromMap(Map<String, dynamic>.from(e)))
-            .toList(),
-        totalAmount: _d(m['totalAmount']),
-        commission: _d(m['commission']),
-        status: MealOrderStatus.fromId(m['status'] as String?),
-        startDate: _dt(m['startDate']),
-        createdAt: _dt(m['createdAt']),
-        updatedAt: _dt(m['updatedAt']),
-        // Every order written before this feature existed has no 'receipt'
-        // field at all, and fromId defaults a missing value to pending. That
-        // is the right reading: nobody ever asked those players anything.
-        receipt: MealReceipt.fromId(m['receipt'] as String?),
-        deliveredAt: _dt(m['deliveredAt']),
-        receiptAt: _dt(m['receiptAt']),
-        disputeNote: (m['disputeNote'] ?? '') as String,
-        rating: (m['rating'] as num?)?.toInt() ?? 0,
-        ratingComment: (m['ratingComment'] ?? '') as String,
-        ratedAt: _dt(m['ratedAt']),
-      );
+    id: id,
+    vendorId: (m['vendorId'] ?? '') as String,
+    uid: (m['uid'] ?? '') as String,
+    playerName: (m['playerName'] ?? '') as String,
+    phone: (m['phone'] ?? '') as String,
+    address: (m['address'] ?? '') as String,
+    note: (m['note'] ?? '') as String,
+    allergies: (m['allergies'] ?? '') as String,
+    lines: ((m['lines'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => MealOrderLine.fromMap(Map<String, dynamic>.from(e)))
+        .toList(),
+    totalAmount: _d(m['totalAmount']),
+    commission: _d(m['commission']),
+    status: MealOrderStatus.fromId(m['status'] as String?),
+    startDate: _dt(m['startDate']),
+    createdAt: _dt(m['createdAt']),
+    updatedAt: _dt(m['updatedAt']),
+    // Every order written before this feature existed has no 'receipt'
+    // field at all, and fromId defaults a missing value to pending. That
+    // is the right reading: nobody ever asked those players anything.
+    receipt: MealReceipt.fromId(m['receipt'] as String?),
+    deliveredAt: _dt(m['deliveredAt']),
+    receiptAt: _dt(m['receiptAt']),
+    disputeNote: (m['disputeNote'] ?? '') as String,
+    rating: (m['rating'] as num?)?.toInt() ?? 0,
+    ratingComment: (m['ratingComment'] ?? '') as String,
+    ratedAt: _dt(m['ratedAt']),
+  );
 
   Map<String, dynamic> toMap() => {
-        'vendorId': vendorId,
-        'uid': uid,
-        'playerName': playerName,
-        'phone': phone,
-        'address': address,
-        'note': note,
-        'allergies': allergies,
-        'lines': lines.map((l) => l.toMap()).toList(),
-        // Denormalised so the kitchen's list can show "3 items" without
-        // walking every line, and so a rule can guard the figure the player
-        // agreed to — see firestore.rules, which refuses an update that
-        // changes totalAmount.
-        'itemCount': itemCount,
-        'totalAmount': totalAmount,
-        'commission': commission,
-        'status': status.id,
-        // Written at creation so the field exists from the start. A rule that
-        // has to cope with both "absent" and "pending" is a rule with two
-        // branches, and the second one is the branch nobody tests.
-        'receipt': receipt.id,
-        'rating': rating,
-        if (deliveredAt != null) 'deliveredAt': Timestamp.fromDate(deliveredAt!),
-        if (receiptAt != null) 'receiptAt': Timestamp.fromDate(receiptAt!),
-        if (disputeNote.isNotEmpty) 'disputeNote': disputeNote,
-        if (ratingComment.isNotEmpty) 'ratingComment': ratingComment,
-        if (ratedAt != null) 'ratedAt': Timestamp.fromDate(ratedAt!),
-        if (startDate != null) 'startDate': Timestamp.fromDate(startDate!),
-        'createdAt': createdAt == null
-            ? FieldValue.serverTimestamp()
-            : Timestamp.fromDate(createdAt!),
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+    'vendorId': vendorId,
+    'uid': uid,
+    'playerName': playerName,
+    'phone': phone,
+    'address': address,
+    'note': note,
+    'allergies': allergies,
+    'lines': lines.map((l) => l.toMap()).toList(),
+    // Denormalised so the kitchen's list can show "3 items" without
+    // walking every line, and so a rule can guard the figure the player
+    // agreed to — see firestore.rules, which refuses an update that
+    // changes totalAmount.
+    'itemCount': itemCount,
+    'totalAmount': totalAmount,
+    'commission': commission,
+    'status': status.id,
+    // Written at creation so the field exists from the start. A rule that
+    // has to cope with both "absent" and "pending" is a rule with two
+    // branches, and the second one is the branch nobody tests.
+    'receipt': receipt.id,
+    'rating': rating,
+    if (deliveredAt != null) 'deliveredAt': Timestamp.fromDate(deliveredAt!),
+    if (receiptAt != null) 'receiptAt': Timestamp.fromDate(receiptAt!),
+    if (disputeNote.isNotEmpty) 'disputeNote': disputeNote,
+    if (ratingComment.isNotEmpty) 'ratingComment': ratingComment,
+    if (ratedAt != null) 'ratedAt': Timestamp.fromDate(ratedAt!),
+    if (startDate != null) 'startDate': Timestamp.fromDate(startDate!),
+    'createdAt': createdAt == null
+        ? FieldValue.serverTimestamp()
+        : Timestamp.fromDate(createdAt!),
+    'updatedAt': FieldValue.serverTimestamp(),
+  };
 }
 
 // ── Parsing helpers ───────────────────────────────────────────────────────
@@ -741,6 +737,5 @@ class MealOrder {
 double _d(dynamic v) =>
     v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
-DateTime? _dt(dynamic v) => v is Timestamp
-    ? v.toDate()
-    : (v is String ? DateTime.tryParse(v) : null);
+DateTime? _dt(dynamic v) =>
+    v is Timestamp ? v.toDate() : (v is String ? DateTime.tryParse(v) : null);

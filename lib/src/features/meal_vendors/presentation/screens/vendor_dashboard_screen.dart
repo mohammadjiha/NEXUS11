@@ -81,12 +81,12 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     if (bytes == null || !mounted) return;
 
     void setBusy(bool v) => setState(() {
-          if (slot == 'logo') {
-            _logoUploading = v;
-          } else {
-            _coverUploading = v;
-          }
-        });
+      if (slot == 'logo') {
+        _logoUploading = v;
+      } else {
+        _coverUploading = v;
+      }
+    });
 
     setBusy(true);
     final url = await VendorImageService.upload(
@@ -133,16 +133,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         bottom: false,
         child: vid.when(
           loading: () => const SkeletonListPage(count: 4),
-          error: (_, _) => _problem(
-            L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك'),
-          ),
+          error: (_, _) =>
+              _problem(L.t('Could not load your kitchen', 'تعذّر تحميل مطبخك')),
           data: (vendorId) {
             if (vendorId == null || vendorId.isEmpty) {
               // Reachable: an account carrying role `vendor` but no vendorId
               // yet, between the super admin creating it and linking it.
               return _problem(
-                L.t('This account is not linked to a kitchen yet',
-                    'هذا الحساب لسا مش مربوط بمطبخ'),
+                L.t(
+                  'This account is not linked to a kitchen yet',
+                  'هذا الحساب لسا مش مربوط بمطبخ',
+                ),
               );
             }
             return Column(
@@ -178,7 +179,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          NxSpace.lg, NxSpace.md, NxSpace.lg, NxSpace.sm),
+        NxSpace.lg,
+        NxSpace.md,
+        NxSpace.lg,
+        NxSpace.sm,
+      ),
       child: Row(
         children: [
           // Tap the logo to change it — the thing you tap to change a
@@ -229,8 +234,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: NxColor.ground, width: 2),
                       ),
-                      child: Icon(Icons.edit_rounded,
-                          size: NxIconSize.xs, color: NxColor.onBrand),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        size: NxIconSize.xs,
+                        color: NxColor.onBrand,
+                      ),
                     ),
                   ),
               ],
@@ -304,8 +312,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// it; tap again to go back to every order in progress. One control for one
   /// decision (Hick's law) — the old pill row that duplicated it is gone.
   Widget _stats(int fresh, int cooking, int doneToday) {
-    Widget card(_Filter f, int n, String label, IconData icon,
-        {bool hot = false}) {
+    Widget card(
+      _Filter f,
+      int n,
+      String label,
+      IconData icon, {
+      bool hot = false,
+    }) {
       final selected = _filter == f;
       return Expanded(
         child: NxPulse(
@@ -343,15 +356,27 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
     return Row(
       children: [
-        card(_Filter.fresh, fresh, L.t('New', 'جديدة'),
-            Icons.notifications_active_rounded,
-            hot: fresh > 0),
+        card(
+          _Filter.fresh,
+          fresh,
+          L.t('New', 'جديدة'),
+          Icons.notifications_active_rounded,
+          hot: fresh > 0,
+        ),
         SizedBox(width: NxSpace.xs),
-        card(_Filter.cooking, cooking, L.t('Active', 'شغّالة'),
-            Icons.local_fire_department_rounded),
+        card(
+          _Filter.cooking,
+          cooking,
+          L.t('Active', 'شغّالة'),
+          Icons.local_fire_department_rounded,
+        ),
         SizedBox(width: NxSpace.xs),
-        card(_Filter.done, doneToday, L.t('Done today', 'خلصت اليوم'),
-            Icons.check_circle_rounded),
+        card(
+          _Filter.done,
+          doneToday,
+          L.t('Done today', 'خلصت اليوم'),
+          Icons.check_circle_rounded,
+        ),
       ],
     );
   }
@@ -359,16 +384,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// Says what the list is showing — a filter you cannot see is one you
   /// forget you set.
   Widget _listTitle(int count) => NxSectionHeader(
-        switch (_filter) {
-          null => L.t('In progress', 'الطلبات الشغّالة'),
-          _Filter.fresh => L.t('New orders', 'الطلبات الجديدة'),
-          _Filter.cooking => L.t('Being prepared', 'قيد التجهيز والتوصيل'),
-          _Filter.done => L.t('Finished', 'المنتهية'),
-        },
-        count: count,
-        actionLabel: _filter == null ? null : L.t('Show all', 'عرض الكل'),
-        onAction: () => setState(() => _filter = null),
-      );
+    switch (_filter) {
+      null => L.t('In progress', 'الطلبات الشغّالة'),
+      _Filter.fresh => L.t('New orders', 'الطلبات الجديدة'),
+      _Filter.cooking => L.t('Being prepared', 'قيد التجهيز والتوصيل'),
+      _Filter.done => L.t('Finished', 'المنتهية'),
+    },
+    count: count,
+    actionLabel: _filter == null ? null : L.t('Show all', 'عرض الكل'),
+    onAction: () => setState(() => _filter = null),
+  );
 
   /// Floating dark tab bar.
   Widget _bottomNav() {
@@ -412,7 +437,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       top: false,
       child: Container(
         margin: EdgeInsets.fromLTRB(
-            NxSpace.xl, NxSpace.xxs, NxSpace.xl, NxSpace.sm),
+          NxSpace.xl,
+          NxSpace.xxs,
+          NxSpace.xl,
+          NxSpace.sm,
+        ),
         padding: EdgeInsets.all(NxSpace.xxs * 1.5),
         decoration: BoxDecoration(
           color: NxColor.ink,
@@ -435,9 +464,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final stream = ref.watch(_vendorOrdersProvider(vendorId));
     return stream.when(
       loading: () => const SkeletonListPage(count: 4),
-      error: (e, _) => _problem(
-        L.t('Could not load orders', 'تعذّر تحميل الطلبات'),
-      ),
+      error: (e, _) =>
+          _problem(L.t('Could not load orders', 'تعذّر تحميل الطلبات')),
       data: (all) {
         const done = {MealOrderStatus.delivered, MealOrderStatus.cancelled};
         const cooking = {
@@ -445,12 +473,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           MealOrderStatus.preparing,
           MealOrderStatus.outForDelivery,
         };
-        final list = all.where((o) => switch (_filter) {
-              null => !done.contains(o.status),
-              _Filter.fresh => o.status == MealOrderStatus.placed,
-              _Filter.cooking => cooking.contains(o.status),
-              _Filter.done => done.contains(o.status),
-            }).toList();
+        final list = all
+            .where(
+              (o) => switch (_filter) {
+                null => !done.contains(o.status),
+                _Filter.fresh => o.status == MealOrderStatus.placed,
+                _Filter.cooking => cooking.contains(o.status),
+                _Filter.done => done.contains(o.status),
+              },
+            )
+            .toList();
         final now = DateTime.now();
         bool today(DateTime? d) =>
             d != null &&
@@ -458,13 +490,19 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             d.month == now.month &&
             d.day == now.day;
         final doneToday = all
-            .where((o) =>
-                o.status == MealOrderStatus.delivered &&
-                today(o.deliveredAt ?? o.updatedAt))
+            .where(
+              (o) =>
+                  o.status == MealOrderStatus.delivered &&
+                  today(o.deliveredAt ?? o.updatedAt),
+            )
             .length;
         return ListView(
           padding: EdgeInsets.fromLTRB(
-              NxSpace.gutter, NxSpace.xxs, NxSpace.gutter, NxSpace.xl),
+            NxSpace.gutter,
+            NxSpace.xxs,
+            NxSpace.gutter,
+            NxSpace.xl,
+          ),
           children: [
             _stats(
               all.where((o) => o.status == MealOrderStatus.placed).length,
@@ -507,8 +545,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         accent: true,
         icon: Icons.restaurant_menu_rounded,
         title: L.t('Add your first dish', 'أضف أول صنف'),
-        message: L.t('Players can only order what is on your menu',
-            'اللاعبين ما بيقدروا يطلبوا إلا الأصناف يلي بقائمتك'),
+        message: L.t(
+          'Players can only order what is on your menu',
+          'اللاعبين ما بيقدروا يطلبوا إلا الأصناف يلي بقائمتك',
+        ),
         actionLabel: L.t('Open the menu', 'افتح القائمة'),
         actionIcon: Icons.add_rounded,
         onAction: () => setState(() => _tab = 1),
@@ -517,8 +557,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     return NxEmptyState(
       icon: Icons.notifications_none_rounded,
       message: L.t(
-          "No orders right now — you'll get a notification when one arrives",
-          'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب'),
+        "No orders right now — you'll get a notification when one arrives",
+        'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب',
+      ),
     );
   }
 
@@ -527,7 +568,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final when = t == null
         ? ''
         : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    final shortId = o.id.length >= 5 ? o.id.substring(0, 5).toUpperCase() : o.id;
+    final shortId = o.id.length >= 5
+        ? o.id.substring(0, 5).toUpperCase()
+        : o.id;
     return NxCard(
       margin: EdgeInsets.only(bottom: NxSpace.sm),
       child: Column(
@@ -583,8 +626,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                       children: [
                         Text(
                           l.productName,
-                          style: NxType.body
-                              .copyWith(fontWeight: NxType.emphasis),
+                          style: NxType.body.copyWith(
+                            fontWeight: NxType.emphasis,
+                          ),
                         ),
                         // The extras are part of the instruction.
                         if (l.options.isNotEmpty)
@@ -654,7 +698,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // The four fields, and only these four.
           NxInset(
             padding: EdgeInsets.fromLTRB(
-                NxSpace.sm, NxSpace.sm, NxSpace.sm, NxSpace.xxs),
+              NxSpace.sm,
+              NxSpace.sm,
+              NxSpace.sm,
+              NxSpace.xxs,
+            ),
             child: Column(
               children: [
                 _line(Icons.person_outline_rounded, o.playerName),
@@ -664,8 +712,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 if (o.startDate != null)
                   _line(
                     Icons.event_outlined,
-                    L.t('Starts ${_d(o.startDate!)}',
-                        'يبدأ ${_d(o.startDate!)}'),
+                    L.t(
+                      'Starts ${_d(o.startDate!)}',
+                      'يبدأ ${_d(o.startDate!)}',
+                    ),
                   ),
               ],
             ),
@@ -732,18 +782,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       // status, updatedAt, and on the last step deliveredAt. The rules hold
       // the kitchen to exactly these three keys — deliberately NOT `receipt`,
       // which is the player's word and not the kitchen's.
-      await FirebaseFirestore.instance
-          .collection('mealOrders')
-          .doc(o.id)
-          .update({
-        'status': next.id,
-        // Written once, by the kitchen, and never touched again. This is what
-        // the 24-hour auto-confirm counts from — not `updatedAt`, which moves
-        // on every write and would let any later edit quietly restart the
-        // player's window to object.
-        if (isDelivery) 'deliveredAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      await FirebaseFirestore.instance.collection('mealOrders').doc(o.id).update(
+        {
+          'status': next.id,
+          // Written once, by the kitchen, and never touched again. This is what
+          // the 24-hour auto-confirm counts from — not `updatedAt`, which moves
+          // on every write and would let any later edit quietly restart the
+          // player's window to object.
+          if (isDelivery) 'deliveredAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      );
 
       // No notification is written from here.
       //
@@ -774,22 +823,22 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final isAr = L.isAr;
     final (Color c, IconData icon, String text) = switch (o.receipt) {
       MealReceipt.pending => (
-          NxColor.muted,
-          Icons.hourglass_empty_rounded,
-          isAr
-              ? 'بانتظار تأكيد العميل — يتأكّد تلقائياً بعد ٢٤ ساعة'
-              : 'Awaiting the customer — auto-confirms after 24 hours',
-        ),
+        NxColor.muted,
+        Icons.hourglass_empty_rounded,
+        isAr
+            ? 'بانتظار تأكيد العميل — يتأكّد تلقائياً بعد ٢٤ ساعة'
+            : 'Awaiting the customer — auto-confirms after 24 hours',
+      ),
       MealReceipt.confirmed => (
-          NxColor.good,
-          Icons.check_circle_rounded,
-          isAr ? 'العميل أكّد الاستلام' : 'Customer confirmed receipt',
-        ),
+        NxColor.good,
+        Icons.check_circle_rounded,
+        isAr ? 'العميل أكّد الاستلام' : 'Customer confirmed receipt',
+      ),
       MealReceipt.disputed => (
-          NxColor.bad,
-          Icons.flag_rounded,
-          isAr ? 'العميل بلّغ إنه ما وصله' : 'Customer reports it never arrived',
-        ),
+        NxColor.bad,
+        Icons.flag_rounded,
+        isAr ? 'العميل بلّغ إنه ما وصله' : 'Customer reports it never arrived',
+      ),
     };
     return NxNotice(
       color: c,
@@ -826,30 +875,32 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   // ── Pieces ──────────────────────────────────────────────────────────────
 
   Widget _line(IconData icon, String text) => Padding(
-        padding: EdgeInsets.only(bottom: NxSpace.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: NxIconSize.sm, color: NxColor.muted),
-            SizedBox(width: NxSpace.xs),
-            Expanded(child: Text(text, style: NxType.body)),
-          ],
-        ),
-      );
+    padding: EdgeInsets.only(bottom: NxSpace.xs),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: NxIconSize.sm, color: NxColor.muted),
+        SizedBox(width: NxSpace.xs),
+        Expanded(child: Text(text, style: NxType.body)),
+      ],
+    ),
+  );
 
   Widget _statusChip(MealOrderStatus s) => NxChip(
-        s.labelFor(L.isAr),
-        color: switch (s) {
-          // brandInk, not brand: this is text on a pale tint.
-          MealOrderStatus.placed => NxColor.brandInk,
-          MealOrderStatus.delivered => NxColor.good,
-          MealOrderStatus.cancelled => NxColor.bad,
-          _ => NxColor.neutral,
-        },
-      );
+    s.labelFor(L.isAr),
+    color: switch (s) {
+      // brandInk, not brand: this is text on a pale tint.
+      MealOrderStatus.placed => NxColor.brandInk,
+      MealOrderStatus.delivered => NxColor.good,
+      MealOrderStatus.cancelled => NxColor.bad,
+      _ => NxColor.neutral,
+    },
+  );
 
   Widget _problem(String text, {IconData icon = Icons.error_outline_rounded}) =>
-      Center(child: NxEmptyState(icon: icon, message: text));
+      Center(
+        child: NxEmptyState(icon: icon, message: text),
+      );
 
   static String _d(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'
@@ -866,13 +917,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 final _myVendorIdProvider = FutureProvider.autoDispose<String?>((ref) async {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return null;
-  final snap =
-      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+  final snap = await FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .get();
   return snap.data()?['vendorId'] as String?;
 });
 
-final _vendorProvider =
-    StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
+final _vendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((
+  ref,
+  vid,
+) {
   return FirebaseFirestore.instance
       .collection('vendors')
       .doc(vid)
@@ -886,18 +941,19 @@ final _vendorProvider =
 /// legal. Firestore evaluates the rules against every document a query would
 /// return, so an unconstrained read of `mealOrders` is refused outright
 /// rather than quietly trimmed.
-final _vendorOrdersProvider =
-    StreamProvider.autoDispose.family<List<MealOrder>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('mealOrders')
-      .where('vendorId', isEqualTo: vid)
-      .orderBy('createdAt', descending: true)
-      .limit(200)
-      .snapshots()
-      .map((q) =>
-          q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
-});
-
+final _vendorOrdersProvider = StreamProvider.autoDispose
+    .family<List<MealOrder>, String>((ref, vid) {
+      return FirebaseFirestore.instance
+          .collection('mealOrders')
+          .where('vendorId', isEqualTo: vid)
+          .orderBy('createdAt', descending: true)
+          .limit(200)
+          .snapshots()
+          .map(
+            (q) =>
+                q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
+          );
+    });
 
 /// Which slice of the orders the list shows. Null means every order still
 /// in progress (new + active).
@@ -905,12 +961,13 @@ enum _Filter { fresh, cooking, done }
 
 /// Dishes this kitchen has switched on — the empty state's question is
 /// "can anyone order from you at all?".
-final _activeDishCountProvider =
-    StreamProvider.autoDispose.family<int, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendorProducts')
-      .where('vendorId', isEqualTo: vid)
-      .where('isActive', isEqualTo: true)
-      .snapshots()
-      .map((q) => q.size);
-});
+final _activeDishCountProvider = StreamProvider.autoDispose.family<int, String>(
+  (ref, vid) {
+    return FirebaseFirestore.instance
+        .collection('vendorProducts')
+        .where('vendorId', isEqualTo: vid)
+        .where('isActive', isEqualTo: true)
+        .snapshots()
+        .map((q) => q.size);
+  },
+);

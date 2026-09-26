@@ -44,24 +44,30 @@ class VendorStorefrontScreen extends ConsumerWidget {
           _cover(context),
           SliverToBoxAdapter(child: _identity(context)),
           menu.when(
-            loading: () => const SliverToBoxAdapter(
-              child: SkeletonListPage(count: 4),
-            ),
+            loading: () =>
+                const SliverToBoxAdapter(child: SkeletonListPage(count: 4)),
             error: (_, _) => SliverToBoxAdapter(
-              child: _note(L.t('Could not load the menu',
-                  'تعذّر تحميل القائمة')),
+              child: _note(
+                L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
+              ),
             ),
             data: (items) {
               if (items.isEmpty) {
                 return SliverToBoxAdapter(
-                  child: _note(L.t('This kitchen has nothing listed yet',
-                      'هذا المطبخ ما نزّل أصناف لحد الآن')),
+                  child: _note(
+                    L.t(
+                      'This kitchen has nothing listed yet',
+                      'هذا المطبخ ما نزّل أصناف لحد الآن',
+                    ),
+                  ),
                 );
               }
               final sorted = [...items];
               if (target > 0) {
-                sorted.sort((a, b) =>
-                    b.matchScore(target).compareTo(a.matchScore(target)));
+                sorted.sort(
+                  (a, b) =>
+                      b.matchScore(target).compareTo(a.matchScore(target)),
+                );
               }
               return SliverPadding(
                 padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
@@ -106,8 +112,11 @@ class VendorStorefrontScreen extends ConsumerWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.arrow_back_rounded,
-                color: Colors.white, size: 16.sp),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              color: Colors.white,
+              size: 16.sp,
+            ),
           ),
         ),
       ),
@@ -125,119 +134,121 @@ class VendorStorefrontScreen extends ConsumerWidget {
   }
 
   Widget _coverFallback() => Container(
-        color: VendorAvatar.colourFor(vendor.id).withValues(alpha: 0.85),
-        alignment: Alignment.center,
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          size: 34.sp,
-          color: Colors.white.withValues(alpha: 0.35),
-        ),
-      );
+    color: VendorAvatar.colourFor(vendor.id).withValues(alpha: 0.85),
+    alignment: Alignment.center,
+    child: Icon(
+      Icons.restaurant_menu_rounded,
+      size: 34.sp,
+      color: Colors.white.withValues(alpha: 0.35),
+    ),
+  );
 
   // ── Who they are ────────────────────────────────────────────────────────
 
   Widget _identity(BuildContext context) => Container(
-        color: Colors.white,
-        padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    color: Colors.white,
+    padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                VendorAvatar(
-                  name: vendor.name,
-                  vendorId: vendor.id,
-                  logoUrl: vendor.logoUrl,
-                  size: 16.w,
-                ),
-                SizedBox(width: 3.5.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vendor.name,
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w900,
-                          color: NexusPalette.ink,
-                          letterSpacing: -0.6,
-                        ),
-                      ),
-                      if (vendor.description.trim().isNotEmpty) ...[
-                        SizedBox(height: 0.4.h),
-                        Text(
-                          vendor.description,
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            color: NexusPalette.muted,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+            VendorAvatar(
+              name: vendor.name,
+              vendorId: vendor.id,
+              logoUrl: vendor.logoUrl,
+              size: 16.w,
             ),
-            SizedBox(height: 1.6.h),
-            // Shown only once somebody has actually rated. ratingAvg is null
-            // rather than 0 for exactly this reason — a new kitchen would
-            // otherwise display "0.0 ★", which reads as a terrible kitchen
-            // instead of an unrated one.
-            if (vendor.ratingAvg != null)
-              _fact(
-                Icons.star_rounded,
-                L.t(
-                  '${vendor.ratingAvg!.toStringAsFixed(1)} from '
-                      '${vendor.ratingCount} ratings',
-                  '${vendor.ratingAvg!.toStringAsFixed(1)} من '
-                      '${vendor.ratingCount} تقييم',
-                ),
+            SizedBox(width: 3.5.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    vendor.name,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w900,
+                      color: NexusPalette.ink,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  if (vendor.description.trim().isNotEmpty) ...[
+                    SizedBox(height: 0.4.h),
+                    Text(
+                      vendor.description,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        color: NexusPalette.muted,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            if (vendor.areas.isNotEmpty)
-              _fact(Icons.place_outlined, vendor.areas.join('، ')),
-            if (vendor.minOrderAmount > 0)
-              _fact(
-                Icons.shopping_bag_outlined,
-                L.t('Minimum order ${_money(vendor.minOrderAmount)} JD',
-                    'حد أدنى للطلب ${_money(vendor.minOrderAmount)} د.أ'),
-              ),
-            if (normalizePhone(vendor.phone).length > 6)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _call(vendor.phone),
-                child: _fact(
-                  Icons.phone_rounded,
-                  L.t('Call the kitchen', 'اتّصل بالمطبخ'),
-                  colour: NexusPalette.brand,
-                ),
-              ),
+            ),
           ],
         ),
-      );
+        SizedBox(height: 1.6.h),
+        // Shown only once somebody has actually rated. ratingAvg is null
+        // rather than 0 for exactly this reason — a new kitchen would
+        // otherwise display "0.0 ★", which reads as a terrible kitchen
+        // instead of an unrated one.
+        if (vendor.ratingAvg != null)
+          _fact(
+            Icons.star_rounded,
+            L.t(
+              '${vendor.ratingAvg!.toStringAsFixed(1)} from '
+                  '${vendor.ratingCount} ratings',
+              '${vendor.ratingAvg!.toStringAsFixed(1)} من '
+                  '${vendor.ratingCount} تقييم',
+            ),
+          ),
+        if (vendor.areas.isNotEmpty)
+          _fact(Icons.place_outlined, vendor.areas.join('، ')),
+        if (vendor.minOrderAmount > 0)
+          _fact(
+            Icons.shopping_bag_outlined,
+            L.t(
+              'Minimum order ${_money(vendor.minOrderAmount)} JD',
+              'حد أدنى للطلب ${_money(vendor.minOrderAmount)} د.أ',
+            ),
+          ),
+        if (normalizePhone(vendor.phone).length > 6)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _call(vendor.phone),
+            child: _fact(
+              Icons.phone_rounded,
+              L.t('Call the kitchen', 'اتّصل بالمطبخ'),
+              colour: NexusPalette.brand,
+            ),
+          ),
+      ],
+    ),
+  );
 
   Widget _fact(IconData icon, String text, {Color? colour}) => Padding(
-        padding: EdgeInsets.only(bottom: 0.8.h),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 15.sp, color: colour ?? NexusPalette.muted),
-            SizedBox(width: 2.w),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  height: 1.5,
-                  fontWeight: colour == null ? FontWeight.w400 : FontWeight.w800,
-                  color: colour ?? NexusPalette.ink,
-                ),
-              ),
+    padding: EdgeInsets.only(bottom: 0.8.h),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15.sp, color: colour ?? NexusPalette.muted),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              height: 1.5,
+              fontWeight: colour == null ? FontWeight.w400 : FontWeight.w800,
+              color: colour ?? NexusPalette.ink,
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Future<void> _call(String phone) async {
     final uri = Uri.parse('tel:${normalizePhone(phone)}');
@@ -294,10 +305,8 @@ class VendorStorefrontScreen extends ConsumerWidget {
                 height: 20.h,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                placeholder: (_, _) => Container(
-                  height: 20.h,
-                  color: NexusPalette.fill,
-                ),
+                placeholder: (_, _) =>
+                    Container(height: 20.h, color: NexusPalette.fill),
                 // A listing whose photo 404s must not leave a hole where the
                 // name should be — the card collapses to its text form.
                 errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -350,10 +359,16 @@ class VendorStorefrontScreen extends ConsumerWidget {
                     spacing: 2.w,
                     runSpacing: 0.8.h,
                     children: [
-                      _chip('${p.calories}', L.t('kcal', 'سعرة'),
-                          NexusPalette.brand),
-                      _chip('${_money(p.protein)}g', L.t('protein', 'بروتين'),
-                          NexusPalette.protein),
+                      _chip(
+                        '${p.calories}',
+                        L.t('kcal', 'سعرة'),
+                        NexusPalette.brand,
+                      ),
+                      _chip(
+                        '${_money(p.protein)}g',
+                        L.t('protein', 'بروتين'),
+                        NexusPalette.protein,
+                      ),
                       _chip(p.kind.labelFor(L.isAr), '', NexusPalette.muted),
                     ],
                   ),
@@ -363,10 +378,14 @@ class VendorStorefrontScreen extends ConsumerWidget {
                       diff.abs() <= 50
                           ? L.t('Matches your plan', 'مطابقة لخطّتك')
                           : diff > 0
-                              ? L.t('$diff kcal over your plan',
-                                  'أعلى من خطّتك بـ$diff سعرة')
-                              : L.t('${-diff} kcal under your plan',
-                                  'أقل من خطّتك بـ${-diff} سعرة'),
+                          ? L.t(
+                              '$diff kcal over your plan',
+                              'أعلى من خطّتك بـ$diff سعرة',
+                            )
+                          : L.t(
+                              '${-diff} kcal under your plan',
+                              'أقل من خطّتك بـ${-diff} سعرة',
+                            ),
                       style: TextStyle(
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
@@ -386,29 +405,29 @@ class VendorStorefrontScreen extends ConsumerWidget {
   }
 
   Widget _chip(String value, String label, Color colour) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
-        decoration: BoxDecoration(
-          color: colour.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(
-          label.isEmpty ? value : '$value $label',
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w800,
-            color: colour,
-          ),
-        ),
-      );
+    padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+    decoration: BoxDecoration(
+      color: colour.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      label.isEmpty ? value : '$value $label',
+      style: TextStyle(
+        fontSize: 13.sp,
+        fontWeight: FontWeight.w800,
+        color: colour,
+      ),
+    ),
+  );
 
   Widget _note(String text) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-        ),
-      );
+    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+    ),
+  );
 
   static String _money(double v) =>
       v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
@@ -419,13 +438,16 @@ class VendorStorefrontScreen extends ConsumerWidget {
 /// Scoped by vendorId rather than filtering the whole market in the client:
 /// a player who opens one kitchen should not pay to download every other
 /// kitchen's menu to do it.
-final vendorMenuProvider =
-    StreamProvider.autoDispose.family<List<VendorProduct>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendorProducts')
-      .where('vendorId', isEqualTo: vid)
-      .where('isActive', isEqualTo: true)
-      .snapshots()
-      .map((s) =>
-          s.docs.map((d) => VendorProduct.fromMap(d.id, d.data())).toList());
-});
+final vendorMenuProvider = StreamProvider.autoDispose
+    .family<List<VendorProduct>, String>((ref, vid) {
+      return FirebaseFirestore.instance
+          .collection('vendorProducts')
+          .where('vendorId', isEqualTo: vid)
+          .where('isActive', isEqualTo: true)
+          .snapshots()
+          .map(
+            (s) => s.docs
+                .map((d) => VendorProduct.fromMap(d.id, d.data()))
+                .toList(),
+          );
+    });

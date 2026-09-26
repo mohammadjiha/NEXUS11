@@ -23,11 +23,10 @@ Future<void> showVendorSettingsSheet(
   BuildContext context,
   MealVendor vendor, {
   required VoidCallback onChangeCover,
-}) =>
-    showNxSheet<void>(
-      context,
-      (_) => _VendorSettingsSheet(vendor: vendor, onChangeCover: onChangeCover),
-    );
+}) => showNxSheet<void>(
+  context,
+  (_) => _VendorSettingsSheet(vendor: vendor, onChangeCover: onChangeCover),
+);
 
 class _VendorSettingsSheet extends ConsumerWidget {
   const _VendorSettingsSheet({
@@ -173,10 +172,7 @@ class _VendorSettingsSheet extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d, false),
-            child: Text(
-              L.t('Cancel', 'إلغاء'),
-              style: NxType.body,
-            ),
+            child: Text(L.t('Cancel', 'إلغاء'), style: NxType.body),
           ),
           TextButton(
             onPressed: () => Navigator.pop(d, true),
@@ -197,8 +193,10 @@ class _VendorSettingsSheet extends ConsumerWidget {
     if (typed != vendor.name.trim()) {
       AppSnackbar.error(
         context,
-        L.t('The name does not match — nothing was deleted',
-            'الاسم مش مطابق — ما انحذف شي'),
+        L.t(
+          'The name does not match — nothing was deleted',
+          'الاسم مش مطابق — ما انحذف شي',
+        ),
       );
       return;
     }
@@ -224,10 +222,14 @@ class _VendorSettingsSheet extends ConsumerWidget {
         AppSnackbar.error(
           context,
           e.code == 'failed-precondition'
-              ? L.t('The name does not match — nothing was deleted',
-                  'الاسم مش مطابق — ما انحذف شي')
-              : L.t('Could not delete. Check your connection and try again.',
-                  'تعذّر الحذف. تأكد من الإنترنت وجرّب مرة تانية.'),
+              ? L.t(
+                  'The name does not match — nothing was deleted',
+                  'الاسم مش مطابق — ما انحذف شي',
+                )
+              : L.t(
+                  'Could not delete. Check your connection and try again.',
+                  'تعذّر الحذف. تأكد من الإنترنت وجرّب مرة تانية.',
+                ),
         );
       }
       return;
@@ -236,8 +238,10 @@ class _VendorSettingsSheet extends ConsumerWidget {
       if (context.mounted) {
         AppSnackbar.error(
           context,
-          L.t('Could not delete. Check your connection and try again.',
-              'تعذّر الحذف. تأكد من الإنترنت وجرّب مرة تانية.'),
+          L.t(
+            'Could not delete. Check your connection and try again.',
+            'تعذّر الحذف. تأكد من الإنترنت وجرّب مرة تانية.',
+          ),
         );
       }
       return;
@@ -256,8 +260,10 @@ class _VendorSettingsSheet extends ConsumerWidget {
   }
 
   static Future<void> _open(BuildContext context, String url) async {
-    final ok = await launchUrl(Uri.parse(url),
-        mode: LaunchMode.externalApplication);
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
     if (!ok && context.mounted) {
       AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
     }

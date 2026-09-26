@@ -73,21 +73,30 @@ class VendorMenuScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.restaurant_menu_rounded,
-                        size: 30.sp, color: NexusPalette.line),
+                    Icon(
+                      Icons.restaurant_menu_rounded,
+                      size: 30.sp,
+                      color: NexusPalette.line,
+                    ),
                     SizedBox(height: 1.5.h),
                     Text(
                       L.t('Your menu is empty', 'قائمتك فاضية'),
-                      style:
-                          TextStyle(fontSize: 16.sp, color: NexusPalette.ink),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        color: NexusPalette.ink,
+                      ),
                     ),
                     SizedBox(height: 0.6.h),
                     Text(
-                      L.t('Players cannot order until you add something',
-                          'اللاعب ما بيقدر يطلب لحد ما تضيف شي'),
+                      L.t(
+                        'Players cannot order until you add something',
+                        'اللاعب ما بيقدر يطلب لحد ما تضيف شي',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: 14.sp, color: NexusPalette.muted),
+                        fontSize: 14.sp,
+                        color: NexusPalette.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -107,11 +116,8 @@ class VendorMenuScreen extends ConsumerWidget {
   Widget _card(BuildContext context, VendorProduct p) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => VendorProductEditor.show(
-        context,
-        vendorId: vendorId,
-        existing: p,
-      ),
+      onTap: () =>
+          VendorProductEditor.show(context, vendorId: vendorId, existing: p),
       child: Container(
         margin: EdgeInsets.only(bottom: 1.6.h),
         padding: EdgeInsets.all(4.w),
@@ -142,7 +148,9 @@ class VendorMenuScreen extends ConsumerWidget {
                 if (!p.isActive)
                   Container(
                     padding: EdgeInsets.symmetric(
-                        horizontal: 2.4.w, vertical: 0.4.h),
+                      horizontal: 2.4.w,
+                      vertical: 0.4.h,
+                    ),
                     decoration: BoxDecoration(
                       color: NexusPalette.bad.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(99),
@@ -170,14 +178,26 @@ class VendorMenuScreen extends ConsumerWidget {
               spacing: 2.w,
               runSpacing: 0.8.h,
               children: [
-                _macro('${p.calories}', L.t('kcal', 'سعرة'),
-                    NexusPalette.brand),
-                _macro('${p.protein.toStringAsFixed(0)}g',
-                    L.t('protein', 'بروتين'), NexusPalette.protein),
-                _macro('${p.carbs.toStringAsFixed(0)}g', L.t('carbs', 'كارب'),
-                    NexusPalette.carbs),
-                _macro('${p.fat.toStringAsFixed(0)}g', L.t('fat', 'دهون'),
-                    NexusPalette.fat),
+                _macro(
+                  '${p.calories}',
+                  L.t('kcal', 'سعرة'),
+                  NexusPalette.brand,
+                ),
+                _macro(
+                  '${p.protein.toStringAsFixed(0)}g',
+                  L.t('protein', 'بروتين'),
+                  NexusPalette.protein,
+                ),
+                _macro(
+                  '${p.carbs.toStringAsFixed(0)}g',
+                  L.t('carbs', 'كارب'),
+                  NexusPalette.carbs,
+                ),
+                _macro(
+                  '${p.fat.toStringAsFixed(0)}g',
+                  L.t('fat', 'دهون'),
+                  NexusPalette.fat,
+                ),
               ],
             ),
             if (p.allergens.isNotEmpty) ...[
@@ -185,14 +205,19 @@ class VendorMenuScreen extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 15.sp, color: NexusPalette.bad),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 15.sp,
+                    color: NexusPalette.bad,
+                  ),
                   SizedBox(width: 1.5.w),
                   Expanded(
                     child: Text(
                       p.allergens.join('، '),
-                      style:
-                          TextStyle(fontSize: 13.5.sp, color: NexusPalette.bad),
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        color: NexusPalette.bad,
+                      ),
                     ),
                   ),
                 ],
@@ -205,42 +230,40 @@ class VendorMenuScreen extends ConsumerWidget {
   }
 
   Widget _macro(String value, String label, Color color) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(2.4.w),
-        ),
-        child: Text.rich(
-          TextSpan(children: [
-            TextSpan(
-              text: value,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
+    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(2.4.w),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: value,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w900,
+              color: color,
             ),
-            TextSpan(
-              text: ' $label',
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: color.withValues(alpha: 0.75),
-              ),
+          ),
+          TextSpan(
+            text: ' $label',
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: color.withValues(alpha: 0.75),
             ),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ── Editor ──────────────────────────────────────────────────────────────────
 
 class VendorProductEditor extends StatefulWidget {
-  const VendorProductEditor({
-    super.key,
-    required this.vendorId,
-    this.existing,
-  });
+  const VendorProductEditor({super.key, required this.vendorId, this.existing});
 
   final String vendorId;
   final VendorProduct? existing;
@@ -326,8 +349,17 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   @override
   void dispose() {
     for (final c in [
-      _name, _desc, _price, _days, _meals,
-      _kcal, _protein, _carbs, _fat, _ingredients, _allergens,
+      _name,
+      _desc,
+      _price,
+      _days,
+      _meals,
+      _kcal,
+      _protein,
+      _carbs,
+      _fat,
+      _ingredients,
+      _allergens,
     ]) {
       c.dispose();
     }
@@ -393,10 +425,11 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                         }),
                         child: Container(
                           padding: EdgeInsets.symmetric(
-                              horizontal: 3.5.w, vertical: 0.9.h),
+                            horizontal: 3.5.w,
+                            vertical: 0.9.h,
+                          ),
                           decoration: BoxDecoration(
-                            color:
-                                on ? NexusPalette.brand : NexusPalette.fill,
+                            color: on ? NexusPalette.brand : NexusPalette.fill,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -420,53 +453,79 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                   Row(
                     children: [
                       Expanded(
-                        child: _field(_price, L.t('Price (JD)', 'السعر (د.أ)'),
-                            number: true),
+                        child: _field(
+                          _price,
+                          L.t('Price (JD)', 'السعر (د.أ)'),
+                          number: true,
+                        ),
                       ),
                       SizedBox(width: 3.w),
                       Expanded(
-                        child: _field(_days, L.t('Days', 'عدد الأيام'),
-                            number: true),
+                        child: _field(
+                          _days,
+                          L.t('Days', 'عدد الأيام'),
+                          number: true,
+                        ),
                       ),
                     ],
                   ),
-                  _field(_meals, L.t('Meals per day', 'وجبات باليوم'),
-                      number: true),
+                  _field(
+                    _meals,
+                    L.t('Meals per day', 'وجبات باليوم'),
+                    number: true,
+                  ),
 
                   _label(L.t('Per day', 'لليوم الواحد')),
                   Row(
                     children: [
                       Expanded(
-                        child:
-                            _field(_kcal, L.t('Calories', 'سعرات'), number: true),
+                        child: _field(
+                          _kcal,
+                          L.t('Calories', 'سعرات'),
+                          number: true,
+                        ),
                       ),
                       SizedBox(width: 3.w),
                       Expanded(
-                        child: _field(_protein, L.t('Protein g', 'بروتين غ'),
-                            number: true),
+                        child: _field(
+                          _protein,
+                          L.t('Protein g', 'بروتين غ'),
+                          number: true,
+                        ),
                       ),
                     ],
                   ),
                   Row(
                     children: [
                       Expanded(
-                        child: _field(_carbs, L.t('Carbs g', 'كارب غ'),
-                            number: true),
+                        child: _field(
+                          _carbs,
+                          L.t('Carbs g', 'كارب غ'),
+                          number: true,
+                        ),
                       ),
                       SizedBox(width: 3.w),
                       Expanded(
-                        child:
-                            _field(_fat, L.t('Fat g', 'دهون غ'), number: true),
+                        child: _field(
+                          _fat,
+                          L.t('Fat g', 'دهون غ'),
+                          number: true,
+                        ),
                       ),
                     ],
                   ),
 
-                  _field(_ingredients, L.t('Ingredients', 'المكوّنات'),
-                      lines: 2),
+                  _field(
+                    _ingredients,
+                    L.t('Ingredients', 'المكوّنات'),
+                    lines: 2,
+                  ),
                   _field(
                     _allergens,
-                    L.t('Allergens (comma separated)',
-                        'مسبّبات الحساسية (افصل بفاصلة)'),
+                    L.t(
+                      'Allergens (comma separated)',
+                      'مسبّبات الحساسية (افصل بفاصلة)',
+                    ),
                   ),
 
                   SwitchListTile.adaptive(
@@ -488,8 +547,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     SizedBox(height: 1.h),
                     Text(
                       _error!,
-                      style:
-                          TextStyle(fontSize: 14.sp, color: NexusPalette.bad),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: NexusPalette.bad,
+                      ),
                     ),
                   ],
 
@@ -563,15 +624,22 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       return;
     }
     if (price <= 0) {
-      setState(() => _error = L.t('Price must be above zero',
-          'السعر لازم يكون أكبر من صفر'));
+      setState(
+        () => _error = L.t(
+          'Price must be above zero',
+          'السعر لازم يكون أكبر من صفر',
+        ),
+      );
       return;
     }
     if (kcal <= 0) {
-      setState(() => _error = L.t(
+      setState(
+        () => _error = L.t(
           'Calories are required — this is what a player matches against '
               'their plan',
-          'السعرات مطلوبة — هي اللي بيطابق عليها اللاعب خطّته'));
+          'السعرات مطلوبة — هي اللي بيطابق عليها اللاعب خطّته',
+        ),
+      );
       return;
     }
 
@@ -641,12 +709,16 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
         // wrong trade. The kitchen sees the item saved without its photo and
         // can try again.
         if (url != null) {
-          await col.doc(id).update({'images': [url]});
+          await col.doc(id).update({
+            'images': [url],
+          });
         } else if (mounted) {
           AppSnackbar.error(
             context,
-            L.t('Saved, but the photo did not upload',
-                'انحفظ، بس الصورة ما انرفعت'),
+            L.t(
+              'Saved, but the photo did not upload',
+              'انحفظ، بس الصورة ما انرفعت',
+            ),
           );
         }
       }
@@ -673,10 +745,12 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
         title: Text(L.t('Delete this item?', 'تحذف هذا الصنف؟')),
         // Orders keep a copy of the product name and price, so deleting a
         // listing never rewrites an order that was already placed.
-        content: Text(L.t(
-          'Orders already placed keep their details.',
-          'الطلبات اللي انعملت بتضلّ محتفظة بتفاصيلها.',
-        )),
+        content: Text(
+          L.t(
+            'Orders already placed keep their details.',
+            'الطلبات اللي انعملت بتضلّ محتفظة بتفاصيلها.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
@@ -731,90 +805,92 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
         child: pending != null
             ? Image.memory(pending, fit: BoxFit.cover)
             : _photoUrl.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: _photoUrl,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => _photoPrompt(),
-                  )
-                : _photoPrompt(),
+            ? CachedNetworkImage(
+                imageUrl: _photoUrl,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => _photoPrompt(),
+              )
+            : _photoPrompt(),
       ),
     );
   }
 
   Widget _photoPrompt() => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.add_photo_alternate_outlined,
-              size: 26.sp, color: NexusPalette.muted),
-          SizedBox(height: 0.8.h),
-          Text(
-            L.t('Add a photo (optional)', 'أضف صورة (اختياري)'),
-            style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
-          ),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(
+        Icons.add_photo_alternate_outlined,
+        size: 26.sp,
+        color: NexusPalette.muted,
+      ),
+      SizedBox(height: 0.8.h),
+      Text(
+        L.t('Add a photo (optional)', 'أضف صورة (اختياري)'),
+        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+      ),
+    ],
+  );
 
   Widget _grabber() => Padding(
-        padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),
-        child: Center(
-          child: Container(
-            width: 10.w,
-            height: 0.5.h,
-            decoration: BoxDecoration(
-              color: NexusPalette.line,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
+    padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),
+    child: Center(
+      child: Container(
+        width: 10.w,
+        height: 0.5.h,
+        decoration: BoxDecoration(
+          color: NexusPalette.line,
+          borderRadius: BorderRadius.circular(99),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _label(String text) => Padding(
-        padding: EdgeInsets.only(top: 1.h, bottom: 0.8.h),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 13.5.sp,
-            fontWeight: FontWeight.w800,
-            color: NexusPalette.muted,
-            letterSpacing: 0.3,
-          ),
-        ),
-      );
+    padding: EdgeInsets.only(top: 1.h, bottom: 0.8.h),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13.5.sp,
+        fontWeight: FontWeight.w800,
+        color: NexusPalette.muted,
+        letterSpacing: 0.3,
+      ),
+    ),
+  );
 
   Widget _field(
     TextEditingController c,
     String label, {
     bool number = false,
     int lines = 1,
-  }) =>
-      Padding(
-        padding: EdgeInsets.only(bottom: 1.4.h),
-        child: TextField(
-          controller: c,
-          maxLines: lines,
-          keyboardType:
-              number ? const TextInputType.numberWithOptions(decimal: true) : null,
-          inputFormatters: number
-              // Arabic-Indic digits reach double.tryParse as null, and the
-              // field would silently save 0. Restricting the input is the
-              // only place this can be caught before it becomes a listing
-              // nobody can order.
-              ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
-              : null,
-          style: TextStyle(fontSize: 15.sp, color: NexusPalette.ink),
-          decoration: InputDecoration(
-            labelText: label,
-            labelStyle:
-                TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-            filled: true,
-            fillColor: NexusPalette.fill,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(3.w),
-              borderSide: BorderSide.none,
-            ),
-          ),
+  }) => Padding(
+    padding: EdgeInsets.only(bottom: 1.4.h),
+    child: TextField(
+      controller: c,
+      maxLines: lines,
+      keyboardType: number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      inputFormatters: number
+          // Arabic-Indic digits reach double.tryParse as null, and the
+          // field would silently save 0. Restricting the input is the
+          // only place this can be caught before it becomes a listing
+          // nobody can order.
+          ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+          : null,
+      style: TextStyle(fontSize: 15.sp, color: NexusPalette.ink),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+        filled: true,
+        fillColor: NexusPalette.fill,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(3.w),
+          borderSide: BorderSide.none,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 // ── Data ────────────────────────────────────────────────────────────────────
@@ -824,14 +900,17 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 /// Public because the player-facing browser reads the same collection — it
 /// filters to `isActive` itself rather than having a second provider that
 /// could drift out of step with this one.
-final vendorMenuProvider =
-    StreamProvider.autoDispose.family<List<VendorProduct>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendorProducts')
-      .where('vendorId', isEqualTo: vid)
-      .snapshots()
-      .map((q) => q.docs
-          .map((d) => VendorProduct.fromMap(d.id, d.data()))
-          .toList()
-        ..sort((a, b) => a.name.compareTo(b.name)));
-});
+final vendorMenuProvider = StreamProvider.autoDispose
+    .family<List<VendorProduct>, String>((ref, vid) {
+      return FirebaseFirestore.instance
+          .collection('vendorProducts')
+          .where('vendorId', isEqualTo: vid)
+          .snapshots()
+          .map(
+            (q) =>
+                q.docs
+                    .map((d) => VendorProduct.fromMap(d.id, d.data()))
+                    .toList()
+                  ..sort((a, b) => a.name.compareTo(b.name)),
+          );
+    });

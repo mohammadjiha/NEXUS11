@@ -151,8 +151,10 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
         if (list.isEmpty) {
           return _empty(
             Icons.storefront_outlined,
-            L.t('No kitchens are delivering yet',
-                'ما في مطابخ بتوصّل لحد الآن'),
+            L.t(
+              'No kitchens are delivering yet',
+              'ما في مطابخ بتوصّل لحد الآن',
+            ),
           );
         }
         return ListView.builder(
@@ -250,8 +252,10 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                               '★ ${v.ratingAvg!.toStringAsFixed(1)} (${v.ratingCount})',
                             L.t('${k.itemCount} items', '${k.itemCount} صنف'),
                             if (k.cheapest > 0)
-                              L.t('from ${_money(k.cheapest)} JD',
-                                  'من ${_money(k.cheapest)} د.أ'),
+                              L.t(
+                                'from ${_money(k.cheapest)} JD',
+                                'من ${_money(k.cheapest)} د.أ',
+                              ),
                             if (v.areas.isNotEmpty) v.areas.first,
                           ].join(' · '),
                           maxLines: 1,
@@ -265,8 +269,11 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                       ],
                     ),
                   ),
-                  Icon(Icons.arrow_forward_rounded,
-                      size: 15.sp, color: NexusPalette.brand),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 15.sp,
+                    color: NexusPalette.brand,
+                  ),
                 ],
               ),
             ),
@@ -277,14 +284,14 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
   }
 
   Widget _coverTint(String vendorId) => Container(
-        color: VendorAvatar.colourFor(vendorId).withValues(alpha: 0.85),
-        alignment: Alignment.center,
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          size: 26.sp,
-          color: Colors.white.withValues(alpha: 0.35),
-        ),
-      );
+    color: VendorAvatar.colourFor(vendorId).withValues(alpha: 0.85),
+    alignment: Alignment.center,
+    child: Icon(
+      Icons.restaurant_menu_rounded,
+      size: 26.sp,
+      color: Colors.white.withValues(alpha: 0.35),
+    ),
+  );
 
   static String _money(double v) =>
       v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
@@ -295,64 +302,70 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
     final target = ref.watch(mealCalorieTargetProvider);
     final menu = ref.watch(_marketProvider);
     return menu.when(
-        loading: () => const SkeletonListPage(count: 5),
-        error: (_, _) => _empty(
-          Icons.error_outline_rounded,
-          L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
-        ),
-        data: (rows) {
-          if (rows.isEmpty) {
-            return _empty(
-              Icons.storefront_outlined,
-              L.t('No kitchens are delivering yet',
-                  'ما في مطابخ بتوصّل لحد الآن'),
-            );
-          }
-          final kcal = target.asData?.value ?? 0;
-          final sorted = [...rows];
-          if (kcal > 0) {
-            sorted.sort((a, b) => b.product
-                .matchScore(kcal)
-                .compareTo(a.product.matchScore(kcal)));
-          }
-          return ListView.builder(
-            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 10.h),
-            itemCount: sorted.length + (kcal > 0 ? 1 : 0),
-            itemBuilder: (_, i) {
-              if (kcal > 0 && i == 0) return _targetBanner(kcal);
-              final row = sorted[i - (kcal > 0 ? 1 : 0)];
-              return _card(context, row, kcal);
-            },
+      loading: () => const SkeletonListPage(count: 5),
+      error: (_, _) => _empty(
+        Icons.error_outline_rounded,
+        L.t('Could not load the menu', 'تعذّر تحميل القائمة'),
+      ),
+      data: (rows) {
+        if (rows.isEmpty) {
+          return _empty(
+            Icons.storefront_outlined,
+            L.t(
+              'No kitchens are delivering yet',
+              'ما في مطابخ بتوصّل لحد الآن',
+            ),
           );
-        },
-      );
+        }
+        final kcal = target.asData?.value ?? 0;
+        final sorted = [...rows];
+        if (kcal > 0) {
+          sorted.sort(
+            (a, b) => b.product
+                .matchScore(kcal)
+                .compareTo(a.product.matchScore(kcal)),
+          );
+        }
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 10.h),
+          itemCount: sorted.length + (kcal > 0 ? 1 : 0),
+          itemBuilder: (_, i) {
+            if (kcal > 0 && i == 0) return _targetBanner(kcal);
+            final row = sorted[i - (kcal > 0 ? 1 : 0)];
+            return _card(context, row, kcal);
+          },
+        );
+      },
+    );
   }
 
   Widget _targetBanner(int kcal) => Container(
-        margin: EdgeInsets.only(bottom: 2.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: NexusPalette.brand.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(3.w),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.flag_rounded, size: 18.sp, color: NexusPalette.brand),
-            SizedBox(width: 3.w),
-            Expanded(
-              child: Text(
-                L.t('Sorted against your plan — $kcal kcal a day',
-                    'مرتّبة حسب خطّتك — $kcal سعرة باليوم'),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                  color: NexusPalette.ink,
-                ),
-              ),
+    margin: EdgeInsets.only(bottom: 2.h),
+    padding: EdgeInsets.all(4.w),
+    decoration: BoxDecoration(
+      color: NexusPalette.brand.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(3.w),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.flag_rounded, size: 18.sp, color: NexusPalette.brand),
+        SizedBox(width: 3.w),
+        Expanded(
+          child: Text(
+            L.t(
+              'Sorted against your plan — $kcal kcal a day',
+              'مرتّبة حسب خطّتك — $kcal سعرة باليوم',
             ),
-          ],
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: NexusPalette.ink,
+            ),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _card(BuildContext context, _MarketRow row, int kcal) {
     final p = row.product;
@@ -455,8 +468,11 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
               children: [
                 _chip('${p.calories}', L.t('kcal', 'سعرة'), NexusPalette.brand),
                 SizedBox(width: 2.w),
-                _chip('${p.protein.toStringAsFixed(0)}g',
-                    L.t('protein', 'بروتين'), NexusPalette.protein),
+                _chip(
+                  '${p.protein.toStringAsFixed(0)}g',
+                  L.t('protein', 'بروتين'),
+                  NexusPalette.protein,
+                ),
               ],
             ),
             if (kcal > 0) ...[
@@ -479,10 +495,14 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                     diff.abs() <= 50
                         ? L.t('Matches your plan', 'مطابقة لخطّتك')
                         : diff > 0
-                            ? L.t('$diff kcal over your plan',
-                                'أعلى من خطّتك بـ$diff سعرة')
-                            : L.t('${-diff} kcal under your plan',
-                                'أقل من خطّتك بـ${-diff} سعرة'),
+                        ? L.t(
+                            '$diff kcal over your plan',
+                            'أعلى من خطّتك بـ$diff سعرة',
+                          )
+                        : L.t(
+                            '${-diff} kcal under your plan',
+                            'أقل من خطّتك بـ${-diff} سعرة',
+                          ),
                     style: TextStyle(
                       fontSize: 13.5.sp,
                       fontWeight: FontWeight.w600,
@@ -499,14 +519,19 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 15.sp, color: NexusPalette.bad),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 15.sp,
+                    color: NexusPalette.bad,
+                  ),
                   SizedBox(width: 1.5.w),
                   Expanded(
                     child: Text(
                       p.allergens.join('، '),
-                      style:
-                          TextStyle(fontSize: 13.5.sp, color: NexusPalette.bad),
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        color: NexusPalette.bad,
+                      ),
                     ),
                   ),
                 ],
@@ -519,44 +544,52 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
   }
 
   Widget _chip(String v, String label, Color c) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(2.4.w),
-        ),
-        child: Text.rich(TextSpan(children: [
+    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+    decoration: BoxDecoration(
+      color: c.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(2.4.w),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
           TextSpan(
             text: v,
             style: TextStyle(
-                fontSize: 14.sp, fontWeight: FontWeight.w900, color: c),
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w900,
+              color: c,
+            ),
           ),
           TextSpan(
             text: ' $label',
             style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: c.withValues(alpha: 0.75)),
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: c.withValues(alpha: 0.75),
+            ),
           ),
-        ])),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _empty(IconData icon, String text) => Center(
-        child: Padding(
-          padding: EdgeInsets.all(8.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 30.sp, color: NexusPalette.line),
-              SizedBox(height: 1.5.h),
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
-              ),
-            ],
+    child: Padding(
+      padding: EdgeInsets.all(8.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 30.sp, color: NexusPalette.line),
+          SizedBox(height: 1.5.h),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 // ── Order sheet ─────────────────────────────────────────────────────────────
@@ -674,7 +707,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               Text(
                 p.ingredients,
                 style: TextStyle(
-                    fontSize: 14.sp, color: NexusPalette.ink, height: 1.5),
+                  fontSize: 14.sp,
+                  color: NexusPalette.ink,
+                  height: 1.5,
+                ),
               ),
             ],
             SizedBox(height: 2.h),
@@ -690,8 +726,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                   ),
                 ),
                 const Spacer(),
-                _step(Icons.remove_rounded,
-                    () => setState(() => _qty = (_qty - 1).clamp(1, 50))),
+                _step(
+                  Icons.remove_rounded,
+                  () => setState(() => _qty = (_qty - 1).clamp(1, 50)),
+                ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4.w),
                   child: Text(
@@ -703,8 +741,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                     ),
                   ),
                 ),
-                _step(Icons.add_rounded,
-                    () => setState(() => _qty = (_qty + 1).clamp(1, 50))),
+                _step(
+                  Icons.add_rounded,
+                  () => setState(() => _qty = (_qty + 1).clamp(1, 50)),
+                ),
               ],
             ),
             SizedBox(height: 1.6.h),
@@ -714,21 +754,28 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                 behavior: HitTestBehavior.opaque,
                 onTap: _pickStart,
                 child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 4.w,
+                    vertical: 1.6.h,
+                  ),
                   decoration: BoxDecoration(
                     color: NexusPalette.fill,
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.event_rounded,
-                          size: 17.sp, color: NexusPalette.muted),
+                      Icon(
+                        Icons.event_rounded,
+                        size: 17.sp,
+                        color: NexusPalette.muted,
+                      ),
                       SizedBox(width: 3.w),
                       Text(
                         L.t('Starts ${_fmt(_start)}', 'يبدأ ${_fmt(_start)}'),
                         style: TextStyle(
-                            fontSize: 15.sp, color: NexusPalette.ink),
+                          fontSize: 15.sp,
+                          color: NexusPalette.ink,
+                        ),
                       ),
                     ],
                   ),
@@ -737,10 +784,15 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               SizedBox(height: 1.6.h),
             ],
 
-            _field(_address, L.t('Delivery address', 'عنوان التوصيل'),
-                lines: 2),
-            _field(_note, L.t('Note for the kitchen (optional)',
-                'ملاحظة للمطبخ (اختياري)')),
+            _field(
+              _address,
+              L.t('Delivery address', 'عنوان التوصيل'),
+              lines: 2,
+            ),
+            _field(
+              _note,
+              L.t('Note for the kitchen (optional)', 'ملاحظة للمطبخ (اختياري)'),
+            ),
 
             // Said before they confirm, not buried in terms. The kitchen is a
             // company outside the gym, and a member should know what reaches
@@ -754,8 +806,11 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.lock_outline_rounded,
-                      size: 16.sp, color: NexusPalette.muted),
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 16.sp,
+                    color: NexusPalette.muted,
+                  ),
                   SizedBox(width: 2.5.w),
                   Expanded(
                     child: Text(
@@ -765,9 +820,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                         'المطبخ بيشوف اسمك ورقمك وعنوانك — ولا شي غير هيك من حسابك.',
                       ),
                       style: TextStyle(
-                          fontSize: 13.5.sp,
-                          color: NexusPalette.muted,
-                          height: 1.5),
+                        fontSize: 13.5.sp,
+                        color: NexusPalette.muted,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -776,9 +832,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
 
             if (_error != null) ...[
               SizedBox(height: 1.2.h),
-              Text(_error!,
-                  style:
-                      TextStyle(fontSize: 14.sp, color: NexusPalette.bad)),
+              Text(
+                _error!,
+                style: TextStyle(fontSize: 14.sp, color: NexusPalette.bad),
+              ),
             ],
 
             SizedBox(height: 2.h),
@@ -795,8 +852,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                 child: Text(
                   _sending
                       ? L.t('Sending…', 'جاري الإرسال…')
-                      : L.t('Order · ${total.toStringAsFixed(0)} JD',
-                          'اطلب · ${total.toStringAsFixed(0)} د.أ'),
+                      : L.t(
+                          'Order · ${total.toStringAsFixed(0)} JD',
+                          'اطلب · ${total.toStringAsFixed(0)} د.أ',
+                        ),
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
@@ -838,17 +897,22 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       return;
     }
     if (address.isEmpty) {
-      setState(() =>
-          _error = L.t('Delivery address is required', 'عنوان التوصيل مطلوب'));
+      setState(
+        () =>
+            _error = L.t('Delivery address is required', 'عنوان التوصيل مطلوب'),
+      );
       return;
     }
     // The kitchen cannot look a phone up — the order is all it gets — so an
     // order without one is an order nobody can deliver.
     final phone = (me.phone ?? '').trim();
     if (phone.isEmpty) {
-      setState(() => _error = L.t(
+      setState(
+        () => _error = L.t(
           'Add a phone number to your profile first',
-          'ضيف رقم هاتف لحسابك أولاً'));
+          'ضيف رقم هاتف لحسابك أولاً',
+        ),
+      );
       return;
     }
 
@@ -878,10 +942,10 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       id: '',
       vendorId: p.vendorId,
       uid: uid,
-      playerName: [me.firstName, me.lastName]
-          .where((s) => (s ?? '').trim().isNotEmpty)
-          .join(' ')
-          .trim(),
+      playerName: [
+        me.firstName,
+        me.lastName,
+      ].where((s) => (s ?? '').trim().isNotEmpty).join(' ').trim(),
       phone: phone,
       address: address,
       note: _note.text.trim(),
@@ -920,18 +984,18 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
   }
 
   Widget _step(IconData icon, VoidCallback onTap) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: 9.w,
-          height: 9.w,
-          decoration: BoxDecoration(
-            color: NexusPalette.fill,
-            borderRadius: BorderRadius.circular(2.4.w),
-          ),
-          child: Icon(icon, size: 16.sp, color: NexusPalette.ink),
-        ),
-      );
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      width: 9.w,
+      height: 9.w,
+      decoration: BoxDecoration(
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(2.4.w),
+      ),
+      child: Icon(icon, size: 16.sp, color: NexusPalette.ink),
+    ),
+  );
 
   Widget _field(TextEditingController c, String label, {int lines = 1}) =>
       Padding(
@@ -988,7 +1052,9 @@ final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
       .collection('users')
       .doc(uid)
       .snapshots()
-      .map((d) => d.exists ? UserModel.fromMap({...d.data()!, 'uid': d.id}) : null);
+      .map(
+        (d) => d.exists ? UserModel.fromMap({...d.data()!, 'uid': d.id}) : null,
+      );
 });
 
 /// The player's daily calorie target, from the coach's plan.
@@ -1050,7 +1116,7 @@ final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
     final vendors = {
       for (final d in vs.docs)
         if (d.data()['isActive'] != false)
-          d.id: MealVendor.fromMap(d.id, d.data())
+          d.id: MealVendor.fromMap(d.id, d.data()),
     };
     if (vendors.isEmpty) return <_KitchenRow>[];
 
@@ -1073,11 +1139,13 @@ final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
 
     final rows = vendors.values
         .where((v) => (counts[v.id] ?? 0) > 0)
-        .map((v) => _KitchenRow(
-              vendor: v,
-              itemCount: counts[v.id] ?? 0,
-              cheapest: cheapest[v.id] ?? 0,
-            ))
+        .map(
+          (v) => _KitchenRow(
+            vendor: v,
+            itemCount: counts[v.id] ?? 0,
+            cheapest: cheapest[v.id] ?? 0,
+          ),
+        )
         .toList();
     rows.sort((a, b) => b.itemCount.compareTo(a.itemCount));
     return rows;
@@ -1089,7 +1157,8 @@ final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
   return db.collection('vendors').snapshots().asyncMap((vs) async {
     final vendors = {
       for (final d in vs.docs)
-        if (d.data()['isActive'] != false) d.id: MealVendor.fromMap(d.id, d.data())
+        if (d.data()['isActive'] != false)
+          d.id: MealVendor.fromMap(d.id, d.data()),
     };
     if (vendors.isEmpty) return <_MarketRow>[];
 
@@ -1103,10 +1172,7 @@ final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
         // A listing whose kitchen was switched off must vanish with it,
         // otherwise pausing a vendor leaves its menu orderable.
         .where((p) => vendors.containsKey(p.vendorId))
-        .map((p) => _MarketRow(
-              product: p,
-              vendor: vendors[p.vendorId]!,
-            ))
+        .map((p) => _MarketRow(product: p, vendor: vendors[p.vendorId]!))
         .toList();
   });
 });

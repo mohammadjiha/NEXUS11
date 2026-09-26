@@ -143,15 +143,15 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// paragraphs with nothing saying where one ended. Cards are what the
   /// reference design uses and what the rest of this app already does.
   Widget _card(Widget child) => Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: NexusPalette.line),
-        ),
-        child: child,
-      );
+    width: double.infinity,
+    padding: EdgeInsets.all(4.w),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(3.w),
+      border: Border.all(color: NexusPalette.line),
+    ),
+    child: child,
+  );
 
   // ── Header ──────────────────────────────────────────────────────────────
 
@@ -186,8 +186,11 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.arrow_back_rounded,
-                color: Colors.white, size: 16.sp),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              color: Colors.white,
+              size: 16.sp,
+            ),
           ),
         ),
       ),
@@ -205,14 +208,14 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   }
 
   Widget _headerFallback() => Container(
-        color: VendorAvatar.colourFor(vendor.id).withValues(alpha: 0.85),
-        alignment: Alignment.center,
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          size: 34.sp,
-          color: Colors.white.withValues(alpha: 0.35),
-        ),
-      );
+    color: VendorAvatar.colourFor(vendor.id).withValues(alpha: 0.85),
+    alignment: Alignment.center,
+    child: Icon(
+      Icons.restaurant_menu_rounded,
+      size: 34.sp,
+      color: Colors.white.withValues(alpha: 0.35),
+    ),
+  );
 
   /// WHY THE PRICE IS ON ITS OWN LINE
   /// ────────────────────────────────
@@ -221,51 +224,50 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// it with nothing between them — the two read as one run-on string. The
   /// name gets the full width; the price gets its own weight underneath.
   Widget _titleAndPrice() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        product.name,
+        style: TextStyle(
+          fontSize: 21.sp,
+          fontWeight: FontWeight.w900,
+          color: NexusPalette.ink,
+          letterSpacing: -0.6,
+          height: 1.25,
+        ),
+      ),
+      SizedBox(height: 0.6.h),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            product.name,
+            '${_money(_livePrice)} ${L.t('JD', 'د.أ')}',
             style: TextStyle(
-              fontSize: 21.sp,
+              fontSize: 20.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
-              letterSpacing: -0.6,
-              height: 1.25,
+              color: NexusPalette.brand,
             ),
           ),
-          SizedBox(height: 0.6.h),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${_money(_livePrice)} ${L.t('JD', 'د.أ')}',
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w900,
-                  color: NexusPalette.brand,
+          // A monthly box priced once is meaningless next to a single
+          // meal until it is divided. The kitchen prices the whole thing;
+          // the player compares per day.
+          if (product.durationDays > 1) ...[
+            SizedBox(width: 2.w),
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.3.h),
+              child: Text(
+                L.t(
+                  '${_money(product.pricePerDay)} / day',
+                  '${_money(product.pricePerDay)} / اليوم',
                 ),
+                style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
               ),
-              // A monthly box priced once is meaningless next to a single
-              // meal until it is divided. The kitchen prices the whole thing;
-              // the player compares per day.
-              if (product.durationDays > 1) ...[
-                SizedBox(width: 2.w),
-                Padding(
-                  padding: EdgeInsets.only(bottom: 0.3.h),
-                  child: Text(
-                    L.t('${_money(product.pricePerDay)} / day',
-                        '${_money(product.pricePerDay)} / اليوم'),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      color: NexusPalette.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ],
-      );
+      ),
+    ],
+  );
 
   Widget _matchLine() {
     // Reads _liveCalories, not the listing's own: ticking 300 kcal of extras
@@ -274,8 +276,10 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
     final calories = _liveCalories;
     if (targetCalories <= 0) {
       return Text(
-        L.t('No coach plan yet — meals are not ranked',
-            'ما في خطة كوتش بعد — الوجبات غير مرتّبة'),
+        L.t(
+          'No coach plan yet — meals are not ranked',
+          'ما في خطة كوتش بعد — الوجبات غير مرتّبة',
+        ),
         style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
       );
     }
@@ -299,13 +303,19 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           Expanded(
             child: Text(
               close
-                  ? L.t('Matches your plan — $targetCalories kcal a day',
-                      'مطابقة لخطّتك — $targetCalories سعرة باليوم')
+                  ? L.t(
+                      'Matches your plan — $targetCalories kcal a day',
+                      'مطابقة لخطّتك — $targetCalories سعرة باليوم',
+                    )
                   : diff > 0
-                      ? L.t('$diff kcal over your $targetCalories kcal plan',
-                          'أعلى من خطّتك ($targetCalories) بـ$diff سعرة')
-                      : L.t('${-diff} kcal under your $targetCalories kcal plan',
-                          'أقل من خطّتك ($targetCalories) بـ${-diff} سعرة'),
+                  ? L.t(
+                      '$diff kcal over your $targetCalories kcal plan',
+                      'أعلى من خطّتك ($targetCalories) بـ$diff سعرة',
+                    )
+                  : L.t(
+                      '${-diff} kcal under your $targetCalories kcal plan',
+                      'أقل من خطّتك ($targetCalories) بـ${-diff} سعرة',
+                    ),
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.w700,
@@ -333,86 +343,95 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// afterthought. Calories are what the coach's plan is written in and what
   /// the ranking sorts by; the other three are context for it.
   Widget _macros() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        L.t('Per day', 'لكل يوم'),
+        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+      ),
+      SizedBox(height: 0.8.h),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            L.t('Per day', 'لكل يوم'),
-            style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+            '$_liveCalories',
+            style: TextStyle(
+              fontSize: 30.sp,
+              fontWeight: FontWeight.w900,
+              color: NexusPalette.brand,
+              height: 1,
+              letterSpacing: -1,
+            ),
           ),
-          SizedBox(height: 0.8.h),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$_liveCalories',
-                style: TextStyle(
-                  fontSize: 30.sp,
-                  fontWeight: FontWeight.w900,
-                  color: NexusPalette.brand,
-                  height: 1,
-                  letterSpacing: -1,
-                ),
+          SizedBox(width: 1.5.w),
+          Padding(
+            padding: EdgeInsets.only(bottom: 0.4.h),
+            child: Text(
+              L.t('kcal', 'سعرة'),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w700,
+                color: NexusPalette.muted,
               ),
-              SizedBox(width: 1.5.w),
-              Padding(
-                padding: EdgeInsets.only(bottom: 0.4.h),
-                child: Text(
-                  L.t('kcal', 'سعرة'),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: NexusPalette.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.4.h),
-          Row(
-            children: [
-              _macro('${_money(product.protein)}g', L.t('protein', 'بروتين'),
-                  NexusPalette.protein),
-              SizedBox(width: 2.w),
-              _macro('${_money(product.carbs)}g', L.t('carbs', 'كربوهيدرات'),
-                  NexusPalette.carbs),
-              SizedBox(width: 2.w),
-              _macro('${_money(product.fat)}g', L.t('fat', 'دهون'),
-                  NexusPalette.fat),
-            ],
+            ),
           ),
         ],
-      );
+      ),
+      SizedBox(height: 1.4.h),
+      Row(
+        children: [
+          _macro(
+            '${_money(product.protein)}g',
+            L.t('protein', 'بروتين'),
+            NexusPalette.protein,
+          ),
+          SizedBox(width: 2.w),
+          _macro(
+            '${_money(product.carbs)}g',
+            L.t('carbs', 'كربوهيدرات'),
+            NexusPalette.carbs,
+          ),
+          SizedBox(width: 2.w),
+          _macro(
+            '${_money(product.fat)}g',
+            L.t('fat', 'دهون'),
+            NexusPalette.fat,
+          ),
+        ],
+      ),
+    ],
+  );
 
   Widget _macro(String value, String label, Color colour) => Expanded(
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 1.2.h),
-          decoration: BoxDecoration(
-            color: colour.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(2.6.w),
+    child: Container(
+      padding: EdgeInsets.symmetric(vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(2.6.w),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w900,
+              color: colour,
+            ),
           ),
-          child: Column(
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w900,
-                  color: colour,
-                ),
-              ),
-              SizedBox(height: 0.2.h),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
-              ),
-            ],
+          SizedBox(height: 0.2.h),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   // ── What the price covers ───────────────────────────────────────────────
 
@@ -442,8 +461,10 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               _row(Icons.event_rounded, L.t('$days days', '$days يوم')),
             _row(
               Icons.restaurant_rounded,
-              L.t('$meals meals a day — ${days * meals} in total',
-                  '$meals وجبات باليوم — ${days * meals} بالمجموع'),
+              L.t(
+                '$meals meals a day — ${days * meals} in total',
+                '$meals وجبات باليوم — ${days * meals} بالمجموع',
+              ),
             ),
           ],
         ],
@@ -456,36 +477,36 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// They were two sections with two headings and two paragraphs, which is a
   /// lot of structure for what is usually one sentence each.
   Widget _about() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (product.description.trim().isNotEmpty) ...[
-            Text(
-              product.description,
-              style: TextStyle(
-                fontSize: 14.sp,
-                height: 1.6,
-                color: NexusPalette.ink,
-              ),
-            ),
-            if (product.ingredients.trim().isNotEmpty) SizedBox(height: 1.2.h),
-          ],
-          if (product.ingredients.trim().isNotEmpty) ...[
-            Text(
-              L.t('Ingredients', 'المكوّنات'),
-              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
-            ),
-            SizedBox(height: 0.3.h),
-            Text(
-              product.ingredients,
-              style: TextStyle(
-                fontSize: 14.sp,
-                height: 1.6,
-                color: NexusPalette.ink,
-              ),
-            ),
-          ],
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (product.description.trim().isNotEmpty) ...[
+        Text(
+          product.description,
+          style: TextStyle(
+            fontSize: 14.sp,
+            height: 1.6,
+            color: NexusPalette.ink,
+          ),
+        ),
+        if (product.ingredients.trim().isNotEmpty) SizedBox(height: 1.2.h),
+      ],
+      if (product.ingredients.trim().isNotEmpty) ...[
+        Text(
+          L.t('Ingredients', 'المكوّنات'),
+          style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+        ),
+        SizedBox(height: 0.3.h),
+        Text(
+          product.ingredients,
+          style: TextStyle(
+            fontSize: 14.sp,
+            height: 1.6,
+            color: NexusPalette.ink,
+          ),
+        ),
+      ],
+    ],
+  );
 
   /// The kitchen's paid extras.
   ///
@@ -494,78 +515,75 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// the price would let a player build something well past their plan while
   /// the match line kept saying it fitted.
   Widget _options() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            L.t('Add to it', 'ضيف عليها'),
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        L.t('Add to it', 'ضيف عليها'),
+        style: TextStyle(
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w900,
+          color: NexusPalette.ink,
+        ),
+      ),
+      SizedBox(height: 0.6.h),
+      ...product.options.map((o) {
+        final on = _picked.contains(o.name);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () =>
+              setState(() => on ? _picked.remove(o.name) : _picked.add(o.name)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 0.9.h),
+            child: Row(
+              children: [
+                Icon(
+                  on
+                      ? Icons.check_box_rounded
+                      : Icons.check_box_outline_blank_rounded,
+                  size: 18.sp,
+                  color: on ? NexusPalette.brand : NexusPalette.muted,
+                ),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        o.name,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          color: NexusPalette.ink,
+                        ),
+                      ),
+                      if (o.calories > 0)
+                        Text(
+                          L.t('+${o.calories} kcal', '+${o.calories} سعرة'),
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: NexusPalette.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Text(
+                  o.price > 0
+                      ? '+${_money(o.price)} ${L.t('JD', 'د.أ')}'
+                      : L.t('Free', 'مجاناً'),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: o.price > 0 ? NexusPalette.brand : NexusPalette.good,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 0.6.h),
-          ...product.options.map((o) {
-            final on = _picked.contains(o.name);
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(
-                  () => on ? _picked.remove(o.name) : _picked.add(o.name)),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 0.9.h),
-                child: Row(
-                  children: [
-                    Icon(
-                      on
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      size: 18.sp,
-                      color: on ? NexusPalette.brand : NexusPalette.muted,
-                    ),
-                    SizedBox(width: 2.5.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.name,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
-                              color: NexusPalette.ink,
-                            ),
-                          ),
-                          if (o.calories > 0)
-                            Text(
-                              L.t('+${o.calories} kcal',
-                                  '+${o.calories} سعرة'),
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: NexusPalette.muted,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      o.price > 0
-                          ? '+${_money(o.price)} ${L.t('JD', 'د.أ')}'
-                          : L.t('Free', 'مجاناً'),
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: o.price > 0
-                            ? NexusPalette.brand
-                            : NexusPalette.good,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
-      );
+        );
+      }),
+    ],
+  );
 
   /// "No onions." Attached to this dish, not to the order.
   ///
@@ -578,177 +596,192 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// was not typed on. That lives on the profile and rides along with every
   /// order.
   Widget _noteField() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        L.t('Anything for the kitchen?', 'إشي للمطبخ؟'),
+        style: TextStyle(
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w900,
+          color: NexusPalette.ink,
+        ),
+      ),
+      SizedBox(height: 1.h),
+      TextField(
+        controller: _note,
+        maxLines: 2,
+        style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
+        decoration: InputDecoration(
+          hintText: L.t(
+            'e.g. no onions, extra spicy',
+            'مثلاً: بدون بصل، زيادة حرّ',
+          ),
+          hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+          filled: true,
+          fillColor: NexusPalette.fill,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(2.6.w),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: EdgeInsets.all(3.w),
+        ),
+      ),
+      SizedBox(height: 0.8.h),
+      Row(
         children: [
-          Text(
-            L.t('Anything for the kitchen?', 'إشي للمطبخ؟'),
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
-            ),
+          Icon(
+            Icons.health_and_safety_outlined,
+            size: 13.sp,
+            color: NexusPalette.muted,
           ),
-          SizedBox(height: 1.h),
-          TextField(
-            controller: _note,
-            maxLines: 2,
-            style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
-            decoration: InputDecoration(
-              hintText: L.t('e.g. no onions, extra spicy',
-                  'مثلاً: بدون بصل، زيادة حرّ'),
-              hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
-              filled: true,
-              fillColor: NexusPalette.fill,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(2.6.w),
-                borderSide: BorderSide.none,
+          SizedBox(width: 1.5.w),
+          Expanded(
+            child: Text(
+              L.t(
+                'Allergies are saved on your profile and sent with '
+                    'every order — you do not need to repeat them here.',
+                'الحساسية محفوظة بحسابك وبتنبعت مع كل طلب — '
+                    'ما بدّك تعيدها هون.',
               ),
-              contentPadding: EdgeInsets.all(3.w),
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: NexusPalette.muted,
+                height: 1.4,
+              ),
             ),
-          ),
-          SizedBox(height: 0.8.h),
-          Row(
-            children: [
-              Icon(Icons.health_and_safety_outlined,
-                  size: 13.sp, color: NexusPalette.muted),
-              SizedBox(width: 1.5.w),
-              Expanded(
-                child: Text(
-                  L.t('Allergies are saved on your profile and sent with '
-                      'every order — you do not need to repeat them here.',
-                      'الحساسية محفوظة بحسابك وبتنبعت مع كل طلب — '
-                      'ما بدّك تعيدها هون.'),
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: NexusPalette.muted,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
-      );
+      ),
+    ],
+  );
 
   Widget _allergens() => _section(
-        L.t('Allergens', 'مسبّبات الحساسية'),
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(3.w),
-          decoration: BoxDecoration(
-            color: NexusPalette.bad.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(2.6.w),
-            border: Border.all(color: NexusPalette.bad.withValues(alpha: 0.25)),
+    L.t('Allergens', 'مسبّبات الحساسية'),
+    Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: NexusPalette.bad.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(2.6.w),
+        border: Border.all(color: NexusPalette.bad.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 16.sp,
+            color: NexusPalette.bad,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.warning_amber_rounded,
-                  size: 16.sp, color: NexusPalette.bad),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: Text(
-                  product.allergens.join('، '),
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: NexusPalette.ink,
-                    height: 1.5,
-                  ),
-                ),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(
+              product.allergens.join('، '),
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w700,
+                color: NexusPalette.ink,
+                height: 1.5,
               ),
-            ],
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   // ── The kitchen ─────────────────────────────────────────────────────────
 
   Widget _kitchen(BuildContext context) => _section(
-        L.t('The kitchen', 'المطبخ'),
-        // No Container of its own: _card() already draws the white ground and
-        // the border. Nesting one inside the other gave the kitchen a double
-        // frame that nothing else on the screen had.
-        SizedBox(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    L.t('The kitchen', 'المطبخ'),
+    // No Container of its own: _card() already draws the white ground and
+    // the border. Nesting one inside the other gave the kitchen a double
+    // frame that nothing else on the screen had.
+    SizedBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  VendorAvatar(
-                    name: vendor.name,
-                    vendorId: vendor.id,
-                    logoUrl: vendor.logoUrl,
-                    size: 14.w,
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          vendor.name,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w900,
-                            color: NexusPalette.ink,
-                          ),
+              VendorAvatar(
+                name: vendor.name,
+                vendorId: vendor.id,
+                logoUrl: vendor.logoUrl,
+                size: 14.w,
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      vendor.name,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w900,
+                        color: NexusPalette.ink,
+                      ),
+                    ),
+                    if (vendor.description.trim().isNotEmpty) ...[
+                      SizedBox(height: 0.3.h),
+                      Text(
+                        vendor.description,
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          color: NexusPalette.muted,
+                          height: 1.4,
                         ),
-                        if (vendor.description.trim().isNotEmpty) ...[
-                          SizedBox(height: 0.3.h),
-                          Text(
-                            vendor.description,
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              color: NexusPalette.muted,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (vendor.areas.isNotEmpty) ...[
+            SizedBox(height: 1.6.h),
+            _row(Icons.place_outlined, vendor.areas.join('، ')),
+          ],
+          if (vendor.minOrderAmount > 0)
+            _row(
+              Icons.shopping_bag_outlined,
+              L.t(
+                'Minimum order ${_money(vendor.minOrderAmount)} JD',
+                'حد أدنى للطلب ${_money(vendor.minOrderAmount)} د.أ',
+              ),
+            ),
+          if (normalizePhone(vendor.phone).length > 6) ...[
+            SizedBox(height: 1.6.h),
+            // Before ordering, not only after something goes wrong. A
+            // question about an ingredient is cheaper to ask than a
+            // cancelled order is to unwind.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _call(context, vendor.phone),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.phone_rounded,
+                    size: 15.sp,
+                    color: NexusPalette.brand,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    L.t('Call the kitchen', 'اتّصل بالمطبخ'),
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: NexusPalette.brand,
                     ),
                   ),
                 ],
               ),
-              if (vendor.areas.isNotEmpty) ...[
-                SizedBox(height: 1.6.h),
-                _row(Icons.place_outlined, vendor.areas.join('، ')),
-              ],
-              if (vendor.minOrderAmount > 0)
-                _row(
-                  Icons.shopping_bag_outlined,
-                  L.t('Minimum order ${_money(vendor.minOrderAmount)} JD',
-                      'حد أدنى للطلب ${_money(vendor.minOrderAmount)} د.أ'),
-                ),
-              if (normalizePhone(vendor.phone).length > 6) ...[
-                SizedBox(height: 1.6.h),
-                // Before ordering, not only after something goes wrong. A
-                // question about an ingredient is cheaper to ask than a
-                // cancelled order is to unwind.
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _call(context, vendor.phone),
-                  child: Row(
-                    children: [
-                      Icon(Icons.phone_rounded,
-                          size: 15.sp, color: NexusPalette.brand),
-                      SizedBox(width: 2.w),
-                      Text(
-                        L.t('Call the kitchen', 'اتّصل بالمطبخ'),
-                        style: TextStyle(
-                          fontSize: 13.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: NexusPalette.brand,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   Future<void> _call(BuildContext context, String phone) async {
     final uri = Uri.parse('tel:${normalizePhone(phone)}');
@@ -762,71 +795,73 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   // ── Order bar ───────────────────────────────────────────────────────────
 
   Widget _orderBar(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => widget.onOrder(_chosen, _note.text.trim()),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: NexusPalette.brand,
-                // Ink on brand: white on #F97316 is 2.80:1 and fails.
-                foregroundColor: NexusPalette.ink,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(vertical: 2.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              child: Text(
-                L.t('Order — ${_money(_livePrice)} JD',
-                    'اطلب — ${_money(_livePrice)} د.أ'),
-                style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900),
-              ),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: () => widget.onOrder(_chosen, _note.text.trim()),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NexusPalette.brand,
+            // Ink on brand: white on #F97316 is 2.80:1 and fails.
+            foregroundColor: NexusPalette.ink,
+            elevation: 0,
+            padding: EdgeInsets.symmetric(vertical: 2.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(99),
             ),
           ),
+          child: Text(
+            L.t(
+              'Order — ${_money(_livePrice)} JD',
+              'اطلب — ${_money(_livePrice)} د.أ',
+            ),
+            style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900),
+          ),
         ),
-      );
+      ),
+    ),
+  );
 
   // ── Shared bits ─────────────────────────────────────────────────────────
 
   Widget _section(String title, Widget child) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
-              letterSpacing: -0.3,
-            ),
-          ),
-          SizedBox(height: 1.h),
-          child,
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: TextStyle(
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w900,
+          color: NexusPalette.ink,
+          letterSpacing: -0.3,
+        ),
+      ),
+      SizedBox(height: 1.h),
+      child,
+    ],
+  );
 
   Widget _row(IconData icon, String text) => Padding(
-        padding: EdgeInsets.only(bottom: 0.8.h),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 15.sp, color: NexusPalette.muted),
-            SizedBox(width: 2.w),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  color: NexusPalette.ink,
-                  height: 1.5,
-                ),
-              ),
+    padding: EdgeInsets.only(bottom: 0.8.h),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15.sp, color: NexusPalette.muted),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              color: NexusPalette.ink,
+              height: 1.5,
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   /// Trims a trailing .0 — "4 JD" rather than "4.0 JD", and "4.5" kept.
   static String _money(double v) =>

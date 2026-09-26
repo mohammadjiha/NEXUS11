@@ -52,7 +52,11 @@ class MealMarketEntry extends ConsumerWidget {
     assert(() {
       debugPrint(
         'MealMarketEntry: '
-        '${available.isLoading ? "LOADING" : available.hasError ? "ERROR ${available.error}" : "value=${available.asData?.value}"}',
+        '${available.isLoading
+            ? "LOADING"
+            : available.hasError
+            ? "ERROR ${available.error}"
+            : "value=${available.asData?.value}"}',
       );
       return true;
     }());
@@ -126,7 +130,9 @@ class MealMarketEntry extends ConsumerWidget {
                       // rather than relying on the scrim.
                       Container(
                         padding: EdgeInsets.symmetric(
-                            horizontal: 2.6.w, vertical: 0.5.h),
+                          horizontal: 2.6.w,
+                          vertical: 0.5.h,
+                        ),
                         decoration: BoxDecoration(
                           color: NexusPalette.brand,
                           borderRadius: BorderRadius.circular(10.w),
@@ -182,7 +188,9 @@ class MealMarketEntry extends ConsumerWidget {
                           // button.
                           Container(
                             padding: EdgeInsets.symmetric(
-                                horizontal: 3.4.w, vertical: 0.8.h),
+                              horizontal: 3.4.w,
+                              vertical: 0.8.h,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10.w),
@@ -233,25 +241,25 @@ class _BannerFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFF97316), Color(0xFF9A3412)],
-          ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFF97316), Color(0xFF9A3412)],
+      ),
+    ),
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.all(6.w),
+        child: Icon(
+          Icons.restaurant_menu_rounded,
+          size: 30.sp,
+          color: Colors.white.withValues(alpha: 0.22),
         ),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: EdgeInsets.all(6.w),
-            child: Icon(
-              Icons.restaurant_menu_rounded,
-              size: 30.sp,
-              color: Colors.white.withValues(alpha: 0.22),
-            ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 /// True when there is at least one kitchen switched on and at least one
@@ -293,10 +301,12 @@ final mealMarketAvailableProvider = StreamProvider<bool>((ref) {
     // collection that is genuinely empty, which is how a seeded vendor and a
     // missing one produced the same log line.
     assert(() {
-      debugPrint('MealMarketEntry gate: vendors=${vs.docs.length} '
-          'active=${vs.docs.where((d) => d.data()['isActive'] != false).length} '
-          'fromCache=${vs.metadata.isFromCache} '
-          'pendingWrites=${vs.metadata.hasPendingWrites}');
+      debugPrint(
+        'MealMarketEntry gate: vendors=${vs.docs.length} '
+        'active=${vs.docs.where((d) => d.data()['isActive'] != false).length} '
+        'fromCache=${vs.metadata.isFromCache} '
+        'pendingWrites=${vs.metadata.hasPendingWrites}',
+      );
       return true;
     }());
 

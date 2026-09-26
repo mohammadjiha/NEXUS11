@@ -81,14 +81,14 @@ class NxInset extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: padding ?? EdgeInsets.all(NxSpace.sm),
-        decoration: BoxDecoration(
-          color: NxColor.inset,
-          borderRadius: NxRadius.mdAll,
-        ),
-        child: child,
-      );
+    width: double.infinity,
+    padding: padding ?? EdgeInsets.all(NxSpace.sm),
+    decoration: BoxDecoration(
+      color: NxColor.inset,
+      borderRadius: NxRadius.mdAll,
+    ),
+    child: child,
+  );
 }
 
 /// One icon on a tinted ground. [onFill] is for a tile sitting on a brand
@@ -123,8 +123,11 @@ class NxIconTile extends StatelessWidget {
         borderRadius: circle ? null : NxRadius.mdAll,
       ),
       alignment: Alignment.center,
-      child: Icon(icon,
-          size: NxIconSize.md, color: onFill ? NxColor.onBrand : color),
+      child: Icon(
+        icon,
+        size: NxIconSize.md,
+        color: onFill ? NxColor.onBrand : color,
+      ),
     );
   }
 }
@@ -284,20 +287,19 @@ class NxChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.symmetric(
-            horizontal: NxSpace.sm, vertical: NxSpace.xxs),
-        decoration: BoxDecoration(
-          color: NxColor.tint(color),
-          borderRadius: NxRadius.pillAll,
-        ),
-        child: Text(
-          label,
-          style: NxType.caption.copyWith(
-            fontWeight: NxType.strong,
-            color: color,
-          ),
-        ),
-      );
+    padding: EdgeInsets.symmetric(
+      horizontal: NxSpace.sm,
+      vertical: NxSpace.xxs,
+    ),
+    decoration: BoxDecoration(
+      color: NxColor.tint(color),
+      borderRadius: NxRadius.pillAll,
+    ),
+    child: Text(
+      label,
+      style: NxType.caption.copyWith(fontWeight: NxType.strong, color: color),
+    ),
+  );
 }
 
 class NxBadge extends StatelessWidget {
@@ -307,23 +309,22 @@ class NxBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        constraints: BoxConstraints(minWidth: 8.w),
-        padding: EdgeInsets.symmetric(
-            horizontal: NxSpace.xs * 0.75, vertical: NxSpace.xxs * 0.75),
-        decoration: BoxDecoration(
-          color: NxColor.ink,
-          borderRadius: NxRadius.smAll,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          text,
-          style: NxType.caption.copyWith(
-            fontWeight: NxType.strong,
-            color: NxColor.onInk,
-            height: 1.2,
-          ),
-        ),
-      );
+    constraints: BoxConstraints(minWidth: 8.w),
+    padding: EdgeInsets.symmetric(
+      horizontal: NxSpace.xs * 0.75,
+      vertical: NxSpace.xxs * 0.75,
+    ),
+    decoration: BoxDecoration(color: NxColor.ink, borderRadius: NxRadius.smAll),
+    alignment: Alignment.center,
+    child: Text(
+      text,
+      style: NxType.caption.copyWith(
+        fontWeight: NxType.strong,
+        color: NxColor.onInk,
+        height: 1.2,
+      ),
+    ),
+  );
 }
 
 /// A coloured block that says something about the item it sits in.
@@ -350,52 +351,52 @@ class NxNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(NxSpace.sm),
-        decoration: BoxDecoration(
-          color: NxColor.tint(color),
-          borderRadius: NxRadius.mdAll,
-          border: urgent
-              ? Border.all(color: NxColor.edge(color), width: 1.4)
-              : null,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: NxIconSize.md, color: color),
-            SizedBox(width: NxSpace.xs),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (title != null)
-                    Text(
-                      title!,
-                      style: NxType.caption.copyWith(
-                        fontWeight: NxType.strong,
-                        color: color,
-                      ),
-                    ),
-                  Text(
-                    text,
-                    style: NxType.body.copyWith(
-                      fontWeight: NxType.strong,
-                      color: title == null ? color : NxColor.ink,
-                    ),
+    width: double.infinity,
+    padding: EdgeInsets.all(NxSpace.sm),
+    decoration: BoxDecoration(
+      color: NxColor.tint(color),
+      borderRadius: NxRadius.mdAll,
+      border: urgent
+          ? Border.all(color: NxColor.edge(color), width: 1.4)
+          : null,
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: NxIconSize.md, color: color),
+        SizedBox(width: NxSpace.xs),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title != null)
+                Text(
+                  title!,
+                  style: NxType.caption.copyWith(
+                    fontWeight: NxType.strong,
+                    color: color,
                   ),
-                  if (detail != null && detail!.trim().isNotEmpty) ...[
-                    SizedBox(height: NxSpace.xxs),
-                    Text(
-                      '«$detail»',
-                      style: NxType.body.copyWith(fontWeight: NxType.emphasis),
-                    ),
-                  ],
-                ],
+                ),
+              Text(
+                text,
+                style: NxType.body.copyWith(
+                  fontWeight: NxType.strong,
+                  color: title == null ? color : NxColor.ink,
+                ),
               ),
-            ),
-          ],
+              if (detail != null && detail!.trim().isNotEmpty) ...[
+                SizedBox(height: NxSpace.xxs),
+                Text(
+                  '«$detail»',
+                  style: NxType.body.copyWith(fontWeight: NxType.emphasis),
+                ),
+              ],
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class NxSectionHeader extends StatelessWidget {
@@ -414,29 +415,29 @@ class NxSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          Text(title, style: NxType.heading),
-          if (count != null) ...[
-            SizedBox(width: NxSpace.xs),
-            Text('($count)', style: NxType.body.copyWith(color: NxColor.muted)),
-          ],
-          const Spacer(),
-          if (actionLabel != null && onAction != null)
-            Pressable(
-              onTap: onAction,
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
-                child: Text(
-                  actionLabel!,
-                  style: NxType.body.copyWith(
-                    fontWeight: NxType.strong,
-                    color: NxColor.brandInk,
-                  ),
-                ),
+    children: [
+      Text(title, style: NxType.heading),
+      if (count != null) ...[
+        SizedBox(width: NxSpace.xs),
+        Text('($count)', style: NxType.body.copyWith(color: NxColor.muted)),
+      ],
+      const Spacer(),
+      if (actionLabel != null && onAction != null)
+        Pressable(
+          onTap: onAction,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
+            child: Text(
+              actionLabel!,
+              style: NxType.body.copyWith(
+                fontWeight: NxType.strong,
+                color: NxColor.brandInk,
               ),
             ),
-        ],
-      );
+          ),
+        ),
+    ],
+  );
 }
 
 /// Never a dead end: if there is something to do about the emptiness, pass
@@ -466,35 +467,37 @@ class NxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.all(NxSpace.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon,
-                size: NxIconSize.hero,
-                color: accent ? NxColor.brandInk : NxColor.line),
-            SizedBox(height: NxSpace.md),
-            if (title != null) ...[
-              Text(title!, textAlign: TextAlign.center, style: NxType.title),
-              SizedBox(height: NxSpace.xs),
-            ],
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: NxType.body.copyWith(color: NxColor.muted),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: NxSpace.lg),
-              NxButton(
-                label: actionLabel!,
-                icon: actionIcon,
-                onPressed: onAction,
-                expand: false,
-              ),
-            ],
-          ],
+    padding: EdgeInsets.all(NxSpace.xxl),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: NxIconSize.hero,
+          color: accent ? NxColor.brandInk : NxColor.line,
         ),
-      );
+        SizedBox(height: NxSpace.md),
+        if (title != null) ...[
+          Text(title!, textAlign: TextAlign.center, style: NxType.title),
+          SizedBox(height: NxSpace.xs),
+        ],
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: NxType.body.copyWith(color: NxColor.muted),
+        ),
+        if (actionLabel != null && onAction != null) ...[
+          SizedBox(height: NxSpace.lg),
+          NxButton(
+            label: actionLabel!,
+            icon: actionIcon,
+            onPressed: onAction,
+            expand: false,
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 // ── Sheets & lists ──────────────────────────────────────────────────────────
@@ -559,11 +562,16 @@ class NxSheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         padding: EdgeInsets.fromLTRB(
-            NxSpace.lg, NxSpace.sm, NxSpace.lg, NxSpace.lg),
+          NxSpace.lg,
+          NxSpace.sm,
+          NxSpace.lg,
+          NxSpace.lg,
+        ),
         decoration: BoxDecoration(
           color: grounded ? NxColor.ground : NxColor.surface,
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(NxRadius.sheet)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(NxRadius.sheet),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -581,14 +589,14 @@ class NxGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: EdgeInsets.only(bottom: NxSpace.sm),
-        decoration: BoxDecoration(
-          color: NxColor.surface,
-          borderRadius: NxRadius.lgAll,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: rows),
-      );
+    margin: EdgeInsets.only(bottom: NxSpace.sm),
+    decoration: BoxDecoration(
+      color: NxColor.surface,
+      borderRadius: NxRadius.lgAll,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(children: rows),
+  );
 }
 
 class NxRow extends StatelessWidget {
@@ -614,8 +622,10 @@ class NxRow extends StatelessWidget {
       scale: 0.98,
       onTap: onTap,
       child: Padding(
-        padding:
-            EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
+        padding: EdgeInsets.symmetric(
+          horizontal: NxSpace.md,
+          vertical: NxSpace.sm,
+        ),
         child: Row(
           children: [
             NxIconTile(icon, color: c),
@@ -632,8 +642,11 @@ class NxRow extends StatelessWidget {
             if (value != null)
               Text(value!, style: NxType.body.copyWith(color: NxColor.muted)),
             SizedBox(width: NxSpace.xxs),
-            Icon(Icons.chevron_right_rounded,
-                size: NxIconSize.md, color: NxColor.muted),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: NxIconSize.md,
+              color: NxColor.muted,
+            ),
           ],
         ),
       ),
@@ -661,30 +674,30 @@ class NxTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextField(
-        controller: controller,
-        maxLines: lines,
-        maxLength: maxLength,
-        keyboardType: keyboard,
-        style: NxType.body,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: NxType.body.copyWith(color: NxColor.muted),
-          prefixIcon: icon == null
-              ? null
-              : Icon(icon, size: NxIconSize.sm, color: NxColor.brandInk),
-          filled: true,
-          fillColor: NxColor.inset,
-          counterText: '',
-          border: OutlineInputBorder(
-            borderRadius: NxRadius.mdAll,
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: NxRadius.mdAll,
-            borderSide: const BorderSide(color: NxColor.ink, width: 1.4),
-          ),
-        ),
-      );
+    controller: controller,
+    maxLines: lines,
+    maxLength: maxLength,
+    keyboardType: keyboard,
+    style: NxType.body,
+    decoration: InputDecoration(
+      labelText: label,
+      labelStyle: NxType.body.copyWith(color: NxColor.muted),
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, size: NxIconSize.sm, color: NxColor.brandInk),
+      filled: true,
+      fillColor: NxColor.inset,
+      counterText: '',
+      border: OutlineInputBorder(
+        borderRadius: NxRadius.mdAll,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: NxRadius.mdAll,
+        borderSide: const BorderSide(color: NxColor.ink, width: 1.4),
+      ),
+    ),
+  );
 }
 
 // ── Motion ──────────────────────────────────────────────────────────────────
@@ -700,15 +713,15 @@ class NxEnter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: NxMotion.slow + Duration(milliseconds: index.clamp(0, 5) * 70),
-        curve: NxMotion.enter,
-        builder: (_, t, c) => Opacity(
-          opacity: t,
-          child: Transform.translate(offset: Offset(0, (1 - t) * 24), child: c),
-        ),
-        child: child,
-      );
+    tween: Tween(begin: 0, end: 1),
+    duration: NxMotion.slow + Duration(milliseconds: index.clamp(0, 5) * 70),
+    curve: NxMotion.enter,
+    builder: (_, t, c) => Opacity(
+      opacity: t,
+      child: Transform.translate(offset: Offset(0, (1 - t) * 24), child: c),
+    ),
+    child: child,
+  );
 }
 
 /// Counts to its value, and from the old value to a new one (2 → 3 ticks by
@@ -721,11 +734,11 @@ class NxCountUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.toDouble()),
-        duration: NxMotion.count,
-        curve: NxMotion.enter,
-        builder: (_, v, _) => Text('${v.round()}', style: style ?? NxType.figure),
-      );
+    tween: Tween(begin: 0, end: value.toDouble()),
+    duration: NxMotion.count,
+    curve: NxMotion.enter,
+    builder: (_, v, _) => Text('${v.round()}', style: style ?? NxType.figure),
+  );
 }
 
 /// A slow, small breath while [active]; fully stopped otherwise, so an idle
@@ -741,10 +754,14 @@ class NxPulse extends StatefulWidget {
 }
 
 class _NxPulseState extends State<NxPulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: NxMotion.breathe);
-  late final Animation<double> _scale = Tween(begin: 1.0, end: 1.035)
-      .animate(CurvedAnimation(parent: _c, curve: NxMotion.standard));
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: NxMotion.breathe,
+  );
+  late final Animation<double> _scale = Tween(
+    begin: 1.0,
+    end: 1.035,
+  ).animate(CurvedAnimation(parent: _c, curve: NxMotion.standard));
 
   bool get _shouldRun =>
       widget.active && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);

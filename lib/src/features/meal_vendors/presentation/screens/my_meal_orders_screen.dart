@@ -71,26 +71,26 @@ class MyMealOrdersScreen extends ConsumerWidget {
   }
 
   Widget _empty(IconData icon, String text) => Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 34.sp, color: NexusPalette.muted),
-              SizedBox(height: 2.h),
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  color: NexusPalette.muted,
-                ),
-              ),
-            ],
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 10.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 34.sp, color: NexusPalette.muted),
+          SizedBox(height: 2.h),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: NexusPalette.muted,
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -154,75 +154,75 @@ class _OrderCard extends StatelessWidget {
   }
 
   Widget _disputeBlock(bool isAr) => Container(
-        margin: EdgeInsets.only(top: 1.4.h),
-        padding: EdgeInsets.all(3.w),
-        decoration: BoxDecoration(
-          color: NexusPalette.bad.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(2.6.w),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.flag_rounded, size: 15.sp, color: NexusPalette.bad),
-            SizedBox(width: 2.w),
-            Expanded(
-              child: Text(
-                isAr
-                    ? 'بلّغت إنه ما وصل. المطبخ والإدارة شافوا البلاغ.'
-                    : 'You reported this as not delivered. The kitchen and '
-                        'the admin have been notified.',
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: NexusPalette.bad,
-                  height: 1.4,
-                ),
-              ),
+    margin: EdgeInsets.only(top: 1.4.h),
+    padding: EdgeInsets.all(3.w),
+    decoration: BoxDecoration(
+      color: NexusPalette.bad.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(2.6.w),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.flag_rounded, size: 15.sp, color: NexusPalette.bad),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(
+            isAr
+                ? 'بلّغت إنه ما وصل. المطبخ والإدارة شافوا البلاغ.'
+                : 'You reported this as not delivered. The kitchen and '
+                      'the admin have been notified.',
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w700,
+              color: NexusPalette.bad,
+              height: 1.4,
             ),
-          ],
-        ),
-      );
-
-  Widget _ratedBlock(bool isAr) => Padding(
-        padding: EdgeInsets.only(top: 1.4.h),
-        child: Row(
-          children: [
-            for (var i = 1; i <= 5; i++)
-              Icon(
-                i <= order.rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                size: 15.sp,
-                color: NexusPalette.brand,
-              ),
-            SizedBox(width: 2.w),
-            Text(
-              isAr ? 'تقييمك' : 'Your rating',
-              style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
-            ),
-          ],
-        ),
-      );
-
-  static Widget _chip(String text, Color c) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.4.h),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10.w),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 12.5.sp,
-            fontWeight: FontWeight.w800,
-            color: c,
           ),
         ),
-      );
+      ],
+    ),
+  );
+
+  Widget _ratedBlock(bool isAr) => Padding(
+    padding: EdgeInsets.only(top: 1.4.h),
+    child: Row(
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            i <= order.rating ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: 15.sp,
+            color: NexusPalette.brand,
+          ),
+        SizedBox(width: 2.w),
+        Text(
+          isAr ? 'تقييمك' : 'Your rating',
+          style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+        ),
+      ],
+    ),
+  );
+
+  static Widget _chip(String text, Color c) => Container(
+    padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.4.h),
+    decoration: BoxDecoration(
+      color: c.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(10.w),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12.5.sp,
+        fontWeight: FontWeight.w800,
+        color: c,
+      ),
+    ),
+  );
 
   static Color _statusColour(MealOrderStatus s) => switch (s) {
-        MealOrderStatus.placed => NexusPalette.brand,
-        MealOrderStatus.delivered => NexusPalette.good,
-        MealOrderStatus.cancelled => NexusPalette.bad,
-        _ => NexusPalette.muted,
-      };
+    MealOrderStatus.placed => NexusPalette.brand,
+    MealOrderStatus.delivered => NexusPalette.good,
+    MealOrderStatus.cancelled => NexusPalette.bad,
+    _ => NexusPalette.muted,
+  };
 }
 
 // ── "Did it arrive?" ────────────────────────────────────────────────────────
@@ -260,7 +260,9 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isAr ? 'المطبخ قال إنه وصّل طلبك' : 'The kitchen says this was delivered',
+            isAr
+                ? 'المطبخ قال إنه وصّل طلبك'
+                : 'The kitchen says this was delivered',
             style: TextStyle(
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w900,
@@ -272,7 +274,7 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
             isAr
                 ? 'إذا ما أكّدت خلال ٢٤ ساعة، رح نعتبره وصل.'
                 : 'If you do not answer within 24 hours we will treat it as '
-                    'delivered.',
+                      'delivered.',
             style: TextStyle(
               fontSize: 13.sp,
               color: NexusPalette.muted,
@@ -322,34 +324,33 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
     required Color fg,
     Color? border,
     required VoidCallback onTap,
-  }) =>
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 1.3.h),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(2.6.w),
-            border: border == null ? null : Border.all(color: border, width: 1.4),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w900,
-              color: fg,
-            ),
-          ),
+  }) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      padding: EdgeInsets.symmetric(vertical: 1.3.h),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(2.6.w),
+        border: border == null ? null : Border.all(color: border, width: 1.4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13.5.sp,
+          fontWeight: FontWeight.w900,
+          color: fg,
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> _confirm() => _write({
-        'receipt': MealReceipt.confirmed.id,
-        'receiptAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+    'receipt': MealReceipt.confirmed.id,
+    'receiptAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
 
   /// A complaint with no sentence in it is a complaint nobody can act on, so
   /// the note is asked for before the write — but not required. Someone who
@@ -409,9 +410,7 @@ class _DisputeDialogState extends State<_DisputeDialog> {
     final isAr = L.isAr;
     return AlertDialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4.w),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
       title: Text(
         isAr ? 'شو صار؟' : 'What happened?',
         style: TextStyle(
@@ -539,7 +538,10 @@ class _RateBlockState extends State<_RateBlock> {
               style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.ink),
               decoration: InputDecoration(
                 hintText: isAr ? 'تعليق (اختياري)' : 'Comment (optional)',
-                hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+                hintStyle: TextStyle(
+                  fontSize: 13.5.sp,
+                  color: NexusPalette.muted,
+                ),
                 filled: true,
                 fillColor: NexusPalette.fill,
                 border: OutlineInputBorder(
@@ -594,11 +596,11 @@ class _RateBlockState extends State<_RateBlock> {
           .collection('mealOrders')
           .doc(widget.order.id)
           .update({
-        'rating': _stars,
-        if (_c.text.trim().isNotEmpty) 'ratingComment': _c.text.trim(),
-        'ratedAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+            'rating': _stars,
+            if (_c.text.trim().isNotEmpty) 'ratingComment': _c.text.trim(),
+            'ratedAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
       // The kitchen's average is NOT touched from here. onMealRated
       // (functions/index.js) increments ratingSum and ratingCount — a player
       // has no write access to a vendor document, and granting one so the app
@@ -672,17 +674,14 @@ class _CancelButton extends StatelessWidget {
               .collection('mealOrders')
               .doc(order.id)
               .update({
-            // Exactly the two keys the rule allows — see firestore.rules,
-            // where the player's cancel clause is now an allowlist.
-            'status': MealOrderStatus.cancelled.id,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
+                // Exactly the two keys the rule allows — see firestore.rules,
+                // where the player's cancel clause is now an allowlist.
+                'status': MealOrderStatus.cancelled.id,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
         } catch (e) {
           if (!context.mounted) return;
-          AppSnackbar.error(
-            context,
-            L.t('Could not cancel', 'تعذّر الإلغاء'),
-          );
+          AppSnackbar.error(context, L.t('Could not cancel', 'تعذّر الإلغاء'));
         }
       },
       child: Container(
@@ -712,8 +711,7 @@ class _CancelButton extends StatelessWidget {
 /// uid + createdAt is an index that already exists in firestore.indexes.json —
 /// checked rather than assumed, because a missing composite index fails the
 /// query outright and this screen would show its error state forever.
-final myMealOrdersProvider =
-    StreamProvider.autoDispose<List<MealOrder>>((ref) {
+final myMealOrdersProvider = StreamProvider.autoDispose<List<MealOrder>>((ref) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return Stream.value(const []);
   return FirebaseFirestore.instance
@@ -722,5 +720,7 @@ final myMealOrdersProvider =
       .orderBy('createdAt', descending: true)
       .limit(50)
       .snapshots()
-      .map((s) => s.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
+      .map(
+        (s) => s.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
+      );
 });
