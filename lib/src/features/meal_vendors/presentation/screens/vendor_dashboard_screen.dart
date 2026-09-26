@@ -227,17 +227,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   )
                 else
                   PositionedDirectional(
-                    bottom: -0.6.w,
-                    end: -0.6.w,
+                    bottom: -1.2.w,
+                    end: -1.2.w,
                     child: Container(
-                      padding: EdgeInsets.all(1.w),
+                      padding: EdgeInsets.all(1.5.w),
                       decoration: BoxDecoration(
                         color: NexusPalette.brand,
                         shape: BoxShape.circle,
                         border: Border.all(color: NexusPalette.fill, width: 2),
                       ),
                       child: Icon(Icons.edit_rounded,
-                          size: 10.sp, color: NexusPalette.ink),
+                          size: 15.sp, color: NexusPalette.ink),
                     ),
                   ),
               ],
@@ -291,7 +291,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         : hasCover
                             ? Icons.image_rounded
                             : Icons.add_photo_alternate_outlined,
-                    size: 14.sp,
+                    size: 19.sp,
                     color: NexusPalette.brand,
                   ),
                   SizedBox(width: 1.5.w),
@@ -373,10 +373,21 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Ink on brand, not white: white on #F97316 is 2.80:1.
-            Icon(icon,
-                size: 16.sp,
-                color: hot ? NexusPalette.ink : NexusPalette.brand),
-            SizedBox(height: 1.h),
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: BoxDecoration(
+                color: hot
+                    ? Colors.white.withValues(alpha: 0.35)
+                    : NexusPalette.brand.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon,
+                  size: 20.sp,
+                  color: hot ? NexusPalette.ink : NexusPalette.brand),
+            ),
+            SizedBox(height: 1.2.h),
             _CountUp(
               n,
               style: TextStyle(
@@ -450,7 +461,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon,
-                    size: 16.sp,
+                    size: 20.sp,
                     color: on ? NexusPalette.ink : Colors.white70),
                 SizedBox(width: 2.w),
                 Text(
@@ -586,7 +597,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 ),
                 alignment: Alignment.center,
                 child: Icon(Icons.receipt_long_rounded,
-                    size: 17.sp, color: NexusPalette.brand),
+                    size: 20.sp, color: NexusPalette.brand),
               ),
               SizedBox(width: 3.w),
               Expanded(
@@ -760,7 +771,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.warning_amber_rounded,
-                      size: 16.sp, color: NexusPalette.bad),
+                      size: 19.sp, color: NexusPalette.bad),
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Column(
@@ -838,7 +849,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   ),
                   alignment: Alignment.center,
                   child: Icon(Icons.phone_rounded,
-                      size: 18.sp, color: NexusPalette.good),
+                      size: 21.sp, color: NexusPalette.good),
                 ),
               ),
               SizedBox(width: 2.5.w),
@@ -973,7 +984,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 15.sp, color: c),
+              Icon(icon, size: 18.sp, color: c),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
@@ -1037,7 +1048,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 15.sp, color: NexusPalette.muted),
+            Icon(icon, size: 17.sp, color: NexusPalette.muted),
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
@@ -1094,7 +1105,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon,
-                  size: 15.sp, color: filled ? Colors.white : color),
+                  size: 18.sp, color: filled ? Colors.white : color),
               SizedBox(width: 1.5.w),
               Flexible(
                 child: Text(
@@ -1120,7 +1131,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 30.sp, color: NexusPalette.line),
+              Icon(icon, size: 46.sp, color: NexusPalette.line),
               SizedBox(height: 1.5.h),
               Text(
                 text,
