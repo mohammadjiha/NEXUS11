@@ -4181,15 +4181,33 @@ exports.deleteMealVendor = functions
     }
     const db = getFirestore();
     const callerSnap = await db.collection("users").doc(context.auth.uid).get();
-    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
-    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
-      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
-    }
+    const caller = callerSnap.exists ? callerSnap.data() : {};
+    const callerRole = String(caller.role || "").toLowerCase();
 
     const vendorId = String((data && data.vendorId) || "").trim();
     const confirmName = String((data && data.confirmName) || "").trim();
     if (!vendorId) {
       throw new functions.https.HttpsError("invalid-argument", "vendorId required.");
+    }
+
+    // Two callers may delete a kitchen: the super admin, any kitchen; and the
+    // kitchen itself, ITS OWN — which is the in-app "delete my account" that
+    // App Store guideline 5.1.1(v) requires of any app with sign-in.
+    //
+    // Why a kitchen does not use deleteMyAccount: that function is built for
+    // gym members. It removes the user document and the gym membership, and
+    // knows nothing about vendors — so a kitchen deleting itself through it
+    // would leave its vendors document live, still shown to players, still
+    // taking orders nobody will cook, with its menu, join code and pictures
+    // all left behind. Deleting a kitchen is this function's job, so the
+    // kitchen comes here.
+    //
+    // "Its own" is read from the caller's user document, which the rules
+    // never let a client write vendorId into — see createMealVendor.
+    const isSuper = callerRole === "super_admin" || callerRole === "superadmin" || callerRole === "dev";
+    const isOwner = callerRole === "vendor" && String(caller.vendorId || "") === vendorId;
+    if (!isSuper && !isOwner) {
+      throw new functions.https.HttpsError("permission-denied", "Not allowed.");
     }
 
     const vSnap = await db.collection("vendors").doc(vendorId).get();

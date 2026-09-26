@@ -16,7 +16,7 @@ import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
 import '../widgets/vendor_image_guide.dart';
-import '../widgets/vendor_profile_sheet.dart';
+import '../widgets/vendor_settings_sheet.dart';
 import 'vendor_menu_screen.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
@@ -276,7 +276,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // would wipe the description.
           if (vendor != null) ...[
             Pressable(
-              onTap: () => showVendorProfileSheet(context, vendor),
+              onTap: () => showVendorSettingsSheet(context, vendor),
               child: Container(
                 width: 11.w,
                 height: 11.w,
@@ -286,7 +286,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   boxShadow: _softShadow,
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.tune_rounded,
+                child: Icon(Icons.settings_rounded,
                     size: 19.sp, color: NexusPalette.ink),
               ),
             ),
