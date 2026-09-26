@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class TrophyAnimationOverlay extends StatefulWidget {
   final int amount;
@@ -85,7 +86,7 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                   borderRadius: BorderRadius.circular(6.w),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF9500).withValues(alpha: 0.3),
+                      color: Ax.orange.withValues(alpha: 0.3),
                       blurRadius: 30,
                       spreadRadius: 10,
                       offset: const Offset(0, 10),
@@ -106,8 +107,8 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                             shape: BoxShape.circle,
                             gradient: RadialGradient(
                               colors: [
-                                const Color(0xFFFF9500).withValues(alpha: 0.5),
-                                const Color(0xFFFF9500).withValues(alpha: 0.0),
+                                Ax.orange.withValues(alpha: 0.5),
+                                Ax.orange.withValues(alpha: 0.0),
                               ],
                             ),
                           ),
@@ -134,7 +135,7 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                       style: TextStyle(
                         fontSize: 22.sp,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFFFF9500),
+                        color: Ax.orangeText,
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -145,7 +146,7 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF8E8E93),
+                        color: Ax.muted,
                       ),
                     ),
                     SizedBox(height: 3.h),
@@ -154,7 +155,7 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(context),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1C1C1E),
+                          backgroundColor: Ax.ink,
                           padding: EdgeInsets.symmetric(vertical: 1.8.h),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(3.w),

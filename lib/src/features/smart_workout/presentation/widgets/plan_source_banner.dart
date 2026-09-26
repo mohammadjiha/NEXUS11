@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/coach_plan_provider.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
 /// or their own. Shows a first-time chooser, then a compact switcher. Renders
@@ -68,7 +69,7 @@ class PlanSourceBanner extends ConsumerWidget {
         margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.8.h),
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Ax.ink,
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: Row(
@@ -121,7 +122,7 @@ class PlanSourceBanner extends ConsumerWidget {
         margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 1.h),
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Ax.ink,
           borderRadius: BorderRadius.circular(4.w),
         ),
         child: Column(
@@ -178,9 +179,9 @@ class PlanSourceBanner extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.6.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: Ax.line),
       ),
       child: Row(
         children: [
@@ -190,7 +191,7 @@ class PlanSourceBanner extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
               ),
             ),
           ),
@@ -213,8 +214,9 @@ class PlanSourceBanner extends ConsumerWidget {
                   // Kept a step below the label so the pill still reads as a
                   // control next to the sentence, not as a second heading.
                   fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  // Navy on orange (6:1); white on this orange is 2.8:1.
+                  color: Ax.onOrange,
                 ),
               ),
             ),
@@ -244,7 +246,7 @@ class PlanSourceBanner extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: filled ? const Color(0xFF1C1C1E) : Colors.white,
+            color: filled ? Ax.ink : Colors.white,
           ),
         ),
       ),

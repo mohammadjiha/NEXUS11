@@ -23,6 +23,7 @@ import '../../providers/workout_history_provider.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/exercise_video_sheet.dart';
 import '../widgets/plate_calculator_sheet.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -253,7 +254,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: Ax.ink,
                 ),
               ),
             ),
@@ -269,14 +270,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     fontSize: 15.sp,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                     color: selected
-                        ? kBrandOrange
-                        : const Color(0xFF1C1C1E),
+                        ? Ax.orangeText
+                        : Ax.ink,
                   ),
                 ),
                 trailing: selected
                     ? Icon(
                         Icons.check_rounded,
-                        color: kBrandOrange,
+                        color: Ax.orangeText,
                         size: 18.sp,
                       )
                     : null,
@@ -444,14 +445,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
           ),
         ),
         content: Text(
           '${'progress_will_be_saved_1'.tr(context)}$_completedSets${'progress_will_be_saved_2'.tr(context)}$_totalSets${'progress_will_be_saved_3'.tr(context)}',
           style: TextStyle(
             fontSize: 14.sp,
-            color: const Color(0xFF6E6E73),
+            color: Ax.muted,
             height: 1.5,
           ),
         ),
@@ -462,7 +463,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               'keep_going'.tr(context),
               style: TextStyle(
                 fontSize: 14.sp,
-                color: const Color(0xFF8E8E93),
+                color: Ax.muted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -476,7 +477,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               'finish'.tr(context),
               style: TextStyle(
                 fontSize: 14.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -645,12 +646,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     width: 9.w,
                     height: 9.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF5F5F7),
+                      color: Ax.fill,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.close_rounded,
-                      color: const Color(0xFF3A3A3C),
+                      color: Ax.inkSoft,
                       size: 15.sp,
                     ),
                   ),
@@ -674,7 +675,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     height: 22.w,
                     decoration: BoxDecoration(
                       color: isComplete
-                          ? const Color(0xFF34C759).withValues(alpha: 0.12)
+                          ? Ax.good.withValues(alpha: 0.12)
                           : kBrandOrange.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
@@ -684,14 +685,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       height: 15.w,
                       decoration: BoxDecoration(
                         color:
-                            isComplete ? const Color(0xFF34C759) : kBrandOrange,
+                            isComplete ? Ax.good : kBrandOrange,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         isComplete
                             ? Icons.check_rounded
                             : Icons.bookmark_added_rounded,
-                        color: Colors.white,
+                        color: isComplete ? Colors.white : Ax.onOrange,
                         size: 30.sp,
                       ),
                     ),
@@ -724,7 +725,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 style: TextStyle(
                   fontSize: 23.sp,
                   fontWeight: FontWeight.w900,
-                  color: const Color(0xFF0D0D0F),
+                  color: Ax.ink,
                   letterSpacing: -0.5,
                   height: 1.2,
                 ),
@@ -738,7 +739,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF6E6E73),
+                  color: Ax.muted,
                   height: 1.5,
                 ),
               ),
@@ -749,7 +750,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 1.8.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F7),
+                  color: Ax.fill,
                   borderRadius: BorderRadius.circular(4.5.w),
                 ),
                 child: Column(
@@ -760,7 +761,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         style: TextStyle(
                           fontSize: 24.sp,
                           fontWeight: FontWeight.w900,
-                          color: const Color(0xFF0D0D0F),
+                          color: Ax.ink,
                           letterSpacing: -0.8,
                         ),
                         children: [
@@ -769,7 +770,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF8E8E93),
+                              color: Ax.muted,
                               letterSpacing: 0,
                             ),
                           ),
@@ -782,7 +783,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF8E8E93),
+                        color: Ax.muted,
                       ),
                     ),
                   ],
@@ -811,7 +812,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: Ax.onOrange,
                     ),
                   ),
                 ),
@@ -853,7 +854,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
-                            color: const Color(0xFFB07D10),
+                            color: Ax.warn,
                             size: 16.sp,
                           ),
                           SizedBox(width: 2.w),
@@ -863,7 +864,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF7A4D0A),
+                                color: Ax.warn,
                               ),
                             ),
                           ),
@@ -919,12 +920,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: Ax.line),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 12.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
               ),
             ),
           ),
@@ -936,7 +937,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             style: TextStyle(
               fontSize: 17.sp,
               fontWeight: FontWeight.w900,
-              color: const Color(0xFF0D0D0F),
+              color: Ax.ink,
               letterSpacing: -0.3,
             ),
           ),
@@ -954,12 +955,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE5E5EA)),
+                    border: Border.all(color: Ax.line),
                   ),
                   child: Icon(
                     Icons.videocam_outlined,
                     size: 14.sp,
-                    color: const Color(0xFF1C1C1E),
+                    color: Ax.ink,
                   ),
                 ),
               ),
@@ -988,7 +989,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 1.5.h),
           height: 26.h,
           decoration: BoxDecoration(
-            color: const Color(0xFF141416),
+            color: Ax.ink,
             borderRadius: BorderRadius.circular(5.w),
           ),
           clipBehavior: Clip.antiAlias,
@@ -1142,7 +1143,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             children: [
                               Icon(
                                 Icons.play_arrow_rounded,
-                                color: Colors.white,
+                                color: Ax.onOrange,
                                 size: 15.sp,
                               ),
                               SizedBox(width: 1.4.w),
@@ -1151,7 +1152,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 style: TextStyle(
                                   fontSize: 12.5.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                  color: Ax.onOrange,
                                 ),
                               ),
                             ],
@@ -1168,7 +1169,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         (index) {
                           Color color = Colors.white.withValues(alpha: 0.25);
                           if (index < _currentExerciseIndex) {
-                            color = const Color(0xFF34C759);
+                            color = Ax.good;
                           }
                           if (index == _currentExerciseIndex) {
                             color = kBrandOrange;
@@ -1218,7 +1219,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w800,
-                        color: kBrandOrange,
+                        color: Ax.orangeText,
                         letterSpacing: 0.4,
                       ),
                     ),
@@ -1228,7 +1229,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       style: TextStyle(
                         fontSize: 22.sp,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF0D0D0F),
+                        color: Ax.ink,
                         letterSpacing: -0.4,
                         // Library names run to four words plus "Video Exercise
                         // Guide"; two tight lines fit far more of that than two
@@ -1250,13 +1251,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       width: 9.w,
                       height: 9.w,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.chevron_left_rounded,
                         size: 18.sp,
-                        color: const Color(0xFF0D0D0F),
+                        color: Ax.ink,
                       ),
                     ),
                   ),
@@ -1267,13 +1268,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       width: 9.w,
                       height: 9.w,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.chevron_right_rounded,
                         size: 18.sp,
-                        color: const Color(0xFF0D0D0F),
+                        color: Ax.ink,
                       ),
                     ),
                   ),
@@ -1310,7 +1311,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF8A8A90),
+                    color: Ax.muted,
                   ),
                 );
                 return flex
@@ -1321,7 +1322,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               return Container(
                 padding: EdgeInsets.all(3.5.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F7),
+                  color: Ax.fill,
                   borderRadius: BorderRadius.circular(5.5.w),
                 ),
                 child: Column(
@@ -1360,24 +1361,24 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         // White on a grey card — the inverse of before, when
                         // the card was white and the fields grey.
                         final fill = isSkipped
-                            ? const Color(0xFFFFE5E3)
+                            ? Ax.dangerBg
                             : isPending
                             ? kBrandOrange.withValues(alpha: 0.10)
                             : Colors.white;
                         final bc = isDone
                             ? const Color(0xFFBFE9CD)
                             : isSkipped
-                            ? const Color(0xFFFF3B30)
+                            ? Ax.danger
                             : isPending
                             ? kBrandOrange
                             : Colors.transparent;
                         final tc = isDone
-                            ? const Color(0xFF1F9D4D)
+                            ? Ax.goodText
                             : isSkipped
-                            ? const Color(0xFFC01A12)
+                            ? Ax.danger
                             : rpe
-                            ? const Color(0xFF9B7BF0)
-                            : const Color(0xFF0D0D0F);
+                            ? Ax.blueText
+                            : Ax.ink;
                         return Container(
                           height: 5.h,
                           decoration: BoxDecoration(
@@ -1437,7 +1438,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 height: 7.w,
                                 decoration: BoxDecoration(
                                   color: isDone
-                                      ? const Color(0xFF34C759)
+                                      ? Ax.good
                                       : kBrandOrange,
                                   borderRadius: BorderRadius.circular(2.5.w),
                                 ),
@@ -1460,7 +1461,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     height: 1.0,
                                     leadingDistribution:
                                         TextLeadingDistribution.even,
-                                    color: Colors.white,
+                                    // Navy on the orange badge, white on green.
+                                    color: isDone ? Colors.white : Ax.onOrange,
                                   ),
                                 ),
                               ),
@@ -1479,7 +1481,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFFB6B9BF),
+                                    color: Ax.faint,
                                   ),
                                 ),
                                 Text(
@@ -1487,7 +1489,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   style: TextStyle(
                                     fontSize: 10.sp,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFC7C7CC),
+                                    color: Ax.faint,
                                   ),
                                 ),
                               ],
@@ -1536,21 +1538,21 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                       height: 9.w,
                                       decoration: BoxDecoration(
                                         color: isDone
-                                            ? const Color(0xFF34C759)
+                                            ? Ax.good
                                             : isSkipped
-                                            ? const Color(0xFFFF3B30)
+                                            ? Ax.danger
                                             : isPending
                                             ? kBrandOrange
                                             : Colors.white,
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: isDone
-                                              ? const Color(0xFF34C759)
+                                              ? Ax.good
                                               : isSkipped
-                                              ? const Color(0xFFFF3B30)
+                                              ? Ax.danger
                                               : isPending
                                               ? kBrandOrange
-                                              : const Color(0xFFD7DADE),
+                                              : Ax.line,
                                           width: 1.8,
                                         ),
                                       ),
@@ -1560,10 +1562,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                             : isPending
                                             ? Icons.hourglass_bottom_rounded
                                             : Icons.check_rounded,
-                                        color:
-                                            (isDone || isSkipped || isPending)
+                                        color: isPending
+                                            ? Ax.onOrange
+                                            : (isDone || isSkipped)
                                             ? Colors.white
-                                            : const Color(0xFFB6B9BF),
+                                            : Ax.faint,
                                         size: 15.sp,
                                       ),
                                     ),
@@ -1589,7 +1592,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         background: Container(
                           margin: EdgeInsets.only(bottom: 1.h),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B30),
+                            color: Ax.danger,
                             borderRadius: BorderRadius.circular(3.5.w),
                           ),
                           alignment: AlignmentDirectional.centerEnd,
@@ -1608,7 +1611,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           ),
                           decoration: BoxDecoration(
                             color: isDone
-                                ? const Color(0xFFE7F8EE)
+                                ? Ax.goodBg
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(3.5.w),
                           ),
@@ -1652,7 +1655,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(3.5.w),
                             border: Border.all(
-                              color: const Color(0xFFD7DADE),
+                              color: Ax.line,
                               width: 1.5,
                             ),
                           ),
@@ -1661,7 +1664,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             children: [
                               Icon(
                                 Icons.add_rounded,
-                                color: kBrandOrange,
+                                color: Ax.orangeText,
                                 size: 16.sp,
                               ),
                               SizedBox(width: 1.5.w),
@@ -1670,7 +1673,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: kBrandOrange,
+                                  color: Ax.orangeText,
                                 ),
                               ),
                             ],
@@ -1687,13 +1690,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF8A8A90),
+                              color: Ax.muted,
                             ),
                             children: [
                               TextSpan(
                                 text: '$doneCount',
                                 style: const TextStyle(
-                                  color: Color(0xFF34C759),
+                                  color: Ax.good,
                                 ),
                               ),
                               TextSpan(
@@ -1707,7 +1710,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           style: TextStyle(
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF8A8A90),
+                            color: Ax.muted,
                           ),
                         ),
                       ],
@@ -1729,7 +1732,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 1.h),
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E8),
+          color: Ax.warnBg,
           border: Border.all(color: const Color(0xFFF5D78E)),
           borderRadius: BorderRadius.circular(3.w),
         ),
@@ -1744,7 +1747,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
               child: Icon(
                 Icons.fitness_center_rounded,
-                color: Colors.white,
+                color: Ax.onOrange,
                 size: 14.sp,
               ),
             ),
@@ -1758,14 +1761,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF7A4D0A),
+                      color: Ax.warn,
                     ),
                   ),
                   Text(
                     'plate_calculator_desc'.tr(context),
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: const Color(0xFFB07D10),
+                      color: Ax.warn,
                     ),
                   ),
                 ],
@@ -1773,7 +1776,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: const Color(0xFFB07D10),
+              color: Ax.warn,
               size: 16.sp,
             ),
           ],
@@ -1805,7 +1808,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.1.h),
           decoration: BoxDecoration(
-            color: const Color(0xFF141416),
+            color: Ax.ink,
             borderRadius: BorderRadius.circular(99),
           ),
           child: Row(
@@ -1895,7 +1898,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E5EA))),
+        border: Border(top: BorderSide(color: Ax.line)),
       ),
       // SafeArea keeps the bar above the phone's gesture / navigation bar so
       // the "log round" button is never tucked under the system bar.
@@ -1917,7 +1920,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     child: Container(
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
+                        color: Ax.line,
                         borderRadius: BorderRadius.circular(2),
                       ),
                       alignment: AlignmentDirectional.centerStart,
@@ -1938,7 +1941,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     style: TextStyle(
                       fontSize: 13.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0D0D0F),
+                      color: Ax.ink,
                     ),
                   ),
                 ],
@@ -1959,14 +1962,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       width: 12.w,
                       height: 12.w,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         _isPaused
                             ? Icons.play_arrow_rounded
                             : Icons.pause_rounded,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                         size: 16.sp,
                       ),
                     ),
@@ -1987,7 +1990,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           children: [
                             Icon(
                               Icons.check_rounded,
-                              color: Colors.white,
+                              color: Ax.onOrange,
                               size: 16.sp,
                             ),
                             SizedBox(width: 2.w),
@@ -1996,7 +1999,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               style: TextStyle(
                                 fontSize: 17.sp,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                color: Ax.onOrange,
                               ),
                             ),
                           ],
@@ -2011,7 +2014,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       height: 12.w,
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       alignment: Alignment.center,
@@ -2020,7 +2023,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF3A3A3C),
+                          color: Ax.inkSoft,
                         ),
                       ),
                     ),
@@ -2044,7 +2047,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     // Red under 10s is a warning, not an accent — it must stay distinct from
     // the brand colour, or "almost out of rest" stops reading as urgent.
     final ringColor = _restSeconds <= 10
-        ? const Color(0xFFFF3B30)
+        ? Ax.danger
         : kBrandOrange;
 
     // Next set / next exercise (same logic as before).
@@ -2075,7 +2078,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
               child: Container(
-                color: const Color(0xFF0A0A0C).withValues(alpha: 0.55),
+                color: Ax.ink.withValues(alpha: 0.55),
               ),
             ),
           ),
@@ -2130,7 +2133,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           width: 11.w,
                           height: 0.6.h,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDFE1E5),
+                            color: Ax.line,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -2144,7 +2147,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w900,
-                                color: const Color(0xFF0D0D0F),
+                                color: Ax.ink,
                               ),
                             ),
                             GestureDetector(
@@ -2155,7 +2158,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   vertical: 0.7.h,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF0F3),
+                                  color: Ax.fill,
                                   borderRadius: BorderRadius.circular(2.5.w),
                                 ),
                                 child: Row(
@@ -2164,7 +2167,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     Icon(
                                       Icons.edit_outlined,
                                       size: 14.sp,
-                                      color: const Color(0xFF8A8A90),
+                                      color: Ax.muted,
                                     ),
                                     SizedBox(width: 1.5.w),
                                     Text(
@@ -2172,7 +2175,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                       style: TextStyle(
                                         fontSize: 12.sp,
                                         fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF8A8A90),
+                                        color: Ax.muted,
                                       ),
                                     ),
                                   ],
@@ -2208,7 +2211,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: -1,
                                   height: 1,
-                                  color: const Color(0xFF0D0D0F),
+                                  color: Ax.ink,
                                   // Tabular figures so the digits keep their
                                   // own column widths — without it the whole
                                   // number shifts sideways every time a 1
@@ -2239,13 +2242,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0D0D0F),
+                              color: Ax.ink,
                             ),
                             children: [
                               TextSpan(
                                 text: L.t('rest & get ready', 'استرِح واستعد'),
                                 style: const TextStyle(
-                                  color: Color(0xFF34C759),
+                                  color: Ax.good,
                                 ),
                               ),
                               TextSpan(
@@ -2259,7 +2262,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         Container(
                           padding: EdgeInsets.all(3.w),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEEF0F3),
+                            color: Ax.fill,
                             borderRadius: BorderRadius.circular(4.5.w),
                           ),
                           child: Row(
@@ -2272,8 +2275,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                     colors: [
-                                      Color(0xFFD9DCE1),
-                                      Color(0xFFC3C7CD),
+                                      Ax.line,
+                                      Ax.faint,
                                     ],
                                   ),
                                   borderRadius: BorderRadius.circular(3.w),
@@ -2294,7 +2297,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                       style: TextStyle(
                                         fontSize: 11.sp,
                                         fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF8A8A90),
+                                        color: Ax.muted,
                                       ),
                                     ),
                                     SizedBox(height: 0.2.h),
@@ -2305,7 +2308,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                       style: TextStyle(
                                         fontSize: 13.5.sp,
                                         fontWeight: FontWeight.w900,
-                                        color: const Color(0xFF0D0D0F),
+                                        color: Ax.ink,
                                       ),
                                     ),
                                   ],
@@ -2322,7 +2325,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(2.5.w),
                                     border: Border.all(
-                                      color: const Color(0xFFE7E9ED),
+                                      color: Ax.line,
                                     ),
                                   ),
                                   child: Text(
@@ -2330,7 +2333,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     style: TextStyle(
                                       fontSize: 12.sp,
                                       fontWeight: FontWeight.w900,
-                                      color: const Color(0xFF0D0D0F),
+                                      color: Ax.ink,
                                     ),
                                   ),
                                 ),
@@ -2381,7 +2384,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               children: [
                                 Icon(
                                   Icons.play_arrow_rounded,
-                                  color: Colors.white,
+                                  color: Ax.onOrange,
                                   size: 20.sp,
                                 ),
                                 SizedBox(width: 1.5.w),
@@ -2390,7 +2393,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   style: TextStyle(
                                     fontSize: 15.5.sp,
                                     fontWeight: FontWeight.w900,
-                                    color: Colors.white,
+                                    color: Ax.onOrange,
                                   ),
                                 ),
                               ],
@@ -2421,7 +2424,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.4.h),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF0F3),
+          color: Ax.fill,
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         alignment: Alignment.center,
@@ -2432,7 +2435,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w800,
-            color: muted ? const Color(0xFF8A8A90) : const Color(0xFF0D0D0F),
+            color: muted ? Ax.muted : Ax.ink,
           ),
         ),
       ),
@@ -2457,7 +2460,7 @@ class _RestRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
 
     final track = Paint()
-      ..color = const Color(0xFFEEF0F3)
+      ..color = Ax.fill
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
     canvas.drawCircle(center, radius, track);
