@@ -51,7 +51,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// Which statuses the list is showing. Defaults to the ones that need a
   /// human — a kitchen opening this at 07:00 wants today's work, not an
   /// archive of everything it has ever cooked.
-  bool _showDone = false;
+  _Filter? _filter;
 
   /// 0 = orders, 1 = menu.
   int _tab = 0;
@@ -181,7 +181,6 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
   Widget _header(String vendorId) {
     final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
-    final hasCover = (vendor?.coverUrl ?? '').isNotEmpty;
     return Padding(
       padding: EdgeInsets.fromLTRB(5.w, 1.8.h, 5.w, 1.2.h),
       child: Row(
@@ -250,14 +249,6 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  L.t('Your kitchen', 'مطبخك'),
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: NexusPalette.muted,
-                  ),
-                ),
-                Text(
                   vendor?.name ?? L.t('Kitchen', 'المطبخ'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -268,6 +259,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                     letterSpacing: -0.6,
                   ),
                 ),
+                // Whether players can see this kitchen right now.
+                //
+                // Replaces the word "مطبخك", which told the kitchen nothing it
+                // did not know. A kitchen the super admin has paused used to
+                // see a dashboard identical to a live one — every kitchen in
+                // the system was paused at one point and none of them could
+                // have known. Nielsen H1: the system says what state it is in.
+                if (vendor != null) ...[
+                  SizedBox(height: 0.4.h),
+                  _visibility(vendor.isActive),
+                ],
               ],
             ),
           ),
@@ -276,7 +278,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // would wipe the description.
           if (vendor != null) ...[
             Pressable(
-              onTap: () => showVendorSettingsSheet(context, vendor),
+              onTap: () => showVendorSettingsSheet(
+                context,
+                vendor,
+                // The picker and its upload spinner live in this State, so
+                // the sheet borrows them rather than copying them.
+                onChangeCover: () => _pickImage(vendorId, 'cover'),
+              ),
               child: Container(
                 width: 11.w,
                 height: 11.w,
@@ -290,124 +298,89 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                     size: 19.sp, color: NexusPalette.ink),
               ),
             ),
-            SizedBox(width: 2.w),
           ],
-          // The banner players see at the top of this kitchen's page. Kept
-          // as a labelled pill rather than a bare icon: it is the one action
-          // on this screen a kitchen would not otherwise find.
-          Pressable(
-            onTap: () => _pickImage(vendorId, 'cover'),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(99),
-                boxShadow: _softShadow,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _coverUploading
-                        ? Icons.hourglass_top_rounded
-                        : hasCover
-                            ? Icons.image_rounded
-                            : Icons.add_photo_alternate_outlined,
-                    size: 19.sp,
-                    color: NexusPalette.brand,
-                  ),
-                  SizedBox(width: 1.5.w),
-                  Text(
-                    _coverUploading
-                        ? L.t('Uploading…', 'جارٍ الرفع…')
-                        : L.t('Banner', 'الغلاف'),
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NexusPalette.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          // The banner button used to sit here, beside the name, on the
+          // screen a kitchen opens every day — for a picture set once. It is
+          // now a row in settings ("hide the ejector seat": rare actions stay
+          // available, not prominent).
         ],
       ),
     );
   }
 
-  /// Two pills in the style of the reference's category chips. Selected is
-  /// solid ink with white text; the other is a white card — a choice, not a
-  /// caption, so it keeps full-strength text.
-  Widget _filterBar() {
-    Widget pill(String label, bool selected, VoidCallback onTap) => Expanded(
-          child: Pressable(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: EdgeInsets.symmetric(vertical: 1.4.h),
-              decoration: BoxDecoration(
-                color: selected ? NexusPalette.ink : Colors.white,
-                borderRadius: BorderRadius.circular(99),
-                boxShadow: selected ? null : _softShadow,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? Colors.white : NexusPalette.ink,
-                ),
-              ),
-            ),
-          ),
-        );
-
+  Widget _visibility(bool live) {
+    final c = live ? NexusPalette.good : NexusPalette.bad;
     return Row(
       children: [
-        pill(L.t('Active', 'قيد التنفيذ'), !_showDone,
-            () => setState(() => _showDone = false)),
-        SizedBox(width: 2.5.w),
-        pill(L.t('Finished', 'منتهية'), _showDone,
-            () => setState(() => _showDone = true)),
+        Container(
+          width: 2.2.w,
+          height: 2.2.w,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
+        SizedBox(width: 1.6.w),
+        Flexible(
+          child: Text(
+            live
+                ? L.t('Visible to players', 'ظاهر للاعبين')
+                : L.t('Paused — contact NEXUS', 'موقوف — تواصل مع الإدارة'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: c,
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  /// Three counts across the top: what is waiting, what is on the stove,
-  /// what went out. Counted from the same stream the list below reads —
-  /// nothing extra is fetched.
-  Widget _stats(int fresh, int cooking, int delivered) {
-    // Each card is also a shortcut: tapping "new" or "in progress" shows the
-    // active list, "delivered" shows the finished one. A number that invites
-    // a tap and does nothing is a dead end.
-    Widget card(int n, String label, IconData icon,
-        {bool hot = false, required bool showDone}) {
-      final body = Container(
+  /// Three counts that are also the filter.
+  ///
+  /// There used to be two controls for one decision: these cards filtered
+  /// when tapped, and a pill row underneath filtered too. Hick's law — every
+  /// extra control is a choice a kitchen with its hands full has to make.
+  ///
+  /// Tap a card to narrow the list to it; tap it again to go back to every
+  /// order still in progress. The selected card carries an ink outline.
+  ///
+  /// Labels now match what they count. "In progress" used to count three
+  /// statuses that each order card names separately (accepted, preparing, on
+  /// the way) — it is "active" now. And "delivered" counted every delivery
+  /// ever made, a number that tells a kitchen nothing about today; it counts
+  /// today.
+  Widget _stats(int fresh, int cooking, int doneToday) {
+    Widget card(_Filter f, int n, String label, IconData icon,
+        {bool hot = false}) {
+      final selected = _filter == f;
+      final body = AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.fromLTRB(3.5.w, 1.6.h, 3.5.w, 1.6.h),
         decoration: BoxDecoration(
           color: hot ? NexusPalette.brand : Colors.white,
           borderRadius: BorderRadius.circular(4.5.w),
+          border: Border.all(
+            color: selected ? NexusPalette.ink : Colors.transparent,
+            width: 2,
+          ),
           boxShadow: hot ? null : _softShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Ink on brand, not white: white on #F97316 is 2.80:1.
             Container(
               width: 10.w,
               height: 10.w,
               decoration: BoxDecoration(
                 color: hot
                     ? Colors.white.withValues(alpha: 0.35)
-                    : NexusPalette.brand.withValues(alpha: 0.12),
+                    : _iconOrange.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(icon,
-                  size: 20.sp,
-                  color: hot ? NexusPalette.ink : NexusPalette.brand),
+                  size: 20.sp, color: hot ? NexusPalette.ink : _iconOrange),
             ),
             SizedBox(height: 1.2.h),
             _CountUp(
@@ -437,10 +410,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         child: Pressable(
           onTap: () {
             HapticFeedback.selectionClick();
-            setState(() => _showDone = showDone);
+            setState(() => _filter = selected ? null : f);
           },
-          // Breathes while there is new work waiting — the one number on this
-          // screen that means "stop what you are doing".
           child: _Pulse(active: hot, child: body),
         ),
       );
@@ -448,16 +419,59 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
     return Row(
       children: [
-        card(fresh, L.t('New', 'جديدة'), Icons.notifications_active_rounded,
-            hot: fresh > 0, showDone: false),
+        card(_Filter.fresh, fresh, L.t('New', 'جديدة'),
+            Icons.notifications_active_rounded,
+            hot: fresh > 0),
         SizedBox(width: 2.5.w),
-        card(cooking, L.t('In progress', 'قيد التحضير'),
-            Icons.local_fire_department_rounded,
-            showDone: false),
+        card(_Filter.cooking, cooking, L.t('Active', 'شغّالة'),
+            Icons.local_fire_department_rounded),
         SizedBox(width: 2.5.w),
-        card(delivered, L.t('Delivered', 'تم تسليمها'),
-            Icons.check_circle_rounded,
-            showDone: true),
+        card(_Filter.done, doneToday, L.t('Done today', 'خلصت اليوم'),
+            Icons.check_circle_rounded),
+      ],
+    );
+  }
+
+  /// One line over the list saying what it is showing — the cards change it,
+  /// and a filter you cannot see is one you forget you set.
+  Widget _listTitle(int count) {
+    final label = switch (_filter) {
+      null => L.t('In progress', 'الطلبات الشغّالة'),
+      _Filter.fresh => L.t('New orders', 'الطلبات الجديدة'),
+      _Filter.cooking => L.t('Being prepared', 'قيد التجهيز والتوصيل'),
+      _Filter.done => L.t('Finished', 'المنتهية'),
+    };
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 15.5.sp,
+            fontWeight: FontWeight.w800,
+            color: NexusPalette.ink,
+          ),
+        ),
+        SizedBox(width: 2.w),
+        Text(
+          '($count)',
+          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+        ),
+        const Spacer(),
+        if (_filter != null)
+          Pressable(
+            onTap: () => setState(() => _filter = null),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 0.6.h),
+              child: Text(
+                L.t('Show all', 'عرض الكل'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: _iconOrange,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -527,6 +541,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     );
   }
 
+  /// #F97316 (brand) is 2.80:1 on white — under the 3:1 WCAG 2.2 sets for
+  /// icons that carry meaning. Orange-700 is 5.2:1 and still reads as the
+  /// brand. Fills and large surfaces keep the brand orange.
+  static const _iconOrange = Color(0xFFC2410C);
+
   static final _softShadow = [
     BoxShadow(
       color: Colors.black.withValues(alpha: 0.05),
@@ -546,34 +565,43 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       ),
       data: (all) {
         const done = {MealOrderStatus.delivered, MealOrderStatus.cancelled};
-        final list = all
-            .where((o) => done.contains(o.status) == _showDone)
-            .toList();
         const cooking = {
           MealOrderStatus.accepted,
           MealOrderStatus.preparing,
           MealOrderStatus.outForDelivery,
         };
+        final list = all.where((o) => switch (_filter) {
+              null => !done.contains(o.status),
+              _Filter.fresh => o.status == MealOrderStatus.placed,
+              _Filter.cooking => cooking.contains(o.status),
+              _Filter.done => done.contains(o.status),
+            }).toList();
+        final now = DateTime.now();
+        bool today(DateTime? d) =>
+            d != null &&
+            d.year == now.year &&
+            d.month == now.month &&
+            d.day == now.day;
+        final doneToday = all
+            .where((o) =>
+                o.status == MealOrderStatus.delivered &&
+                today(o.deliveredAt ?? o.updatedAt))
+            .length;
         return ListView(
           padding: EdgeInsets.fromLTRB(4.w, 0.6.h, 4.w, 3.h),
           children: [
             _stats(
               all.where((o) => o.status == MealOrderStatus.placed).length,
               all.where((o) => cooking.contains(o.status)).length,
-              all.where((o) => o.status == MealOrderStatus.delivered).length,
+              doneToday,
             ),
-            SizedBox(height: 2.h),
-            _filterBar(),
-            SizedBox(height: 1.8.h),
+            SizedBox(height: 2.4.h),
+            _listTitle(list.length),
+            SizedBox(height: 1.4.h),
             if (list.isEmpty)
               Padding(
-                padding: EdgeInsets.only(top: 5.h),
-                child: _problem(
-                  _showDone
-                      ? L.t('Nothing finished yet', 'ما في طلبات منتهية')
-                      : L.t('No orders right now', 'ما في طلبات حالياً'),
-                  icon: Icons.receipt_long_outlined,
-                ),
+                padding: EdgeInsets.only(top: 3.h),
+                child: _emptyState(vendorId),
               )
             else
               // Keyed by order id: a card already on screen keeps its
@@ -588,6 +616,69 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           ],
         );
       },
+    );
+  }
+
+  /// Not a dead end. A kitchen with nothing on its menu cannot receive an
+  /// order — ever — and "no orders right now" did not say so. It now says
+  /// what to do, with the button to do it; and a kitchen that does have
+  /// dishes is told the order will come to it, rather than being left to
+  /// keep checking.
+  Widget _emptyState(String vendorId) {
+    final dishes = ref.watch(_activeDishCountProvider(vendorId)).asData?.value;
+    if (_filter == _Filter.done) {
+      return _problem(L.t('Nothing finished yet', 'ما في طلبات منتهية'),
+          icon: Icons.receipt_long_outlined);
+    }
+    if (dishes == 0) {
+      return Column(
+        children: [
+          Icon(Icons.restaurant_menu_rounded, size: 46.sp, color: _iconOrange),
+          SizedBox(height: 1.6.h),
+          Text(
+            L.t('Add your first dish', 'أضف أول صنف'),
+            style: TextStyle(
+              fontSize: 17.sp,
+              fontWeight: FontWeight.w800,
+              color: NexusPalette.ink,
+            ),
+          ),
+          SizedBox(height: 0.6.h),
+          Text(
+            L.t('Players can only order what is on your menu',
+                'اللاعبين ما بيقدروا يطلبوا إلا الأصناف يلي بقائمتك'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+          ),
+          SizedBox(height: 2.h),
+          SizedBox(
+            height: 13.w,
+            child: ElevatedButton.icon(
+              onPressed: () => setState(() => _tab = 1),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NexusPalette.ink,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 6.w),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(3.5.w),
+                ),
+              ),
+              icon: Icon(Icons.add_rounded, size: 18.sp),
+              label: Text(
+                L.t('Open the menu', 'افتح القائمة'),
+                style:
+                    TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return _problem(
+      L.t("No orders right now — you'll get a notification when one arrives",
+          'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب'),
+      icon: Icons.notifications_none_rounded,
     );
   }
 
@@ -619,7 +710,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 ),
                 alignment: Alignment.center,
                 child: Icon(Icons.receipt_long_rounded,
-                    size: 20.sp, color: NexusPalette.brand),
+                    size: 20.sp, color: _iconOrange),
               ),
               SizedBox(width: 3.w),
               Expanded(
@@ -1308,3 +1399,21 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
         child: widget.child,
       );
 }
+
+
+/// Which slice of the orders the list shows. Null means every order still
+/// in progress (new + active).
+enum _Filter { fresh, cooking, done }
+
+/// Dishes this kitchen has switched on — the empty state's question is
+/// "can anyone order from you at all?", and an inactive dish cannot be
+/// ordered. A count query rather than the documents: this is a number.
+final _activeDishCountProvider =
+    StreamProvider.autoDispose.family<int, String>((ref, vid) {
+  return FirebaseFirestore.instance
+      .collection('vendorProducts')
+      .where('vendorId', isEqualTo: vid)
+      .where('isActive', isEqualTo: true)
+      .snapshots()
+      .map((q) => q.size);
+});

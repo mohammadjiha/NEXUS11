@@ -434,6 +434,14 @@ class NotificationService {
     '/coach_monitoring',
     '/community',
     '/ai_tracking',
+    // The meal-delivery prompt (onMealDelivered) routes here. It was missing,
+    // so tapping "did your order arrive?" opened /dashboard instead of the
+    // two buttons it was asking the player to press — checked against the
+    // router when it was built, never against this list.
+    '/my_meal_orders',
+    // A kitchen's new-order push (onMealOrderCreated). /dashboard would also
+    // reach it, via the router's vendor redirect, but only by accident.
+    '/vendor',
   };
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it

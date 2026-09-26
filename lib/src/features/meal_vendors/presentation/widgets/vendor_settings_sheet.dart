@@ -21,18 +21,34 @@ import 'vendor_profile_sheet.dart';
 /// localeProvider for language, the same policy URLs as profile settings, the
 /// same runSignOutWithLoader + AuthRepository.signOut for signing out. Only
 /// account deletion differs — see [_deleteAccount].
-Future<void> showVendorSettingsSheet(BuildContext context, MealVendor vendor) =>
+Future<void> showVendorSettingsSheet(
+  BuildContext context,
+  MealVendor vendor, {
+  required VoidCallback onChangeCover,
+}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _VendorSettingsSheet(vendor: vendor),
+      builder: (_) =>
+          _VendorSettingsSheet(vendor: vendor, onChangeCover: onChangeCover),
     );
 
 class _VendorSettingsSheet extends ConsumerWidget {
-  const _VendorSettingsSheet({required this.vendor});
+  const _VendorSettingsSheet({
+    required this.vendor,
+    required this.onChangeCover,
+  });
 
   final MealVendor vendor;
+
+  /// The dashboard's own picker. It owns the upload spinner and the write to
+  /// the vendor document; this sheet only offers the door to it.
+  final VoidCallback onChangeCover;
+
+  /// Orange-700: the brand orange is 2.80:1 on white, under the 3:1 WCAG 2.2
+  /// asks of icons that carry meaning.
+  static const _iconOrange = Color(0xFFC2410C);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,6 +94,19 @@ class _VendorSettingsSheet extends ConsumerWidget {
                 // context deactivated, and a deactivated context cannot show
                 // a sheet.
                 onTap: () => showVendorProfileSheet(context, vendor),
+              ),
+              // Moved here from the dashboard header, where a picture set
+              // once sat beside the name on a screen opened every day.
+              _row(
+                Icons.add_photo_alternate_rounded,
+                L.t('Cover picture', 'صورة الغلاف'),
+                value: vendor.coverUrl.trim().isEmpty
+                    ? L.t('None', 'ما في')
+                    : L.t('Added', 'مضافة'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onChangeCover();
+                },
               ),
               _row(
                 Icons.language_rounded,
@@ -332,14 +361,14 @@ class _VendorSettingsSheet extends ConsumerWidget {
               width: 10.w,
               height: 10.w,
               decoration: BoxDecoration(
-                color: (danger ? NexusPalette.bad : NexusPalette.brand)
-                    .withValues(alpha: 0.12),
+                color: (danger ? NexusPalette.bad : _iconOrange)
+                    .withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(3.w),
               ),
               alignment: Alignment.center,
               child: Icon(icon,
                   size: 19.sp,
-                  color: danger ? NexusPalette.bad : NexusPalette.brand),
+                  color: danger ? NexusPalette.bad : _iconOrange),
             ),
             SizedBox(width: 3.w),
             Expanded(

@@ -4042,6 +4042,50 @@ exports.onMealDelivered = functions.firestore
     return null;
   });
 
+// ─── onMealOrderCreated ──────────────────────────────────────────────────────
+// Tells the kitchen the moment a player orders from it.
+//
+// This did not exist. Every other step of an order notified somebody — the
+// player on delivery, the kitchen and super admin on a dispute — but the
+// first step, the one the whole feature exists for, told no one. A kitchen
+// learned of an order only by happening to open the app, which for someone
+// cooking with their hands full means a lunch order found at 3pm.
+//
+// Written server-side for the same reason onMealDelivered is: no rule lets a
+// player write into a kitchen owner's notifications, and none should.
+exports.onMealOrderCreated = functions.firestore
+  .document("mealOrders/{orderId}")
+  .onCreate(async (snap, context) => {
+    const o = snap.data() || {};
+    if (!o.vendorId || o.status !== "placed") return null;
+
+    const db = getFirestore();
+    const v = await db.collection("vendors").doc(String(o.vendorId)).get();
+    if (!v.exists) return null;
+    const ownerUid = v.data().ownerUid;
+    if (!ownerUid) return null;
+
+    // What to cook, in the notification itself: the first dish and how many
+    // more. A kitchen should be able to decide from the lock screen whether
+    // to stop what it is doing.
+    const lines = Array.isArray(o.lines) ? o.lines : [];
+    const first = lines[0] && lines[0].productName ? String(lines[0].productName) : "";
+    const more = lines.length > 1 ? ` و${lines.length - 1} غيره` : "";
+    const total = Number(o.totalAmount || 0).toFixed(2);
+
+    await db.collection("users").doc(ownerUid).collection("notifications").add({
+      title: "🍱 طلب جديد",
+      body: `${o.playerName || "زبون"} طلب ${first}${more} — ${total} د.أ`,
+      type: "meal_order_new",
+      route: "/vendor",
+      orderId: context.params.orderId,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    console.log(`[onMealOrderCreated] ${o.vendorId} ← ${context.params.orderId}`);
+    return null;
+  });
+
 // ─── autoConfirmMealDeliveries ───────────────────────────────────────────────
 // Closes deliveries the player never answered.
 //
