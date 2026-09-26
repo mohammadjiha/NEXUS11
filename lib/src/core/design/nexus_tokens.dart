@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
-import '../theme/nexus_palette.dart';
-
 /// NEXUS design tokens — the only numbers a screen is allowed to use.
 ///
 /// WHY THIS FILE EXISTS
@@ -31,70 +29,114 @@ import '../theme/nexus_palette.dart';
 
 // ── Colour roles ─────────────────────────────────────────────────────────────
 
-/// Colours by what they are FOR, not what they look like. Built on
-/// NexusPalette — this does not add a second palette, it names the jobs.
+/// Colours by what they are FOR, not what they look like.
 class NxColor {
   const NxColor._();
 
+  // A WARM PALETTE, ON PURPOSE
+  // ──────────────────────────
+  // The first pass borrowed the app's cool greys (#F5F5F7, #6E6E73 — Apple's
+  // system neutrals) and a near-black header. Correct, and cold: food on a
+  // grey hospital ground. Every neutral here is pulled a few degrees toward
+  // orange — cream instead of grey, espresso instead of black — so the
+  // orange reads as the heat of the page rather than a sticker on it.
+  //
+  // Contrast, measured: ink on ground 15.9:1 · muted on white 5.2:1 ·
+  // brandInk on white 5.2:1 · white on the hero's dark end 5.2:1 · white on
+  // the brand button 4.4–5.8:1.
+
   // Surfaces
-  /// The page behind the cards.
-  static const ground = NexusPalette.fill;
+  /// The page behind the cards — warm cream, not grey.
+  static const ground = Color(0xFFFBF6F1);
 
   /// Cards, sheets, anything that floats on [ground].
   static const surface = Colors.white;
 
   /// A well inside a card (customer details, a locked field).
-  static const inset = NexusPalette.fill;
+  static const inset = Color(0xFFF7EFE7);
 
   // Text & icons
-  static const ink = NexusPalette.ink;
-  static const muted = NexusPalette.muted;
-  static const faint = NexusPalette.faint;
-  static const line = NexusPalette.line;
+  /// Espresso. Pure black on cream looks printed; this looks inked.
+  static const ink = Color(0xFF231A15);
+  static const muted = Color(0xFF7A6A5F);
+  static const faint = Color(0xFFD6C8BC);
+  static const line = Color(0xFFEBDFD4);
 
-  /// Text or icon on a dark ([ink]) or [brand] fill.
+  /// Text or icon on a dark ([ink]/[night]) fill or on the hero gradient.
   static const onInk = Colors.white;
+  static const onInkMuted = Color(0xB3FFFFFF); // white 70%
 
-  /// Secondary text on an [ink] fill.
-  static const onInkMuted = Colors.white70;
+  /// The floating tab bar — the one dark thing on the screen.
+  static const night = Color(0xFF231A15);
 
   // Brand
-  /// Fills and large surfaces only — 2.80:1 on white, too light for text.
-  static const brand = NexusPalette.brand;
+  /// Tangerine. Fills and large surfaces — too light for small text on white.
+  static const brand = Color(0xFFF26A1B);
 
-  /// The brand, for icons and text on white. Orange-700, 5.18:1 — clears the
-  /// WCAG 2.2 bars (3:1 for meaningful icons, 4.5:1 for text) and still reads
-  /// as the brand. Was declared privately as `_iconOrange` in two files.
+  /// The brand for icons and text on white. Orange-700, 5.18:1.
   static const brandInk = Color(0xFFC2410C);
 
-  /// Text or icon on a [brand] fill: ink, 6.93:1. White on brand is 2.80:1.
-  static const onBrand = NexusPalette.ink;
+  /// Text or icon on a flat [brand] fill: espresso, 5.7:1.
+  static const onBrand = ink;
 
   // Status
-  static const good = NexusPalette.good;
-  static const bad = NexusPalette.bad;
+  /// Green-700 — 5.0:1 on white, so it works as chip text, not only as a dot.
+  static const good = Color(0xFF15803D);
+  static const bad = Color(0xFFC7433F);
 
   /// A status that is neither good nor bad nor new — "in progress".
-  static const neutral = Color(0xFF3A3A3C);
+  static const neutral = Color(0xFF5B4B41);
 
-  // The pass — the dark panel at the top of a working screen.
+  // Macros — one family. Rose, saffron and herb sit with tangerine the way
+  // tomato, turmeric and parsley sit on a plate; the old teal/amber/brick set
+  // came from the nutrition screens and argued with the orange.
+  static const kcal = brand;
+  static const protein = Color(0xFFE5484D);
+  static const carbs = Color(0xFFF5A524);
+  static const fat = Color(0xFF46A758);
+
+  // The hero — the header at the top of a working screen.
   //
-  // A kitchen display system is dark for a reason: it is read at a glance,
-  // across a room, under strip lights, by someone holding a pan. The panel
-  // borrows that — the kitchen's live numbers sit on ink, where white
-  // figures and one orange signal are the only things that can be seen.
-  static const panel = Color(0xFF141416);
+  // A gradient from tangerine to burnt orange, lit from the top corner. It
+  // carries the kitchen's name and its live numbers in white; the numbers
+  // sit on the darker half, where white clears 4:1 and more.
+  static const heroTop = Color(0xFFF26A1B);
+  static const heroMid = Color(0xFFD9500E);
+  static const heroBottom = Color(0xFFB83A08);
   static const onPanel = Colors.white;
-  static const onPanelMuted = Color(0x99FFFFFF); // white 60%
-  static const panelLine = Color(0x1AFFFFFF); // white 10%
-  static const panelRaised = Color(0x14FFFFFF); // white 8%
+  static const onPanelMuted = Color(0xD9FFFFFF); // white 85%
+  static const panelLine = Color(0x38FFFFFF); // white 22%
+  static const panelRaised = Color(0x29FFFFFF); // white 16%
 
-  /// The pale ground behind a coloured icon or chip. One alpha everywhere —
-  /// the audit found .10, .12 and .35 used for the same job.
+  /// A highlight that reads on orange: warm butter. For the "something is
+  /// waiting" dot on the hero, where orange-on-orange would vanish.
+  static const signal = Color(0xFFFFE08A);
+
+  /// The pale ground behind a coloured icon or chip. One alpha everywhere.
   static Color tint(Color c) => c.withValues(alpha: 0.11);
 
   /// A border that marks a tinted block as urgent (a dispute, an allergy).
   static Color edge(Color c) => c.withValues(alpha: 0.40);
+}
+
+/// Gradients, named. Two — the hero and the brand button. A third would be
+/// decoration.
+class NxGradient {
+  const NxGradient._();
+
+  static const hero = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [NxColor.heroTop, NxColor.heroMid, NxColor.heroBottom],
+    stops: [0, 0.55, 1],
+  );
+
+  /// The main action. Deep enough at both ends for white text (4.4–5.8:1).
+  static const brand = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xFFD24A0B), Color(0xFFB53C08)],
+  );
 }
 
 // ── Type ────────────────────────────────────────────────────────────────────

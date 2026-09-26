@@ -143,6 +143,11 @@ enum NxButtonKind {
 
   /// Solid red. Only for the irreversible.
   danger,
+
+  /// The orange gradient, white label, a glow beneath. The ONE action a
+  /// screen exists for (accept the order, save the dish) — never two on a
+  /// screen, or neither is the one.
+  brand,
 }
 
 /// One height for every button in the app: 13w (≈51pt), above the 44pt
@@ -180,7 +185,9 @@ class NxButton extends StatelessWidget {
       NxButtonKind.primary => (NxColor.ink, NxColor.onInk),
       NxButtonKind.danger => (NxColor.bad, NxColor.onInk),
       NxButtonKind.tonal => (NxColor.tint(tone), tone),
+      NxButtonKind.brand => (NxColor.brandInk, NxColor.onInk),
     };
+    final isBrand = kind == NxButtonKind.brand;
     final disabled = onPressed == null || loading;
 
     final content = loading
@@ -221,7 +228,14 @@ class NxButton extends StatelessWidget {
           height: height,
           width: expand ? double.infinity : null,
           padding: EdgeInsets.symmetric(horizontal: NxSpace.xl),
-          decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
+          decoration: BoxDecoration(
+            color: isBrand ? null : bg,
+            gradient: isBrand ? NxGradient.brand : null,
+            borderRadius: NxRadius.mdAll,
+            boxShadow: isBrand && onPressed != null
+                ? NxShadow.brand
+                : NxShadow.none,
+          ),
           // Only when filling the width. A Container with an alignment grows
           // to its constraints — which is how the "shrink-wrapped" empty-state
           // button came out full width.
@@ -528,6 +542,7 @@ class NxEmptyState extends StatelessWidget {
             label: actionLabel!,
             icon: actionIcon,
             onPressed: onAction,
+            kind: NxButtonKind.brand,
             expand: false,
           ),
         ],
@@ -668,7 +683,7 @@ class NxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = danger ? NxColor.bad : NxColor.ink;
+    final c = danger ? NxColor.bad : NxColor.brandInk;
     return Pressable(
       scale: 0.98,
       onTap: onTap,
@@ -759,9 +774,8 @@ class NxTextField extends StatelessWidget {
 
 // ── Choice & toggles ────────────────────────────────────────────────────────
 
-/// One option in a single-choice set. Selected = ink fill, white label; the
-/// rest are outlined. Ink rather than orange: orange is reserved for the one
-/// thing on a screen that needs you, and a chosen option does not.
+/// One option in a single-choice set. Selected = a warm tint with an orange
+/// outline and label; the rest are plain outlines.
 class NxChoice extends StatelessWidget {
   const NxChoice({
     super.key,
@@ -787,15 +801,18 @@ class NxChoice extends StatelessWidget {
         vertical: NxSpace.xs + 1,
       ),
       decoration: BoxDecoration(
-        color: selected ? NxColor.ink : NxColor.surface,
+        color: selected ? NxColor.tint(NxColor.brand) : NxColor.surface,
         borderRadius: NxRadius.pillAll,
-        border: Border.all(color: selected ? NxColor.ink : NxColor.line),
+        border: Border.all(
+          color: selected ? NxColor.brandInk : NxColor.line,
+          width: selected ? 1.6 : 1,
+        ),
       ),
       child: Text(
         label,
         style: NxType.body.copyWith(
-          fontWeight: NxType.emphasis,
-          color: selected ? NxColor.onInk : NxColor.ink,
+          fontWeight: selected ? NxType.strong : NxType.emphasis,
+          color: selected ? NxColor.brandInk : NxColor.ink,
           height: 1.2,
         ),
       ),
@@ -844,8 +861,8 @@ class NxSwitchRow extends StatelessWidget {
   );
 }
 
-/// The screen's one floating action. Ink pill with an orange disc — the
-/// orange is the "+" you reach for, the ink keeps it from shouting.
+/// The screen's one floating action: the brand gradient, with the "+" in a
+/// white disc so the shape of the action reads before its label.
 class NxFab extends StatelessWidget {
   const NxFab({
     super.key,
@@ -873,9 +890,9 @@ class NxFab extends StatelessWidget {
         0,
       ),
       decoration: BoxDecoration(
-        color: NxColor.ink,
+        gradient: NxGradient.brand,
         borderRadius: NxRadius.pillAll,
-        boxShadow: NxShadow.floating,
+        boxShadow: NxShadow.brand,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -884,11 +901,11 @@ class NxFab extends StatelessWidget {
             width: 9.5.w,
             height: 9.5.w,
             decoration: const BoxDecoration(
-              color: NxColor.brand,
+              color: NxColor.surface,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: NxIconSize.md, color: NxColor.onBrand),
+            child: Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
           ),
           SizedBox(width: NxSpace.sm),
           Text(label, style: NxType.heading.copyWith(color: NxColor.onInk)),

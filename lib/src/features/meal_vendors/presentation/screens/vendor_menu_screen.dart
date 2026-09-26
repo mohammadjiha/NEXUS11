@@ -7,7 +7,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
@@ -219,21 +218,21 @@ class VendorMenuScreen extends ConsumerWidget {
                   spacing: NxSpace.sm,
                   runSpacing: NxSpace.xxs,
                   children: [
-                    _macro('${p.calories}', L.t('kcal', 'سعرة'), NxColor.brand),
+                    _macro('${p.calories}', L.t('kcal', 'سعرة'), NxColor.kcal),
                     _macro(
                       '${p.protein.toStringAsFixed(0)}g',
                       L.t('protein', 'بروتين'),
-                      NexusPalette.protein,
+                      NxColor.protein,
                     ),
                     _macro(
                       '${p.carbs.toStringAsFixed(0)}g',
                       L.t('carbs', 'كارب'),
-                      NexusPalette.carbs,
+                      NxColor.carbs,
                     ),
                     _macro(
                       '${p.fat.toStringAsFixed(0)}g',
                       L.t('fat', 'دهون'),
-                      NexusPalette.fat,
+                      NxColor.fat,
                     ),
                   ],
                 ),
@@ -532,6 +531,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                   SizedBox(height: NxSpace.lg),
                   NxButton(
                     label: L.t('Save', 'حفظ'),
+                    kind: NxButtonKind.brand,
                     loading: _saving,
                     onPressed: _save,
                   ),
@@ -786,7 +786,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                           vertical: NxSpace.xxs * 1.5,
                         ),
                         decoration: BoxDecoration(
-                          color: NxColor.panel.withValues(alpha: 0.75),
+                          color: NxColor.night.withValues(alpha: 0.75),
                           borderRadius: NxRadius.pillAll,
                         ),
                         child: Row(

@@ -24,7 +24,15 @@ class VendorAvatar extends StatelessWidget {
     this.logoUrl = '',
     required this.size,
     this.radiusFactor = 0.28,
+    this.color,
+    this.letterColor,
   });
+
+  /// Overrides the per-kitchen colour of the letter fallback — for a place
+  /// where the kitchen's hashed colour would fight its surroundings (the
+  /// kitchen's own orange header). Players still see the hashed colour.
+  final Color? color;
+  final Color? letterColor;
 
   final String name;
   final String vendorId;
@@ -66,7 +74,7 @@ class VendorAvatar extends StatelessWidget {
     return _colours[sum % _colours.length];
   }
 
-  Color get _colour => colourFor(vendorId);
+  Color get _colour => color ?? colourFor(vendorId);
 
   /// First character of the name, or '؟' when there is nothing to show.
   ///
@@ -132,7 +140,7 @@ class VendorAvatar extends StatelessWidget {
       child: Text(
         _initial,
         style: TextStyle(
-          color: _textOn(colour),
+          color: letterColor ?? _textOn(colour),
           fontSize: size * 0.42,
           fontWeight: FontWeight.w900,
           height: 1,

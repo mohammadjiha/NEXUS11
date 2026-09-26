@@ -184,15 +184,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   //
   // In a restaurant the pass is the counter between the kitchen and the
   // floor, where tickets hang and the chef calls them. This panel is that:
-  // who you are, whether players can see you, and three live numbers — on
-  // ink, like the kitchen display screens it is modelled on, because it is
-  // read in a glance by someone whose hands are busy.
+  // who you are, whether players can see you, and three live numbers — big
+  // and white on a warm orange gradient, read in a glance by someone whose
+  // hands are busy.
   //
   // It replaces three white cards each carrying an orange icon in a pale
   // circle. Those said "new / active / done" three times over (icon, colour,
   // word) and made every number the same size as its label. Here the numbers
-  // are the biggest type in the app, the labels are small, and orange appears
-  // exactly once — on "new", and only when there is something new.
+  // are the biggest type in the app and the labels are small. The chosen
+  // filter lifts into a white card; a waiting order gets a butter-yellow
+  // pulse — the one colour that still shows on orange.
 
   Widget _pass(String vendorId) {
     final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
@@ -208,11 +209,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         NxSpace.lg,
       ),
       decoration: BoxDecoration(
-        color: NxColor.panel,
+        gradient: NxGradient.hero,
         borderRadius: BorderRadius.vertical(
           bottom: Radius.circular(NxRadius.sheet),
         ),
+        boxShadow: NxShadow.brand,
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           _identity(vendorId, vendor),
@@ -243,12 +246,24 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            VendorAvatar(
-              name: vendor?.name ?? '',
-              vendorId: vendorId,
-              logoUrl: vendor?.logoUrl ?? '',
-              size: 13.w,
-              radiusFactor: 0.28,
+            // A white ring lifts the logo off the gradient; with no logo
+            // the letter sits in orange on white instead of in the
+            // kitchen's hashed colour, which fought the header.
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: NxColor.surface,
+                borderRadius: BorderRadius.circular(13.w * 0.3),
+              ),
+              child: VendorAvatar(
+                name: vendor?.name ?? '',
+                vendorId: vendorId,
+                logoUrl: vendor?.logoUrl ?? '',
+                size: 13.w - 4,
+                radiusFactor: 0.28,
+                color: NxColor.surface,
+                letterColor: NxColor.brandInk,
+              ),
             ),
             if (_logoUploading)
               Positioned.fill(
@@ -274,14 +289,14 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 child: Container(
                   padding: EdgeInsets.all(NxSpace.xxs),
                   decoration: BoxDecoration(
-                    color: NxColor.brand,
+                    color: NxColor.night,
                     shape: BoxShape.circle,
-                    border: Border.all(color: NxColor.panel, width: 2),
+                    border: Border.all(color: NxColor.surface, width: 2),
                   ),
                   child: Icon(
                     Icons.photo_camera_rounded,
                     size: NxIconSize.xs * 0.85,
-                    color: NxColor.onBrand,
+                    color: NxColor.onInk,
                   ),
                 ),
               ),
@@ -341,9 +356,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   );
 
   Widget _visibility(bool live) {
-    // Green on the dark panel is brighter than on white; the paused state
-    // uses the brand, not red — it is a situation, not an error.
-    final c = live ? const Color(0xFF4ADE80) : NxColor.brand;
+    // Mint and butter — the two lights that still read on orange. Paused is
+    // not red: it is a situation, not an error.
+    final c = live ? const Color(0xFFBBF7D0) : NxColor.signal;
     return Row(
       children: [
         Container(
@@ -371,7 +386,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
   /// Three counts that are also the filter. Tap one to narrow the list to
   /// it; tap again to go back to every order in progress. The chosen one
-  /// lifts onto a raised tile with an orange rule under it.
+  /// lifts into a white card.
   Widget _counts(_BoardCounts b) {
     Widget cell(_Filter f, int n, String label, {bool hot = false}) {
       final selected = _filter == f;
@@ -390,8 +405,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               NxSpace.xs,
             ),
             decoration: BoxDecoration(
-              color: selected ? NxColor.panelRaised : Colors.transparent,
+              color: selected ? NxColor.surface : Colors.transparent,
               borderRadius: NxRadius.mdAll,
+              boxShadow: selected ? NxShadow.card : NxShadow.none,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,14 +420,18 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: NxType.caption.copyWith(
-                          fontWeight: NxType.emphasis,
-                          color: hot ? NxColor.brand : NxColor.onPanelMuted,
+                          fontWeight: NxType.strong,
+                          color: selected
+                              ? NxColor.muted
+                              : NxColor.onPanelMuted,
                         ),
                       ),
                     ),
                     if (hot) ...[
                       SizedBox(width: NxSpace.xxs),
-                      const NxLiveDot(),
+                      NxLiveDot(
+                        color: selected ? NxColor.brand : NxColor.signal,
+                      ),
                     ],
                   ],
                 ),
@@ -419,18 +439,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 NxCountUp(
                   n,
                   style: NxType.numeral.copyWith(
-                    color: hot ? NxColor.brand : NxColor.onPanel,
-                  ),
-                ),
-                SizedBox(height: NxSpace.xs),
-                AnimatedContainer(
-                  duration: NxMotion.base,
-                  curve: NxMotion.enter,
-                  height: 3,
-                  width: selected ? 7.w : 0,
-                  decoration: BoxDecoration(
-                    color: NxColor.brand,
-                    borderRadius: NxRadius.pillAll,
+                    color: selected
+                        ? (hot ? NxColor.brandInk : NxColor.ink)
+                        : NxColor.onPanel,
                   ),
                 ),
               ],
@@ -472,12 +483,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     onAction: () => setState(() => _filter = null),
   );
 
-  /// Floating dark tab bar — the same ink as the pass, so the screen is held
-  /// between two dark bookends and the grey middle is where the work is.
+  /// Floating espresso tab bar; the open tab is a white pill.
   Widget _bottomNav() {
     Widget item(int i, IconData icon, String label) {
       final on = _tab == i;
-      final fg = on ? NxColor.onBrand : NxColor.onPanelMuted;
+      final fg = on ? NxColor.ink : NxColor.onInkMuted;
       return Expanded(
         child: Pressable(
           onTap: () {
@@ -488,13 +498,17 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             duration: NxMotion.fast,
             padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
             decoration: BoxDecoration(
-              color: on ? NxColor.brand : Colors.transparent,
+              color: on ? NxColor.surface : Colors.transparent,
               borderRadius: NxRadius.pillAll,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: NxIconSize.md, color: fg),
+                Icon(
+                  icon,
+                  size: NxIconSize.md,
+                  color: on ? NxColor.brandInk : fg,
+                ),
                 SizedBox(width: NxSpace.xs),
                 Text(
                   label,
@@ -522,7 +536,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         ),
         padding: EdgeInsets.all(NxSpace.xxs * 1.5),
         decoration: BoxDecoration(
-          color: NxColor.panel,
+          color: NxColor.night,
           borderRadius: NxRadius.pillAll,
           boxShadow: NxShadow.floating,
         ),
@@ -900,6 +914,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
 
     return NxButton(
       label: label,
+      kind: NxButtonKind.brand,
       icon: Icons.arrow_forward_rounded,
       haptic: false,
       onPressed: () {
