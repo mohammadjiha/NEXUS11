@@ -570,20 +570,30 @@ bool _isAuthRoundTripUrl(String s) =>
 ///
 /// An unmatched location that IS '/'-rooted is a genuine bad route and still
 /// gets the recovery screen, which is what that screen is for.
-/// ADDENDUM — WHY THE SHAPE TESTS ABOVE WERE NOT ENOUGH ON iOS
-/// ───────────────────────────────────────────────────────────
-/// The reasoning above assumed a callback either carries a scheme or is not
-/// '/'-rooted. A screenshot from 1.3.1 on iPhone disproved it: the player
-/// landed on _RouterRecoveryScreen, which is the branch taken when this
-/// function returns FALSE. So the URL Firebase handed back was '/'-rooted and
-/// matched none of _isAuthRoundTripUrl's four strings — a fifth shape.
+/// ADDENDUM — THE "FIFTH SHAPE" WAS OUR OWN BOUNCE (corrected in 1.4.0+15)
+/// ────────────────────────────────────────────────────────────────────────
+/// A screenshot from 1.3.1 on iPhone showed the player on
+/// _RouterRecoveryScreen — the branch taken when this function returns FALSE
+/// — and that was read as Firebase handing back a '/'-rooted URL of some new
+/// shape. It was not. Traced against go_router 17.2.3's source:
 ///
-/// Chasing shapes is the losing move; there is always another one. But the
-/// screen that started the hop knows something no URL inspection can: whether
-/// a phone verification is in the air right now. During those two minutes an
-/// unmatched location is overwhelmingly the browser coming back, whatever it
-/// looks like. Outside them, a bad route is still a bad route and still gets
-/// the recovery screen.
+///   the callback arrived WITH its scheme → this returned true → the
+///   hand-off screen bounced to _lastGoodLocation → which the redirect had
+///   just overwritten with the callback's bare PATH, "/link" (go_router
+///   gives the redirect uri.path, not the full URI) → so the bounce went to
+///   a scheme-less "/link" → which this function could not recognise → the
+///   recovery screen.
+///
+/// The '/'-rooted location was the app navigating to itself. The in-flight
+/// window below was added to catch it, and it did — by turning the recovery
+/// screen into the hand-off screen, bouncing to "/link" for two minutes.
+/// The real fixes are in onEnter (callbacks never navigate) and in the
+/// redirect (unmatched locations are never remembered).
+///
+/// The window is kept, because it is still right on its own terms: while a
+/// phone verification is in the air, an unmatched location is overwhelmingly
+/// the browser coming back, and onEnter now answers that by staying put. It
+/// also covers platforms that deliver the callback without its scheme.
 bool _isExternalCallback(Uri uri) {
   if (uri.hasScheme) return true;
   final s = uri.toString();
@@ -605,6 +615,60 @@ final appRouter = GoRouter(
   initialLocation: '/splash',
   refreshListenable: _authNotifier,
   observers: [AdNavigationObserver()],
+  // ── The phone-verification hand-back never becomes a navigation ───────────
+  //
+  // THIS IS THE FIX FOR THE PASSWORD-RESET DEAD END, AND WHY IT IS HERE.
+  //
+  // When iOS cannot verify the app by silent push, Firebase opens reCAPTCHA
+  // in a browser sheet and the browser hands control back through a URL such
+  // as  com.googleusercontent.apps.…://firebaseauth/link?deep_link_id=…
+  // Firebase Auth consumes that URL natively — that is how the SMS gets sent.
+  // But Flutter's deep linking (on by default since Flutter 3.27, and this
+  // Info.plist does not turn it off) ALSO pushes it into this router as if
+  // the user had navigated there.
+  //
+  // What that used to do, traced against go_router 17.2.3's own source:
+  //
+  //  1. The top-level redirect runs for unmatched locations too, and receives
+  //     `matchedLocation` = matchList.uri.PATH — go_router strips the scheme
+  //     and host before redirect ever sees it (buildTopLevelGoRouterState).
+  //     So redirect saw "/link", and _rememberLocation stored it as the
+  //     "last good location", overwriting /forgot_phone. Its guard
+  //     `if (!loc.startsWith('/'))` was written for a scheme it never gets.
+  //  2. errorBuilder showed the hand-off screen and bounced to that last
+  //     good location — "/link" — which is itself unmatched.
+  //  3. The bounce landed back in errorBuilder. The second bounce produced an
+  //     identical configuration, so the delegate did not rebuild at all, and
+  //     the screen froze. Meanwhile the forgot-password screen had been
+  //     disposed, so when `codeSent` fired it hit `if (!mounted) return`.
+  //
+  // The player sat on "تعذر التحقق من هذا الجهاز" (1.3.x) or on a spinner
+  // promising to take them back (1.4.0+14) indefinitely, with the SMS already
+  // on their phone and nowhere to type it. Changing that screen's words, as
+  // 1.4.0+14 did, changed nothing about where it went.
+  //
+  // Blocking here removes the whole chain rather than repairing a link of it.
+  // Block.stop() makes the parser return routerDelegate.currentConfiguration
+  // unchanged: nothing is disposed, nothing is rebuilt, the legacy redirect
+  // below never runs, and the screen that asked for the code is still mounted
+  // when `codeSent` arrives — the same path as a device that never needed the
+  // browser. It covers every caller of verifyPhoneNumber at once.
+  //
+  // Which of them were actually broken, per a simulation of this router
+  // against go_router 17.2.3's parser (not assumed): password reset and the
+  // phone change in profile settings were; the login 2FA screen was not. A
+  // signed-in user awaiting 2FA is caught by the blocking chain below, which
+  // redirects any location — the callback included — to /phone_2fa, which is
+  // where they already were, so nothing rebuilt. Password reset has no such
+  // rule (the user is signed out) and profile settings is not blocked, so
+  // both fell through to errorBuilder and froze.
+  //
+  // Only UNMATCHED external locations are stopped. A deep link that resolves
+  // to a real route has no error and is allowed through untouched.
+  onEnter: (_, _, next, _) =>
+      (next.error != null && _isExternalCallback(next.uri))
+          ? const Block.stop()
+          : const Allow(),
   // Catches any location GoRouter can't match — most commonly a native
   // auth-verification redirect leaking into app navigation (e.g. Firebase
   // Phone Auth's reCAPTCHA/App-Check fallback handing control back to the
@@ -647,15 +711,20 @@ final appRouter = GoRouter(
         await Future.delayed(const Duration(milliseconds: 600));
         if (context.mounted) context.go(_lastGoodLocation);
       });
-      // NOT an error screen, despite what this used to say.
+      // NOT an error screen — and, since onEnter, almost never reached.
       //
-      // Reaching here means the verification challenge FINISHED and the
-      // browser is handing control back — on iOS without silent-push
-      // verification this is the normal, successful path, and the SMS has
-      // usually already arrived by the time this paints. The old copy read
-      // "تعذر التحقق من هذا الجهاز", which told the user the opposite of what
-      // had happened and made a working flow look broken. It shows for ~600ms
-      // and then the OTP step reappears, so it should read as a hand-off.
+      // onEnter stops external callbacks before they navigate, by returning
+      // the current configuration unchanged. The one case it cannot cover is
+      // a cold start: the app LAUNCHED by the callback URL, with no current
+      // configuration to return to, so go_router surfaces the block as an
+      // error. Here that means _lastGoodLocation is still '/splash', and this
+      // screen hands over to a normal start-up.
+      //
+      // So the copy promises nothing about where it goes. 1.4.0+14 said
+      // "تم التحقق. جارٍ إعادتك لإدخال الرمز…" and claimed in this comment that
+      // the OTP step reappeared after ~600ms. It did not: the bounce target
+      // had been overwritten with the callback's own path, and this screen
+      // froze. The claim was written without tracing where the bounce went.
       return const Scaffold(
         backgroundColor: Colors.white,
         body: Center(
@@ -674,7 +743,7 @@ final appRouter = GoRouter(
                 ),
                 SizedBox(height: 18),
                 Text(
-                  'تم التحقق. جارٍ إعادتك لإدخال الرمز…',
+                  'جارٍ إعادتك…',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
@@ -704,7 +773,18 @@ final appRouter = GoRouter(
     // Remember where the user actually was, so a hijacked navigation can put
     // them back instead of dumping them at the splash screen. See
     // _lastGoodLocation's declaration for why this matters.
-    _rememberLocation(loc);
+    //
+    // ONLY WHEN THIS LOCATION IS A REAL ROUTE.
+    //
+    // go_router runs this redirect for unmatched locations as well, and hands
+    // it `state.error` set and a path-only `matchedLocation`. Storing that
+    // path is what turned every unmatched location into its own return
+    // target: errorBuilder then bounced to a place that could not be shown,
+    // and landed back in errorBuilder. onEnter above now stops external
+    // callbacks before they get here; this line is the second lock, for any
+    // unmatched location that is NOT a callback — a mistyped route in code, a
+    // link nobody anticipated. A return target must be somewhere that exists.
+    if (state.error == null) _rememberLocation(loc);
 
     // ── -1. Mandatory app update — overrides everything, even auth state ──────
     // Checked once at startup (main.dart) against 'min_supported_version' in
