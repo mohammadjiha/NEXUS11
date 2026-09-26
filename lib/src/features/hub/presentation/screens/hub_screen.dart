@@ -16,360 +16,439 @@ import '../../../../features/nutrition/presentation/screens/ai_food_scanner_scre
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class HubScreen extends ConsumerWidget {
   const HubScreen({super.key});
 
+  // THE HUB, REORGANISED
+  // ────────────────────
+  // It was eight cards in eight unrelated iOS accent colours (blue, green,
+  // purple, violet, black, orange, cyan, pink) in two shapes — square tiles
+  // and wide rows — mixed inside the same section with no rule for which
+  // was which. Colour meant nothing and shape meant nothing.
+  //
+  // Now shape carries the meaning:
+  //   • the four AI tools are the one grid of equal tiles — they are the
+  //     reason the hub exists;
+  //   • everything else is a grouped list of rows with chevrons — places you
+  //     go, the way every settings screen shows them.
+  // And the three tools behind PRO now SAY so, on the tile, before the tap —
+  // they used to look free and open a lock sheet.
+  //
+  // Every destination and every gate is the one it was.
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final foodScanOpen = ref.watch(proFeatureProvider(ProFeature.foodScan));
+    final formOpen = ref.watch(proFeatureProvider(ProFeature.formCheck));
+
+    void openHumanCoach() {
+      final currentUser = ref.read(currentUserModelProvider).value;
+      if (currentUser != null &&
+          currentUser.assignedCoachUid != null &&
+          currentUser.assignedCoachUid!.trim().isNotEmpty) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => HumanCoachChatScreen(
+              chatId:
+                  '${currentUser.uid.trim()}_${currentUser.assignedCoachUid!.trim()}',
+              participantName:
+                  currentUser.assignedCoachName ?? 'coach_label'.tr(context),
+            ),
+          ),
+        );
+      } else {
+        // Not a silent no-op when no coach is assigned yet.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('no_coach_assigned_yet'.tr(context))),
+        );
+      }
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The header runs under the status bar, so its icons flip to white.
-      // Scoped here rather than set globally, so the other tabs keep dark ones.
+      // The navy header runs under the status bar: light icons.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
+        backgroundColor: Ax.ground,
+        body: SingleChildScrollView(
           padding: EdgeInsets.only(bottom: 15.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Header ─────────────────────────────────────────────────────
-              // Same orange panel the workout tab uses, so the two centre tabs
-              // read as one app rather than two.
+              // ── Header ───────────────────────────────────────────────────
               Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: kBrandOrange,
+                  color: Ax.hero,
                   borderRadius: BorderRadiusDirectional.only(
                     bottomStart: Radius.circular(7.w),
                     bottomEnd: Radius.circular(7.w),
                   ),
+                  boxShadow: Ax.heroShadow,
                 ),
                 padding: EdgeInsetsDirectional.only(
-                  start: 5.w,
-                  end: 5.w,
-                  top: MediaQuery.paddingOf(context).top + 2.h,
-                  bottom: 3.h,
+                  start: NxSpace.gutter,
+                  end: NxSpace.gutter,
+                  top: MediaQuery.paddingOf(context).top + NxSpace.sm,
+                  bottom: NxSpace.lg,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      'the_hub'.tr(context),
-                      style: TextStyle(
-                        fontSize: 26.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: -1,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'the_hub'.tr(context),
+                            style: NxType.display.copyWith(
+                              color: Colors.white,
+                              fontSize: 26.sp,
+                            ),
+                          ),
+                          SizedBox(height: NxSpace.xxs),
+                          Text(
+                            'hub_subtitle'.tr(context),
+                            style: NxType.body.copyWith(
+                              color: Ax.onHeroMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 0.6.h),
-                    Text(
-                      'hub_subtitle'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: Colors.white.withValues(alpha: 0.80),
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
+                    Container(
+                      width: 12.w,
+                      height: 12.w,
+                      decoration: const BoxDecoration(
+                        color: Ax.heroRaised,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.grid_view_rounded,
+                        color: Ax.orange,
+                        size: NxIconSize.md,
                       ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(height: 3.h),
               Padding(
-                padding: EdgeInsetsDirectional.only(start: 5.w, end: 5.w),
+                padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
                 child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              
-              // AI TOOLS SECTION
-              _buildSectionTitle('ai_tools'.tr(context)),
-              SizedBox(height: 2.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildHubCard(
-                      context,
-                      title: 'food_scanner'.tr(context),
-                      subtitle: 'food_scanner_desc'.tr(context),
-                      iconAsset: AppIcons.foodScan,
-                      color: const Color(0xFF007AFF),
-                      onTap: () => pushIfPro(context, ref, ProFeature.foodScan,
-                          () => const AIFoodScannerScreen()),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── AI tools: the grid ─────────────────────────────────
+                    _sectionTitle('ai_tools'.tr(context)),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _tile(
+                              title: 'food_scanner'.tr(context),
+                              subtitle: 'food_scanner_desc'.tr(context),
+                              iconAsset: AppIcons.foodScan,
+                              locked: !foodScanOpen,
+                              onTap: () => pushIfPro(
+                                context,
+                                ref,
+                                ProFeature.foodScan,
+                                () => const AIFoodScannerScreen(),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: NxSpace.sm),
+                          Expanded(
+                            child: _tile(
+                              title: 'form_coach'.tr(context),
+                              subtitle: 'form_coach_desc'.tr(context),
+                              iconAsset: AppIcons.formCoach,
+                              tintable: false,
+                              locked: !formOpen,
+                              onTap: () => pushIfPro(
+                                context,
+                                ref,
+                                ProFeature.formCheck,
+                                () => const AICoachLiveScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: _buildHubCard(
-                      context,
-                      title: 'form_coach'.tr(context),
-                      subtitle: 'form_coach_desc'.tr(context),
-                      iconAsset: AppIcons.formCoach,
-                      tintable: false,
-                      color: const Color(0xFF34C759),
-                      onTap: () => pushIfPro(context, ref, ProFeature.formCheck,
-                          () => const AICoachLiveScreen()),
+                    SizedBox(height: NxSpace.sm),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _tile(
+                              title: 'ai_tracking'.tr(context),
+                              subtitle: 'ai_tracking_desc'.tr(context),
+                              iconAsset: AppIcons.aiTracking,
+                              tintable: false,
+                              // Gated on formCheck — the same gate it had.
+                              locked: !formOpen,
+                              onTap: () => pushIfPro(
+                                context,
+                                ref,
+                                ProFeature.formCheck,
+                                () => const AiTrackingScreen(),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: NxSpace.sm),
+                          Expanded(
+                            child: _tile(
+                              title: 'ai_chat_assistant'.tr(context),
+                              subtitle: 'ai_chat_assistant_desc'.tr(context),
+                              iconAsset: AppIcons.aiChat,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const AiCoachChatScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 3.w),
-              _buildHubCard(
-                context,
-                title: 'ai_tracking'.tr(context),
-                subtitle: 'ai_tracking_desc'.tr(context),
-                iconAsset: AppIcons.aiTracking,
-                      tintable: false,
-                color: const Color(0xFFAF52DE),
-                isWide: true,
-                onTap: () => pushIfPro(context, ref, ProFeature.formCheck,
-                    () => const AiTrackingScreen()),
-              ),
-              SizedBox(height: 3.w),
-              _buildHubCard(
-                context,
-                title: 'ai_chat_assistant'.tr(context),
-                subtitle: 'ai_chat_assistant_desc'.tr(context),
-                iconAsset: AppIcons.aiChat,
-                color: const Color(0xFF8E2DE2),
-                isWide: true,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiCoachChatScreen())),
-              ),
-              
-              SizedBox(height: 4.h),
 
-              // ACCOUNT & SHOP SECTION
-              _buildSectionTitle('lifestyle'.tr(context)),
-              SizedBox(height: 2.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildHubCard(
-                      context,
-                      title: 'my_profile'.tr(context),
-                      subtitle: 'my_profile_desc'.tr(context),
-                      iconAsset: AppIcons.profile,
-                      color: const Color(0xFF1C1C1E),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: _buildHubCard(
-                      context,
-                      title: 'nexus_shop'.tr(context),
-                      subtitle: 'nexus_shop_desc'.tr(context),
-                      iconAsset: AppIcons.shop,
-                      color: const Color(0xFFFF9500),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const NexusShopScreen())),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 3.w),
-              _buildHubCard(
-                context,
-                title: 'exercises_label'.tr(context),
-                subtitle: 'search_exercises'.tr(context),
-                iconAsset: AppIcons.exercises,
-                color: const Color(0xFF5AC8FA),
-                isWide: true,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExercisesScreen())),
-              ),
-              
-              SizedBox(height: 4.h),
+                    // ── Lifestyle: a list ──────────────────────────────────
+                    _sectionTitle('lifestyle'.tr(context)),
+                    _group([
+                      _row(
+                        title: 'my_profile'.tr(context),
+                        subtitle: 'my_profile_desc'.tr(context),
+                        iconAsset: AppIcons.profile,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ProfileScreen(),
+                          ),
+                        ),
+                      ),
+                      _row(
+                        title: 'nexus_shop'.tr(context),
+                        subtitle: 'nexus_shop_desc'.tr(context),
+                        iconAsset: AppIcons.shop,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const NexusShopScreen(),
+                          ),
+                        ),
+                      ),
+                      _row(
+                        title: 'exercises_label'.tr(context),
+                        subtitle: 'search_exercises'.tr(context),
+                        iconAsset: AppIcons.exercises,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExercisesScreen(),
+                          ),
+                        ),
+                      ),
+                    ]),
 
-              // SUPPORT
-              _buildSectionTitle('support'.tr(context)),
-              SizedBox(height: 2.h),
-              _buildHubCard(
-                context,
-                title: 'human_coach'.tr(context),
-                subtitle: 'human_coach_desc'.tr(context),
-                iconAsset: AppIcons.humanCoach,
-                      tintable: false,
-                color: const Color(0xFFFF2D55),
-                isWide: true,
-                onTap: () {
-                  final currentUser = ref.read(currentUserModelProvider).value;
-                  if (currentUser != null &&
-                      currentUser.assignedCoachUid != null &&
-                      currentUser.assignedCoachUid!.trim().isNotEmpty) {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => HumanCoachChatScreen(
-                      chatId: '${currentUser.uid.trim()}_${currentUser.assignedCoachUid!.trim()}',
-                      participantName: currentUser.assignedCoachName ?? 'coach_label'.tr(context),
-                    )));
-                  } else {
-                    // Was a silent no-op when the player has no assigned
-                    // coach yet — tapping did nothing with zero feedback,
-                    // which just looks broken. Same message/pattern already
-                    // used for this exact case in player_dashboard_screen.dart.
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('no_coach_assigned_yet'.tr(context))),
-                    );
-                  }
-                },
+                    // ── Support ────────────────────────────────────────────
+                    _sectionTitle('support'.tr(context)),
+                    _group([
+                      _row(
+                        title: 'human_coach'.tr(context),
+                        subtitle: 'human_coach_desc'.tr(context),
+                        iconAsset: AppIcons.humanCoach,
+                        tintable: false,
+                        onTap: openHumanCoach,
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ],
           ),
-              ),
-            ],
-          ),
-      ),
+        ),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      // Sentence case, not SHOUTED: these are headings in a list, and the
-      // uppercase + wide tracking made them compete with the card titles.
-      title,
-      style: TextStyle(
-        fontSize: 18.sp,
-        fontWeight: FontWeight.w900,
-        color: const Color(0xFF0D0D0F),
-        letterSpacing: -0.3,
-      ),
-    );
-  }
+  Widget _sectionTitle(String title) => Padding(
+    padding: EdgeInsets.only(top: NxSpace.xl, bottom: NxSpace.sm),
+    child: Text(title, style: Ax.title),
+  );
 
-  Widget _buildHubCard(
-    BuildContext context, {
+  Widget _iconTile(String iconAsset, bool tintable, Color tint, double size) =>
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Ax.fill,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        alignment: Alignment.center,
+        child: AppIcon(
+          iconAsset,
+          size: size * 0.5,
+          // Full-colour artwork keeps its own palette; flat glyphs take one
+          // colour — the same one on every tile.
+          color: tint,
+          tintable: tintable,
+        ),
+      );
+
+  /// An AI tool: equal tile in the grid. [locked] adds a PRO label so the
+  /// gate is visible before the tap, not after it.
+  Widget _tile({
     required String title,
     required String subtitle,
     required String iconAsset,
-    required Color color,
     required VoidCallback onTap,
-    bool isWide = false,
-    // Full-colour artwork keeps its own palette; flat glyphs get tinted to
-    // match the card's accent. See AppIcon.
     bool tintable = true,
-    double iconScale = 1.0,
+    bool locked = false,
   }) {
-    return GestureDetector(
+    return Pressable(
+      scale: 0.97,
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(isWide ? 5.w : 4.5.w),
-        decoration: BoxDecoration(
-          // Flat grey fill, no shadow — the surface every card in the redesign
-          // now uses. The white-card-with-shadow look was the old theme's.
-          color: const Color(0xFFF5F5F7),
-          borderRadius: BorderRadius.circular(5.w),
-        ),
-        child: isWide 
-            ? Row(
-                children: [
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: Ax.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _iconTile(iconAsset, tintable, Ax.orangeText, 12.w),
+                const Spacer(),
+                if (locked)
                   Container(
-                    width: 14.w,
-                    height: 14.w,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: NxSpace.xs * 0.75,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4.w),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: Ax.orange, width: 1.2),
                     ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      iconAsset,
-                      size: 22.sp,
-                      color: color,
-                      tintable: tintable,
-                      scale: iconScale,
-                    ),
-                  ),
-                  SizedBox(width: 4.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w900,
-                            color: const Color(0xFF0D0D0F),
-                            letterSpacing: -0.2,
-                            height: 1.2,
-                          ),
+                        Icon(
+                          Icons.lock_rounded,
+                          size: 10.sp,
+                          color: Ax.orangeText,
                         ),
-                        SizedBox(height: 0.5.h),
+                        SizedBox(width: 0.8.w),
                         Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            color: const Color(0xFF6E6E73),
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
+                          'PRO',
+                          style: NxType.caption.copyWith(
+                            fontWeight: NxType.strong,
+                            color: Ax.orangeText,
+                            height: 1.2,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // arrow_forward carries matchTextDirection — it mirrors for
-                  // Arabic on its own, which chevron_right does not.
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    color: const Color(0xFF8E8E93),
-                    size: 14.sp,
-                  ),
-                ],
-              )
-            : Column(
+              ],
+            ),
+            SizedBox(height: NxSpace.md),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Ax.heading,
+            ),
+            SizedBox(height: NxSpace.xxs * 0.5),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Ax.caption,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A white group of rows separated by hairlines, inset to the text.
+  Widget _group(List<Widget> rows) => Container(
+    decoration: Ax.card,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (final (i, r) in rows.indexed) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: NxSpace.md + 11.w + NxSpace.sm,
+              endIndent: NxSpace.md,
+              color: Ax.line,
+            ),
+          r,
+        ],
+      ],
+    ),
+  );
+
+  Widget _row({
+    required String title,
+    required String subtitle,
+    required String iconAsset,
+    required VoidCallback onTap,
+    bool tintable = true,
+  }) {
+    return Pressable(
+      scale: 0.98,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: NxSpace.md,
+          vertical: NxSpace.sm,
+        ),
+        child: Row(
+          children: [
+            _iconTile(iconAsset, tintable, Ax.ink, 11.w),
+            SizedBox(width: NxSpace.sm),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 14.w,
-                    height: 14.w,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4.w),
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      iconAsset,
-                      size: 22.sp,
-                      color: color,
-                      tintable: tintable,
-                      scale: iconScale,
-                    ),
-                  ),
-                  SizedBox(height: 2.5.h),
                   Text(
                     title,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16.5.sp,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF0D0D0F),
-                      letterSpacing: -0.2,
-                      height: 1.2,
-                    ),
+                    style: Ax.heading,
                   ),
-                  SizedBox(height: 0.6.h),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: Ax.caption,
                   ),
                 ],
               ),
+            ),
+            // arrow_forward_ios carries matchTextDirection — mirrors in RTL.
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Ax.muted,
+              size: NxIconSize.xs * 0.8,
+            ),
+          ],
+        ),
       ),
     );
   }
