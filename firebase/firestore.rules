@@ -749,9 +749,29 @@ service cloud.firestore {
       // Same shape of hole as the old mealOrders kitchen clause, closed the
       // same way: name what may change, so a field added later is refused
       // until someone deliberately lists it.
+      //
+      // Widened on request to the kitchen's own public profile — what it
+      // tells players about itself: description, phone, delivery areas and
+      // minimum order. Still NOT commissionPercent (the platform's cut), not
+      // name (its identity in the super-admin panel, in disputes, and the
+      // string typed to confirm deletion), not isActive, not the ratings.
+      //
+      // Each editable field is also shape-checked, because a rule that lets a
+      // field change without saying what it may become lets a kitchen store a
+      // 2 MB description or a negative minimum order.
       allow update: if isVendor(vid) &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['logoUrl', 'coverUrl']);
+          .hasOnly(['logoUrl', 'coverUrl',
+                    'description', 'phone', 'areas', 'minOrderAmount']) &&
+        request.resource.data.get('description', '') is string &&
+        request.resource.data.get('description', '').size() <= 300 &&
+        request.resource.data.get('phone', '') is string &&
+        request.resource.data.get('phone', '').size() <= 20 &&
+        request.resource.data.get('areas', []) is list &&
+        request.resource.data.get('areas', []).size() <= 12 &&
+        request.resource.data.get('minOrderAmount', 0) is number &&
+        request.resource.data.get('minOrderAmount', 0) >= 0 &&
+        request.resource.data.get('minOrderAmount', 0) <= 1000;
     }
 
     // ── Kitchen join codes ──────────────────────────────────────────────

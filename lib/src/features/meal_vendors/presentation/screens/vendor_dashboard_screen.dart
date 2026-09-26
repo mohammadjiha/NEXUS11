@@ -16,6 +16,7 @@ import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
 import '../widgets/vendor_image_guide.dart';
+import '../widgets/vendor_profile_sheet.dart';
 import 'vendor_menu_screen.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
@@ -270,6 +271,27 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               ],
             ),
           ),
+          // Edit the kitchen's own details. Only once the document has loaded:
+          // the sheet pre-fills from it, and an empty form saved by accident
+          // would wipe the description.
+          if (vendor != null) ...[
+            Pressable(
+              onTap: () => showVendorProfileSheet(context, vendor),
+              child: Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: _softShadow,
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.tune_rounded,
+                    size: 19.sp, color: NexusPalette.ink),
+              ),
+            ),
+            SizedBox(width: 2.w),
+          ],
           // The banner players see at the top of this kitchen's page. Kept
           // as a labelled pill rather than a bare icon: it is the one action
           // on this screen a kitchen would not otherwise find.
