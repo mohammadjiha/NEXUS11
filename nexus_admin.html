@@ -3581,7 +3581,18 @@ async function loadVendorsPage() {
                 title="الكود الذي يكتبه المطبخ في خانة كود النادي">${esc(r.v.joinCode || '111111')}</span>
           <div style="flex:1"></div>
           <button class="btn-cancel" onclick="toggleVendorActive('${r.v.id}',${r.v.isActive===false})">${r.v.isActive===false?'تفعيل':'إيقاف'}</button>
-          <button onclick="openVendorDelete('${r.v.id}', ${JSON.stringify(esc(r.v.name||''))})"
+          <!--
+            Values travel in data- attributes, read back through dataset.
+
+            This used to pass the name through JSON.stringify inside onclick.
+            JSON.stringify wraps the name in DOUBLE quotes — the same character
+            that delimits the onclick attribute — so the attribute ended at the
+            first quote and the handler was a syntax error. The button did
+            nothing, silently. esc() then dataset round-trips any name safely:
+            the browser decodes the entities when it reads the attribute.
+          -->
+          <button data-id="${esc(r.v.id)}" data-name="${esc(r.v.name||'')}"
+            onclick="openVendorDelete(this.dataset.id, this.dataset.name)"
             title="حذف نهائي"
             style="padding:6px 12px;border-radius:8px;border:1px solid rgba(255,59,48,.4);background:transparent;color:#ff6b6b;font-size:13px;font-weight:800;cursor:pointer">🗑 حذف</button>
         </div>
