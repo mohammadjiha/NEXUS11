@@ -3448,6 +3448,61 @@ exports.createMealVendor = functions
         .join("");
     const password = `NEXUS-${pick("0123456789", 4)}-${pick(LETTERS, 4)}`;
 
+    // ── The kitchen's own join code ───────────────────────────────────────
+    //
+    // DIGITS ONLY, AND SIX OF THEM.
+    //
+    // Not a style choice. The field this is typed into carries
+    // FilteringTextInputFormatter.digitsOnly — the keyboard is numeric and
+    // the formatter drops every non-digit as it is typed. A code of
+    // MATBAKH-4821, or the word KITCHEN, cannot be entered at all: the
+    // letters never reach the controller. The first version of this was
+    // exactly that, and it would have shipped a code nobody could type.
+    //
+    // Six digits rather than four: gym codes live in the same field and are
+    // numeric too (GYM-2847 stores as 2847), so a four-digit kitchen code
+    // shares a shape with them and could collide. Starting at 900000 puts
+    // kitchen codes in a band gyms do not use.
+    //
+    // Typed into the gym-code field on the first screen after onboarding,
+    // which is not skippable and which a kitchen cannot satisfy with a gym
+    // code because it belongs to no gym.
+    //
+    // WHAT IT IS AND IS NOT
+    // ─────────────────────
+    // It is a routing key, not a credential. It decides which screen comes
+    // next and nothing else — whoever types it lands on the ordinary login
+    // form, where Firebase Auth still has to accept an email and a password.
+    // The kitchen is identified by its EMAIL at sign-in; this code never
+    // decides whose dashboard opens.
+    //
+    // Unique per kitchen so the code can be handed out, recognised, and
+    // revoked one kitchen at a time — which a single shared constant cannot
+    // do.
+    //
+    // Uniqueness is enforced by the document id below, not by this loop: the
+    // loop only avoids burning a retry on a collision we can see coming.
+    // batch.create() is what actually refuses a duplicate.
+    let joinCode = "";
+    for (let attempt = 0; attempt < 8; attempt++) {
+      // 900000–999999. crypto, not Math.random — not because this is a
+      // secret (it is not) but because Math.random seeded per instance would
+      // hand consecutive kitchens neighbouring codes.
+      const n = 900000 + (crypto.randomBytes(4).readUInt32BE(0) % 100000);
+      const candidate = String(n);
+      const taken = await db.collection("vendorCodes").doc(candidate).get();
+      if (!taken.exists) {
+        joinCode = candidate;
+        break;
+      }
+    }
+    if (!joinCode) {
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        "تعذّر توليد كود فريد للمطبخ — حاول مرة أخرى.",
+      );
+    }
+
     const authUser = await admin.auth().createUser({
       email,
       password,
@@ -3459,12 +3514,30 @@ exports.createMealVendor = functions
 
     try {
       const batch = db.batch();
+      // The public lookup. batch.create() — NOT set() — because the document
+      // id IS the uniqueness constraint: create fails if the code is already
+      // taken, and the whole batch fails with it, so two kitchens can never
+      // end up sharing a code even if the check above raced.
+      //
+      // Deliberately tiny. firestore.rules exposes this collection to signed-
+      // OUT readers (the code has to be resolvable before anyone can log in),
+      // so it carries the vendorId and nothing else. The vendors document
+      // stays behind signedIn() because it holds the kitchen's phone number,
+      // its owner's uid and the commission rate agreed with it.
+      batch.create(db.collection("vendorCodes").doc(joinCode), {
+        vendorId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
       batch.set(db.collection("vendors").doc(vendorId), {
         name,
         description,
         phone,
         areas,
         logoUrl: "",
+        // Stored on the kitchen too, so the super-admin panel can show it on
+        // the row months later without a second lookup. vendorCodes is the
+        // authority; this is a copy for display.
+        joinCode,
         isActive: true,
         commissionPercent,
         minOrderAmount,
@@ -3518,9 +3591,10 @@ exports.createMealVendor = functions
       throw new functions.https.HttpsError("internal", e.message || String(e));
     }
 
-    console.log(`[createMealVendor] ${vendorId} by ${context.auth.uid}`);
+    console.log(`[createMealVendor] ${vendorId} (${joinCode}) by ${context.auth.uid}`);
     // password travels back exactly once and is never persisted.
-    return { success: true, vendorId, uid, email, password };
+    // joinCode is safe to return again later — it is stored on the vendor.
+    return { success: true, vendorId, uid, email, password, joinCode };
   });
 
 // ─── sendSubscriptionReminders ────────────────────────────────────────────────
@@ -4059,4 +4133,137 @@ exports.onMealRated = functions.firestore
 
     console.log(`[onMealRated] ${after.vendorId} += ${now}`);
     return null;
+  });
+
+// ─── deleteMealVendor ─────────────────────────────────────────────────────────
+// Super admin only. Removes a kitchen and everything that belongs to it.
+//
+// WHAT IS DELETED, AND WHAT IS DELIBERATELY NOT
+// ─────────────────────────────────────────────
+// Deleted:  vendors/{id}, vendorCodes/{joinCode}, every vendorProducts doc
+//           for it, users/{ownerUid}, its Firebase Auth account, and
+//           everything under vendorAssets/{id}/ in Storage.
+//
+// KEPT:     mealOrders.
+//
+// The orders are not an oversight. Each one carries frozen totalAmount and
+// commission figures — they ARE the revenue record for this kitchen, and
+// deleting them restates months of books as if the trade never happened.
+// They are also the player's own history: my_meal_orders_screen reads
+// mealOrders where uid == me, and an order vanishing from under somebody who
+// paid for it is not a kitchen being removed, it is a customer's receipt
+// being destroyed.
+//
+// Nothing breaks by keeping them. An order is self-contained by design —
+// productName, prices, options and the player's details are all copied onto
+// it at checkout, precisely because a kitchen cannot be read by the player
+// and must not be needed to render their own order. Verified rather than
+// assumed: my_meal_orders_screen.dart contains no reference to `vendors` or
+// to vendorId at all.
+//
+// ORDER OF OPERATIONS
+// ───────────────────
+// Firestore first, Auth last. If this dies halfway, the state it leaves is a
+// live Auth account whose documents are gone — which locks the kitchen out
+// (the router needs users/{uid}.role) and is visible in the panel as an
+// account with no vendor. The reverse order would leave a kitchen document
+// with no way to sign in and no way to tell that from a healthy one.
+exports.deleteMealVendor = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
+    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+
+    const vendorId = String((data && data.vendorId) || "").trim();
+    const confirmName = String((data && data.confirmName) || "").trim();
+    if (!vendorId) {
+      throw new functions.https.HttpsError("invalid-argument", "vendorId required.");
+    }
+
+    const vSnap = await db.collection("vendors").doc(vendorId).get();
+    if (!vSnap.exists) {
+      throw new functions.https.HttpsError("not-found", "هذا المطبخ غير موجود.");
+    }
+    const v = vSnap.data();
+
+    // The name has to be typed back, and it is checked HERE rather than only
+    // in the browser. A confirmation enforced only by the page that asks for
+    // it is not a confirmation — anything that can call this function can
+    // skip it. This is the lock; the panel's dialog is the courtesy.
+    if (confirmName !== String(v.name || "").trim()) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "اسم المطبخ غير مطابق — لم يُحذف شيء.",
+      );
+    }
+
+    const report = { products: 0, assets: 0, code: false, userDoc: false, authUser: false };
+
+    // ── 1. The menu ──────────────────────────────────────────────────────
+    // Chunked at 400: a Firestore batch takes 500 writes, and a kitchen with
+    // a large menu would silently exceed it in one commit.
+    const prods = await db.collection("vendorProducts")
+      .where("vendorId", "==", vendorId).get();
+    for (let i = 0; i < prods.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const d of prods.docs.slice(i, i + 400)) batch.delete(d.ref);
+      await batch.commit();
+    }
+    report.products = prods.size;
+
+    // ── 2. The join code ─────────────────────────────────────────────────
+    // Read from the vendor document rather than searched for, so a kitchen
+    // created before join codes existed simply has nothing to delete.
+    if (v.joinCode) {
+      await db.collection("vendorCodes").doc(String(v.joinCode)).delete();
+      report.code = true;
+    }
+
+    // ── 3. Logo and cover ────────────────────────────────────────────────
+    // Best-effort: a missing bucket or an already-empty prefix must not stop
+    // the deletion. Orphaned image files are untidy; a half-deleted kitchen
+    // that still answers is worse.
+    try {
+      await admin.storage().bucket().deleteFiles({ prefix: `vendorAssets/${vendorId}/` });
+      report.assets = 1;
+    } catch (e) {
+      console.warn(`[deleteMealVendor] storage cleanup failed: ${e.message}`);
+    }
+
+    // ── 4. The kitchen itself ────────────────────────────────────────────
+    await db.collection("vendors").doc(vendorId).delete();
+
+    // ── 5. The account ───────────────────────────────────────────────────
+    if (v.ownerUid) {
+      await db.collection("users").doc(v.ownerUid).delete().catch(() => {});
+      report.userDoc = true;
+      try {
+        await getAuth().deleteUser(v.ownerUid);
+        report.authUser = true;
+      } catch (e) {
+        // auth/user-not-found is a success here — the account is already gone.
+        if (e.code !== "auth/user-not-found") {
+          console.warn(`[deleteMealVendor] auth delete failed: ${e.message}`);
+        }
+      }
+    }
+
+    // Counted, not deleted. Reported back so the panel can say plainly how
+    // many records were kept and why, instead of leaving the super admin to
+    // wonder whether they vanished.
+    const orders = await db.collection("mealOrders")
+      .where("vendorId", "==", vendorId).count().get();
+
+    console.log(`[deleteMealVendor] ${vendorId} "${v.name}" by ${context.auth.uid} — ` +
+      `products=${report.products} code=${report.code} auth=${report.authUser} ` +
+      `ordersKept=${orders.data().count}`);
+
+    return { success: true, ...report, ordersKept: orders.data().count };
   });

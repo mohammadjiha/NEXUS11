@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,9 +82,60 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
   /// password that Firebase Auth accepts. It grants nothing on its own, which
   /// is why it can be a constant in the app rather than a lookup.
   ///
-  /// Matched case-insensitively, and in both scripts, because it is going to
-  /// be read down a phone line to somebody typing on an Arabic keyboard.
-  static const _kitchenCodes = {'kitchen', 'مطبخ', 'nexus-kitchen'};
+  /// DIGITS, BECAUSE THE FIELD ACCEPTS NOTHING ELSE.
+  ///
+  /// The input below carries FilteringTextInputFormatter.digitsOnly and a
+  /// numeric keyboard: every non-digit is dropped as it is typed, so it never
+  /// reaches the controller and never reaches this set. The first version of
+  /// this was {'kitchen', 'مطبخ', 'nexus-kitchen'} — three codes that could
+  /// not be entered on the screen that was supposed to accept them, and that
+  /// no amount of reading the handler would have revealed, because the
+  /// handler is correct. The formatter forty lines further down is what
+  /// decides.
+  ///
+  /// KEPT ALONGSIDE THE PER-KITCHEN CODES, NOT REPLACED BY THEM
+  /// ─────────────────────────────────────────────────────────
+  /// Each kitchen now has its own six-digit code, resolved against Firestore
+  /// below. This generic one stays as the offline and support path: the
+  /// per-kitchen lookup is a network read, and a kitchen with no signal, or
+  /// one whose code was written down wrong, would otherwise have no way in.
+  ///
+  /// Safe to keep precisely because no code here grants anything — all of
+  /// them land on the same login form, where Firebase Auth still has to
+  /// accept an email and a password.
+  ///
+  /// 111111 sits outside the 900000–999999 band createMealVendor generates
+  /// from, so it can never collide with a real kitchen's code.
+  static const _kitchenCodes = {'111111'};
+
+  /// Resolves a per-kitchen join code.
+  ///
+  /// Reads vendorCodes/{CODE}, which firestore.rules exposes to signed-out
+  /// clients with `get` and withholds `list` from — so this can ask about one
+  /// code and cannot enumerate them all.
+  ///
+  /// The document id IS the code, and the code is six digits — so no case
+  /// folding is needed, and none is done. What is needed is the guard below:
+  /// a Firestore document id cannot be an empty string, and asking for one
+  /// throws rather than returning "not found".
+  ///
+  /// Returns false on any failure rather than throwing. A refused or timed-out
+  /// read must fall through to "code not found" — the same answer the screen
+  /// gives for a typo — not strand the user on a spinner.
+  Future<bool> _isKitchenJoinCode(String code) async {
+    if (code.isEmpty) return false;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('vendorCodes')
+          .doc(code)
+          .get()
+          .timeout(const Duration(seconds: 8));
+      return doc.exists;
+    } catch (e) {
+      debugPrint('vendorCodes lookup failed: $e');
+      return false;
+    }
+  }
 
   // ── Logic below is unchanged ───────────────────────────────────────────────
 
@@ -122,6 +174,21 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
         ref.read(pendingGymCodeProvider.notifier).set(gym.code);
         unawaited(context.push('/login'));
       } else {
+        // Not a gym. Before calling it unknown, ask whether it is a kitchen's
+        // own code.
+        //
+        // Checked HERE rather than before the gym lookup so the player's path
+        // is untouched — a valid gym code still costs exactly one read and
+        // reaches login by exactly the route it always did. The extra read
+        // only happens on a code that was going to be rejected anyway.
+        final isKitchen = await _isKitchenJoinCode(gymCode);
+        if (!mounted) return;
+        if (isKitchen) {
+          // No pendingGymId, for the same reason as the generic codes above:
+          // attaching a kitchen to a club is what this design exists to stop.
+          unawaited(context.push('/login'));
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode'),

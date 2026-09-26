@@ -739,6 +739,39 @@ service cloud.firestore {
       allow update: if isVendor(vid);
     }
 
+    // ── Kitchen join codes ──────────────────────────────────────────────
+    //
+    // One document per kitchen, named for its code: vendorCodes/MATBAKH-4821
+    // holding { vendorId }. Written only by createMealVendor.
+    //
+    // WHY A SEPARATE COLLECTION AND NOT A FIELD ON THE VENDOR
+    // ──────────────────────────────────────────────────────
+    // The code is typed on the first screen after onboarding, BEFORE anyone
+    // has signed in — so whatever resolves it has to be readable by a signed-
+    // out client. The vendors document is not a candidate: it carries the
+    // kitchen's phone number, its owner's uid, and the commission rate
+    // negotiated with it. Opening that to the public internet to make a code
+    // resolvable would publish the commercial terms of every kitchen.
+    //
+    // This document carries a vendorId and a timestamp, and nothing else.
+    //
+    // `get` BUT NOT `list`.
+    //
+    // That distinction is the whole security model here. `get` answers "is
+    // MATBAKH-4821 a real code?" for one code at a time — which is what the
+    // screen needs, and which anyone could establish anyway by typing it.
+    // `list` would answer "what are all the codes?", handing over every
+    // kitchen's code in one read. The screen never enumerates, so it never
+    // needs list, so list is not granted.
+    //
+    // Knowing a code grants nothing on its own: it routes to the ordinary
+    // login form, where Firebase Auth still requires an email and a password.
+    match /vendorCodes/{code} {
+      allow get: if true;
+      allow list: if isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
     // The menu. Readable by anyone signed in, writable only by the kitchen
     // that owns it. `vendorId` is checked on BOTH the old and the new
     // document on update, so a vendor cannot reassign a product to someone

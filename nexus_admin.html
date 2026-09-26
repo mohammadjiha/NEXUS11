@@ -3418,8 +3418,15 @@ window.doCreateVendor = async function doCreateVendor() {
       // Without this line the panel hands over an email and a password and
       // the kitchen still cannot get in: a fresh install goes
       // /onboarding_gym before /login, that screen is not skippable, and a
-      // kitchen has no gym code because it belongs to no gym. KITCHEN is the
-      // constant in onboarding_gym_screen.dart that routes past it.
+      // kitchen has no gym code because it belongs to no gym.
+      //
+      // The code shown is the kitchen's own six-digit joinCode, falling back
+      // to 111111 — the generic constant in onboarding_gym_screen.dart — for
+      // kitchens created before join codes existed.
+      //
+      // Digits, because the field on that screen carries
+      // FilteringTextInputFormatter.digitsOnly: a word like KITCHEN cannot
+      // be typed into it at all.
       //
       // Spelled out as numbered steps, and offered as one copyable message,
       // because whoever reads this screen is about to relay it to a kitchen
@@ -3428,11 +3435,11 @@ window.doCreateVendor = async function doCreateVendor() {
       '<div style="margin-top:14px;padding:12px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.3);border-radius:10px;line-height:2">' +
         '<b>كيف يدخل المطبخ:</b><br>' +
         '1. ينزّل تطبيق NEXUS<br>' +
-        '2. في خانة <b>كود النادي</b> يكتب: <code style="background:#0006;padding:2px 8px;border-radius:5px;font-weight:800;user-select:all">KITCHEN</code><br>' +
+        '2. في خانة <b>كود النادي</b> يكتب: <code style="background:#0006;padding:2px 8px;border-radius:5px;font-weight:800;user-select:all">' + esc(r.joinCode || '111111') + '</code><br>' +
         '3. يدخل بالبريد وكلمة المرور أعلاه<br>' +
         '4. سيُطلب منه تغيير كلمة المرور فوراً' +
       '</div>' +
-      '<button onclick="copyVendorHandover(this)" data-email="' + esc(r.email) + '" data-pass="' + esc(r.password) + '" ' +
+      '<button onclick="copyVendorHandover(this)" data-email="' + esc(r.email) + '" data-pass="' + esc(r.password) + '" data-code="' + esc(r.joinCode || '111111') + '" ' +
         'style="margin-top:12px;width:100%;padding:11px;background:var(--orange);border:none;border-radius:9px;color:#111;font-size:14px;font-weight:800;cursor:pointer">' +
         'نسخ رسالة التسليم للمطبخ' +
       '</button>';
@@ -3448,6 +3455,56 @@ window.doCreateVendor = async function doCreateVendor() {
   }
 };
 
+// ── Deleting a kitchen ─────────────────────────────────────────────────────
+//
+// The confirmation asks the name to be TYPED, not clicked.
+//
+// A yes/no dialog guards against nothing here: the rows look alike, the
+// buttons sit in the same place on each, and the mistake this has to prevent
+// is not "meant to click cancel" — it is "deleted the kitchen one row up".
+// Typing the name is the only confirmation that cannot be satisfied by the
+// same reflex that caused the error.
+//
+// The same string is re-checked inside deleteMealVendor. This dialog is the
+// courtesy; the function is the lock.
+window.openVendorDelete = function openVendorDelete(vendorId, name) {
+  const typed = prompt(
+    `حذف نهائي للمطبخ "${name}".\n\n` +
+    `سيُحذف: ملف المطبخ، قائمته كاملة، كود دخوله، حساب صاحبه، وصوره.\n` +
+    `ستبقى: الطلبات السابقة — فهي سجل مبيعاتك وعمولاتك، وتاريخ اللاعبين.\n\n` +
+    `لا يمكن التراجع. اكتب اسم المطبخ للتأكيد:`
+  );
+  if (typed === null) return;                       // ألغى
+  if (typed.trim() !== name.trim()) {
+    showToast('الاسم غير مطابق — لم يُحذف شيء', 'error');
+    return;
+  }
+  doDeleteVendor(vendorId, typed.trim());
+};
+
+async function doDeleteVendor(vendorId, confirmName) {
+  showToast('جاري الحذف…', 'info');
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const resp = await fetch(
+      'https://us-central1-nexus-90e55.cloudfunctions.net/deleteMealVendor',
+      { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+        body: JSON.stringify({ data: { vendorId, confirmName } }) }
+    );
+    const json = await resp.json();
+    if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+    const r = json.result || {};
+    showToast(
+      `✅ حُذف المطبخ — ${r.products || 0} صنف، وأُبقيت ${r.ordersKept || 0} طلبات`,
+      'success'
+    );
+    loadVendorsPage();
+  } catch (e) {
+    showToast('خطأ: ' + (e.message || e), 'error');
+  }
+}
+
 // The whole hand-off as one message, ready to paste into WhatsApp.
 //
 // Reads from data- attributes rather than closing over the values: this
@@ -3459,7 +3516,7 @@ window.copyVendorHandover = function copyVendorHandover(btn) {
     'أهلاً بك في NEXUS 🍱\n\n' +
     'حساب مطبخك جاهز. للدخول:\n\n' +
     '1. نزّل تطبيق NEXUS من App Store\n' +
-    '2. في خانة "كود النادي" اكتب: KITCHEN\n' +
+    '2. في خانة "كود النادي" اكتب: ' + btn.dataset.code + '\n' +
     '3. سجّل الدخول بـ:\n' +
     '   البريد: ' + btn.dataset.email + '\n' +
     '   كلمة المرور: ' + btn.dataset.pass + '\n\n' +
@@ -3508,8 +3565,25 @@ async function loadVendorsPage() {
           <div style="font-size:17px;font-weight:800">${esc(r.v.name||'—')}</div>
           <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:${r.v.isActive===false?'rgba(255,59,48,.15)':'rgba(52,199,89,.15)'};color:${r.v.isActive===false?'#ff6b6b':'#34c759'}">${r.v.isActive===false?'موقوف':'نشط'}</span>
           <span style="font-size:12px;color:var(--muted)">${esc(r.v.id)}</span>
+          <!--
+            The join code, on the row and not only in the creation modal.
+
+            The password is shown once and never again — that is deliberate,
+            it is a secret. The code is not a secret and the kitchen WILL
+            lose it: it is typed once on a device and then never again until
+            they reinstall or get a new phone. Recovering it from a modal
+            that closed months ago is not possible, so it lives here.
+
+            Kitchens created before this change have no joinCode; they fall
+            back to the generic KITCHEN, which still works.
+          -->
+          <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(249,115,22,.15);color:var(--orange);font-weight:800;user-select:all"
+                title="الكود الذي يكتبه المطبخ في خانة كود النادي">${esc(r.v.joinCode || '111111')}</span>
           <div style="flex:1"></div>
           <button class="btn-cancel" onclick="toggleVendorActive('${r.v.id}',${r.v.isActive===false})">${r.v.isActive===false?'تفعيل':'إيقاف'}</button>
+          <button onclick="openVendorDelete('${r.v.id}', ${JSON.stringify(esc(r.v.name||''))})"
+            title="حذف نهائي"
+            style="padding:6px 12px;border-radius:8px;border:1px solid rgba(255,59,48,.4);background:transparent;color:#ff6b6b;font-size:13px;font-weight:800;cursor:pointer">🗑 حذف</button>
         </div>
         <div style="margin-top:6px;color:var(--muted);font-size:13px">
           ${esc(r.v.description||'')}${r.v.phone?' · '+esc(r.v.phone):''}${(r.v.areas||[]).length?' · '+esc((r.v.areas||[]).join('، ')):''}
