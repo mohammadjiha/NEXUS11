@@ -1,10 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
@@ -19,12 +18,7 @@ import '../../domain/models/meal_vendor_models.dart';
 /// The commission rate is shown, read-only, so the kitchen can see the terms
 /// it is on without being able to change them.
 Future<void> showVendorProfileSheet(BuildContext context, MealVendor vendor) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _VendorProfileSheet(vendor: vendor),
-    );
+    showNxSheet<void>(context, (_) => _VendorProfileSheet(vendor: vendor));
 
 class _VendorProfileSheet extends StatefulWidget {
   const _VendorProfileSheet({required this.vendor});
@@ -108,184 +102,81 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      // Lifts the sheet above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(5.w, 1.2.h, 5.w, 2.5.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 12.w,
-                    height: 0.6.h,
-                    decoration: BoxDecoration(
-                      color: NexusPalette.line,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  L.t('Kitchen details', 'بيانات المطبخ'),
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NexusPalette.ink,
-                  ),
-                ),
-                SizedBox(height: 0.4.h),
-                Text(
-                  L.t('Players see these on your page',
-                      'هاي البيانات بتظهر للاعبين بصفحة مطبخك'),
-                  style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-                ),
-                SizedBox(height: 2.2.h),
-                _field(
-                  _desc,
-                  L.t('Description', 'الوصف'),
-                  Icons.notes_rounded,
-                  lines: 3,
-                  maxLength: 300,
-                ),
-                _field(
-                  _phone,
-                  L.t('Phone', 'رقم الهاتف'),
-                  Icons.phone_rounded,
-                  keyboard: TextInputType.phone,
-                  maxLength: 20,
-                ),
-                _field(
-                  _areas,
-                  L.t('Delivery areas (comma separated)',
-                      'مناطق التوصيل (افصل بفاصلة)'),
-                  Icons.place_rounded,
-                ),
-                _field(
-                  _min,
-                  L.t('Minimum order (JD)', 'أقل طلب (د.أ)'),
-                  Icons.shopping_bag_rounded,
-                  keyboard:
-                      const TextInputType.numberWithOptions(decimal: true),
-                ),
+    return NxSheet(
+      title: L.t('Kitchen details', 'بيانات المطبخ'),
+      subtitle: L.t('Players see these on your page',
+          'هاي البيانات بتظهر للاعبين بصفحة مطبخك'),
+      children: [
+        for (final f in [
+          NxTextField(
+            controller: _desc,
+            label: L.t('Description', 'الوصف'),
+            icon: Icons.notes_rounded,
+            lines: 3,
+            maxLength: 300,
+          ),
+          NxTextField(
+            controller: _phone,
+            label: L.t('Phone', 'رقم الهاتف'),
+            icon: Icons.phone_rounded,
+            keyboard: TextInputType.phone,
+            maxLength: 20,
+          ),
+          NxTextField(
+            controller: _areas,
+            label: L.t('Delivery areas (comma separated)',
+                'مناطق التوصيل (افصل بفاصلة)'),
+            icon: Icons.place_rounded,
+          ),
+          NxTextField(
+            controller: _min,
+            label: L.t('Minimum order (JD)', 'أقل طلب (د.أ)'),
+            icon: Icons.shopping_bag_rounded,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+          ),
+        ]) ...[
+          f,
+          SizedBox(height: NxSpace.sm),
+        ],
 
-                // Shown, not editable — the terms the kitchen is on.
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(3.5.w),
-                  decoration: BoxDecoration(
-                    color: NexusPalette.fill,
-                    borderRadius: BorderRadius.circular(3.5.w),
+        // Shown, not editable — the terms the kitchen is on.
+        NxInset(
+          child: Row(
+            children: [
+              Icon(Icons.lock_rounded,
+                  size: NxIconSize.sm, color: NxColor.muted),
+              SizedBox(width: NxSpace.xs),
+              Expanded(
+                child: Text(
+                  L.t(
+                    'Commission ${widget.vendor.commissionPercent.toStringAsFixed(0)}% — set by NEXUS',
+                    'العمولة ${widget.vendor.commissionPercent.toStringAsFixed(0)}% — تحددها إدارة NEXUS',
                   ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.lock_rounded,
-                          size: 18.sp, color: NexusPalette.muted),
-                      SizedBox(width: 2.5.w),
-                      Expanded(
-                        child: Text(
-                          L.t(
-                            'Commission ${widget.vendor.commissionPercent.toStringAsFixed(0)}% — set by NEXUS',
-                            'العمولة ${widget.vendor.commissionPercent.toStringAsFixed(0)}% — تحددها إدارة NEXUS',
-                          ),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: NexusPalette.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  style: NxType.body,
                 ),
-
-                if (_error != null) ...[
-                  SizedBox(height: 1.4.h),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: NexusPalette.bad,
-                    ),
-                  ),
-                ],
-                SizedBox(height: 2.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 13.w,
-                  child: ElevatedButton(
-                    onPressed: _saving ? null : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: NexusPalette.ink,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(3.5.w),
-                      ),
-                    ),
-                    child: _saving
-                        ? SizedBox(
-                            width: 5.w,
-                            height: 5.w,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            L.t('Save', 'حفظ'),
-                            style: TextStyle(
-                              fontSize: 15.5.sp,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      ),
+
+        if (_error != null) ...[
+          SizedBox(height: NxSpace.sm),
+          Text(
+            _error!,
+            style: NxType.body.copyWith(
+              fontWeight: NxType.strong,
+              color: NxColor.bad,
+            ),
+          ),
+        ],
+        SizedBox(height: NxSpace.lg),
+        NxButton(
+          label: L.t('Save', 'حفظ'),
+          loading: _saving,
+          haptic: false,
+          onPressed: _save,
+        ),
+      ],
     );
   }
-
-  Widget _field(
-    TextEditingController c,
-    String label,
-    IconData icon, {
-    int lines = 1,
-    int? maxLength,
-    TextInputType? keyboard,
-  }) =>
-      Padding(
-        padding: EdgeInsets.only(bottom: 1.6.h),
-        child: TextField(
-          controller: c,
-          maxLines: lines,
-          maxLength: maxLength,
-          keyboardType: keyboard,
-          style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
-          decoration: InputDecoration(
-            labelText: label,
-            labelStyle: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-            prefixIcon: Icon(icon, size: 18.sp, color: NexusPalette.brand),
-            filled: true,
-            fillColor: NexusPalette.fill,
-            counterText: '',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(3.5.w),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-      );
 }

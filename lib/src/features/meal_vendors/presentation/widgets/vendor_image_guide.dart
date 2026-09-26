@@ -2,10 +2,9 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/nexus_design.dart';
 import '../../data/vendor_image_service.dart';
 
 /// The three pictures a kitchen owns, and what each one needs to look sharp.
@@ -87,12 +86,7 @@ Future<Uint8List?> pickVendorImage(
   BuildContext context,
   VendorImageKind kind,
 ) async {
-  final go = await showModalBottomSheet<bool>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (_) => _GuideSheet(kind: kind),
-  );
+  final go = await showNxSheet<bool>(context, (_) => _GuideSheet(kind: kind));
   if (go != true) return null;
 
   final bytes = await VendorImageService.pickAndShrink(
@@ -109,17 +103,11 @@ Future<Uint8List?> pickVendorImage(
     final keep = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4.w),
-        ),
+        backgroundColor: NxColor.surface,
+        shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
         title: Text(
           L.t('This picture is small', 'الصورة دقّتها قليلة'),
-          style: TextStyle(
-            fontSize: 15.5.sp,
-            fontWeight: FontWeight.w800,
-            color: NexusPalette.ink,
-          ),
+          style: NxType.title,
         ),
         content: Text(
           L.t(
@@ -130,29 +118,21 @@ Future<Uint8List?> pickVendorImage(
                 'الشاشات الكبيرة. الصور يلي بتنبعت على واتساب بتخسر جودتها — '
                 'استعمل الصورة الأصلية من الكاميرا.',
           ),
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: NexusPalette.ink,
-            height: 1.5,
-          ),
+          style: NxType.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
             child: Text(
               L.t('Choose another', 'اختار غيرها'),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
-                color: NexusPalette.ink,
-              ),
+              style: NxType.body.copyWith(fontWeight: NxType.strong),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
             child: Text(
               L.t('Use it anyway', 'استعملها هيك'),
-              style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+              style: NxType.body.copyWith(color: NxColor.muted),
             ),
           ),
         ],
@@ -185,141 +165,65 @@ class _GuideSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 1.2.h, 5.w, 3.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return NxSheet(
+      title: kind.title,
+      subtitle: L.t('For a sharp picture on every phone',
+          'عشان تطلع واضحة على كل الشاشات'),
+      children: [
+        // The two numbers, big — the thing they came here to read.
+        Row(
           children: [
-            Center(
-              child: Container(
-                width: 12.w,
-                height: 0.6.h,
-                decoration: BoxDecoration(
-                  color: NexusPalette.line,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              kind.title,
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w800,
-                color: NexusPalette.ink,
-              ),
-            ),
-            SizedBox(height: 0.4.h),
-            Text(
-              L.t('For a sharp picture on every phone',
-                  'عشان تطلع واضحة على كل الشاشات'),
-              style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-            ),
-            SizedBox(height: 2.h),
-
-            // The two numbers, big — the thing they came here to read.
-            Row(
-              children: [
-                _spec(Icons.aspect_ratio_rounded, L.t('Shape', 'الشكل'),
-                    kind.ratio),
-                SizedBox(width: 2.5.w),
-                _spec(Icons.photo_size_select_large_rounded,
-                    L.t('Best size', 'أفضل مقاس'), kind.size),
-              ],
-            ),
-            SizedBox(height: 2.h),
-
-            for (final t in [
-              ...kind.tips,
-              L.t('JPG or PNG, under 5 MB',
-                  'JPG أو PNG، وأقل من 5 ميجا'),
-              L.t('Not a screenshot, not forwarded from WhatsApp',
-                  'مش سكرين شوت، ومش منقولة من واتساب'),
-            ])
-              Padding(
-                padding: EdgeInsets.only(bottom: 1.h),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.check_circle_rounded,
-                        size: 15.sp, color: NexusPalette.good),
-                    SizedBox(width: 2.5.w),
-                    Expanded(
-                      child: Text(
-                        t,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: NexusPalette.ink,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            SizedBox(height: 1.5.h),
-            SizedBox(
-              width: double.infinity,
-              height: 13.w,
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.pop(context, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: NexusPalette.ink,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.5.w),
-                  ),
-                ),
-                icon: Icon(Icons.photo_library_rounded, size: 16.sp),
-                label: Text(
-                  L.t('Choose a picture', 'اختار صورة'),
-                  style: TextStyle(
-                    fontSize: 15.5.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
+            _spec(Icons.aspect_ratio_rounded, L.t('Shape', 'الشكل'),
+                kind.ratio),
+            SizedBox(width: NxSpace.xs),
+            _spec(Icons.photo_size_select_large_rounded,
+                L.t('Best size', 'أفضل مقاس'), kind.size),
           ],
         ),
-      ),
+        SizedBox(height: NxSpace.lg),
+
+        for (final t in [
+          ...kind.tips,
+          L.t('JPG or PNG, under 5 MB', 'JPG أو PNG، وأقل من 5 ميجا'),
+          L.t('Not a screenshot, not forwarded from WhatsApp',
+              'مش سكرين شوت، ومش منقولة من واتساب'),
+        ])
+          Padding(
+            padding: EdgeInsets.only(bottom: NxSpace.xs),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.check_circle_rounded,
+                    size: NxIconSize.sm, color: NxColor.good),
+                SizedBox(width: NxSpace.xs),
+                Expanded(child: Text(t, style: NxType.body)),
+              ],
+            ),
+          ),
+
+        SizedBox(height: NxSpace.md),
+        NxButton(
+          label: L.t('Choose a picture', 'اختار صورة'),
+          icon: Icons.photo_library_rounded,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+      ],
     );
   }
 
   Widget _spec(IconData icon, String label, String value) => Expanded(
-        child: Container(
-          padding: EdgeInsets.all(3.5.w),
-          decoration: BoxDecoration(
-            color: NexusPalette.fill,
-            borderRadius: BorderRadius.circular(3.5.w),
-          ),
+        child: NxInset(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 16.sp, color: NexusPalette.brand),
-              SizedBox(height: 0.8.h),
-              Text(
-                label,
-                style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
-              ),
+              Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
+              SizedBox(height: NxSpace.xs),
+              Text(label, style: NxType.caption),
               Text(
                 value,
                 // Digits stay left-to-right inside Arabic text.
                 textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  fontSize: 15.5.sp,
-                  fontWeight: FontWeight.w800,
-                  color: NexusPalette.ink,
-                ),
+                style: NxType.heading,
               ),
             ],
           ),

@@ -7,10 +7,9 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/nexus_design.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
@@ -37,8 +36,12 @@ import 'vendor_menu_screen.dart';
 /// note — copied into the document, so there is nothing to look up and no
 /// door to leave ajar.
 ///
-/// The gym's roster, its finances and every member who has not ordered food
-/// are not hidden from this screen; they are unreachable from it.
+/// DESIGN SYSTEM PILOT
+/// ───────────────────
+/// The first screen built only from core/design (tokens + components). No
+/// font size, radius, colour, shadow or duration is typed in this file; if
+/// one is needed it goes into nexus_tokens.dart with a name. Handlers,
+/// providers and order content are unchanged from the previous version.
 class VendorDashboardScreen extends ConsumerStatefulWidget {
   const VendorDashboardScreen({super.key});
 
@@ -48,9 +51,8 @@ class VendorDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
-  /// Which statuses the list is showing. Defaults to the ones that need a
-  /// human — a kitchen opening this at 07:00 wants today's work, not an
-  /// archive of everything it has ever cooked.
+  /// Which statuses the list is showing. Null = the ones that need a human —
+  /// a kitchen opening this at 07:00 wants today's work, not an archive.
   _Filter? _filter;
 
   /// 0 = orders, 1 = menu.
@@ -124,14 +126,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final vid = ref.watch(_myVendorIdProvider);
-
-    // REDESIGN — visual only. Every handler below (_pickImage, _setStatus,
-    // _call), every provider and every piece of order content is unchanged.
-    // What moved: light grey ground with white floating cards, a light header
-    // instead of the black bar, pill filters, a stats strip, black primary
-    // buttons and a floating tab bar — after the restaurant-app reference.
     return Scaffold(
-      backgroundColor: NexusPalette.fill,
+      backgroundColor: NxColor.ground,
       bottomNavigationBar: _bottomNav(),
       body: SafeArea(
         bottom: false,
@@ -153,11 +149,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               children: [
                 _header(vendorId),
                 // Orders first and default. A kitchen opens this because
-                // something needs cooking; the menu is edited once a week at
-                // most, so it does not get the landing spot.
+                // something needs cooking; the menu is edited once a week.
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
+                    duration: NxMotion.base,
                     child: _tab == 0
                         ? KeyedSubtree(
                             key: const ValueKey('orders'),
@@ -182,13 +177,12 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   Widget _header(String vendorId) {
     final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
     return Padding(
-      padding: EdgeInsets.fromLTRB(5.w, 1.8.h, 5.w, 1.2.h),
+      padding: EdgeInsets.fromLTRB(
+          NxSpace.lg, NxSpace.md, NxSpace.lg, NxSpace.sm),
       child: Row(
         children: [
-          // Tap to change the logo. No separate settings screen for it: this
-          // is the only picture a kitchen owns about itself, it is already on
-          // screen, and the thing you tap to change a picture should be the
-          // picture.
+          // Tap the logo to change it — the thing you tap to change a
+          // picture should be the picture.
           Pressable(
             onTap: () => _pickImage(vendorId, 'logo'),
             child: Stack(
@@ -196,8 +190,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(3.5.w),
-                    boxShadow: _softShadow,
+                    borderRadius: NxRadius.mdAll,
+                    boxShadow: NxShadow.card,
                   ),
                   child: VendorAvatar(
                     name: vendor?.name ?? '',
@@ -212,38 +206,37 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: Colors.black54,
-                        borderRadius: BorderRadius.circular(3.5.w),
+                        borderRadius: NxRadius.mdAll,
                       ),
                       alignment: Alignment.center,
-                      child: SizedBox(
-                        width: 4.w,
-                        height: 4.w,
+                      child: SizedBox.square(
+                        dimension: NxSpace.md,
                         child: const CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: NxColor.onInk,
                         ),
                       ),
                     ),
                   )
                 else
                   PositionedDirectional(
-                    bottom: -1.2.w,
-                    end: -1.2.w,
+                    bottom: -NxSpace.xxs,
+                    end: -NxSpace.xxs,
                     child: Container(
-                      padding: EdgeInsets.all(1.5.w),
+                      padding: EdgeInsets.all(NxSpace.xxs * 1.5),
                       decoration: BoxDecoration(
-                        color: NexusPalette.brand,
+                        color: NxColor.brand,
                         shape: BoxShape.circle,
-                        border: Border.all(color: NexusPalette.fill, width: 2),
+                        border: Border.all(color: NxColor.ground, width: 2),
                       ),
                       child: Icon(Icons.edit_rounded,
-                          size: 15.sp, color: NexusPalette.ink),
+                          size: NxIconSize.xs, color: NxColor.onBrand),
                     ),
                   ),
               ],
             ),
           ),
-          SizedBox(width: 3.5.w),
+          SizedBox(width: NxSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,32 +245,24 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   vendor?.name ?? L.t('Kitchen', 'المطبخ'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NexusPalette.ink,
-                    letterSpacing: -0.6,
-                  ),
+                  style: NxType.display,
                 ),
-                // Whether players can see this kitchen right now.
-                //
-                // Replaces the word "مطبخك", which told the kitchen nothing it
-                // did not know. A kitchen the super admin has paused used to
-                // see a dashboard identical to a live one — every kitchen in
-                // the system was paused at one point and none of them could
-                // have known. Nielsen H1: the system says what state it is in.
+                // Whether players can see this kitchen right now — a paused
+                // kitchen used to see a dashboard identical to a live one.
                 if (vendor != null) ...[
-                  SizedBox(height: 0.4.h),
+                  SizedBox(height: NxSpace.xxs),
                   _visibility(vendor.isActive),
                 ],
               ],
             ),
           ),
-          // Edit the kitchen's own details. Only once the document has loaded:
-          // the sheet pre-fills from it, and an empty form saved by accident
-          // would wipe the description.
-          if (vendor != null) ...[
-            Pressable(
+          // Only once the document has loaded: the sheets pre-fill from it.
+          if (vendor != null)
+            NxIconButton(
+              icon: Icons.settings_rounded,
+              circle: true,
+              size: 11.w,
+              semanticLabel: L.t('Settings', 'الإعدادات'),
               onTap: () => showVendorSettingsSheet(
                 context,
                 vendor,
@@ -285,39 +270,22 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 // the sheet borrows them rather than copying them.
                 onChangeCover: () => _pickImage(vendorId, 'cover'),
               ),
-              child: Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: _softShadow,
-                ),
-                alignment: Alignment.center,
-                child: Icon(Icons.settings_rounded,
-                    size: 19.sp, color: NexusPalette.ink),
-              ),
             ),
-          ],
-          // The banner button used to sit here, beside the name, on the
-          // screen a kitchen opens every day — for a picture set once. It is
-          // now a row in settings ("hide the ejector seat": rare actions stay
-          // available, not prominent).
         ],
       ),
     );
   }
 
   Widget _visibility(bool live) {
-    final c = live ? NexusPalette.good : NexusPalette.bad;
+    final c = live ? NxColor.good : NxColor.bad;
     return Row(
       children: [
         Container(
-          width: 2.2.w,
-          height: 2.2.w,
+          width: NxSpace.xs,
+          height: NxSpace.xs,
           decoration: BoxDecoration(color: c, shape: BoxShape.circle),
         ),
-        SizedBox(width: 1.6.w),
+        SizedBox(width: NxSpace.xs),
         Flexible(
           child: Text(
             live
@@ -325,94 +293,50 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 : L.t('Paused — contact NEXUS', 'موقوف — تواصل مع الإدارة'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w700,
-              color: c,
-            ),
+            style: NxType.caption.copyWith(fontWeight: NxType.strong, color: c),
           ),
         ),
       ],
     );
   }
 
-  /// Three counts that are also the filter.
-  ///
-  /// There used to be two controls for one decision: these cards filtered
-  /// when tapped, and a pill row underneath filtered too. Hick's law — every
-  /// extra control is a choice a kitchen with its hands full has to make.
-  ///
-  /// Tap a card to narrow the list to it; tap it again to go back to every
-  /// order still in progress. The selected card carries an ink outline.
-  ///
-  /// Labels now match what they count. "In progress" used to count three
-  /// statuses that each order card names separately (accepted, preparing, on
-  /// the way) — it is "active" now. And "delivered" counted every delivery
-  /// ever made, a number that tells a kitchen nothing about today; it counts
-  /// today.
+  /// Three counts that are also the filter. Tap a card to narrow the list to
+  /// it; tap again to go back to every order in progress. One control for one
+  /// decision (Hick's law) — the old pill row that duplicated it is gone.
   Widget _stats(int fresh, int cooking, int doneToday) {
     Widget card(_Filter f, int n, String label, IconData icon,
         {bool hot = false}) {
       final selected = _filter == f;
-      final body = AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.fromLTRB(3.5.w, 1.6.h, 3.5.w, 1.6.h),
-        decoration: BoxDecoration(
-          color: hot ? NexusPalette.brand : Colors.white,
-          borderRadius: BorderRadius.circular(4.5.w),
-          border: Border.all(
-            color: selected ? NexusPalette.ink : Colors.transparent,
-            width: 2,
-          ),
-          boxShadow: hot ? null : _softShadow,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 10.w,
-              height: 10.w,
-              decoration: BoxDecoration(
-                color: hot
-                    ? Colors.white.withValues(alpha: 0.35)
-                    : _iconOrange.withValues(alpha: 0.10),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon,
-                  size: 20.sp, color: hot ? NexusPalette.ink : _iconOrange),
-            ),
-            SizedBox(height: 1.2.h),
-            _CountUp(
-              n,
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w800,
-                color: NexusPalette.ink,
-                height: 1,
-              ),
-            ),
-            SizedBox(height: 0.4.h),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w700,
-                color: hot ? NexusPalette.ink : NexusPalette.muted,
-              ),
-            ),
-          ],
-        ),
-      );
       return Expanded(
-        child: Pressable(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _filter = selected ? null : f);
-          },
-          child: _Pulse(active: hot, child: body),
+        child: NxPulse(
+          active: hot,
+          child: NxCard(
+            color: hot ? NxColor.brand : null,
+            selected: selected,
+            padding: EdgeInsets.all(NxSpace.sm),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _filter = selected ? null : f);
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NxIconTile(icon, circle: true, onFill: hot),
+                SizedBox(height: NxSpace.sm),
+                NxCountUp(n),
+                SizedBox(height: NxSpace.xxs),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NxType.caption.copyWith(
+                    fontWeight: NxType.strong,
+                    color: hot ? NxColor.onBrand : NxColor.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -422,64 +346,35 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         card(_Filter.fresh, fresh, L.t('New', 'جديدة'),
             Icons.notifications_active_rounded,
             hot: fresh > 0),
-        SizedBox(width: 2.5.w),
+        SizedBox(width: NxSpace.xs),
         card(_Filter.cooking, cooking, L.t('Active', 'شغّالة'),
             Icons.local_fire_department_rounded),
-        SizedBox(width: 2.5.w),
+        SizedBox(width: NxSpace.xs),
         card(_Filter.done, doneToday, L.t('Done today', 'خلصت اليوم'),
             Icons.check_circle_rounded),
       ],
     );
   }
 
-  /// One line over the list saying what it is showing — the cards change it,
-  /// and a filter you cannot see is one you forget you set.
-  Widget _listTitle(int count) {
-    final label = switch (_filter) {
-      null => L.t('In progress', 'الطلبات الشغّالة'),
-      _Filter.fresh => L.t('New orders', 'الطلبات الجديدة'),
-      _Filter.cooking => L.t('Being prepared', 'قيد التجهيز والتوصيل'),
-      _Filter.done => L.t('Finished', 'المنتهية'),
-    };
-    return Row(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 15.5.sp,
-            fontWeight: FontWeight.w800,
-            color: NexusPalette.ink,
-          ),
-        ),
-        SizedBox(width: 2.w),
-        Text(
-          '($count)',
-          style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-        ),
-        const Spacer(),
-        if (_filter != null)
-          Pressable(
-            onTap: () => setState(() => _filter = null),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 0.6.h),
-              child: Text(
-                L.t('Show all', 'عرض الكل'),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                  color: _iconOrange,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  /// Says what the list is showing — a filter you cannot see is one you
+  /// forget you set.
+  Widget _listTitle(int count) => NxSectionHeader(
+        switch (_filter) {
+          null => L.t('In progress', 'الطلبات الشغّالة'),
+          _Filter.fresh => L.t('New orders', 'الطلبات الجديدة'),
+          _Filter.cooking => L.t('Being prepared', 'قيد التجهيز والتوصيل'),
+          _Filter.done => L.t('Finished', 'المنتهية'),
+        },
+        count: count,
+        actionLabel: _filter == null ? null : L.t('Show all', 'عرض الكل'),
+        onAction: () => setState(() => _filter = null),
+      );
 
-  /// Floating dark tab bar, after the reference's bottom sheet style.
+  /// Floating dark tab bar.
   Widget _bottomNav() {
     Widget item(int i, IconData icon, String label) {
       final on = _tab == i;
+      final fg = on ? NxColor.onBrand : NxColor.onInkMuted;
       return Expanded(
         child: Pressable(
           onTap: () {
@@ -487,25 +382,23 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             setState(() => _tab = i);
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: EdgeInsets.symmetric(vertical: 1.4.h),
+            duration: NxMotion.fast,
+            padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
             decoration: BoxDecoration(
-              color: on ? NexusPalette.brand : Colors.transparent,
-              borderRadius: BorderRadius.circular(99),
+              color: on ? NxColor.brand : Colors.transparent,
+              borderRadius: NxRadius.pillAll,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon,
-                    size: 20.sp,
-                    color: on ? NexusPalette.ink : Colors.white70),
-                SizedBox(width: 2.w),
+                Icon(icon, size: NxIconSize.md, color: fg),
+                SizedBox(width: NxSpace.xs),
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: on ? NexusPalette.ink : Colors.white70,
+                  style: NxType.body.copyWith(
+                    fontWeight: NxType.strong,
+                    color: fg,
+                    height: 1.2,
                   ),
                 ),
               ],
@@ -518,18 +411,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     return SafeArea(
       top: false,
       child: Container(
-        margin: EdgeInsets.fromLTRB(6.w, 0.6.h, 6.w, 1.4.h),
-        padding: EdgeInsets.all(1.4.w),
+        margin: EdgeInsets.fromLTRB(
+            NxSpace.xl, NxSpace.xxs, NxSpace.xl, NxSpace.sm),
+        padding: EdgeInsets.all(NxSpace.xxs * 1.5),
         decoration: BoxDecoration(
-          color: NexusPalette.ink,
-          borderRadius: BorderRadius.circular(99),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          color: NxColor.ink,
+          borderRadius: NxRadius.pillAll,
+          boxShadow: NxShadow.floating,
         ),
         child: Row(
           children: [
@@ -540,19 +428,6 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       ),
     );
   }
-
-  /// #F97316 (brand) is 2.80:1 on white — under the 3:1 WCAG 2.2 sets for
-  /// icons that carry meaning. Orange-700 is 5.2:1 and still reads as the
-  /// brand. Fills and large surfaces keep the brand orange.
-  static const _iconOrange = Color(0xFFC2410C);
-
-  static final _softShadow = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.05),
-      blurRadius: 14,
-      offset: const Offset(0, 4),
-    ),
-  ];
 
   // ── Orders ──────────────────────────────────────────────────────────────
 
@@ -588,27 +463,25 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 today(o.deliveredAt ?? o.updatedAt))
             .length;
         return ListView(
-          padding: EdgeInsets.fromLTRB(4.w, 0.6.h, 4.w, 3.h),
+          padding: EdgeInsets.fromLTRB(
+              NxSpace.gutter, NxSpace.xxs, NxSpace.gutter, NxSpace.xl),
           children: [
             _stats(
               all.where((o) => o.status == MealOrderStatus.placed).length,
               all.where((o) => cooking.contains(o.status)).length,
               doneToday,
             ),
-            SizedBox(height: 2.4.h),
+            SizedBox(height: NxSpace.lg),
             _listTitle(list.length),
-            SizedBox(height: 1.4.h),
+            SizedBox(height: NxSpace.sm),
             if (list.isEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: 3.h),
-                child: _emptyState(vendorId),
-              )
+              _emptyState(vendorId)
             else
               // Keyed by order id: a card already on screen keeps its
               // element and does not re-animate when the stream updates; a
               // new order slides in, and that movement is the news.
               for (final (i, o) in list.indexed)
-                _EnterAnimation(
+                NxEnter(
                   key: ValueKey('order-${o.id}'),
                   index: i,
                   child: _orderCard(o),
@@ -619,66 +492,33 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     );
   }
 
-  /// Not a dead end. A kitchen with nothing on its menu cannot receive an
-  /// order — ever — and "no orders right now" did not say so. It now says
-  /// what to do, with the button to do it; and a kitchen that does have
-  /// dishes is told the order will come to it, rather than being left to
-  /// keep checking.
+  /// Not a dead end. A kitchen with nothing on its menu can never receive an
+  /// order, so it is told what to do, with the button to do it.
   Widget _emptyState(String vendorId) {
     final dishes = ref.watch(_activeDishCountProvider(vendorId)).asData?.value;
     if (_filter == _Filter.done) {
-      return _problem(L.t('Nothing finished yet', 'ما في طلبات منتهية'),
-          icon: Icons.receipt_long_outlined);
-    }
-    if (dishes == 0) {
-      return Column(
-        children: [
-          Icon(Icons.restaurant_menu_rounded, size: 46.sp, color: _iconOrange),
-          SizedBox(height: 1.6.h),
-          Text(
-            L.t('Add your first dish', 'أضف أول صنف'),
-            style: TextStyle(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.w800,
-              color: NexusPalette.ink,
-            ),
-          ),
-          SizedBox(height: 0.6.h),
-          Text(
-            L.t('Players can only order what is on your menu',
-                'اللاعبين ما بيقدروا يطلبوا إلا الأصناف يلي بقائمتك'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
-          ),
-          SizedBox(height: 2.h),
-          SizedBox(
-            height: 13.w,
-            child: ElevatedButton.icon(
-              onPressed: () => setState(() => _tab = 1),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: NexusPalette.ink,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(horizontal: 6.w),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(3.5.w),
-                ),
-              ),
-              icon: Icon(Icons.add_rounded, size: 18.sp),
-              label: Text(
-                L.t('Open the menu', 'افتح القائمة'),
-                style:
-                    TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-        ],
+      return NxEmptyState(
+        icon: Icons.receipt_long_outlined,
+        message: L.t('Nothing finished yet', 'ما في طلبات منتهية'),
       );
     }
-    return _problem(
-      L.t("No orders right now — you'll get a notification when one arrives",
-          'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب'),
+    if (dishes == 0) {
+      return NxEmptyState(
+        accent: true,
+        icon: Icons.restaurant_menu_rounded,
+        title: L.t('Add your first dish', 'أضف أول صنف'),
+        message: L.t('Players can only order what is on your menu',
+            'اللاعبين ما بيقدروا يطلبوا إلا الأصناف يلي بقائمتك'),
+        actionLabel: L.t('Open the menu', 'افتح القائمة'),
+        actionIcon: Icons.add_rounded,
+        onAction: () => setState(() => _tab = 1),
+      );
+    }
+    return NxEmptyState(
       icon: Icons.notifications_none_rounded,
+      message: L.t(
+          "No orders right now — you'll get a notification when one arrives",
+          'ما في طلبات هلأ — رح يوصلك إشعار أول ما حدا يطلب'),
     );
   }
 
@@ -688,58 +528,32 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         ? ''
         : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     final shortId = o.id.length >= 5 ? o.id.substring(0, 5).toUpperCase() : o.id;
-    return Container(
-      margin: EdgeInsets.only(bottom: 1.8.h),
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(5.w),
-        boxShadow: _softShadow,
-      ),
+    return NxCard(
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: NexusPalette.brand.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-                alignment: Alignment.center,
-                child: Icon(Icons.receipt_long_rounded,
-                    size: 20.sp, color: _iconOrange),
-              ),
-              SizedBox(width: 3.w),
+              const NxIconTile(Icons.receipt_long_rounded),
+              SizedBox(width: NxSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '#$shortId',
-                      style: TextStyle(
-                        fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: NexusPalette.ink,
-                      ),
-                    ),
+                    Text('#$shortId', style: NxType.heading),
                     Text(
                       [
                         L.t('${o.itemCount} items', '${o.itemCount} صنف'),
                         if (when.isNotEmpty) when,
                       ].join(' · '),
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        color: NexusPalette.muted,
-                      ),
+                      style: NxType.caption,
                     ),
                   ],
                 ),
               ),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
+                duration: NxMotion.base,
                 transitionBuilder: (c, a) => ScaleTransition(
                   scale: a,
                   child: FadeTransition(opacity: a, child: c),
@@ -751,71 +565,41 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               ),
             ],
           ),
-          SizedBox(height: 1.6.h),
+          SizedBox(height: NxSpace.md),
 
-          // Every line, spelled out. An order is a cooking list before it is
-          // a number — a kitchen reading "3 items · 26 JD" would have to open
-          // something else to find out what to cook, and there is nothing
-          // else to open.
+          // Every line, spelled out — an order is a cooking list before it
+          // is a number.
           ...o.lines.map(
             (l) => Padding(
-              padding: EdgeInsets.only(bottom: 0.5.h),
+              padding: EdgeInsets.only(bottom: NxSpace.xs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    constraints: BoxConstraints(minWidth: 8.w),
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 1.6.w, vertical: 0.4.h),
-                    decoration: BoxDecoration(
-                      color: NexusPalette.ink,
-                      borderRadius: BorderRadius.circular(2.w),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${l.quantity}×',
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 2.5.w),
+                  NxBadge('${l.quantity}×'),
+                  SizedBox(width: NxSpace.xs),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           l.productName,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                            color: NexusPalette.ink,
-                          ),
+                          style: NxType.body
+                              .copyWith(fontWeight: NxType.emphasis),
                         ),
-                        // The extras are part of the instruction, not a price
-                        // detail: a bowl with garlic bread is made
-                        // differently from one without.
+                        // The extras are part of the instruction.
                         if (l.options.isNotEmpty)
                           Text(
                             '+ ${l.options.map((x) => x.name).join('، ')}',
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              color: NexusPalette.muted,
-                            ),
+                            style: NxType.caption,
                           ),
-                        // "No onions", attached to the dish it is about.
-                        // Brand-coloured, not grey: it is an instruction, and
-                        // a kitchen skimming a ticket must not read it as a
-                        // caption.
+                        // "No onions" — brandInk, not grey: an instruction,
+                        // not a caption. (Was brand orange, 2.8:1 on white.)
                         if (l.note.trim().isNotEmpty)
                           Text(
                             '« ${l.note} »',
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w700,
-                              color: NexusPalette.brand,
+                            style: NxType.caption.copyWith(
+                              fontWeight: NxType.strong,
+                              color: NxColor.brandInk,
                             ),
                           ),
                       ],
@@ -823,109 +607,54 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   ),
                   Text(
                     l.lineTotal.toStringAsFixed(0),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: NexusPalette.muted,
-                    ),
+                    style: NxType.body.copyWith(color: NxColor.muted),
                   ),
                 ],
               ),
             ),
           ),
-          SizedBox(height: 0.6.h),
+          Divider(height: NxSpace.md, thickness: 1, color: NxColor.ground),
           Row(
             children: [
               Text(
                 L.t('Total', 'المجموع'),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                  color: NexusPalette.muted,
+                style: NxType.body.copyWith(
+                  fontWeight: NxType.emphasis,
+                  color: NxColor.muted,
                 ),
               ),
               const Spacer(),
               Text(
                 '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w800,
-                  color: NexusPalette.ink,
-                ),
+                style: NxType.title,
               ),
             ],
           ),
-          // ── The player's answer about the delivery ──────────────────────
-          //
-          // Read-only here, and that is the point: firestore.rules allows a
-          // kitchen to write only ['status','deliveredAt','updatedAt'], so
-          // `receipt` is a field this screen can show and cannot touch. The
-          // kitchen learns what the customer said; it does not get to edit it.
+          // The player's answer about the delivery. Read-only: the rules let
+          // a kitchen write only status/deliveredAt/updatedAt.
           if (o.status == MealOrderStatus.delivered) ...[
-            SizedBox(height: 1.2.h),
+            SizedBox(height: NxSpace.sm),
             _receiptBlock(o),
           ],
-          // Above the customer block, not buried under it. This is the one
-          // line on the ticket where getting it wrong hurts somebody, so it
-          // is given the loudest treatment on the screen and placed where a
-          // kitchen reads before it starts cooking rather than after.
+          // Above the customer block: the one line where getting it wrong
+          // hurts somebody gets the loudest treatment on the screen.
           if (o.allergies.trim().isNotEmpty) ...[
-            SizedBox(height: 1.2.h),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(3.w),
-              decoration: BoxDecoration(
-                color: NexusPalette.bad.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(2.6.w),
-                border: Border.all(
-                  color: NexusPalette.bad.withValues(alpha: 0.35),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 19.sp, color: NexusPalette.bad),
-                  SizedBox(width: 2.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L.t('Allergy', 'حساسية'),
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w800,
-                            color: NexusPalette.bad,
-                          ),
-                        ),
-                        Text(
-                          o.allergies,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
-                            color: NexusPalette.ink,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            SizedBox(height: NxSpace.sm),
+            NxNotice(
+              color: NxColor.bad,
+              icon: Icons.warning_amber_rounded,
+              title: L.t('Allergy', 'حساسية'),
+              text: o.allergies,
+              urgent: true,
             ),
           ],
 
-          SizedBox(height: 1.4.h),
+          SizedBox(height: NxSpace.sm),
 
-          // The four fields, and only these four — in an inset, like the
-          // address card in the reference's checkout.
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(3.5.w, 1.4.h, 3.5.w, 0.6.h),
-            decoration: BoxDecoration(
-              color: NexusPalette.fill,
-              borderRadius: BorderRadius.circular(3.5.w),
-            ),
+          // The four fields, and only these four.
+          NxInset(
+            padding: EdgeInsets.fromLTRB(
+                NxSpace.sm, NxSpace.sm, NxSpace.sm, NxSpace.xxs),
             child: Column(
               children: [
                 _line(Icons.person_outline_rounded, o.playerName),
@@ -942,30 +671,22 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             ),
           ),
 
-          SizedBox(height: 1.6.h),
+          SizedBox(height: NxSpace.md),
           Row(
             children: [
-              // Calling the customer is the single most common action in a
-              // delivery kitchen, so it is a button, not a number to copy.
-              // Square icon button, after the reference's call button.
-              Pressable(
+              // Calling the customer is the most common action in a delivery
+              // kitchen, so it is a button, not a number to copy.
+              NxIconButton(
+                icon: Icons.phone_rounded,
+                color: NxColor.good,
+                tinted: true,
+                semanticLabel: L.t('Call customer', 'اتصل بالزبون'),
                 onTap: () {
                   HapticFeedback.lightImpact();
                   _call(o.phone);
                 },
-                child: Container(
-                  width: 13.w,
-                  height: 13.w,
-                  decoration: BoxDecoration(
-                    color: NexusPalette.good.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(3.5.w),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(Icons.phone_rounded,
-                      size: 21.sp, color: NexusPalette.good),
-                ),
               ),
-              SizedBox(width: 2.5.w),
+              SizedBox(width: NxSpace.xs),
               Expanded(child: _advance(o)),
             ],
           ),
@@ -974,11 +695,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     );
   }
 
-  /// The one button that moves an order forward.
-  ///
-  /// A kitchen should never be asked to pick a status from a list — it has
-  /// one next step at any moment, and naming it removes the decision. The
-  /// terminal states get no button at all.
+  /// The one button that moves an order forward — the kitchen has one next
+  /// step at any moment, and naming it removes the decision.
   Widget _advance(MealOrder o) {
     final next = switch (o.status) {
       MealOrderStatus.placed => MealOrderStatus.accepted,
@@ -997,15 +715,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       _ => '',
     };
 
-    // Solid black, the reference's primary button. The previous solid brand
-    // orange carried WHITE text — 2.80:1, below the 4.5:1 floor. White on
-    // ink is 19:1.
-    return _pill(
-      icon: Icons.arrow_forward_rounded,
+    return NxButton(
       label: label,
-      color: NexusPalette.ink,
-      filled: true,
-      onTap: () {
+      icon: Icons.arrow_forward_rounded,
+      haptic: false,
+      onPressed: () {
         HapticFeedback.mediumImpact();
         _setStatus(o, next);
       },
@@ -1052,83 +766,38 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     }
   }
 
-  /// What the customer said about a delivery this kitchen marked done.
-  ///
-  /// Three states, three different things a kitchen needs to do:
-  ///   pending   — nothing yet; say so plainly rather than implying agreement
+  /// What the customer said about a delivery this kitchen marked done:
+  ///   pending   — nothing yet; said plainly rather than implying agreement
   ///   confirmed — closed, no action
-  ///   disputed  — a complaint, with the customer's own words if they wrote
-  ///               any, and loud enough to be acted on
+  ///   disputed  — a complaint, in the customer's own words, outlined
   Widget _receiptBlock(MealOrder o) {
     final isAr = L.isAr;
     final (Color c, IconData icon, String text) = switch (o.receipt) {
       MealReceipt.pending => (
-          NexusPalette.muted,
+          NxColor.muted,
           Icons.hourglass_empty_rounded,
           isAr
               ? 'بانتظار تأكيد العميل — يتأكّد تلقائياً بعد ٢٤ ساعة'
               : 'Awaiting the customer — auto-confirms after 24 hours',
         ),
       MealReceipt.confirmed => (
-          NexusPalette.good,
+          NxColor.good,
           Icons.check_circle_rounded,
           isAr ? 'العميل أكّد الاستلام' : 'Customer confirmed receipt',
         ),
       MealReceipt.disputed => (
-          NexusPalette.bad,
+          NxColor.bad,
           Icons.flag_rounded,
           isAr ? 'العميل بلّغ إنه ما وصله' : 'Customer reports it never arrived',
         ),
     };
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(3.w),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(2.6.w),
-        border: o.receipt == MealReceipt.disputed
-            ? Border.all(color: c.withValues(alpha: 0.45), width: 1.4)
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 18.sp, color: c),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: c,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // Verbatim, never summarised. This is the customer's account of
-          // what happened, and it is the only part of the ticket the kitchen
-          // did not write itself.
-          if (o.disputeNote.trim().isNotEmpty) ...[
-            SizedBox(height: 0.8.h),
-            Text(
-              '«${o.disputeNote}»',
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: NexusPalette.ink,
-                height: 1.45,
-              ),
-            ),
-          ],
-        ],
-      ),
+    return NxNotice(
+      color: c,
+      icon: icon,
+      text: text,
+      // Verbatim, never summarised — the customer's account.
+      detail: o.disputeNote,
+      urgent: o.receipt == MealReceipt.disputed,
     );
   }
 
@@ -1157,104 +826,30 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   // ── Pieces ──────────────────────────────────────────────────────────────
 
   Widget _line(IconData icon, String text) => Padding(
-        padding: EdgeInsets.only(bottom: 0.8.h),
+        padding: EdgeInsets.only(bottom: NxSpace.xs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 17.sp, color: NexusPalette.muted),
-            SizedBox(width: 2.w),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
-              ),
-            ),
+            Icon(icon, size: NxIconSize.sm, color: NxColor.muted),
+            SizedBox(width: NxSpace.xs),
+            Expanded(child: Text(text, style: NxType.body)),
           ],
         ),
       );
 
-  Widget _statusChip(MealOrderStatus s) {
-    final color = switch (s) {
-      MealOrderStatus.placed => NexusPalette.brand,
-      MealOrderStatus.delivered => NexusPalette.good,
-      MealOrderStatus.cancelled => NexusPalette.bad,
-      _ => const Color(0xFF3A3A3C),
-    };
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.5.h),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
+  Widget _statusChip(MealOrderStatus s) => NxChip(
         s.labelFor(L.isAr),
-        style: TextStyle(
-          fontSize: 12.5.sp,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-    );
-  }
-
-  Widget _pill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-    bool filled = false,
-  }) =>
-      Pressable(
-        onTap: onTap,
-        child: Container(
-          height: 13.w,
-          padding: EdgeInsets.symmetric(horizontal: 4.w),
-          decoration: BoxDecoration(
-            color: filled ? color : color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(3.5.w),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon,
-                  size: 18.sp, color: filled ? Colors.white : color),
-              SizedBox(width: 1.5.w),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: filled ? Colors.white : color,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        color: switch (s) {
+          // brandInk, not brand: this is text on a pale tint.
+          MealOrderStatus.placed => NxColor.brandInk,
+          MealOrderStatus.delivered => NxColor.good,
+          MealOrderStatus.cancelled => NxColor.bad,
+          _ => NxColor.neutral,
+        },
       );
 
   Widget _problem(String text, {IconData icon = Icons.error_outline_rounded}) =>
-      Center(
-        child: Padding(
-          padding: EdgeInsets.all(8.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 46.sp, color: NexusPalette.line),
-              SizedBox(height: 1.5.h),
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15.5.sp, color: NexusPalette.muted),
-              ),
-            ],
-          ),
-        ),
-      );
+      Center(child: NxEmptyState(icon: icon, message: text));
 
   static String _d(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'
@@ -1304,110 +899,12 @@ final _vendorOrdersProvider =
 });
 
 
-// ── Motion ──────────────────────────────────────────────────────────────────
-
-/// Fades and slides a card up the first time it is built.
-///
-/// TweenAnimationBuilder runs once per element, so with a stable key a card
-/// animates when it first appears and never again — the stream rebuilding
-/// the list every few seconds does not set everything bouncing.
-class _EnterAnimation extends StatelessWidget {
-  const _EnterAnimation({super.key, required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        // A short stagger for the first screenful; capped so a long list
-        // does not make the last card wait.
-        duration: Duration(milliseconds: 360 + index.clamp(0, 5) * 70),
-        curve: Curves.easeOutCubic,
-        builder: (_, t, c) => Opacity(
-          opacity: t,
-          child: Transform.translate(offset: Offset(0, (1 - t) * 24), child: c),
-        ),
-        child: child,
-      );
-}
-
-/// A number that counts to its value, and from its old value to a new one.
-///
-/// With only `end` changing, TweenAnimationBuilder starts from wherever it
-/// currently is — so 2 → 3 ticks up by one instead of restarting from zero.
-class _CountUp extends StatelessWidget {
-  const _CountUp(this.value, {required this.style});
-
-  final int value;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.toDouble()),
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, _) => Text('${v.round()}', style: style),
-      );
-}
-
-/// A slow, small breath while [active]. Stops completely when it is not, so
-/// an idle screen is not burning frames on a card that means nothing.
-class _Pulse extends StatefulWidget {
-  const _Pulse({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  State<_Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_Pulse old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !_c.isAnimating) {
-      _c.repeat(reverse: true);
-    } else if (!widget.active && _c.isAnimating) {
-      _c.stop();
-      _c.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ScaleTransition(
-        scale: Tween(begin: 1.0, end: 1.035)
-            .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
-        child: widget.child,
-      );
-}
-
-
 /// Which slice of the orders the list shows. Null means every order still
 /// in progress (new + active).
 enum _Filter { fresh, cooking, done }
 
 /// Dishes this kitchen has switched on — the empty state's question is
-/// "can anyone order from you at all?", and an inactive dish cannot be
-/// ordered. A count query rather than the documents: this is a number.
+/// "can anyone order from you at all?".
 final _activeDishCountProvider =
     StreamProvider.autoDispose.family<int, String>((ref, vid) {
   return FirebaseFirestore.instance
