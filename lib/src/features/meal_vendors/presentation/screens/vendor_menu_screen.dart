@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../widgets/vendor_image_guide.dart';
 
 /// The kitchen's menu — what it sells, and the numbers a player will judge it
 /// on.
@@ -314,7 +315,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   }
 
   Future<void> _pickPhoto() async {
-    final bytes = await VendorImageService.pickAndShrink();
+    final bytes = await pickVendorImage(context, VendorImageKind.dish);
     if (bytes == null || !mounted) return;
     setState(() => _pendingPhoto = bytes);
   }

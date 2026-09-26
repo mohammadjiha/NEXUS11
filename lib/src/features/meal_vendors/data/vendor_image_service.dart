@@ -27,15 +27,23 @@ class VendorImageService {
   /// Opens the gallery and returns downscaled JPEG bytes, or null if the
   /// person backed out.
   ///
-  /// 1200px and quality 82 are copied from the profile-photo path on purpose:
-  /// a logo is drawn at roughly 12% of screen width and a dish photo at full
-  /// width, and both look right at this size. Two different budgets would be
-  /// two numbers to keep in step for a saving measured in kilobytes.
-  static Future<Uint8List?> pickAndShrink() async {
+  /// The ceiling is per kind of picture — see VendorImageKind — because they
+  /// are drawn at very different sizes.
+  ///
+  /// This used to be one budget for all of them, 1200px at quality 82, copied
+  /// from the profile-photo path. That was wrong for the two full-width ones:
+  /// a banner or a dish photo spans the screen, and a 430pt-wide iPhone at 3x
+  /// draws 1290 physical pixels — so a kitchen that uploaded a sharp 4000px
+  /// photograph was shown a copy we had shrunk BELOW what the screen needs.
+  /// Food is the one thing on this screen people judge by how it looks.
+  static Future<Uint8List?> pickAndShrink({
+    int maxWidth = 1200,
+    int quality = 82,
+  }) async {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
-      imageQuality: 82,
-      maxWidth: 1200,
+      imageQuality: quality,
+      maxWidth: maxWidth.toDouble(),
     );
     if (file == null) return null;
     return file.readAsBytes();

@@ -15,6 +15,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
+import '../widgets/vendor_image_guide.dart';
 import 'vendor_menu_screen.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
@@ -70,7 +71,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final busy = slot == 'logo' ? _logoUploading : _coverUploading;
     if (busy) return;
 
-    final bytes = await VendorImageService.pickAndShrink();
+    final bytes = await pickVendorImage(
+      context,
+      slot == 'logo' ? VendorImageKind.logo : VendorImageKind.cover,
+    );
     if (bytes == null || !mounted) return;
 
     void setBusy(bool v) => setState(() {
