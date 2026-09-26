@@ -118,29 +118,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   Widget build(BuildContext context) {
     final vid = ref.watch(_myVendorIdProvider);
 
+    // REDESIGN — visual only. Every handler below (_pickImage, _setStatus,
+    // _call), every provider and every piece of order content is unchanged.
+    // What moved: light grey ground with white floating cards, a light header
+    // instead of the black bar, pill filters, a stats strip, black primary
+    // buttons and a floating tab bar — after the restaurant-app reference.
     return Scaffold(
-      backgroundColor: Colors.white,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        backgroundColor: Colors.white,
-        indicatorColor: NexusPalette.brand.withValues(alpha: 0.15),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon:
-                const Icon(Icons.receipt_long_rounded, color: NexusPalette.brand),
-            label: L.t('Orders', 'الطلبات'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.restaurant_menu_outlined),
-            selectedIcon: const Icon(Icons.restaurant_menu_rounded,
-                color: NexusPalette.brand),
-            label: L.t('Menu', 'القائمة'),
-          ),
-        ],
-      ),
+      backgroundColor: NexusPalette.fill,
+      bottomNavigationBar: _bottomNav(),
       body: SafeArea(
+        bottom: false,
         child: vid.when(
           loading: () => const SkeletonListPage(count: 4),
           error: (_, _) => _problem(
@@ -161,10 +148,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 // Orders first and default. A kitchen opens this because
                 // something needs cooking; the menu is edited once a week at
                 // most, so it does not get the landing spot.
-                if (_tab == 0) ...[
-                  _filterBar(),
-                  Expanded(child: _orders(vendorId)),
-                ] else
+                if (_tab == 0)
+                  Expanded(child: _orders(vendorId))
+                else
                   Expanded(child: VendorMenuScreen(vendorId: vendorId)),
               ],
             );
@@ -177,11 +163,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   // ── Header ──────────────────────────────────────────────────────────────
 
   Widget _header(String vendorId) {
-    final vendor = ref.watch(_vendorProvider(vendorId));
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
-      color: NexusPalette.ink,
+    final vendor = ref.watch(_vendorProvider(vendorId)).asData?.value;
+    final hasCover = (vendor?.coverUrl ?? '').isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(5.w, 1.8.h, 5.w, 1.2.h),
       child: Row(
         children: [
           // Tap to change the logo. No separate settings screen for it: this
@@ -192,94 +177,122 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             behavior: HitTestBehavior.opaque,
             onTap: () => _pickImage(vendorId, 'logo'),
             child: Stack(
-              alignment: Alignment.bottomLeft,
+              clipBehavior: Clip.none,
               children: [
-                VendorAvatar(
-                  name: vendor.asData?.value?.name ?? '',
-                  vendorId: vendorId,
-                  logoUrl: vendor.asData?.value?.logoUrl ?? '',
-                  size: 12.w,
-                  radiusFactor: 0.25,
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3.5.w),
+                    boxShadow: _softShadow,
+                  ),
+                  child: VendorAvatar(
+                    name: vendor?.name ?? '',
+                    vendorId: vendorId,
+                    logoUrl: vendor?.logoUrl ?? '',
+                    size: 14.w,
+                    radiusFactor: 0.25,
+                  ),
                 ),
                 if (_logoUploading)
-                  Container(
-                    width: 12.w,
-                    height: 12.w,
-                    color: Colors.black54,
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: 4.w,
-                      height: 4.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(3.5.w),
+                      ),
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: 4.w,
+                        height: 4.w,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   )
                 else
-                  Container(
-                    padding: EdgeInsets.all(0.6.w),
-                    decoration: const BoxDecoration(
-                      color: NexusPalette.brand,
-                      shape: BoxShape.circle,
+                  PositionedDirectional(
+                    bottom: -0.6.w,
+                    end: -0.6.w,
+                    child: Container(
+                      padding: EdgeInsets.all(1.w),
+                      decoration: BoxDecoration(
+                        color: NexusPalette.brand,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: NexusPalette.fill, width: 2),
+                      ),
+                      child: Icon(Icons.edit_rounded,
+                          size: 10.sp, color: NexusPalette.ink),
                     ),
-                    child: Icon(Icons.edit_rounded,
-                        size: 9.sp, color: NexusPalette.ink),
                   ),
               ],
             ),
           ),
-          SizedBox(width: 3.w),
+          SizedBox(width: 3.5.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  vendor.asData?.value?.name ?? L.t('Kitchen', 'المطبخ'),
+                  L.t('Your kitchen', 'مطبخك'),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
+                    color: NexusPalette.muted,
+                  ),
+                ),
+                Text(
+                  vendor?.name ?? L.t('Kitchen', 'المطبخ'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 18.sp,
+                    fontSize: 20.sp,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                // Was the static word "Orders". Replaced with the one action
-                // a kitchen cannot find anywhere else on this screen: the
-                // banner players see at the top of its page. A label that
-                // never changes was not worth the line.
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _pickImage(vendorId, 'cover'),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _coverUploading
-                            ? Icons.hourglass_top_rounded
-                            : (vendor.asData?.value?.coverUrl ?? '').isEmpty
-                                ? Icons.add_photo_alternate_outlined
-                                : Icons.image_rounded,
-                        size: 12.sp,
-                        color: NexusPalette.brand,
-                      ),
-                      SizedBox(width: 1.5.w),
-                      Text(
-                        _coverUploading
-                            ? L.t('Uploading…', 'جارٍ الرفع…')
-                            : (vendor.asData?.value?.coverUrl ?? '').isEmpty
-                                ? L.t('Add a banner', 'أضف صورة غلاف')
-                                : L.t('Change banner', 'غيّر صورة الغلاف'),
-                        style: TextStyle(
-                          fontSize: 13.5.sp,
-                          fontWeight: FontWeight.w700,
-                          color: NexusPalette.brand,
-                        ),
-                      ),
-                    ],
+                    color: NexusPalette.ink,
+                    letterSpacing: -0.6,
                   ),
                 ),
               ],
+            ),
+          ),
+          // The banner players see at the top of this kitchen's page. Kept
+          // as a labelled pill rather than a bare icon: it is the one action
+          // on this screen a kitchen would not otherwise find.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pickImage(vendorId, 'cover'),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: _softShadow,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _coverUploading
+                        ? Icons.hourglass_top_rounded
+                        : hasCover
+                            ? Icons.image_rounded
+                            : Icons.add_photo_alternate_outlined,
+                    size: 14.sp,
+                    color: NexusPalette.brand,
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Text(
+                    _coverUploading
+                        ? L.t('Uploading…', 'جارٍ الرفع…')
+                        : L.t('Banner', 'الغلاف'),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: NexusPalette.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -287,51 +300,176 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     );
   }
 
+  /// Two pills in the style of the reference's category chips. Selected is
+  /// solid ink with white text; the other is a white card — a choice, not a
+  /// caption, so it keeps full-strength text.
   Widget _filterBar() {
-    Widget tab(String label, bool selected, VoidCallback onTap) => Expanded(
+    Widget pill(String label, bool selected, VoidCallback onTap) => Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
               padding: EdgeInsets.symmetric(vertical: 1.4.h),
               decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: selected ? NexusPalette.brand : Colors.transparent,
-                    width: 2.5,
-                  ),
-                ),
+                color: selected ? NexusPalette.ink : Colors.white,
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: selected ? null : _softShadow,
               ),
               alignment: Alignment.center,
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 14.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
-                  // Same contrast rule as the community tabs: the unselected
-                  // side is a choice, not a caption, so it does not get
-                  // caption grey.
-                  color: selected ? NexusPalette.ink : const Color(0xFF3A3A3C),
+                  color: selected ? Colors.white : NexusPalette.ink,
                 ),
               ),
             ),
           ),
         );
 
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: NexusPalette.line)),
-      ),
-      child: Row(
-        children: [
-          tab(L.t('Active', 'قيد التنفيذ'), !_showDone,
-              () => setState(() => _showDone = false)),
-          tab(L.t('Finished', 'منتهية'), _showDone,
-              () => setState(() => _showDone = true)),
-        ],
+    return Row(
+      children: [
+        pill(L.t('Active', 'قيد التنفيذ'), !_showDone,
+            () => setState(() => _showDone = false)),
+        SizedBox(width: 2.5.w),
+        pill(L.t('Finished', 'منتهية'), _showDone,
+            () => setState(() => _showDone = true)),
+      ],
+    );
+  }
+
+  /// Three counts across the top: what is waiting, what is on the stove,
+  /// what went out. Counted from the same stream the list below reads —
+  /// nothing extra is fetched.
+  Widget _stats(int fresh, int cooking, int delivered) {
+    Widget card(String n, String label, IconData icon, {bool hot = false}) =>
+        Expanded(
+          child: Container(
+            padding: EdgeInsets.fromLTRB(3.5.w, 1.6.h, 3.5.w, 1.6.h),
+            decoration: BoxDecoration(
+              color: hot ? NexusPalette.brand : Colors.white,
+              borderRadius: BorderRadius.circular(4.5.w),
+              boxShadow: hot ? null : _softShadow,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Ink on brand, not white: white on #F97316 is 2.80:1.
+                Icon(icon,
+                    size: 16.sp,
+                    color: hot ? NexusPalette.ink : NexusPalette.brand),
+                SizedBox(height: 1.h),
+                Text(
+                  n,
+                  style: TextStyle(
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w900,
+                    color: NexusPalette.ink,
+                    height: 1,
+                  ),
+                ),
+                SizedBox(height: 0.4.h),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: hot ? NexusPalette.ink : NexusPalette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return Row(
+      children: [
+        card('$fresh', L.t('New', 'جديدة'), Icons.notifications_active_rounded,
+            hot: fresh > 0),
+        SizedBox(width: 2.5.w),
+        card('$cooking', L.t('In progress', 'قيد التحضير'),
+            Icons.local_fire_department_rounded),
+        SizedBox(width: 2.5.w),
+        card('$delivered', L.t('Delivered', 'تم تسليمها'),
+            Icons.check_circle_rounded),
+      ],
+    );
+  }
+
+  /// Floating dark tab bar, after the reference's bottom sheet style.
+  Widget _bottomNav() {
+    Widget item(int i, IconData icon, String label) {
+      final on = _tab == i;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _tab = i),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: EdgeInsets.symmetric(vertical: 1.4.h),
+            decoration: BoxDecoration(
+              color: on ? NexusPalette.brand : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 16.sp,
+                    color: on ? NexusPalette.ink : Colors.white70),
+                SizedBox(width: 2.w),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: on ? NexusPalette.ink : Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: EdgeInsets.fromLTRB(6.w, 0.6.h, 6.w, 1.4.h),
+        padding: EdgeInsets.all(1.4.w),
+        decoration: BoxDecoration(
+          color: NexusPalette.ink,
+          borderRadius: BorderRadius.circular(99),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            item(0, Icons.receipt_long_rounded, L.t('Orders', 'الطلبات')),
+            item(1, Icons.restaurant_menu_rounded, L.t('Menu', 'القائمة')),
+          ],
+        ),
       ),
     );
   }
+
+  static final _softShadow = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.05),
+      blurRadius: 14,
+      offset: const Offset(0, 4),
+    ),
+  ];
 
   // ── Orders ──────────────────────────────────────────────────────────────
 
@@ -347,51 +485,100 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         final list = all
             .where((o) => done.contains(o.status) == _showDone)
             .toList();
-        if (list.isEmpty) {
-          return _problem(
-            _showDone
-                ? L.t('Nothing finished yet', 'ما في طلبات منتهية')
-                : L.t('No orders right now', 'ما في طلبات حالياً'),
-            icon: Icons.receipt_long_outlined,
-          );
-        }
-        return ListView.builder(
-          padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 10.h),
-          itemCount: list.length,
-          itemBuilder: (_, i) => _orderCard(list[i]),
+        const cooking = {
+          MealOrderStatus.accepted,
+          MealOrderStatus.preparing,
+          MealOrderStatus.outForDelivery,
+        };
+        return ListView(
+          padding: EdgeInsets.fromLTRB(4.w, 0.6.h, 4.w, 3.h),
+          children: [
+            _stats(
+              all.where((o) => o.status == MealOrderStatus.placed).length,
+              all.where((o) => cooking.contains(o.status)).length,
+              all.where((o) => o.status == MealOrderStatus.delivered).length,
+            ),
+            SizedBox(height: 2.h),
+            _filterBar(),
+            SizedBox(height: 1.8.h),
+            if (list.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 5.h),
+                child: _problem(
+                  _showDone
+                      ? L.t('Nothing finished yet', 'ما في طلبات منتهية')
+                      : L.t('No orders right now', 'ما في طلبات حالياً'),
+                  icon: Icons.receipt_long_outlined,
+                ),
+              )
+            else
+              ...list.map(_orderCard),
+          ],
         );
       },
     );
   }
 
   Widget _orderCard(MealOrder o) {
+    final t = o.createdAt;
+    final when = t == null
+        ? ''
+        : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final shortId = o.id.length >= 5 ? o.id.substring(0, 5).toUpperCase() : o.id;
     return Container(
-      margin: EdgeInsets.only(bottom: 1.6.h),
+      margin: EdgeInsets.only(bottom: 1.8.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: NexusPalette.line),
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: _softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: NexusPalette.brand.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.receipt_long_rounded,
+                    size: 17.sp, color: NexusPalette.brand),
+              ),
+              SizedBox(width: 3.w),
               Expanded(
-                child: Text(
-                  L.t('${o.itemCount} items', '${o.itemCount} صنف'),
-                  style: TextStyle(
-                    fontSize: 15.5.sp,
-                    fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '#$shortId',
+                      style: TextStyle(
+                        fontSize: 15.5.sp,
+                        fontWeight: FontWeight.w900,
+                        color: NexusPalette.ink,
+                      ),
+                    ),
+                    Text(
+                      [
+                        L.t('${o.itemCount} items', '${o.itemCount} صنف'),
+                        if (when.isNotEmpty) when,
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: NexusPalette.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               _statusChip(o.status),
             ],
           ),
-          SizedBox(height: 0.8.h),
+          SizedBox(height: 1.6.h),
 
           // Every line, spelled out. An order is a cooking list before it is
           // a number — a kitchen reading "3 items · 26 JD" would have to open
@@ -403,15 +590,25 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${l.quantity}×',
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w900,
-                      color: NexusPalette.brand,
+                  Container(
+                    constraints: BoxConstraints(minWidth: 8.w),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 1.6.w, vertical: 0.4.h),
+                    decoration: BoxDecoration(
+                      color: NexusPalette.ink,
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${l.quantity}×',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                  SizedBox(width: 2.w),
+                  SizedBox(width: 2.5.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,14 +659,27 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               ),
             ),
           ),
-          SizedBox(height: 0.4.h),
-          Text(
-            '${L.t('Total', 'المجموع')} ${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
-            style: TextStyle(
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
-            ),
+          SizedBox(height: 0.6.h),
+          Row(
+            children: [
+              Text(
+                L.t('Total', 'المجموع'),
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: NexusPalette.muted,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w900,
+                  color: NexusPalette.ink,
+                ),
+              ),
+            ],
           ),
           // ── The player's answer about the delivery ──────────────────────
           //
@@ -532,31 +742,55 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             ),
           ],
 
-          Divider(height: 3.h, color: NexusPalette.line),
-
-          // The four fields, and only these four.
-          _line(Icons.person_outline_rounded, o.playerName),
-          _line(Icons.location_on_outlined, o.address),
-          if (o.note.trim().isNotEmpty)
-            _line(Icons.sticky_note_2_outlined, o.note),
-          if (o.startDate != null)
-            _line(
-              Icons.event_outlined,
-              L.t('Starts ${_d(o.startDate!)}', 'يبدأ ${_d(o.startDate!)}'),
-            ),
-
           SizedBox(height: 1.4.h),
+
+          // The four fields, and only these four — in an inset, like the
+          // address card in the reference's checkout.
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(3.5.w, 1.4.h, 3.5.w, 0.6.h),
+            decoration: BoxDecoration(
+              color: NexusPalette.fill,
+              borderRadius: BorderRadius.circular(3.5.w),
+            ),
+            child: Column(
+              children: [
+                _line(Icons.person_outline_rounded, o.playerName),
+                _line(Icons.location_on_outlined, o.address),
+                if (o.note.trim().isNotEmpty)
+                  _line(Icons.sticky_note_2_outlined, o.note),
+                if (o.startDate != null)
+                  _line(
+                    Icons.event_outlined,
+                    L.t('Starts ${_d(o.startDate!)}',
+                        'يبدأ ${_d(o.startDate!)}'),
+                  ),
+              ],
+            ),
+          ),
+
+          SizedBox(height: 1.6.h),
           Row(
             children: [
               // Calling the customer is the single most common action in a
               // delivery kitchen, so it is a button, not a number to copy.
-              _pill(
-                icon: Icons.phone_rounded,
-                label: L.t('Call', 'اتصال'),
-                color: NexusPalette.good,
+              // Square icon button, after the reference's call button.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => _call(o.phone),
+                child: Container(
+                  width: 13.w,
+                  height: 13.w,
+                  decoration: BoxDecoration(
+                    color: NexusPalette.good.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(3.5.w),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(Icons.phone_rounded,
+                      size: 18.sp, color: NexusPalette.good),
+                ),
               ),
-              SizedBox(width: 2.w),
+              SizedBox(width: 2.5.w),
               Expanded(child: _advance(o)),
             ],
           ),
@@ -588,10 +822,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       _ => '',
     };
 
+    // Solid black, the reference's primary button. The previous solid brand
+    // orange carried WHITE text — 2.80:1, below the 4.5:1 floor. White on
+    // ink is 19:1.
     return _pill(
       icon: Icons.arrow_forward_rounded,
       label: label,
-      color: NexusPalette.brand,
+      color: NexusPalette.ink,
       filled: true,
       onTap: () => _setStatus(o, next),
     );
@@ -793,10 +1030,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+          height: 13.w,
+          padding: EdgeInsets.symmetric(horizontal: 4.w),
           decoration: BoxDecoration(
             color: filled ? color : color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(2.6.w),
+            borderRadius: BorderRadius.circular(3.5.w),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
