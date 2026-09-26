@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
@@ -148,10 +150,20 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 // Orders first and default. A kitchen opens this because
                 // something needs cooking; the menu is edited once a week at
                 // most, so it does not get the landing spot.
-                if (_tab == 0)
-                  Expanded(child: _orders(vendorId))
-                else
-                  Expanded(child: VendorMenuScreen(vendorId: vendorId)),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: _tab == 0
+                        ? KeyedSubtree(
+                            key: const ValueKey('orders'),
+                            child: _orders(vendorId),
+                          )
+                        : KeyedSubtree(
+                            key: const ValueKey('menu'),
+                            child: VendorMenuScreen(vendorId: vendorId),
+                          ),
+                  ),
+                ),
               ],
             );
           },
@@ -173,8 +185,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // is the only picture a kitchen owns about itself, it is already on
           // screen, and the thing you tap to change a picture should be the
           // picture.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Pressable(
             onTap: () => _pickImage(vendorId, 'logo'),
             child: Stack(
               clipBehavior: Clip.none,
@@ -236,7 +247,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 Text(
                   L.t('Your kitchen', 'مطبخك'),
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w600,
                     color: NexusPalette.muted,
                   ),
@@ -247,7 +258,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 20.sp,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     color: NexusPalette.ink,
                     letterSpacing: -0.6,
                   ),
@@ -258,8 +269,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // The banner players see at the top of this kitchen's page. Kept
           // as a labelled pill rather than a bare icon: it is the one action
           // on this screen a kitchen would not otherwise find.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Pressable(
             onTap: () => _pickImage(vendorId, 'cover'),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
@@ -286,7 +296,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         ? L.t('Uploading…', 'جارٍ الرفع…')
                         : L.t('Banner', 'الغلاف'),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: NexusPalette.ink,
                     ),
@@ -305,8 +315,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// caption, so it keeps full-strength text.
   Widget _filterBar() {
     Widget pill(String label, bool selected, VoidCallback onTap) => Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Pressable(
             onTap: onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
@@ -344,58 +353,74 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// what went out. Counted from the same stream the list below reads —
   /// nothing extra is fetched.
   Widget _stats(int fresh, int cooking, int delivered) {
-    Widget card(String n, String label, IconData icon, {bool hot = false}) =>
-        Expanded(
-          child: Container(
-            padding: EdgeInsets.fromLTRB(3.5.w, 1.6.h, 3.5.w, 1.6.h),
-            decoration: BoxDecoration(
-              color: hot ? NexusPalette.brand : Colors.white,
-              borderRadius: BorderRadius.circular(4.5.w),
-              boxShadow: hot ? null : _softShadow,
+    // Each card is also a shortcut: tapping "new" or "in progress" shows the
+    // active list, "delivered" shows the finished one. A number that invites
+    // a tap and does nothing is a dead end.
+    Widget card(int n, String label, IconData icon,
+        {bool hot = false, required bool showDone}) {
+      final body = Container(
+        padding: EdgeInsets.fromLTRB(3.5.w, 1.6.h, 3.5.w, 1.6.h),
+        decoration: BoxDecoration(
+          color: hot ? NexusPalette.brand : Colors.white,
+          borderRadius: BorderRadius.circular(4.5.w),
+          boxShadow: hot ? null : _softShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Ink on brand, not white: white on #F97316 is 2.80:1.
+            Icon(icon,
+                size: 16.sp,
+                color: hot ? NexusPalette.ink : NexusPalette.brand),
+            SizedBox(height: 1.h),
+            _CountUp(
+              n,
+              style: TextStyle(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w800,
+                color: NexusPalette.ink,
+                height: 1,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Ink on brand, not white: white on #F97316 is 2.80:1.
-                Icon(icon,
-                    size: 16.sp,
-                    color: hot ? NexusPalette.ink : NexusPalette.brand),
-                SizedBox(height: 1.h),
-                Text(
-                  n,
-                  style: TextStyle(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
-                    height: 1,
-                  ),
-                ),
-                SizedBox(height: 0.4.h),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: hot ? NexusPalette.ink : NexusPalette.muted,
-                  ),
-                ),
-              ],
+            SizedBox(height: 0.4.h),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: hot ? NexusPalette.ink : NexusPalette.muted,
+              ),
             ),
-          ),
-        );
+          ],
+        ),
+      );
+      return Expanded(
+        child: Pressable(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _showDone = showDone);
+          },
+          // Breathes while there is new work waiting — the one number on this
+          // screen that means "stop what you are doing".
+          child: _Pulse(active: hot, child: body),
+        ),
+      );
+    }
 
     return Row(
       children: [
-        card('$fresh', L.t('New', 'جديدة'), Icons.notifications_active_rounded,
-            hot: fresh > 0),
+        card(fresh, L.t('New', 'جديدة'), Icons.notifications_active_rounded,
+            hot: fresh > 0, showDone: false),
         SizedBox(width: 2.5.w),
-        card('$cooking', L.t('In progress', 'قيد التحضير'),
-            Icons.local_fire_department_rounded),
+        card(cooking, L.t('In progress', 'قيد التحضير'),
+            Icons.local_fire_department_rounded,
+            showDone: false),
         SizedBox(width: 2.5.w),
-        card('$delivered', L.t('Delivered', 'تم تسليمها'),
-            Icons.check_circle_rounded),
+        card(delivered, L.t('Delivered', 'تم تسليمها'),
+            Icons.check_circle_rounded,
+            showDone: true),
       ],
     );
   }
@@ -405,9 +430,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     Widget item(int i, IconData icon, String label) {
       final on = _tab == i;
       return Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _tab = i),
+        child: Pressable(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _tab = i);
+          },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: EdgeInsets.symmetric(vertical: 1.4.h),
@@ -512,7 +539,15 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 ),
               )
             else
-              ...list.map(_orderCard),
+              // Keyed by order id: a card already on screen keeps its
+              // element and does not re-animate when the stream updates; a
+              // new order slides in, and that movement is the news.
+              for (final (i, o) in list.indexed)
+                _EnterAnimation(
+                  key: ValueKey('order-${o.id}'),
+                  index: i,
+                  child: _orderCard(o),
+                ),
           ],
         );
       },
@@ -558,7 +593,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                       '#$shortId',
                       style: TextStyle(
                         fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: NexusPalette.ink,
                       ),
                     ),
@@ -568,14 +603,24 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         if (when.isNotEmpty) when,
                       ].join(' · '),
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         color: NexusPalette.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              _statusChip(o.status),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                transitionBuilder: (c, a) => ScaleTransition(
+                  scale: a,
+                  child: FadeTransition(opacity: a, child: c),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(o.status),
+                  child: _statusChip(o.status),
+                ),
+              ),
             ],
           ),
           SizedBox(height: 1.6.h),
@@ -602,8 +647,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                     child: Text(
                       '${l.quantity}×',
                       style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
                     ),
@@ -616,7 +661,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         Text(
                           l.productName,
                           style: TextStyle(
-                            fontSize: 13.5.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
                             color: NexusPalette.ink,
                           ),
@@ -628,7 +673,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                           Text(
                             '+ ${l.options.map((x) => x.name).join('، ')}',
                             style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 12.5.sp,
                               color: NexusPalette.muted,
                             ),
                           ),
@@ -640,7 +685,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                           Text(
                             '« ${l.note} »',
                             style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
                               color: NexusPalette.brand,
                             ),
@@ -651,7 +696,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   Text(
                     l.lineTotal.toStringAsFixed(0),
                     style: TextStyle(
-                      fontSize: 13.5.sp,
+                      fontSize: 14.sp,
                       color: NexusPalette.muted,
                     ),
                   ),
@@ -665,7 +710,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               Text(
                 L.t('Total', 'المجموع'),
                 style: TextStyle(
-                  fontSize: 13.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                   color: NexusPalette.muted,
                 ),
@@ -674,8 +719,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               Text(
                 '${o.totalAmount.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
                 style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w800,
                   color: NexusPalette.ink,
                 ),
               ),
@@ -720,15 +765,15 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                         Text(
                           L.t('Allergy', 'حساسية'),
                           style: TextStyle(
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w800,
                             color: NexusPalette.bad,
                           ),
                         ),
                         Text(
                           o.allergies,
                           style: TextStyle(
-                            fontSize: 13.5.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
                             color: NexusPalette.ink,
                             height: 1.4,
@@ -775,9 +820,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               // Calling the customer is the single most common action in a
               // delivery kitchen, so it is a button, not a number to copy.
               // Square icon button, after the reference's call button.
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _call(o.phone),
+              Pressable(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _call(o.phone);
+                },
                 child: Container(
                   width: 13.w,
                   height: 13.w,
@@ -830,7 +877,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       label: label,
       color: NexusPalette.ink,
       filled: true,
-      onTap: () => _setStatus(o, next),
+      onTap: () {
+        HapticFeedback.mediumImpact();
+        _setStatus(o, next);
+      },
     );
   }
 
@@ -925,7 +975,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 child: Text(
                   text,
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: c,
                     height: 1.4,
@@ -942,7 +992,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             Text(
               '«${o.disputeNote}»',
               style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: NexusPalette.ink,
                 height: 1.45,
@@ -1011,7 +1061,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       child: Text(
         s.labelFor(L.isAr),
         style: TextStyle(
-          fontSize: 13.sp,
+          fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
           color: color,
         ),
@@ -1026,8 +1076,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     required VoidCallback onTap,
     bool filled = false,
   }) =>
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      Pressable(
         onTap: onTap,
         child: Container(
           height: 13.w,
@@ -1072,7 +1121,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
+                style: TextStyle(fontSize: 15.5.sp, color: NexusPalette.muted),
               ),
             ],
           ),
@@ -1125,3 +1174,100 @@ final _vendorOrdersProvider =
       .map((q) =>
           q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
 });
+
+
+// ── Motion ──────────────────────────────────────────────────────────────────
+
+/// Fades and slides a card up the first time it is built.
+///
+/// TweenAnimationBuilder runs once per element, so with a stable key a card
+/// animates when it first appears and never again — the stream rebuilding
+/// the list every few seconds does not set everything bouncing.
+class _EnterAnimation extends StatelessWidget {
+  const _EnterAnimation({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        // A short stagger for the first screenful; capped so a long list
+        // does not make the last card wait.
+        duration: Duration(milliseconds: 360 + index.clamp(0, 5) * 70),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, c) => Opacity(
+          opacity: t,
+          child: Transform.translate(offset: Offset(0, (1 - t) * 24), child: c),
+        ),
+        child: child,
+      );
+}
+
+/// A number that counts to its value, and from its old value to a new one.
+///
+/// With only `end` changing, TweenAnimationBuilder starts from wherever it
+/// currently is — so 2 → 3 ticks up by one instead of restarting from zero.
+class _CountUp extends StatelessWidget {
+  const _CountUp(this.value, {required this.style});
+
+  final int value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.toDouble()),
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => Text('${v.round()}', style: style),
+      );
+}
+
+/// A slow, small breath while [active]. Stops completely when it is not, so
+/// an idle screen is not burning frames on a card that means nothing.
+class _Pulse extends StatefulWidget {
+  const _Pulse({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_Pulse old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!widget.active && _c.isAnimating) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+        scale: Tween(begin: 1.0, end: 1.035)
+            .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+        child: widget.child,
+      );
+}
