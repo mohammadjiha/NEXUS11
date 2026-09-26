@@ -736,7 +736,22 @@ service cloud.firestore {
     match /vendors/{vid} {
       allow read: if signedIn();
       allow write: if isSuperAdmin();
-      allow update: if isVendor(vid);
+      // The kitchen may change its own PICTURES, and nothing else.
+      //
+      // This read `allow update: if isVendor(vid)` — any field. The app only
+      // ever writes logoUrl and coverUrl, but a rule is written for whoever
+      // bypasses the app, and that rule let a kitchen:
+      //   - set commissionPercent to 0, which the player's checkout reads to
+      //     freeze the platform's cut onto every future order;
+      //   - set isActive back to true after the super admin paused it;
+      //   - write its own ratingSum / ratingCount — a five-star average
+      //     nobody gave.
+      // Same shape of hole as the old mealOrders kitchen clause, closed the
+      // same way: name what may change, so a field added later is refused
+      // until someone deliberately lists it.
+      allow update: if isVendor(vid) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['logoUrl', 'coverUrl']);
     }
 
     // ── Kitchen join codes ──────────────────────────────────────────────
@@ -807,7 +822,14 @@ service cloud.firestore {
       allow create: if signedIn() &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.vendorId is string &&
-        request.resource.data.status == 'placed';
+        request.resource.data.status == 'placed' &&
+        // An order is born unanswered and unrated. Without these a player
+        // could create an order already 'confirmed' with a rating on it,
+        // skipping the kitchen's delivery claim the hand-off is built on.
+        // .get() with defaults so an order written without the fields —
+        // an older app build — still passes.
+        request.resource.data.get('receipt', 'pending') == 'pending' &&
+        request.resource.data.get('rating', 0) == 0;
 
       // ── The kitchen moves it through its lifecycle ──────────────────────
       //
