@@ -940,16 +940,23 @@ final appRouter = GoRouter(
       final role = _authNotifier.role?.toLowerCase();
       if (role == null) return null; // Wait for role snapshot
 
-      if (AppRole.isSuperAdmin(role)) return '/super_admin';
-      if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
-        return '/admin';
-      }
-      return AppRole.isPrivileged(role) ? '/coach_dashboard' : '/dashboard';
+      // homeRouteForCurrentRole, not a copy of it. This used to repeat the
+      // role switch inline — without the vendor branch, which was added to
+      // homeRouteForCurrentRole only — so a kitchen signing in was sent to
+      // /dashboard and landed on the PLAYER home screen.
+      return homeRouteForCurrentRole();
     }
 
     if (isAuthenticated && loc == '/dashboard') {
       final role = _authNotifier.role?.toLowerCase();
       if (AppRole.isSuperAdmin(role)) return '/super_admin';
+      // The net under every other path to /dashboard. Three screens send a
+      // freshly signed-in user there directly — change_password_screen after
+      // the forced first-login change (which is exactly a new kitchen's first
+      // path), and login_screen's own role switch twice — and none of them
+      // knows about kitchens. Catching it here covers all three and any
+      // future one, instead of patching each caller.
+      if (AppRole.isVendor(role)) return '/vendor';
       if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
         return '/admin';
       }
