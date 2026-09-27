@@ -5,7 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
@@ -92,7 +92,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: NexusPalette.fill,
+      backgroundColor: Ax.ground,
       body: CustomScrollView(
         slivers: [
           _appBar(context),
@@ -103,7 +103,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _titleAndPrice(),
-                  SizedBox(height: 1.6.h),
+                  SizedBox(height: 1.8.h),
                   _matchLine(),
                   SizedBox(height: 2.h),
                   _card(_macros()),
@@ -144,11 +144,11 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
   /// reference design uses and what the rest of this app already does.
   Widget _card(Widget child) => Container(
     width: double.infinity,
-    padding: EdgeInsets.all(4.w),
+    padding: EdgeInsets.all(4.5.w),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(3.w),
-      border: Border.all(color: NexusPalette.line),
+      borderRadius: BorderRadius.circular(5.w),
+      boxShadow: Ax.cardShadow,
     ),
     child: child,
   );
@@ -169,9 +169,9 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
     final photo = product.images.isNotEmpty ? product.images.first : '';
     return SliverAppBar(
       pinned: true,
-      expandedHeight: 26.h,
+      expandedHeight: 30.h,
       backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       leading: Padding(
         padding: EdgeInsets.all(2.w),
@@ -182,8 +182,9 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             decoration: BoxDecoration(
               // Carries its own ground: it sits over a photograph on some
               // listings and a colour band on others.
-              color: Colors.black.withValues(alpha: 0.45),
+              color: Ax.ink.withValues(alpha: 0.45),
               shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -195,14 +196,36 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
         ),
       ),
       flexibleSpace: FlexibleSpaceBar(
-        background: photo.isEmpty
-            ? _headerFallback()
-            : CachedNetworkImage(
-                imageUrl: photo,
-                fit: BoxFit.cover,
-                placeholder: (_, _) => _headerFallback(),
-                errorWidget: (_, _, _) => _headerFallback(),
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            photo.isEmpty
+                ? _headerFallback()
+                : CachedNetworkImage(
+                    imageUrl: photo,
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => _headerFallback(),
+                    errorWidget: (_, _, _) => _headerFallback(),
+                  ),
+            // Shade under the back button, and a soft fall-off into the page.
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.5, 1.0],
+                    colors: [
+                      Ax.ink.withValues(alpha: 0.25),
+                      Ax.ink.withValues(alpha: 0.0),
+                      Ax.ink.withValues(alpha: 0.30),
+                    ],
+                  ),
+                ),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -229,38 +252,79 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       Text(
         product.name,
         style: TextStyle(
-          fontSize: 21.sp,
+          fontSize: 22.sp,
           fontWeight: FontWeight.w900,
-          color: NexusPalette.ink,
+          color: Ax.ink,
           letterSpacing: -0.6,
-          height: 1.25,
+          height: 1.22,
         ),
       ),
-      SizedBox(height: 0.6.h),
+      SizedBox(height: 0.8.h),
+      // Who is cooking it, right under the name — the full kitchen card is
+      // at the bottom, but the question "from where?" comes first.
       Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          VendorAvatar(
+            name: vendor.name,
+            vendorId: vendor.id,
+            logoUrl: vendor.logoUrl,
+            size: 6.w,
+            radiusFactor: 0.3,
+          ),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(
+              '${vendor.name} · ${product.kind.labelFor(L.isAr)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
+                color: Ax.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 1.4.h),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Deep orange: #F97316 as text on this ground is 2.8:1.
           Text(
             '${_money(_livePrice)} ${L.t('JD', 'د.أ')}',
             style: TextStyle(
-              fontSize: 20.sp,
+              fontSize: 22.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.brand,
+              color: Ax.orangeText,
+              height: 1.1,
             ),
           ),
           // A monthly box priced once is meaningless next to a single
           // meal until it is divided. The kitchen prices the whole thing;
           // the player compares per day.
           if (product.durationDays > 1) ...[
-            SizedBox(width: 2.w),
-            Padding(
-              padding: EdgeInsets.only(bottom: 0.3.h),
+            SizedBox(width: 2.5.w),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 2.6.w,
+                vertical: 0.5.h,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: Ax.cardShadow,
+              ),
               child: Text(
                 L.t(
                   '${_money(product.pricePerDay)} / day',
                   '${_money(product.pricePerDay)} / اليوم',
                 ),
-                style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Ax.inkSoft,
+                ),
               ),
             ),
           ],
@@ -280,23 +344,38 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           'No coach plan yet — meals are not ranked',
           'ما في خطة كوتش بعد — الوجبات غير مرتّبة',
         ),
-        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+        style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
       );
     }
     final diff = calories - targetCalories;
     final close = diff.abs() <= 50;
-    final colour = close ? NexusPalette.good : NexusPalette.muted;
+    // Green when it fits, amber when over, blue when under — the same
+    // three the list cards use.
+    final colour = close
+        ? Ax.goodText
+        : diff > 0
+        ? Ax.warn
+        : Ax.blueText;
+    final ground = close
+        ? Ax.goodBg
+        : diff > 0
+        ? Ax.warnBg
+        : Ax.blueBg;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.3.h),
       decoration: BoxDecoration(
-        color: colour.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(2.w),
+        color: ground,
+        borderRadius: BorderRadius.circular(3.5.w),
       ),
       child: Row(
         children: [
           Icon(
-            close ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-            size: 15.sp,
+            close
+                ? Icons.check_circle_rounded
+                : diff > 0
+                ? Icons.trending_up_rounded
+                : Icons.trending_down_rounded,
+            size: 16.sp,
             color: colour,
           ),
           SizedBox(width: 2.w),
@@ -318,8 +397,8 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                     ),
               style: TextStyle(
                 fontSize: 13.5.sp,
-                fontWeight: FontWeight.w700,
-                color: NexusPalette.ink,
+                fontWeight: FontWeight.w800,
+                color: colour,
               ),
             ),
           ),
@@ -347,7 +426,11 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
     children: [
       Text(
         L.t('Per day', 'لكل يوم'),
-        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+        style: TextStyle(
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w700,
+          color: Ax.muted,
+        ),
       ),
       SizedBox(height: 0.8.h),
       Row(
@@ -356,9 +439,9 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           Text(
             '$_liveCalories',
             style: TextStyle(
-              fontSize: 30.sp,
+              fontSize: 34.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.brand,
+              color: Ax.orangeText,
               height: 1,
               letterSpacing: -1,
             ),
@@ -371,43 +454,47 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
-                color: NexusPalette.muted,
+                color: Ax.muted,
               ),
             ),
           ),
         ],
       ),
-      SizedBox(height: 1.4.h),
+      SizedBox(height: 1.8.h),
       Row(
         children: [
           _macro(
             '${_money(product.protein)}g',
             L.t('protein', 'بروتين'),
-            NexusPalette.protein,
+            Ax.blueText,
+            Ax.blueBg,
           ),
           SizedBox(width: 2.w),
           _macro(
             '${_money(product.carbs)}g',
             L.t('carbs', 'كربوهيدرات'),
-            NexusPalette.carbs,
+            Ax.warn,
+            Ax.warnBg,
           ),
           SizedBox(width: 2.w),
           _macro(
             '${_money(product.fat)}g',
             L.t('fat', 'دهون'),
-            NexusPalette.fat,
+            Ax.danger,
+            Ax.dangerBg,
           ),
         ],
       ),
     ],
   );
 
-  Widget _macro(String value, String label, Color colour) => Expanded(
+  Widget _macro(String value, String label, Color colour, Color ground) =>
+      Expanded(
     child: Container(
-      padding: EdgeInsets.symmetric(vertical: 1.2.h),
+      padding: EdgeInsets.symmetric(vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: colour.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(2.6.w),
+        color: ground,
+        borderRadius: BorderRadius.circular(3.5.w),
       ),
       child: Column(
         children: [
@@ -416,7 +503,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 17.sp,
               fontWeight: FontWeight.w900,
               color: colour,
             ),
@@ -426,7 +513,11 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5.sp, color: NexusPalette.muted),
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+              color: colour,
+            ),
           ),
         ],
       ),
@@ -485,7 +576,8 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           style: TextStyle(
             fontSize: 14.sp,
             height: 1.6,
-            color: NexusPalette.ink,
+            fontWeight: FontWeight.w500,
+            color: Ax.ink,
           ),
         ),
         if (product.ingredients.trim().isNotEmpty) SizedBox(height: 1.2.h),
@@ -493,15 +585,20 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       if (product.ingredients.trim().isNotEmpty) ...[
         Text(
           L.t('Ingredients', 'المكوّنات'),
-          style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+          style: TextStyle(
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w900,
+            color: Ax.ink,
+          ),
         ),
-        SizedBox(height: 0.3.h),
+        SizedBox(height: 0.5.h),
         Text(
           product.ingredients,
           style: TextStyle(
             fontSize: 14.sp,
             height: 1.6,
-            color: NexusPalette.ink,
+            fontWeight: FontWeight.w500,
+            color: Ax.inkSoft,
           ),
         ),
       ],
@@ -522,7 +619,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
         style: TextStyle(
           fontSize: 15.sp,
           fontWeight: FontWeight.w900,
-          color: NexusPalette.ink,
+          color: Ax.ink,
         ),
       ),
       SizedBox(height: 0.6.h),
@@ -536,12 +633,21 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             padding: EdgeInsets.symmetric(vertical: 0.9.h),
             child: Row(
               children: [
-                Icon(
-                  on
-                      ? Icons.check_box_rounded
-                      : Icons.check_box_outline_blank_rounded,
-                  size: 18.sp,
-                  color: on ? NexusPalette.brand : NexusPalette.muted,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 6.5.w,
+                  height: 6.5.w,
+                  decoration: BoxDecoration(
+                    color: on ? Ax.orange : Colors.white,
+                    borderRadius: BorderRadius.circular(2.w),
+                    border: Border.all(
+                      color: on ? Ax.orange : Ax.faint,
+                      width: 1.6,
+                    ),
+                  ),
+                  child: on
+                      ? Icon(Icons.check_rounded, size: 13.sp, color: Ax.ink)
+                      : null,
                 ),
                 SizedBox(width: 2.5.w),
                 Expanded(
@@ -552,16 +658,17 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                         o.name,
                         style: TextStyle(
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w700,
-                          color: NexusPalette.ink,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.ink,
                         ),
                       ),
                       if (o.calories > 0)
                         Text(
                           L.t('+${o.calories} kcal', '+${o.calories} سعرة'),
                           style: TextStyle(
-                            fontSize: 13.sp,
-                            color: NexusPalette.muted,
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: Ax.muted,
                           ),
                         ),
                     ],
@@ -574,7 +681,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: o.price > 0 ? NexusPalette.brand : NexusPalette.good,
+                    color: o.price > 0 ? Ax.orangeText : Ax.goodText,
                   ),
                 ),
               ],
@@ -603,25 +710,38 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
         style: TextStyle(
           fontSize: 15.sp,
           fontWeight: FontWeight.w900,
-          color: NexusPalette.ink,
+          color: Ax.ink,
         ),
       ),
       SizedBox(height: 1.h),
       TextField(
         controller: _note,
         maxLines: 2,
-        style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
+        cursorColor: Ax.orange,
+        style: TextStyle(
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w600,
+          color: Ax.ink,
+        ),
         decoration: InputDecoration(
           hintText: L.t(
             'e.g. no onions, extra spicy',
             'مثلاً: بدون بصل، زيادة حرّ',
           ),
-          hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+          hintStyle: TextStyle(fontSize: 13.5.sp, color: Ax.faint),
           filled: true,
-          fillColor: NexusPalette.fill,
+          fillColor: Ax.fill,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(2.6.w),
+            borderRadius: BorderRadius.circular(3.5.w),
             borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.5.w),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(3.5.w),
+            borderSide: const BorderSide(color: Ax.orange, width: 1.5),
           ),
           contentPadding: EdgeInsets.all(3.w),
         ),
@@ -632,7 +752,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           Icon(
             Icons.health_and_safety_outlined,
             size: 13.sp,
-            color: NexusPalette.muted,
+            color: Ax.muted,
           ),
           SizedBox(width: 1.5.w),
           Expanded(
@@ -644,9 +764,10 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                     'ما بدّك تعيدها هون.',
               ),
               style: TextStyle(
-                fontSize: 13.sp,
-                color: NexusPalette.muted,
-                height: 1.4,
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w500,
+                color: Ax.muted,
+                height: 1.45,
               ),
             ),
           ),
@@ -661,9 +782,9 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: NexusPalette.bad.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(2.6.w),
-        border: Border.all(color: NexusPalette.bad.withValues(alpha: 0.25)),
+        color: Ax.dangerBg,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: Ax.danger.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,7 +792,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           Icon(
             Icons.warning_amber_rounded,
             size: 16.sp,
-            color: NexusPalette.bad,
+            color: Ax.danger,
           ),
           SizedBox(width: 2.w),
           Expanded(
@@ -679,8 +800,8 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               product.allergens.join('، '),
               style: TextStyle(
                 fontSize: 13.5.sp,
-                fontWeight: FontWeight.w700,
-                color: NexusPalette.ink,
+                fontWeight: FontWeight.w800,
+                color: Ax.danger,
                 height: 1.5,
               ),
             ),
@@ -719,7 +840,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: NexusPalette.ink,
+                        color: Ax.ink,
                       ),
                     ),
                     if (vendor.description.trim().isNotEmpty) ...[
@@ -727,8 +848,9 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                       Text(
                         vendor.description,
                         style: TextStyle(
-                          fontSize: 13.5.sp,
-                          color: NexusPalette.muted,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w500,
+                          color: Ax.muted,
                           height: 1.4,
                         ),
                       ),
@@ -758,23 +880,32 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _call(context, vendor.phone),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.phone_rounded,
-                    size: 15.sp,
-                    color: NexusPalette.brand,
-                  ),
-                  SizedBox(width: 2.w),
-                  Text(
-                    L.t('Call the kitchen', 'اتّصل بالمطبخ'),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NexusPalette.brand,
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                decoration: BoxDecoration(
+                  color: Ax.orangeBg,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.phone_rounded,
+                      size: 15.sp,
+                      color: Ax.orangeText,
                     ),
-                  ),
-                ],
+                    SizedBox(width: 2.w),
+                    Text(
+                      L.t('Call the kitchen', 'اتّصل بالمطبخ'),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Ax.orangeText,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -794,29 +925,74 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
 
   // ── Order bar ───────────────────────────────────────────────────────────
 
-  Widget _orderBar(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: () => widget.onOrder(_chosen, _note.text.trim()),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: NexusPalette.brand,
-            // Ink on brand: white on #F97316 is 2.80:1 and fails.
-            foregroundColor: NexusPalette.ink,
-            elevation: 0,
-            padding: EdgeInsets.symmetric(vertical: 2.h),
-            shape: RoundedRectangleBorder(
+  /// A lifted white sheet, like the workout screen's action bar: the order
+  /// button on it, with the live total in its own navy capsule so the price
+  /// reads as a number, not as the tail of a sentence.
+  Widget _orderBar(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
+      boxShadow: [
+        BoxShadow(
+          color: Ax.ink.withValues(alpha: 0.10),
+          blurRadius: 28,
+          offset: const Offset(0, -8),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      minimum: EdgeInsets.only(bottom: 1.2.h),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 0.4.h),
+        child: GestureDetector(
+          onTap: () => widget.onOrder(_chosen, _note.text.trim()),
+          child: Container(
+            height: 7.h,
+            decoration: BoxDecoration(
+              color: Ax.orange,
               borderRadius: BorderRadius.circular(99),
+              boxShadow: Ax.orangeShadow,
             ),
-          ),
-          child: Text(
-            L.t(
-              'Order — ${_money(_livePrice)} JD',
-              'اطلب — ${_money(_livePrice)} د.أ',
+            padding: EdgeInsetsDirectional.only(start: 6.w, end: 1.6.w),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.shopping_bag_rounded,
+                  size: 17.sp,
+                  color: Ax.onOrange,
+                ),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Text(
+                    L.t('Order now', 'اطلب الآن'),
+                    style: TextStyle(
+                      fontSize: 16.5.sp,
+                      fontWeight: FontWeight.w900,
+                      // Ink on brand: white on #F97316 is 2.80:1 and fails.
+                      color: Ax.onOrange,
+                    ),
+                  ),
+                ),
+                Container(
+                  height: 5.2.h,
+                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+                  decoration: BoxDecoration(
+                    color: Ax.ink,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${_money(_livePrice)} ${L.t('JD', 'د.أ')}',
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900),
           ),
         ),
       ),
@@ -831,31 +1007,39 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       Text(
         title,
         style: TextStyle(
-          fontSize: 15.sp,
+          fontSize: 16.sp,
           fontWeight: FontWeight.w900,
-          color: NexusPalette.ink,
+          color: Ax.ink,
           letterSpacing: -0.3,
         ),
       ),
-      SizedBox(height: 1.h),
+      SizedBox(height: 1.2.h),
       child,
     ],
   );
 
   Widget _row(IconData icon, String text) => Padding(
-    padding: EdgeInsets.only(bottom: 0.8.h),
+    padding: EdgeInsets.only(bottom: 1.h),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15.sp, color: NexusPalette.muted),
-        SizedBox(width: 2.w),
+        Container(
+          width: 8.w,
+          height: 8.w,
+          decoration: BoxDecoration(
+            color: Ax.fill,
+            borderRadius: BorderRadius.circular(2.5.w),
+          ),
+          child: Icon(icon, size: 14.sp, color: Ax.inkSoft),
+        ),
+        SizedBox(width: 2.8.w),
         Expanded(
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 13.5.sp,
-              color: NexusPalette.ink,
-              height: 1.5,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: Ax.ink,
+              height: 1.4,
             ),
           ),
         ),

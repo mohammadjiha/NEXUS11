@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -60,17 +61,19 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: Ax.ground,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Ax.ink),
         title: Text(
           L.t('Prepared meals', 'وجبات جاهزة'),
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w900,
-            color: NexusPalette.ink,
+            color: Ax.ink,
             letterSpacing: -0.5,
           ),
         ),
@@ -80,23 +83,70 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           // a device where notifications are off, still has to be able to
           // confirm a delivery — otherwise their answer is decided for them
           // by the 24-hour timeout every time.
-          IconButton(
-            tooltip: L.t('My orders', 'طلباتي'),
-            onPressed: () => context.push('/my_meal_orders'),
-            icon: Icon(
-              Icons.receipt_long_rounded,
-              size: 20.sp,
-              color: NexusPalette.ink,
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 3.w),
+            child: GestureDetector(
+              onTap: () => context.push('/my_meal_orders'),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 3.w,
+                  vertical: 0.8.h,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: Ax.cardShadow,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.receipt_long_rounded,
+                      size: 15.sp,
+                      color: Ax.ink,
+                    ),
+                    SizedBox(width: 1.5.w),
+                    Text(
+                      L.t('My orders', 'طلباتي'),
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(5.h),
-          child: Row(
-            children: [
-              _tabButton(0, L.t('Kitchens', 'المطابخ')),
-              _tabButton(1, L.t('Fits your plan', 'يناسب خطتك')),
-            ],
+          preferredSize: Size.fromHeight(7.h),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 0.5.h, 4.w, 1.2.h),
+            // A segmented control, the same one the profile and metric
+            // screens use: the chosen side is a white pill on the track.
+            child: Container(
+              padding: EdgeInsets.all(1.w),
+              decoration: BoxDecoration(
+                color: Ax.fill,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                children: [
+                  _tabButton(
+                    0,
+                    Icons.storefront_rounded,
+                    L.t('Kitchens', 'المطابخ'),
+                  ),
+                  _tabButton(
+                    1,
+                    Icons.track_changes_rounded,
+                    L.t('Fits your plan', 'يناسب خطتك'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -104,33 +154,41 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
     );
   }
 
-  Widget _tabButton(int index, String label) {
+  Widget _tabButton(int index, IconData icon, String label) {
     final on = _tab == index;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _tab = index),
-        child: Container(
-          padding: EdgeInsets.only(bottom: 1.2.h),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: 1.1.h),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: on ? NexusPalette.brand : NexusPalette.line,
-                width: on ? 2.5 : 1,
-              ),
-            ),
+            color: on ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: on ? Ax.cardShadow : const [],
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.5.sp,
-              fontWeight: FontWeight.w800,
-              // The unselected side is a choice, not a caption — the same
-              // contrast rule the community tabs settled on. Caption grey at
-              // 2.3:1 reads as disabled.
-              color: on ? NexusPalette.ink : const Color(0xFF3A3A3C),
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15.sp,
+                color: on ? Ax.orangeText : Ax.muted,
+              ),
+              SizedBox(width: 1.6.w),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  // The unselected side is a choice, not a caption — muted
+                  // navy at 5.4:1, never a disabled-looking grey.
+                  color: on ? Ax.ink : Ax.muted,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -158,7 +216,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           );
         }
         return ListView.builder(
-          padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 10.h),
+          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 10.h),
           itemCount: list.length,
           itemBuilder: (_, i) => _kitchenCard(list[i]),
         );
@@ -168,6 +226,8 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
 
   Widget _kitchenCard(_KitchenRow k) {
     final v = k.vendor;
+    final coverH = 15.h;
+    final logo = 16.w;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => Navigator.of(context).push(
@@ -176,109 +236,204 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
         ),
       ),
       child: Container(
-        margin: EdgeInsets.only(bottom: 1.8.h),
+        margin: EdgeInsets.only(bottom: 2.h),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: NexusPalette.line),
+          borderRadius: BorderRadius.circular(5.w),
+          boxShadow: Ax.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Cover, with the logo overlapping its lower edge — the kitchen's
+            // mark sits ON its picture, the way a storefront sign does.
             SizedBox(
-              height: 14.h,
-              width: double.infinity,
-              child: v.coverUrl.trim().isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: v.coverUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => _coverTint(v.id),
-                      errorWidget: (_, _, _) => _coverTint(v.id),
-                    )
-                  : _coverTint(v.id),
+              height: coverH + logo / 2,
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: coverH,
+                    child: v.coverUrl.trim().isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: v.coverUrl,
+                            fit: BoxFit.cover,
+                            placeholder: (_, _) => _coverTint(v.id),
+                            errorWidget: (_, _, _) => _coverTint(v.id),
+                          )
+                        : _coverTint(v.id),
+                  ),
+                  // Rating, on the picture, only once somebody has rated. A
+                  // new kitchen should not wear a blank score that reads as a
+                  // bad one.
+                  if (v.ratingAvg != null)
+                    PositionedDirectional(
+                      top: 1.4.h,
+                      end: 3.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2.4.w,
+                          vertical: 0.5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              size: 13.sp,
+                              color: const Color(0xFFF5A524),
+                            ),
+                            SizedBox(width: 1.w),
+                            Text(
+                              '${v.ratingAvg!.toStringAsFixed(1)} (${v.ratingCount})',
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w900,
+                                color: Ax.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  PositionedDirectional(
+                    start: 4.w,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(logo * 0.3),
+                        boxShadow: Ax.cardShadow,
+                      ),
+                      child: VendorAvatar(
+                        name: v.name,
+                        vendorId: v.id,
+                        logoUrl: v.logoUrl,
+                        size: logo,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             Padding(
-              padding: EdgeInsets.all(4.w),
-              child: Row(
+              padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 2.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  VendorAvatar(
-                    name: v.name,
-                    vendorId: v.id,
-                    logoUrl: v.logoUrl,
-                    size: 13.w,
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
                           v.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 16.5.sp,
+                            fontSize: 17.sp,
                             fontWeight: FontWeight.w900,
-                            color: NexusPalette.ink,
+                            color: Ax.ink,
                             letterSpacing: -0.4,
                           ),
                         ),
-                        if (v.description.trim().isNotEmpty) ...[
-                          SizedBox(height: 0.2.h),
-                          Text(
-                            v.description,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              color: NexusPalette.muted,
-                            ),
-                          ),
-                        ],
-                        SizedBox(height: 0.6.h),
-                        // Counts, not adjectives. "12 items · from 4 JD" is
-                        // what decides whether a kitchen is worth opening;
-                        // "great food" is what every kitchen would write.
-                        //
-                        // The rating joins the same line rather than getting
-                        // its own row, and it is ABSENT — not zero, not "no
-                        // rating yet" — for a kitchen nobody has rated. A new
-                        // kitchen should not be made to wear a blank score
-                        // that reads as a bad one.
-                        Text(
-                          [
-                            if (v.ratingAvg != null)
-                              '★ ${v.ratingAvg!.toStringAsFixed(1)} (${v.ratingCount})',
-                            L.t('${k.itemCount} items', '${k.itemCount} صنف'),
-                            if (k.cheapest > 0)
-                              L.t(
-                                'from ${_money(k.cheapest)} JD',
-                                'من ${_money(k.cheapest)} د.أ',
-                              ),
-                            if (v.areas.isNotEmpty) v.areas.first,
-                          ].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w700,
-                            color: NexusPalette.ink,
-                          ),
+                      ),
+                      SizedBox(width: 2.w),
+                      Container(
+                        width: 8.w,
+                        height: 8.w,
+                        decoration: const BoxDecoration(
+                          color: Ax.orangeBg,
+                          shape: BoxShape.circle,
                         ),
-                      ],
-                    ),
+                        child: Icon(
+                          // Mirrors itself under RTL.
+                          Icons.arrow_forward_rounded,
+                          size: 14.sp,
+                          color: Ax.orangeText,
+                        ),
+                      ),
+                    ],
                   ),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 15.sp,
-                    color: NexusPalette.brand,
+                  if (v.description.trim().isNotEmpty) ...[
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      v.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                        color: Ax.muted,
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 1.2.h),
+                  // Counts, not adjectives. "12 items · from 4 JD" is what
+                  // decides whether a kitchen is worth opening; "great food"
+                  // is what every kitchen would write.
+                  Wrap(
+                    spacing: 2.w,
+                    runSpacing: 0.8.h,
+                    children: [
+                      _pill(
+                        Icons.restaurant_menu_rounded,
+                        L.t('${k.itemCount} items', '${k.itemCount} صنف'),
+                      ),
+                      if (k.cheapest > 0)
+                        _pill(
+                          Icons.sell_outlined,
+                          L.t(
+                            'from ${_money(k.cheapest)} JD',
+                            'من ${_money(k.cheapest)} د.أ',
+                          ),
+                          accent: true,
+                        ),
+                      if (v.areas.isNotEmpty)
+                        _pill(Icons.place_outlined, v.areas.first),
+                    ],
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _pill(IconData icon, String text, {bool accent = false}) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.6.h),
+      decoration: BoxDecoration(
+        color: accent ? Ax.orangeBg : Ax.fill,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 13.sp,
+            color: accent ? Ax.orangeText : Ax.muted,
+          ),
+          SizedBox(width: 1.2.w),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w800,
+              color: accent ? Ax.orangeText : Ax.inkSoft,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -339,28 +494,62 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
     );
   }
 
+  /// The plan the list is sorted against — the player's own number, on the
+  /// navy surface the app gives to the one thing a screen is about.
   Widget _targetBanner(int kcal) => Container(
     margin: EdgeInsets.only(bottom: 2.h),
     padding: EdgeInsets.all(4.w),
     decoration: BoxDecoration(
-      color: NexusPalette.brand.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(3.w),
+      color: Ax.hero,
+      borderRadius: BorderRadius.circular(5.w),
+      boxShadow: Ax.heroShadow,
     ),
     child: Row(
       children: [
-        Icon(Icons.flag_rounded, size: 18.sp, color: NexusPalette.brand),
-        SizedBox(width: 3.w),
+        Container(
+          width: 11.w,
+          height: 11.w,
+          decoration: const BoxDecoration(
+            color: Ax.orange,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.flag_rounded, size: 17.sp, color: Ax.onOrange),
+        ),
+        SizedBox(width: 3.5.w),
         Expanded(
-          child: Text(
-            L.t(
-              'Sorted against your plan — $kcal kcal a day',
-              'مرتّبة حسب خطّتك — $kcal سعرة باليوم',
-            ),
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: NexusPalette.ink,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                L.t('Sorted against your plan', 'مرتّبة حسب خطّتك'),
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: Ax.onHeroMuted,
+                ),
+              ),
+              SizedBox(height: 0.3.h),
+              Text.rich(
+                TextSpan(
+                  text: '$kcal',
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: L.t(' kcal a day', ' سعرة باليوم'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Ax.onHeroMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -371,6 +560,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
     final p = row.product;
     final score = kcal > 0 ? p.matchScore(kcal) : 0.0;
     final diff = kcal > 0 ? p.calories - kcal : 0;
+    final photo = p.images.isNotEmpty ? p.images.first : '';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -401,177 +591,25 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           ),
         ),
       ),
-      child: Container(
-        margin: EdgeInsets.only(bottom: 1.6.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: NexusPalette.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    p.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w900,
-                      color: NexusPalette.ink,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${p.price.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w900,
-                    color: NexusPalette.brand,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 0.6.h),
-            // The kitchen, with its mark. A name in grey text made every row
-            // look like it came from the same place; a logo is the fastest
-            // way to tell two kitchens apart while scrolling.
-            Row(
-              children: [
-                VendorAvatar(
-                  name: row.vendorName,
-                  vendorId: row.vendor.id,
-                  logoUrl: row.vendor.logoUrl,
-                  size: 6.w,
-                  radiusFactor: 0.3,
-                ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: Text(
-                    '${row.vendorName} · ${p.kind.labelFor(L.isAr)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      color: NexusPalette.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 1.2.h),
-            Row(
-              children: [
-                _chip('${p.calories}', L.t('kcal', 'سعرة'), NexusPalette.brand),
-                SizedBox(width: 2.w),
-                _chip(
-                  '${p.protein.toStringAsFixed(0)}g',
-                  L.t('protein', 'بروتين'),
-                  NexusPalette.protein,
-                ),
-              ],
-            ),
-            if (kcal > 0) ...[
-              SizedBox(height: 1.2.h),
-              // Said in words, not as a percentage. "92% match" means nothing
-              // to somebody holding a plan; "180 kcal over" is actionable.
-              Row(
-                children: [
-                  Icon(
-                    score >= 0.9
-                        ? Icons.check_circle_rounded
-                        : Icons.info_outline_rounded,
-                    size: 15.sp,
-                    color: score >= 0.9
-                        ? NexusPalette.good
-                        : NexusPalette.muted,
-                  ),
-                  SizedBox(width: 1.5.w),
-                  Text(
-                    diff.abs() <= 50
-                        ? L.t('Matches your plan', 'مطابقة لخطّتك')
-                        : diff > 0
-                        ? L.t(
-                            '$diff kcal over your plan',
-                            'أعلى من خطّتك بـ$diff سعرة',
-                          )
-                        : L.t(
-                            '${-diff} kcal under your plan',
-                            'أقل من خطّتك بـ${-diff} سعرة',
-                          ),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: score >= 0.9
-                          ? NexusPalette.good
-                          : NexusPalette.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (p.allergens.isNotEmpty) ...[
-              SizedBox(height: 1.h),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 15.sp,
-                    color: NexusPalette.bad,
-                  ),
-                  SizedBox(width: 1.5.w),
-                  Expanded(
-                    child: Text(
-                      p.allergens.join('، '),
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        color: NexusPalette.bad,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
+      child: MealListingCard(
+        product: p,
+        vendor: row.vendor,
+        photo: photo,
+        showKitchen: true,
+        matchText: kcal > 0 ? _matchText(diff) : null,
+        matchGood: score >= 0.9,
+        matchOver: diff > 50,
       ),
     );
   }
 
-  Widget _chip(String v, String label, Color c) => Container(
-    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-    decoration: BoxDecoration(
-      color: c.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(2.4.w),
-    ),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: v,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w900,
-              color: c,
-            ),
-          ),
-          TextSpan(
-            text: ' $label',
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: c.withValues(alpha: 0.75),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+  /// Said in words, not as a percentage. "92% match" means nothing to
+  /// somebody holding a plan; "180 kcal over" is actionable.
+  static String _matchText(int diff) => diff.abs() <= 50
+      ? L.t('Matches your plan', 'مطابقة لخطّتك')
+      : diff > 0
+      ? L.t('$diff kcal over your plan', 'أعلى من خطّتك بـ$diff سعرة')
+      : L.t('${-diff} kcal under your plan', 'أقل من خطّتك بـ${-diff} سعرة');
 
   Widget _empty(IconData icon, String text) => Center(
     child: Padding(
@@ -579,12 +617,301 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 30.sp, color: NexusPalette.line),
-          SizedBox(height: 1.5.h),
+          Container(
+            width: 18.w,
+            height: 18.w,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: Ax.cardShadow,
+            ),
+            child: Icon(icon, size: 24.sp, color: Ax.orangeText),
+          ),
+          SizedBox(height: 2.h),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15.sp, color: NexusPalette.muted),
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w700,
+              color: Ax.inkSoft,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One listing, as a card — shared by the market's ranked tab and a
+/// kitchen's own page, so a dish looks the same wherever it is met.
+///
+/// A photo thumbnail when the kitchen uploaded one, the kitchen's own colour
+/// with a plate icon when not; name, (optionally) the kitchen, the two
+/// numbers a list is scanned for, the price, and — when there is a plan —
+/// how far off it the dish lands, in words.
+class MealListingCard extends StatelessWidget {
+  const MealListingCard({
+    super.key,
+    required this.product,
+    required this.vendor,
+    required this.photo,
+    this.showKitchen = false,
+    this.matchText,
+    this.matchGood = false,
+    this.matchOver = false,
+  });
+
+  final VendorProduct product;
+  final MealVendor vendor;
+  final String photo;
+  final bool showKitchen;
+  final String? matchText;
+  final bool matchGood;
+  final bool matchOver;
+
+  static String _money(double v) =>
+      v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    final thumb = 22.w;
+
+    Widget tint() => Container(
+      color: VendorAvatar.colourFor(vendor.id).withValues(alpha: 0.85),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.restaurant_rounded,
+        size: 20.sp,
+        color: Colors.white.withValues(alpha: 0.55),
+      ),
+    );
+
+    final matchFg = matchGood
+        ? Ax.goodText
+        : matchOver
+        ? Ax.warn
+        : Ax.blueText;
+    final matchBg = matchGood
+        ? Ax.goodBg
+        : matchOver
+        ? Ax.warnBg
+        : Ax.blueBg;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.8.h),
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Ax.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4.w),
+                child: SizedBox(
+                  width: thumb,
+                  height: thumb,
+                  child: photo.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: photo,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => tint(),
+                          errorWidget: (_, _, _) => tint(),
+                        )
+                      : tint(),
+                ),
+              ),
+              SizedBox(width: 3.2.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.5.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.ink,
+                              height: 1.25,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                        // In the deep orange: #F97316 as text on white is
+                        // 2.8:1.
+                        Text(
+                          '${_money(p.price)} ${L.t('JD', 'د.أ')}',
+                          style: TextStyle(
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Ax.orangeText,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 0.5.h),
+                    // The kitchen, with its mark — the fastest way to tell
+                    // two kitchens apart while scrolling. On the kitchen's own
+                    // page it would say the same name every row, so there the
+                    // dish's kind stands alone.
+                    Row(
+                      children: [
+                        if (showKitchen) ...[
+                          VendorAvatar(
+                            name: vendor.name,
+                            vendorId: vendor.id,
+                            logoUrl: vendor.logoUrl,
+                            size: 5.w,
+                            radiusFactor: 0.3,
+                          ),
+                          SizedBox(width: 1.5.w),
+                        ],
+                        Expanded(
+                          child: Text(
+                            showKitchen
+                                ? '${vendor.name} · ${p.kind.labelFor(L.isAr)}'
+                                : p.kind.labelFor(L.isAr),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Ax.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 1.2.h),
+                    Wrap(
+                      spacing: 1.6.w,
+                      runSpacing: 0.6.h,
+                      children: [
+                        _macroChip(
+                          '${p.calories}',
+                          L.t('kcal', 'سعرة'),
+                          Ax.orangeText,
+                          Ax.orangeBg,
+                        ),
+                        _macroChip(
+                          '${_money(p.protein)}g',
+                          L.t('protein', 'بروتين'),
+                          Ax.blueText,
+                          Ax.blueBg,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (matchText != null) ...[
+            SizedBox(height: 1.2.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: 3.w,
+                vertical: 0.9.h,
+              ),
+              decoration: BoxDecoration(
+                color: matchBg,
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    matchGood
+                        ? Icons.check_circle_rounded
+                        : matchOver
+                        ? Icons.trending_up_rounded
+                        : Icons.trending_down_rounded,
+                    size: 14.sp,
+                    color: matchFg,
+                  ),
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: Text(
+                      matchText!,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: matchFg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (p.allergens.isNotEmpty) ...[
+            SizedBox(height: 1.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 14.sp,
+                  color: Ax.danger,
+                ),
+                SizedBox(width: 1.5.w),
+                Expanded(
+                  child: Text(
+                    p.allergens.join('، '),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Ax.danger,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _macroChip(String v, String label, Color fg, Color bg) => Container(
+    padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.5.h),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: v,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w900,
+              color: fg,
+            ),
+          ),
+          TextSpan(
+            text: ' $label',
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
           ),
         ],
       ),
@@ -850,16 +1177,19 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
+                  // Rounded to one place, not to a whole dinar: a 4.5 JD
+                  // dish read "5 JD" on the button that confirms the price.
                   _sending
                       ? L.t('Sending…', 'جاري الإرسال…')
                       : L.t(
-                          'Order · ${total.toStringAsFixed(0)} JD',
-                          'اطلب · ${total.toStringAsFixed(0)} د.أ',
+                          'Order · ${_sheetMoney(total)} JD',
+                          'اطلب · ${_sheetMoney(total)} د.أ',
                         ),
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    // Navy: white on this orange is 2.8:1.
+                    color: _sending ? Ax.inkSoft : Ax.onOrange,
                   ),
                 ),
               ),
@@ -875,6 +1205,9 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       ),
     );
   }
+
+  static String _sheetMoney(double v) =>
+      v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
