@@ -2423,18 +2423,23 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   padding: EdgeInsets.fromLTRB(5.w, 2.h, 3.w, 1.h),
                   child: Row(
                     children: [
-                      Text(
-                        'comments_capital'.tr(context),
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Ax.ink,
-                        ),
-                      ),
+                      Text('comments_capital'.tr(context), style: Ax.title),
                       const Spacer(),
-                      IconButton(
-                        icon: Icon(Icons.close_rounded, size: 20.sp),
-                        onPressed: () => Navigator.pop(ctx),
+                      Pressable(
+                        onTap: () => Navigator.pop(ctx),
+                        child: Container(
+                          width: 10.w,
+                          height: 10.w,
+                          decoration: const BoxDecoration(
+                            color: Ax.fill,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: NxIconSize.sm,
+                            color: Ax.ink,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -2525,42 +2530,56 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                         comment.userName.trim().runes.first,
                                       ),
                               ),
-                              SizedBox(width: 3.w),
+                              SizedBox(width: 2.w),
+                              // A bubble, the shape every messaging app gives a
+                              // reply. Bare text beside an avatar read as a
+                              // line of a list, not as something someone SAID.
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          comment.userName,
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            fontWeight: FontWeight.w900,
-                                            color: Ax.ink,
-                                          ),
-                                        ),
-                                        SizedBox(width: 2.w),
-                                        Text(
-                                          _ago(comment.createdAt),
-                                          style: TextStyle(
-                                            fontSize: 11.sp,
-                                            color: Ax.muted,
-                                          ),
-                                        ),
-                                      ],
+                                child: Container(
+                                  padding: EdgeInsets.fromLTRB(
+                                    NxSpace.sm,
+                                    NxSpace.xs,
+                                    NxSpace.sm,
+                                    NxSpace.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Ax.fill,
+                                    borderRadius: BorderRadiusDirectional.only(
+                                      topEnd: Radius.circular(NxRadius.lg),
+                                      bottomStart: Radius.circular(NxRadius.lg),
+                                      bottomEnd: Radius.circular(NxRadius.lg),
+                                      topStart: const Radius.circular(4),
                                     ),
-                                    SizedBox(height: 0.4.h),
-                                    Text(
-                                      comment.content,
-                                      style: TextStyle(
-                                        fontSize: 13.5.sp,
-                                        height: 1.35,
-                                        color: Ax.ink,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              comment.userName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: NxType.body.copyWith(
+                                                fontWeight: NxType.strong,
+                                                color: Ax.ink,
+                                                height: 1.3,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(width: NxSpace.xs),
+                                          Text(
+                                            _ago(comment.createdAt),
+                                            style: Ax.caption,
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
+                                      SizedBox(height: NxSpace.xxs * 0.5),
+                                      Text(comment.content, style: Ax.body),
+                                    ],
+                                  ),
                                 ),
                               ),
                               // Owner-only edit/delete for this comment.
@@ -2729,10 +2748,20 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             }
                           }
                         },
-                        icon: Icon(
-                          Icons.send_rounded,
-                          size: 20.sp,
-                          color: Ax.ink,
+                        // The send button looks like the one action it is:
+                        // an orange disc, navy glyph (mirrors in Arabic).
+                        icon: Container(
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: const BoxDecoration(
+                            color: Ax.orange,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.send_rounded,
+                            size: NxIconSize.sm,
+                            color: Ax.onOrange,
+                          ),
                         ),
                       ),
                     ],
