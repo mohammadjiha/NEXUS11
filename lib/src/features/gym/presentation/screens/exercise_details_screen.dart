@@ -683,26 +683,37 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Bigger step number: at 11sp the Latin digit (drawn from a
+                  // fallback face) came out as a speck inside the disc.
                   Container(
-                    width: 7.w,
-                    height: 7.w,
-                    decoration: const BoxDecoration(
+                    width: 9.w,
+                    height: 9.w,
+                    decoration: BoxDecoration(
                       color: Ax.orange,
                       shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Ax.orange.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       '${i + 1}',
                       style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w900,
                         color: Ax.onOrange,
                         height: 1.0,
+                        leadingDistribution: TextLeadingDistribution.even,
                       ),
                       strutStyle: StrutStyle(
-                        fontSize: 11.sp,
+                        fontSize: 15.sp,
                         height: 1.0,
                         forceStrutHeight: true,
+                        leadingDistribution: TextLeadingDistribution.even,
                       ),
                     ),
                   ),

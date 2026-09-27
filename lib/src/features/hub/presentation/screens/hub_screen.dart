@@ -330,31 +330,43 @@ class HubScreen extends ConsumerWidget {
                 _iconTile(iconAsset, tintable, Ax.orangeText, 12.w),
                 const Spacer(),
                 if (locked)
+                  // A filled badge, not a hairline outline: the thin ring with
+                  // tiny text read as a smudge in the card corner.
                   Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: NxSpace.xs * 0.75,
-                      vertical: 1,
+                      horizontal: 2.4.w,
+                      vertical: 0.55.h,
                     ),
                     decoration: BoxDecoration(
+                      color: Ax.orange,
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: Ax.orange, width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Ax.orange.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.lock_rounded,
-                          size: 10.sp,
-                          color: Ax.orangeText,
+                          size: 12.sp,
+                          color: Ax.onOrange,
                         ),
-                        SizedBox(width: 0.8.w),
+                        SizedBox(width: 1.w),
                         Text(
                           'PRO',
-                          style: NxType.caption.copyWith(
-                            fontWeight: NxType.strong,
-                            color: Ax.orangeText,
-                            height: 1.2,
-                            letterSpacing: 0.6,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w900,
+                            // Navy: white on this orange is 2.8:1.
+                            color: Ax.onOrange,
+                            height: 1.1,
+                            letterSpacing: 0.8,
                           ),
                         ),
                       ],

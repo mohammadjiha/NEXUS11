@@ -868,9 +868,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     top: -NxSpace.xxs,
                     end: -NxSpace.xxs,
                     child: Container(
-                      constraints: BoxConstraints(minWidth: 4.8.w),
-                      height: 4.8.w,
-                      padding: EdgeInsets.symmetric(horizontal: 1.w),
+                      constraints: BoxConstraints(minWidth: 6.2.w),
+                      height: 6.2.w,
+                      padding: EdgeInsets.symmetric(horizontal: 1.2.w),
                       decoration: BoxDecoration(
                         color: kBrandOrange,
                         borderRadius: BorderRadius.circular(99),
@@ -886,11 +886,20 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                             : unreadCount > 9
                             ? '9+'
                             : '$unreadCount',
+                        // Forced strut: the digit comes from a fallback face
+                        // and otherwise sits low and small in the badge.
+                        strutStyle: StrutStyle(
+                          fontSize: 13.sp,
+                          height: 1,
+                          forceStrutHeight: true,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
                         style: TextStyle(
-                          fontSize: 10.5.sp,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w900,
                           color: _kInk,
                           height: 1,
+                          leadingDistribution: TextLeadingDistribution.even,
                         ),
                       ),
                     ),
