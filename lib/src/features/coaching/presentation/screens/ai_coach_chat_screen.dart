@@ -6,7 +6,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -18,6 +17,9 @@ import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../services/ai_coach_service.dart';
 import '../widgets/chat_attachments.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class AiCoachChatScreen extends ConsumerStatefulWidget {
   const AiCoachChatScreen({super.key});
@@ -56,7 +58,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   final List<Map<String, dynamic>> _messages = [
     {
       'type': 'date',
-      'text': 'Today · ${DateFormat('MMM d').format(DateTime.now())}',
+      // Localised and numeric: was "Today · Sep 27" on an Arabic screen.
+      'text': '${L.t('Today', 'اليوم')} · \u2066${DateFormat('d/M').format(DateTime.now())}\u2069',
     },
   ];
 
@@ -142,13 +145,13 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               SizedBox(height: 1.h),
               ListTile(
                 leading: const Icon(Icons.add_comment_rounded,
-                    color: Color(0xFF1C1C1E)),
+                    color: Ax.ink),
                 title: Text('ai_chat_new'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 15.sp, fontWeight: FontWeight.w700)),
                 subtitle: Text('ai_chat_new_desc'.tr(sheetCtx),
                     style: TextStyle(
-                        fontSize: 12.sp, color: NexusPalette.muted)),
+                        fontSize: 12.sp, color: Ax.muted)),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _newChat();
@@ -156,13 +159,13 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.ios_share_rounded,
-                    color: Color(0xFF007AFF)),
+                    color: Ax.blueText),
                 title: Text('ai_chat_share'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 15.sp, fontWeight: FontWeight.w700)),
                 subtitle: Text('ai_chat_share_desc'.tr(sheetCtx),
                     style: TextStyle(
-                        fontSize: 12.sp, color: NexusPalette.muted)),
+                        fontSize: 12.sp, color: Ax.muted)),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _shareChat();
@@ -170,13 +173,13 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.record_voice_over_rounded,
-                    color: Color(0xFF8E2DE2)),
+                    color: Ax.ink),
                 title: Text('ai_chat_tone'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 15.sp, fontWeight: FontWeight.w700)),
                 subtitle: Text('ai_tone_$_tone'.tr(sheetCtx),
                     style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF8E2DE2))),
+                        fontSize: 12.sp, color: Ax.ink)),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _pickTone();
@@ -185,7 +188,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               const Divider(height: 1),
               ListTile(
                 leading:
-                    const Icon(Icons.close_rounded, color: Color(0xFF8E8E93)),
+                    const Icon(Icons.close_rounded, color: Ax.muted),
                 title: Text('cancel'.tr(sheetCtx),
                     style: TextStyle(
                         fontSize: 15.sp, fontWeight: FontWeight.w600)),
@@ -255,10 +258,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
               SizedBox(height: 1.h),
               option('friendly', Icons.sentiment_satisfied_rounded,
-                  const Color(0xFF34C759)),
+                  Ax.goodText),
               option('motivational', Icons.local_fire_department_rounded,
-                  const Color(0xFFFF9500)),
-              option('strict', Icons.gavel_rounded, const Color(0xFFFF3B30)),
+                  Ax.orangeText),
+              option('strict', Icons.gavel_rounded, Ax.danger),
               SizedBox(height: 1.h),
             ],
           ),
@@ -274,7 +277,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         ..clear()
         ..add({
           'type': 'date',
-          'text': 'Today · ${DateFormat('MMM d').format(DateTime.now())}',
+          // Localised and numeric: was "Today · Sep 27" on an Arabic screen.
+      'text': '${L.t('Today', 'اليوم')} · \u2066${DateFormat('d/M').format(DateTime.now())}\u2069',
         });
       _isTyping = false;
       _error = '';
@@ -440,7 +444,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             width: 8.w,
             height: 8.w,
             decoration: const BoxDecoration(
-              color: NexusPalette.fill,
+              color: Ax.fill,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -448,7 +452,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               // Carries matchTextDirection and flips in Arabic. The old
               // arrow_back_ios_new_rounded does NOT.
               Icons.arrow_back_rounded,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               size: 15.sp,
             ),
           ),
@@ -469,7 +473,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: const Color(0xFF0D0D0F),
+                    color: Ax.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -480,7 +484,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       width: 1.6.w,
                       height: 1.6.w,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF34C759),
+                        color: Ax.goodText,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -494,7 +498,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         style: TextStyle(
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF34C759),
+                          color: Ax.goodText,
                         ),
                       ),
                     ),
@@ -514,12 +518,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               width: 8.w,
               height: 8.w,
               decoration: const BoxDecoration(
-                color: NexusPalette.fill,
+                color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(Icons.tune_rounded,
-                  color: NexusPalette.ink, size: 15.sp),
+                  color: Ax.ink, size: 15.sp),
             ),
           ),
         ),
@@ -538,7 +542,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w600,
-            color: NexusPalette.muted,
+            color: Ax.muted,
           ),
         ),
       ),
@@ -567,7 +571,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   decoration: BoxDecoration(
                     // Fill, no border. The page is white now, so a white
                     // bubble with a hairline was a rectangle drawn on nothing.
-                    color: NexusPalette.fill,
+                    color: Ax.fill,
                     borderRadius: const BorderRadiusDirectional.only(
                       topStart: Radius.circular(6),
                       topEnd: Radius.circular(20),
@@ -587,11 +591,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: 2.w),
                   child: Text(
-                    msg['time'],
+                    // Isolated LTR: "PM 6:34" read backwards in Arabic.
+                    '\u2066${msg['time']}\u2069',
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
-                      color: NexusPalette.faint,
+                      color: Ax.faint,
                     ),
                   ),
                 ),
@@ -628,7 +633,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 14.5.sp,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               height: 1.6,
             ),
           ),
@@ -642,7 +647,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               // text on a grey fill read as disabled.
               fontWeight: FontWeight.w500,
               fontSize: 14.5.sp,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               height: 1.6,
             ),
           ),
@@ -674,7 +679,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     // either. Orange is what the app uses to speak; a dark
                     // bubble against a light one is the clearer signal for
                     // "this side is you", and it's what the reference does.
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                     borderRadius: const BorderRadiusDirectional.only(
                       topStart: Radius.circular(20),
                       topEnd: Radius.circular(6),
@@ -696,11 +701,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Padding(
                   padding: EdgeInsetsDirectional.only(end: 2.w),
                   child: Text(
-                    msg['time'],
+                    // Isolated LTR: "PM 6:34" read backwards in Arabic.
+                    '\u2066${msg['time']}\u2069',
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
-                      color: NexusPalette.faint,
+                      color: Ax.faint,
                     ),
                   ),
                 ),
@@ -723,7 +729,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
             decoration: BoxDecoration(
-              color: NexusPalette.fill,
+              color: Ax.fill,
               borderRadius: const BorderRadiusDirectional.only(
                 topStart: Radius.circular(6),
                 topEnd: Radius.circular(20),
@@ -783,27 +789,30 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       width: 1.5.w,
       height: 1.5.w,
       decoration: const BoxDecoration(
-        color: NexusPalette.line,
+        color: Ax.line,
         shape: BoxShape.circle,
       ),
     );
   }
 
   Widget _buildChip(String label, {bool isPrimary = false}) {
-    return GestureDetector(
+    return Pressable(
       onTap: () => _sendMessage(label),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+        // Outlined: a white chip on a white page had no edge at all, and
+        // the suggestions under the greeting read as loose text.
         decoration: BoxDecoration(
           color: isPrimary ? kBrandOrange : Colors.white,
           borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: isPrimary ? kBrandOrange : Ax.line),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w800,
-            color: isPrimary ? Colors.white : NexusPalette.ink,
+            color: isPrimary ? Ax.onOrange : Ax.ink,
           ),
         ),
       ),
@@ -843,20 +852,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         vertical: 1.h,
                       ),
                       decoration: BoxDecoration(
-                        color: NexusPalette.fill,
+                        color: Ax.fill,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Row(
                         children: [
                           Icon(a['icon']! as IconData,
-                              size: 15.sp, color: kBrandOrange),
+                              size: 15.sp, color: Ax.orangeText),
                           SizedBox(width: 1.8.w),
                           Text(
                             a['label']! as String,
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w800,
-                              color: NexusPalette.ink,
+                              color: Ax.ink,
                             ),
                           ),
                         ],
@@ -885,7 +894,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             child: Container(
               padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
               decoration: BoxDecoration(
-                color: NexusPalette.fill,
+                color: Ax.fill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(
@@ -899,7 +908,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'ask_your_ai_coach'.tr(context),
                         hintStyle: TextStyle(
-                          color: const Color(0xFFAEAEB2),
+                          color: Ax.faint,
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -916,7 +925,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
-                        color: NexusPalette.ink,
+                        color: Ax.ink,
                       ),
                     ),
                   ),
@@ -939,7 +948,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                           // Mirrors itself under an RTL Directionality —
                           // send_rounded does not, and pointed left in Arabic.
                           Icons.arrow_forward_rounded,
-                          color: Colors.white,
+                          // Navy on orange (6:1); white was 2.8:1.
+                          color: Ax.onOrange,
                           size: 17.sp,
                         ),
                       ),

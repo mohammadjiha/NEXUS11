@@ -5,7 +5,6 @@ import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
@@ -13,6 +12,8 @@ import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';
 import '../../providers/chat_provider.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 
 class HumanCoachChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -139,12 +140,33 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                 });
 
                 if (messages.isEmpty) {
+                  // An invitation, not a bare line of grey text. The Arabic
+                  // table held the ENGLISH string for this key, so Arabic
+                  // players saw "!No messages yet. Say hi" (reversed by the
+                  // bidi algorithm on top). Inline L.t can't fall through.
                   return Center(
-                    child: Text(
-                      'no_messages_yet_say_hi'.tr(context),
-                      style: TextStyle(
-                        color: NexusPalette.muted,
-                        fontSize: 14.sp,
+                    child: Padding(
+                      padding: EdgeInsets.all(NxSpace.xl),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _participantAvatar(20.w),
+                          SizedBox(height: NxSpace.md),
+                          Text(
+                            L.t('Start the conversation',
+                                'ابدأ المحادثة'),
+                            style: Ax.title,
+                          ),
+                          SizedBox(height: NxSpace.xs),
+                          Text(
+                            L.t(
+                              'Say hi to ${widget.participantName} — replies land right here.',
+                              'سلّم على ${widget.participantName} — الرد بيوصلك هون.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: Ax.body.copyWith(color: Ax.muted),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -208,16 +230,16 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
           width: size,
           height: size,
           decoration: const BoxDecoration(
-            // Was a grey-slate gradient — the only gradient left on the
-            // screen, and it read as a disabled control.
-            color: NexusPalette.fill,
+            // A person: the body blue, as a tint — the AI keeps the orange
+            // square, so the two chats stay tellable-apart at a glance.
+            color: Ax.blueBg,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: Text(
             _initial,
             style: TextStyle(
-              color: kBrandOrange,
+              color: Ax.blueText,
               fontWeight: FontWeight.w900,
               fontSize: size * 0.4,
             ),
@@ -231,7 +253,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               width: size * 0.3,
               height: size * 0.3,
               decoration: BoxDecoration(
-                color: NexusPalette.good,
+                color: Ax.goodText,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
               ),
@@ -256,7 +278,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
             width: 8.w,
             height: 8.w,
             decoration: const BoxDecoration(
-              color: NexusPalette.fill,
+              color: Ax.fill,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -264,7 +286,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               // Carries matchTextDirection and flips in Arabic. The old
               // arrow_back_ios_new_rounded does NOT.
               Icons.arrow_back_rounded,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               size: 15.sp,
             ),
           ),
@@ -287,7 +309,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -304,7 +326,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     // Green, matching the AI chat's "Online" line and the dot
                     // on the avatar right beside it — which was already green
                     // while this text was grey.
-                    color: NexusPalette.good,
+                    color: Ax.goodText,
                   ),
                 ),
               ],
@@ -322,12 +344,12 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               width: 8.w,
               height: 8.w,
               decoration: const BoxDecoration(
-                color: NexusPalette.fill,
+                color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(Icons.flag_outlined,
-                  color: NexusPalette.muted, size: 15.sp),
+                  color: Ax.muted, size: 15.sp),
             ),
           ),
         ),
@@ -339,13 +361,13 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               width: 8.w,
               height: 8.w,
               decoration: const BoxDecoration(
-                color: NexusPalette.fill,
+                color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               // Red stays: this deletes the conversation.
               child: Icon(Icons.delete_outline_rounded,
-                  color: NexusPalette.bad, size: 15.sp),
+                  color: Ax.danger, size: 15.sp),
             ),
           ),
         ),
@@ -441,18 +463,18 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         title: Text('delete_chat_q'.tr(context),
             style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
         content: Text('delete_chat_desc'.tr(context),
-            style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73))),
+            style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+                style: const TextStyle(color: Ax.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
                 style: const TextStyle(
-                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+                    color: Ax.danger, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -483,7 +505,8 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         date.day == now.day - 1) {
       text = 'yesterday'.tr(context);
     } else {
-      text = DateFormat('MMM d, yyyy').format(date);
+      // Numeric: English month names on an Arabic screen otherwise.
+      text = '\u2066${DateFormat('yyyy/MM/dd').format(date)}\u2069';
     }
 
     return Padding(
@@ -494,7 +517,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w600,
-            color: NexusPalette.muted,
+            color: Ax.muted,
           ),
         ),
       ),
@@ -521,7 +544,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                   decoration: BoxDecoration(
                     // Fill, no border — same bubble the AI chat uses, so the
                     // two screens read as one app.
-                    color: NexusPalette.fill,
+                    color: Ax.fill,
                     borderRadius: const BorderRadiusDirectional.only(
                       topStart: Radius.circular(6),
                       topEnd: Radius.circular(20),
@@ -536,7 +559,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                       // w500: Tajawal's regular is light enough that body text
                       // on a grey fill read as disabled.
                       fontWeight: FontWeight.w500,
-                      color: NexusPalette.ink,
+                      color: Ax.ink,
                       height: 1.6,
                     ),
                   ),
@@ -545,11 +568,12 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: 2.w),
                   child: Text(
-                    DateFormat('h:mm a').format(msg.timestamp),
+                    // Isolated LTR: "PM 6:34" read backwards in Arabic.
+                    '\u2066${DateFormat('h:mm a').format(msg.timestamp)}\u2069',
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
-                      color: NexusPalette.faint,
+                      color: Ax.faint,
                     ),
                   ),
                 ),
@@ -582,7 +606,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                   decoration: BoxDecoration(
                     // Ink, matching the AI chat's own bubble. "This side is
                     // you" should look the same in both conversations.
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                     borderRadius: const BorderRadiusDirectional.only(
                       topStart: Radius.circular(20),
                       topEnd: Radius.circular(6),
@@ -607,18 +631,19 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        DateFormat('h:mm a').format(msg.timestamp),
+                        // Isolated LTR: "PM 6:34" read backwards in Arabic.
+                    '\u2066${DateFormat('h:mm a').format(msg.timestamp)}\u2069',
                         style: TextStyle(
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w600,
-                          color: NexusPalette.faint,
+                          color: Ax.faint,
                         ),
                       ),
                       SizedBox(width: 1.w),
                       // Green stays: this is a read receipt, and green means
                       // "done" everywhere in the app.
                       Icon(Icons.done_all_rounded,
-                          size: 13.sp, color: NexusPalette.good),
+                          size: 13.sp, color: Ax.goodText),
                     ],
                   ),
                 ),
@@ -643,7 +668,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
             child: Container(
               padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
               decoration: BoxDecoration(
-                color: NexusPalette.fill,
+                color: Ax.fill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(
@@ -655,10 +680,13 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                       maxLines: 4,
                       minLines: 1,
                       decoration: InputDecoration(
-                        hintText:
-                            '${'message'.tr(context)} ${widget.participantName}...',
+                        // The Arabic table had English for 'message'.
+                        hintText: L.t(
+                          'Message ${widget.participantName}…',
+                          'اكتب رسالة لـ ${widget.participantName}…',
+                        ),
                         hintStyle: TextStyle(
-                          color: const Color(0xFFAEAEB2),
+                          color: Ax.faint,
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -675,7 +703,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
-                        color: NexusPalette.ink,
+                        color: Ax.ink,
                       ),
                     ),
                   ),
@@ -696,7 +724,8 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                           // Mirrors itself under an RTL Directionality —
                           // send_rounded does not, and pointed left in Arabic.
                           Icons.arrow_forward_rounded,
-                          color: Colors.white,
+                          // Navy on orange (6:1); white was 2.8:1.
+                          color: Ax.onOrange,
                           size: 17.sp,
                         ),
                       ),
