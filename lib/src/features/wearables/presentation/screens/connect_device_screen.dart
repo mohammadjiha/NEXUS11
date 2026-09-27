@@ -10,6 +10,7 @@ import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'wearables_dashboard_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Connects to whichever watch the player already uses via its own
 /// companion app — Apple Watch, Samsung Galaxy Watch, Garmin, Fitbit, Wear
@@ -70,9 +71,9 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
   Widget build(BuildContext context) {
     final connected = ref.watch(connectedWearableProvider);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Ax.ground,
         elevation: 0,
         centerTitle: true,
         leading: AppBackButton(onPressed: () => Navigator.pop(context)),
@@ -81,7 +82,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
             letterSpacing: -0.3,
           ),
         ),
@@ -91,7 +92,18 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.watch_rounded, size: 46.sp, color: const Color(0xFF1C1C1E)),
+            // In a medallion, not a 46sp black silhouette — the heaviest
+            // shape on the screen was a picture of the thing to connect.
+            Container(
+              width: 26.w,
+              height: 26.w,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: Ax.cardShadow,
+              ),
+              child: Icon(Icons.watch_rounded, size: 30.sp, color: Ax.blue),
+            ),
             SizedBox(height: 2.h),
             Text(
               'wearables_connect_heading'.tr(context),
@@ -99,7 +111,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               style: TextStyle(
                 fontSize: 22.sp,
                 fontWeight: FontWeight.w900,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
                 letterSpacing: -0.4,
               ),
             ),
@@ -109,7 +121,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.sp,
-                color: const Color(0xFF6E6E73),
+                color: Ax.muted,
                 height: 1.6,
               ),
             ),
@@ -119,7 +131,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4.5.w),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                border: Border.all(color: Ax.line, width: 0.5),
               ),
               child: Column(
                 children: [
@@ -129,7 +141,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                         width: 12.w,
                         height: 12.w,
                         decoration: BoxDecoration(
-                          color: connected ? const Color(0xFF34C759) : const Color(0xFF1C1C1E),
+                          color: connected ? Ax.goodText : Ax.ink,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
@@ -149,7 +161,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF1C1C1E),
+                                color: Ax.ink,
                               ),
                             ),
                             SizedBox(height: 0.3.h),
@@ -160,8 +172,8 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 color: connected
-                                    ? const Color(0xFF34C759)
-                                    : const Color(0xFF8E8E93),
+                                    ? Ax.goodText
+                                    : Ax.muted,
                                 fontWeight: connected ? FontWeight.w700 : FontWeight.w500,
                               ),
                             ),
@@ -176,7 +188,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                     child: ElevatedButton(
                       onPressed: _connecting ? null : _connect,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
+                        backgroundColor: Ax.ink,
                         padding: EdgeInsets.symmetric(vertical: 2.h),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(3.w)),
@@ -213,7 +225,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                     Text(
                       'wearables_permission_denied'.tr(context),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.sp, color: const Color(0xFFFF3B30)),
+                      style: TextStyle(fontSize: 12.sp, color: Ax.danger),
                     ),
                   ],
                   if (_result == HealthAccess.noData) ...[
@@ -224,7 +236,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                       ),
                     ),
                     SizedBox(height: 0.6.h),
@@ -236,7 +248,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       style: TextStyle(
                         fontSize: 12.sp,
                         height: 1.6,
-                        color: const Color(0xFF8E8E93),
+                        color: Ax.muted,
                       ),
                     ),
                   ],

@@ -10,6 +10,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
 import 'my_shop_orders_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class NexusShopScreen extends ConsumerWidget {
   const NexusShopScreen({super.key});
@@ -17,7 +18,7 @@ class NexusShopScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -42,8 +43,8 @@ class NexusShopScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 16.sp, color: const Color(0xFF1C1C1E)),
+                      child: Icon(Icons.arrow_back_rounded,
+                          size: 16.sp, color: Ax.ink),
                     ),
                   ),
                   Expanded(
@@ -54,7 +55,7 @@ class NexusShopScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 19.sp,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
+                            color: Ax.ink,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -79,7 +80,7 @@ class NexusShopScreen extends ConsumerWidget {
                         ],
                       ),
                       child: Icon(Icons.receipt_long_rounded,
-                          size: 17.sp, color: const Color(0xFF1C1C1E)),
+                          size: 17.sp, color: Ax.ink),
                     ),
                   ),
                 ],
@@ -101,7 +102,7 @@ class NexusShopScreen extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.storefront_rounded,
-                                size: 42.sp, color: const Color(0xFFC7C7CC)),
+                                size: 42.sp, color: Ax.faint),
                             SizedBox(height: 2.h),
                             Text(
                               'shop_no_products'.tr(context),
@@ -109,7 +110,7 @@ class NexusShopScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF8E8E93),
+                                color: Ax.muted,
                               ),
                             ),
                           ],
@@ -173,7 +174,7 @@ class _ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Container(
-                    color: const Color(0xFFF5F5F7),
+                    color: Ax.fill,
                     child: product.primaryImage.isNotEmpty
                         ? Image(
                             // Decode at roughly display size instead of full
@@ -185,9 +186,9 @@ class _ProductCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Icon(
                                 Icons.image_not_supported_rounded,
-                                color: const Color(0xFFC7C7CC), size: 26.sp))
+                                color: Ax.faint, size: 26.sp))
                         : Icon(Icons.shopping_bag_rounded,
-                            color: const Color(0xFFC7C7CC), size: 30.sp),
+                            color: Ax.faint, size: 30.sp),
                   ),
                   if (product.hasDiscount)
                     PositionedDirectional(
@@ -197,7 +198,7 @@ class _ProductCard extends StatelessWidget {
                         padding:
                             EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.6.h),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
+                          color: Ax.danger,
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Text(
@@ -238,7 +239,7 @@ class _ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
+                      color: Ax.ink,
                     ),
                   ),
                   SizedBox(height: 0.6.h),
@@ -249,7 +250,7 @@ class _ProductCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: Ax.ink,
                         ),
                       ),
                       if (product.hasDiscount) ...[
@@ -258,7 +259,7 @@ class _ProductCard extends StatelessWidget {
                           product.price.toStringAsFixed(2),
                           style: TextStyle(
                             fontSize: 10.sp,
-                            color: const Color(0xFFC7C7CC),
+                            color: Ax.faint,
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
@@ -330,7 +331,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   width: 10.w,
                   height: 0.5.h,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
+                    color: Ax.line,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -341,16 +342,16 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 child: AspectRatio(
                   aspectRatio: 1.3,
                   child: Container(
-                    color: const Color(0xFFF5F5F7),
+                    color: Ax.fill,
                     child: p.primaryImage.isNotEmpty
                         ? Image(
                             image: netImage(p.primaryImage, cacheWidth: 900),
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Icon(
                                 Icons.image_not_supported_rounded,
-                                color: const Color(0xFFC7C7CC), size: 32.sp))
+                                color: Ax.faint, size: 32.sp))
                         : Icon(Icons.shopping_bag_rounded,
-                            color: const Color(0xFFC7C7CC), size: 36.sp),
+                            color: Ax.faint, size: 36.sp),
                   ),
                 ),
               ),
@@ -360,7 +361,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 style: TextStyle(
                   fontSize: 19.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: Ax.ink,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -372,7 +373,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFFFF9500),
+                      color: Ax.orangeText,
                     ),
                   ),
                   if (p.hasDiscount) ...[
@@ -381,7 +382,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       p.price.toStringAsFixed(2),
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: const Color(0xFFC7C7CC),
+                        color: Ax.faint,
                         decoration: TextDecoration.lineThrough,
                       ),
                     ),
@@ -389,7 +390,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.4.h),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
+                        color: Ax.danger.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(1.5.w),
                       ),
                       child: Text(
@@ -397,7 +398,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                         style: TextStyle(
                           fontSize: 10.5.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFF3B30),
+                          color: Ax.danger,
                         ),
                       ),
                     ),
@@ -411,7 +412,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
+                    color: Ax.muted,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -420,7 +421,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   p.description,
                   style: TextStyle(
                     fontSize: 13.5.sp,
-                    color: const Color(0xFF3C3C43),
+                    color: Ax.inkSoft,
                     height: 1.6,
                   ),
                 ),
@@ -431,7 +432,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   padding: EdgeInsets.symmetric(vertical: 1.8.h),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F7),
+                    color: Ax.fill,
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: Text(
@@ -439,7 +440,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF8E8E93),
+                      color: Ax.muted,
                     ),
                   ),
                 )
@@ -452,12 +453,12 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       style: TextStyle(
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                       ),
                     ),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         borderRadius: BorderRadius.circular(3.w),
                       ),
                       child: Row(
@@ -474,7 +475,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1C1C1E),
+                                color: Ax.ink,
                               ),
                             ),
                           ),
@@ -493,7 +494,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
+                    color: Ax.muted,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -505,7 +506,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   decoration: InputDecoration(
                     hintText: 'shop_address_hint'.tr(context),
                     filled: true,
-                    fillColor: const Color(0xFFF5F5F7),
+                    fillColor: Ax.fill,
                     contentPadding:
                         EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
                     border: OutlineInputBorder(
@@ -513,7 +514,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF1C1C1E)),
+                  style: TextStyle(fontSize: 13.sp, color: Ax.ink),
                 ),
                 SizedBox(height: 1.8.h),
                 Text(
@@ -521,7 +522,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
+                    color: Ax.muted,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -532,7 +533,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   decoration: InputDecoration(
                     hintText: '07XXXXXXXX',
                     filled: true,
-                    fillColor: const Color(0xFFF5F5F7),
+                    fillColor: Ax.fill,
                     contentPadding:
                         EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
                     border: OutlineInputBorder(
@@ -540,7 +541,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF1C1C1E)),
+                  style: TextStyle(fontSize: 13.sp, color: Ax.ink),
                 ),
                 SizedBox(height: 2.5.h),
                 SizedBox(
@@ -548,7 +549,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   child: ElevatedButton(
                     onPressed: _processing ? null : _buyNow,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1C1C1E),
+                      backgroundColor: Ax.ink,
                       padding: EdgeInsets.symmetric(vertical: 2.h),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.5.w)),
@@ -586,8 +587,8 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
         child: Icon(icon,
             size: 15.sp,
             color: onTap == null
-                ? const Color(0xFFC7C7CC)
-                : const Color(0xFF1C1C1E)),
+                ? Ax.faint
+                : Ax.ink),
       ),
     );
   }
@@ -630,7 +631,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('shop_payment_success'.tr(context)),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: Ax.goodText,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
           ),
@@ -651,7 +652,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: const Color(0xFFFF3B30),
+        backgroundColor: Ax.danger,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
       ),

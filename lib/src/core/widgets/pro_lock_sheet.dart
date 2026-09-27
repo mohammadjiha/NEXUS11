@@ -8,6 +8,7 @@ import '../../features/auth/data/auth_repository.dart';
 import '../providers/pro_features_provider.dart';
 import 'app_snackbar.dart';
 import 'pressable.dart';
+import '../design/nexus_athletic.dart';
 
 /// What a player sees where a Pro feature would be.
 ///
@@ -73,10 +74,10 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
   // can drift apart.
   static const _waDigits = '962796592789';
 
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _line = Color(0xFFE5E5EA);
-  static const _orange = Color(0xFFF97316);
+  static const _ink = Ax.ink;
+  static const _ink2 = Ax.muted;
+  static const _line = Ax.line;
+  static const _orange = Ax.orange;
 
   bool _sending = false;
   bool _sent = false;
@@ -170,7 +171,7 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
                   color: _orange.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(Icons.lock_rounded, color: _orange, size: 20.sp),
+                child: Icon(Icons.lock_rounded, color: Ax.orangeText, size: 20.sp),
               ),
               SizedBox(width: 4.w),
               Expanded(
@@ -189,9 +190,9 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
                     Text(
                       L.t('PRO feature', 'ميزة PRO'),
                       style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: _orange,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.orangeText,
                       ),
                     ),
                   ],
@@ -211,21 +212,31 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
           SizedBox(height: 3.h),
           Pressable(
             onTap: _openWhatsApp,
+            // WhatsApp's deep green, not its bright #25D366: white on the
+            // bright one measures 2:1 and the label all but disappeared.
+            // The chat glyph says "WhatsApp" before the words do.
             child: Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 1.8.h),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFF25D366),
-                borderRadius: BorderRadius.circular(3.5.w),
+                color: const Color(0xFF128C7E),
+                borderRadius: BorderRadius.circular(99),
               ),
-              child: Text(
-                L.t('Contact us on WhatsApp', 'تواصل معنا على واتساب'),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.chat_rounded, color: Colors.white, size: 16.sp),
+                  SizedBox(width: 2.w),
+                  Text(
+                    L.t('Contact us on WhatsApp', 'تواصل معنا على واتساب'),
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -238,7 +249,7 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(3.5.w),
+                borderRadius: BorderRadius.circular(99),
                 border: Border.all(color: _line, width: 1.5),
               ),
               child: _sending

@@ -5,9 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/workout_history_provider.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// "My Log" — the player's full workout history for the last 30 days, grouped
 /// newest-first. Each session expands to show every exercise with its logged
@@ -177,7 +177,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                                   style: TextStyle(
                                     fontSize: _kSection.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: NexusPalette.ink,
+                                    color: Ax.ink,
                                     letterSpacing: -0.2,
                                   ),
                                 ),
@@ -226,7 +226,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           padding: EdgeInsets.symmetric(vertical: 1.1.h),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? NexusPalette.ink : const Color(0xFFF2F2F7),
+            color: on ? Ax.ink : Colors.white,
+            border: Border.all(color: on ? Ax.ink : Ax.line),
             borderRadius: BorderRadius.circular(99),
           ),
           child: Text(
@@ -234,7 +235,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: on ? Colors.white : const Color(0xFF8E8E93),
+              color: on ? Colors.white : Ax.inkSoft,
             ),
           ),
         ),
@@ -266,9 +267,11 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         end: 5.w,
         bottom: 3.h,
       ),
+      // Navy: the player's hero panel, like the other tabs.
       decoration: BoxDecoration(
-        color: NexusPalette.ink,
+        color: Ax.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,7 +379,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           Icon(
             Icons.history_rounded,
             size: 40.sp,
-            color: NexusPalette.faint,
+            color: Ax.faint,
           ),
           SizedBox(height: 1.5.h),
           Text(
@@ -386,7 +389,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w600,
-              color: NexusPalette.muted,
+              color: Ax.muted,
             ),
           ),
         ],
@@ -407,7 +410,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
     return Container(
       margin: EdgeInsets.only(bottom: 1.4.h),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       clipBehavior: Clip.antiAlias,
@@ -417,8 +420,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         child: ExpansionTile(
           tilePadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
           childrenPadding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.8.h),
-          iconColor: NexusPalette.muted,
-          collapsedIconColor: NexusPalette.muted,
+          iconColor: Ax.muted,
+          collapsedIconColor: Ax.muted,
           leading: Container(
             width: 11.w,
             height: 11.w,
@@ -426,7 +429,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               // Orange marks the app's own doing; a coach-assigned session is
               // somebody else's, so it stays neutral white. The old teal was a
               // colour used nowhere else in the app.
-              color: s.isFromCoach ? Colors.white : NexusPalette.brand,
+              color: s.isFromCoach ? Colors.white : Ax.orange,
               borderRadius: BorderRadius.circular(3.4.w),
             ),
             alignment: Alignment.center,
@@ -434,7 +437,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               s.isFromCoach
                   ? Icons.support_agent_rounded
                   : Icons.fitness_center_rounded,
-              color: s.isFromCoach ? NexusPalette.ink : Colors.white,
+              color: s.isFromCoach ? Ax.ink : Ax.onOrange,
               size: 17.sp,
             ),
           ),
@@ -445,7 +448,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: _kCardTitle.sp,
               fontWeight: FontWeight.w800,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               letterSpacing: -0.2,
             ),
           ),
@@ -459,7 +462,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               style: TextStyle(
                 fontSize: _kCardSub.sp,
                 fontWeight: FontWeight.w500,
-                color: NexusPalette.muted,
+                color: Ax.muted,
               ),
             ),
           ),
@@ -474,7 +477,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                         style: TextStyle(
                           fontSize: _kCardSub.sp,
                           fontWeight: FontWeight.w500,
-                          color: NexusPalette.muted,
+                          color: Ax.muted,
                         ),
                       ),
                     ),
@@ -508,7 +511,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         // exercise ended and the next began.
         border: isFirst
             ? null
-            : const Border(top: BorderSide(color: NexusPalette.line, width: 0.5)),
+            : const Border(top: BorderSide(color: Ax.line, width: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,7 +525,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                   style: TextStyle(
                     fontSize: _kExercise.sp,
                     fontWeight: FontWeight.w800,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                     height: 1.35,
                   ),
                 ),
@@ -537,7 +540,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                   style: TextStyle(
                     fontSize: _kSetCount.sp,
                     fontWeight: FontWeight.w700,
-                    color: done == 0 ? NexusPalette.faint : NexusPalette.muted,
+                    color: done == 0 ? Ax.faint : Ax.muted,
                   ),
                 ),
               ),
@@ -583,8 +586,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                     // itself a light fill. A filled chip in a darker neutral
                     // stays quiet next to the orange and is still legible.
                     color: skipped
-                        ? const Color(0xFFEDEDF0)
-                        : NexusPalette.brand,
+                        ? Ax.fill
+                        : Ax.orange,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -592,7 +595,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                     style: TextStyle(
                       fontSize: _kSetChip.sp,
                       fontWeight: FontWeight.w700,
-                      color: skipped ? NexusPalette.muted : Colors.white,
+                      color: skipped ? Ax.muted : Ax.onOrange,
                     ),
                   ),
                 );

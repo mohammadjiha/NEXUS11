@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../design/nexus_athletic.dart';
+
 /// The app's standard back button: a circular chip with a tap target that
 /// matches what the user sees.
 ///
@@ -32,12 +34,8 @@ class AppBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = iconColor ?? const Color(0xFF1C1C1E);
-    final bg = backgroundColor ?? const Color(0xFFF2F2F7);
-
-    // In RTL the chevron must point the other way, otherwise "back" visually
-    // points forward for Arabic users.
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final fg = iconColor ?? Ax.ink;
+    final bg = backgroundColor ?? Colors.white;
 
     return Semantics(
       button: true,
@@ -48,6 +46,8 @@ class AppBackButton extends StatelessWidget {
           height: size,
           child: Material(
             color: bg,
+            elevation: backgroundColor == null ? 1.5 : 0,
+            shadowColor: Ax.ink.withValues(alpha: 0.25),
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -63,10 +63,13 @@ class AppBackButton extends StatelessWidget {
                       Navigator.of(context).pop();
                     }
                   },
+              // arrow_back_rounded carries matchTextDirection, so it points
+              // right in Arabic on its own. The old code ALSO swapped to
+              // arrow_forward_ios in RTL — and that icon mirrors too, so the
+              // two flips cancelled and "back" pointed forward on every
+              // Arabic screen that used this button.
               child: Icon(
-                isRtl
-                    ? Icons.arrow_forward_ios_rounded
-                    : Icons.arrow_back_ios_new_rounded,
+                Icons.arrow_back_rounded,
                 size: size * 0.45,
                 color: fg,
               ),
