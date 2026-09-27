@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -44,13 +44,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   static const double _kSectionTitle = 15.0; // "87 results"
   static const double _kCardTitle = 16.5; // exercise name
   static const double _kMeta = 11.5; // level / type rows
-  static const double _kChip = 10.5; // muscle-group tag on the card
+  static const double _kChip = 12.0; // muscle-group tag on the card (was 10.5)
   static const double _kFilterChip = 12.5; // category strip
 
   /// One notch darker than the panel it sits on, so the field reads as a well
   /// cut into the header rather than a box floating on it.
-  static const _kFieldFill = Color(0xFF1C1C21);
-  static const _kPanelButton = Color(0xFF26262C);
+  static const _kFieldFill = Ax.heroRaised;
+  static const _kPanelButton = Ax.heroRaised;
 
   @override
   void initState() {
@@ -74,7 +74,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       // and battery have to be light or they vanish into it.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Ax.ground,
         body: Column(
           children: [
             _header(context),
@@ -103,9 +103,12 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         end: 5.5.w,
         bottom: 3.h,
       ),
+      // Navy, the player's hero colour — every other player tab now opens
+      // on the same panel.
       decoration: BoxDecoration(
-        color: NexusPalette.ink,
+        color: Ax.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,12 +181,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       decoration: BoxDecoration(
         color: _kFieldFill,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: NexusPalette.brand, width: 1.4),
+        // A quiet edge at rest. The permanent orange outline read as a field
+        // that was already focused.
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       child: TextField(
         onChanged: (value) =>
             ref.read(searchQueryProvider.notifier).state = value,
-        cursorColor: NexusPalette.brand,
+        cursorColor: Ax.orange,
         style: TextStyle(
           fontSize: _kField.sp,
           fontWeight: FontWeight.w600,
@@ -192,7 +197,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         decoration: InputDecoration(
           hintText: 'search_exercises'.tr(context),
           hintStyle: TextStyle(
-            color: const Color(0xFF8A8A93),
+            color: Ax.onHeroMuted,
             fontSize: _kField.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -243,7 +248,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               style: TextStyle(
                 fontSize: _kSectionTitle.sp,
                 fontWeight: FontWeight.w800,
-                color: NexusPalette.ink,
+                color: Ax.ink,
                 letterSpacing: -0.2,
               ),
             ),
@@ -287,8 +292,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: option == sort
-                          ? NexusPalette.ink
-                          : NexusPalette.muted,
+                          ? Ax.ink
+                          : Ax.muted,
                     ),
                   ),
                 ),
@@ -299,7 +304,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   Icon(
                     Icons.check_rounded,
                     size: 16.sp,
-                    color: NexusPalette.brand,
+                    color: Ax.orangeText,
                   ),
               ],
             ),
@@ -308,8 +313,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.9.h),
         decoration: BoxDecoration(
-          color: NexusPalette.fill,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Ax.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -317,7 +323,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             Icon(
               Icons.sort_rounded,
               size: 15.sp,
-              color: NexusPalette.ink,
+              color: Ax.ink,
             ),
             SizedBox(width: 1.8.w),
             Text(
@@ -325,14 +331,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: NexusPalette.ink,
+                color: Ax.ink,
               ),
             ),
             SizedBox(width: 1.w),
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 16.sp,
-              color: NexusPalette.muted,
+              color: Ax.muted,
             ),
           ],
         ),
@@ -371,9 +377,12 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               final isSelected = selectedCategory == category;
               final categoryLabel = category == 'All'
                   ? 'all'.tr(context)
-                  : groups
-                        .firstWhere((g) => g.muscleGroup == category)
-                        .localizedMuscleGroup(locale);
+                  : _muscleLabel(
+                      groups
+                          .firstWhere((g) => g.muscleGroup == category)
+                          .localizedMuscleGroup(locale),
+                      locale,
+                    );
               return Pressable(
                 onTap: () => ref
                         .read(selectedCategoryProvider.notifier)
@@ -384,15 +393,18 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 4.5.w),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected ? NexusPalette.ink : NexusPalette.fill,
+                    color: isSelected ? Ax.ink : Colors.white,
                     borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: isSelected ? Ax.ink : Ax.line,
+                    ),
                   ),
                   child: Text(
                     categoryLabel,
                     style: TextStyle(
                       fontSize: _kFilterChip.sp,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : NexusPalette.muted,
+                      color: isSelected ? Colors.white : Ax.inkSoft,
                     ),
                   ),
                 ),
@@ -423,13 +435,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 Icon(
                   Icons.search_off_rounded,
                   size: 40.sp,
-                  color: NexusPalette.faint,
+                  color: Ax.faint,
                 ),
                 SizedBox(height: 1.5.h),
                 Text(
                   'no_exercises_found'.tr(context),
                   style: TextStyle(
-                    color: NexusPalette.muted,
+                    color: Ax.muted,
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -486,7 +498,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         // texture on it rather than a picture.
         height: 21.h,
         decoration: BoxDecoration(
-          color: NexusPalette.ink,
+          color: Ax.ink,
           borderRadius: BorderRadius.circular(5.w),
         ),
         clipBehavior: Clip.antiAlias,
@@ -529,7 +541,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             PositionedDirectional(
               top: 1.8.h,
               start: 4.w,
-              child: _muscleTag(muscle),
+              child: _muscleTag(_muscleLabel(muscle, locale)),
             ),
             PositionedDirectional(
               start: 4.w,
@@ -633,6 +645,45 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     );
   }
 
+  /// Arabic for the muscle groups the library ships untranslated.
+  ///
+  /// The data carries an Arabic field, but for most groups it is empty, so
+  /// the strip and the card tags read "Chest", "Back", "Shoulders" on an
+  /// Arabic screen. Display only: the filter still matches on the English
+  /// key.
+  static String _muscleLabel(String raw, String locale) {
+    if (!locale.toLowerCase().startsWith('ar')) return raw;
+    const ar = {
+      'chest': 'صدر',
+      'back': 'ظهر',
+      'lats': 'ظهر عريض',
+      'lower back': 'أسفل الظهر',
+      'shoulders': 'أكتاف',
+      'legs': 'أرجل',
+      'quads': 'أمامية الفخذ',
+      'quadriceps': 'أمامية الفخذ',
+      'hamstrings': 'خلفية الفخذ',
+      'glutes': 'أرداف',
+      'calves': 'سمانة',
+      'arms': 'ذراعين',
+      'biceps': 'بايسبس',
+      'triceps': 'ترايسبس',
+      'forearms': 'ساعد',
+      'abs': 'بطن',
+      'abdominals': 'بطن',
+      'core': 'بطن',
+      'obliques': 'جوانب البطن',
+      'traps': 'ترابيس',
+      'neck': 'رقبة',
+      'hips': 'ورك',
+      'adductors': 'مقرّبات الفخذ',
+      'abductors': 'مبعّدات الفخذ',
+      'full body': 'جسم كامل',
+      'cardio': 'كارديو',
+    };
+    return ar[raw.trim().toLowerCase()] ?? raw;
+  }
+
   void _showFilterBottomSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
       useSafeArea: true,
@@ -652,16 +703,18 @@ class _FilterBottomSheet extends ConsumerWidget {
     switch (value.toLowerCase()) {
       case 'all':
         return 'all'.tr(context);
+      // Inline, not .tr: the Arabic table carries the English words for
+      // these five, so the sheet read "Dumbbell", "Cable"… in Arabic.
       case 'dumbbell':
-        return 'dumbbell'.tr(context);
+        return L.t('Dumbbell', 'دمبل');
       case 'barbell':
-        return 'barbell'.tr(context);
+        return L.t('Barbell', 'بار');
       case 'cable':
-        return 'cable'.tr(context);
+        return L.t('Cable', 'كيبل');
       case 'machine':
-        return 'machine'.tr(context);
+        return L.t('Machine', 'جهاز');
       case 'bodyweight':
-        return 'bodyweight'.tr(context);
+        return L.t('Bodyweight', 'وزن الجسم');
       case 'beginner':
         return 'beginner'.tr(context);
       case 'intermediate':
@@ -684,15 +737,16 @@ class _FilterBottomSheet extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.1.h),
         decoration: BoxDecoration(
-          color: isSelected ? NexusPalette.ink : NexusPalette.fill,
+          color: isSelected ? Ax.ink : Colors.white,
           borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: isSelected ? Ax.ink : Ax.line),
         ),
         child: Text(
           _filterOptionLabel(context, value),
           style: TextStyle(
-            fontSize: 12.5.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w700,
-            color: isSelected ? Colors.white : NexusPalette.muted,
+            color: isSelected ? Colors.white : Ax.inkSoft,
           ),
         ),
       ),
@@ -719,7 +773,7 @@ class _FilterBottomSheet extends ConsumerWidget {
               width: 11.w,
               height: 0.55.h,
               decoration: BoxDecoration(
-                color: NexusPalette.line,
+                color: Ax.line,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -733,7 +787,7 @@ class _FilterBottomSheet extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: NexusPalette.ink,
+                  color: Ax.ink,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -747,7 +801,7 @@ class _FilterBottomSheet extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: NexusPalette.brand,
+                    color: Ax.orangeText,
                   ),
                 ),
               ),
@@ -759,7 +813,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: NexusPalette.ink,
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
@@ -791,7 +845,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: NexusPalette.ink,
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
@@ -816,7 +870,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () => context.pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: NexusPalette.ink,
+                backgroundColor: Ax.ink,
                 elevation: 0,
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 shape: RoundedRectangleBorder(
