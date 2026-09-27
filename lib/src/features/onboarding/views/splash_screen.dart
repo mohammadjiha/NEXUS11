@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // The status bar sits directly on the orange, so its icons have to be
+    // The status bar sits directly on the navy, so its icons have to be
     // light. Without this they stay dark and are unreadable on this screen.
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -78,21 +78,21 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBrandOrange,
+      backgroundColor: Ax.ink,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        // A soft light behind the mark, fading to the plain brand orange at
-        // the edges — the edges must stay exactly #F97316 so the hand-off
-        // from the native launch screen (flutter_native_splash, same colour)
-        // shows no seam.
+        // A warm orange glow behind the mark, fading to plain navy at the
+        // edges — the edges must stay exactly Ax.ink (#0B1B3F) so the
+        // hand-off from the native launch screen (flutter_native_splash in
+        // pubspec.yaml, same colour) shows no seam.
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: const Alignment(0, -0.08),
-            radius: 0.85,
+            center: const Alignment(0, -0.12),
+            radius: 0.8,
             colors: [
-              Colors.white.withValues(alpha: 0.16),
-              Colors.white.withValues(alpha: 0),
+              kBrandOrange.withValues(alpha: 0.22),
+              kBrandOrange.withValues(alpha: 0),
             ],
           ),
         ),
@@ -119,15 +119,15 @@ class _SplashScreenState extends State<SplashScreen>
                     width: 28.w,
                     height: 28.w,
                     cacheWidth: decodePx(context, 28.w),
-                    // The mark is drawn white so it reads as a cut-out of the
-                    // orange, matching the reference.
-                    color: Colors.white,
+                    // The mark in brand orange on the navy: the one warm
+                    // thing on the screen, above a white wordmark.
+                    color: kBrandOrange,
                     // A missing asset must not leave a blank orange screen with
                     // no way to tell what went wrong.
                     errorBuilder: (_, _, _) => Icon(
                       Icons.fitness_center_rounded,
                       size: 20.w,
-                      color: Colors.white,
+                      color: kBrandOrange,
                     ),
                   ),
                   SizedBox(height: 3.h),
@@ -141,9 +141,8 @@ class _SplashScreenState extends State<SplashScreen>
                       height: 1.05,
                       shadows: [
                         Shadow(
-                          color: const Color(0xFF7C2D12).withValues(alpha: 0.28),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
+                          color: kBrandOrange.withValues(alpha: 0.25),
+                          blurRadius: 28,
                         ),
                       ],
                     ),
@@ -151,10 +150,10 @@ class _SplashScreenState extends State<SplashScreen>
                   SizedBox(height: 1.6.h),
                   // A short rule between the wordmark and the tagline.
                   Container(
-                    width: 10.w,
-                    height: 3,
+                    width: 12.w,
+                    height: 3.5,
                     decoration: BoxDecoration(
-                      color: Ax.ink,
+                      color: kBrandOrange,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -164,9 +163,9 @@ class _SplashScreenState extends State<SplashScreen>
                     // The tagline is a backronym of the name, so it stays in
                     // English in both locales — translating it would break
                     // the N-E-X-U-S initials it spells out. The initials are
-                    // set in navy so the backronym actually reads as one;
-                    // navy on this orange is 6:1, and the rest is heavy
-                    // enough to hold up in white.
+                    // set in orange so the backronym actually reads as one;
+                    // the rest is a soft white, so the wordmark above stays
+                    // the brightest thing on the screen.
                     child: Text.rich(
                       TextSpan(
                         children: [
@@ -179,7 +178,10 @@ class _SplashScreenState extends State<SplashScreen>
                           ]) ...[
                             TextSpan(
                               text: word.substring(0, 1),
-                              style: const TextStyle(color: Ax.ink),
+                              style: const TextStyle(
+                                color: kBrandOrange,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                             // No space after the last word, or the centred
                             // line sits half a space off-centre.
@@ -194,10 +196,10 @@ class _SplashScreenState extends State<SplashScreen>
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.ltr,
                       style: TextStyle(
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 0.6,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.9),
+                        letterSpacing: 0.5,
                         height: 1.35,
                       ),
                     ),

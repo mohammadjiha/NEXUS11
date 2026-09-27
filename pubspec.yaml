@@ -179,7 +179,7 @@ flutter_launcher_icons:
     generate: false
 
 # ── Native Splash Screen ──────────────────────────────────────────────────────
-# Brand orange (#F97316) with the white logo, matching SplashScreen.
+# Navy (#0B1B3F, Ax.ink) with the white logo, matching SplashScreen.
 #
 # These two splashes run back to back: the OS draws this one from the moment
 # the app is tapped, then Flutter's SplashScreen takes over. When they differ
@@ -192,15 +192,15 @@ flutter_launcher_icons:
 #
 # Regenerate after any change here:  dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#F97316"
+  color: "#0B1B3F"
   image: assets/images/nexus_logo_white.png
   image_dark: assets/images/nexus_logo_white.png
-  color_dark: "#F97316"
+  color_dark: "#0B1B3F"
   android_12:
     image: assets/images/nexus_logo_white.png
-    icon_background_color: "#F97316"
+    icon_background_color: "#0B1B3F"
     image_dark: assets/images/nexus_logo_white.png
-    icon_background_color_dark: "#F97316"
+    icon_background_color_dark: "#0B1B3F"
   fullscreen: false
   android: true
   ios: true
