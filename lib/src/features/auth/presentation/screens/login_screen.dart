@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/router/app_router.dart'
     show prepareLogin2FA, isLogin2FAPending;
@@ -152,7 +153,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     Color? prefixIconColor,
     bool obscureText = false,
     VoidCallback? onToggleVisibility,
+    TextInputType? keyboardType,
   }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -163,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: TextStyle(
               fontSize: _tLabel.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF3A3A3C),
+              color: Ax.inkSoft,
               letterSpacing: 0.4,
             ),
           ),
@@ -171,14 +174,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         SizedBox(height: 0.9.h),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F7),
+            color: isOk ? Colors.white : Ax.fill,
             borderRadius: BorderRadius.circular(3.5.w),
             border: Border.all(
               // Valid and focused are both kBrandOrange now — the field only
               // ever lights up in one colour, and it is the brand's.
               color: isOk || isFocusedBlue
                   ? kBrandOrange
-                  : const Color(0xFFE5E5EA),
+                  : Ax.line,
               width: isOk || isFocusedBlue ? 1.5 : 1,
             ),
           ),
@@ -188,7 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               if (prefixIcon != null) ...[
                 Icon(
                   prefixIcon,
-                  color: prefixIconColor ?? const Color(0xFF8E8E93),
+                  color: prefixIconColor ?? Ax.muted,
                   size: 18,
                 ),
                 SizedBox(width: 2.5.w),
@@ -197,16 +200,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: TextFormField(
                   controller: controller,
                   obscureText: obscureText,
+                  keyboardType: keyboardType,
+                  autocorrect: false,
+                  enableSuggestions: !isPassword,
+                  // An email or a password is Latin text: typed left to
+                  // right so "@", "." and the cursor stay where they belong,
+                  // but kept against the label's edge in the Arabic layout.
+                  textDirection: TextDirection.ltr,
+                  textAlign: isAr ? TextAlign.right : TextAlign.left,
                   style: TextStyle(
                     fontSize: _tField.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF0D0D0F),
+                    color: Ax.ink,
                   ),
                   cursorColor: kBrandOrange,
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: TextStyle(
-                      color: const Color(0xFFB0B0B5),
+                      color: Ax.faint,
                       fontSize: _tField.sp,
                       fontWeight: FontWeight.w500,
                     ),
@@ -227,7 +238,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               if (isOk && !isPassword)
-                const Icon(Icons.check, color: kBrandOrange, size: 18),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: Ax.orangeText,
+                  size: 20,
+                ),
               if (isPassword)
                 GestureDetector(
                   onTap: onToggleVisibility,
@@ -235,7 +250,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     obscureText
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: const Color(0xFF8E8E93),
+                    color: Ax.muted,
                     size: 20,
                   ),
                 ),
@@ -350,7 +365,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: 12.w,
                       height: 12.w,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF5F5F7),
+                        color: Ax.fill,
                         shape: BoxShape.circle,
                       ),
                       // arrow_back carries matchTextDirection — Flutter mirrors
@@ -358,7 +373,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Icon(
                         Icons.arrow_back_rounded,
                         size: 16.sp,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                       ),
                     ),
                   ),
@@ -373,6 +388,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: BoxDecoration(
                       color: kBrandOrange,
                       borderRadius: BorderRadius.circular(6.w),
+                      boxShadow: [
+                        BoxShadow(
+                          color: kBrandOrange.withValues(alpha: 0.32),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
                     ),
                     padding: EdgeInsets.all(4.w),
                     child: Image.asset(
@@ -396,7 +418,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(
                     fontSize: _tTitle.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0D0D0F),
+                    color: Ax.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -407,7 +429,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(
                     fontSize: _sTitle.sp,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF6E6E73),
+                    color: Ax.muted,
                     height: 1.5,
                   ),
                 ),
@@ -420,11 +442,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   isFocusedBlue: _isEmailOk,
                   isOk: _isEmailOk,
                   prefixIcon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
                   // Orange once valid, matching the border and the check mark
                   // beside it — one signal, one colour.
-                  prefixIconColor: _isEmailOk
-                      ? kBrandOrange
-                      : const Color(0xFF8E8E93),
+                  prefixIconColor: _isEmailOk ? Ax.orangeText : Ax.muted,
                 ),
 
                 SizedBox(height: 2.h),
@@ -441,9 +462,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       .read(loginPasswordVisibilityProvider.notifier)
                       .toggle(),
                   prefixIcon: Icons.lock_outline,
-                  prefixIconColor: _isPasswordOk
-                      ? kBrandOrange
-                      : const Color(0xFF8E8E93),
+                  prefixIconColor: _isPasswordOk ? Ax.orangeText : Ax.muted,
                 ),
 
                 SizedBox(height: 1.h),
@@ -465,12 +484,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               }
                             },
                             activeColor: kBrandOrange,
-                            checkColor: Colors.white,
+                            checkColor: Ax.ink,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
                             side: const BorderSide(
-                              color: Color(0xFFC7C7CC),
+                              color: Ax.faint,
                               width: 1.5,
                             ),
                           ),
@@ -480,8 +499,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           'auth_remember_me'.tr(context),
                           style: TextStyle(
                             fontSize: _tMeta.sp,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF3A3A3C),
+                            fontWeight: FontWeight.w600,
+                            color: Ax.inkSoft,
                           ),
                         ),
                       ],
@@ -497,8 +516,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         'auth_forgot_password'.tr(context),
                         style: TextStyle(
                           fontSize: _tMeta.sp,
-                          fontWeight: FontWeight.w700,
-                          color: kBrandOrange,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.orangeText,
                         ),
                       ),
                     ),
@@ -516,6 +535,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: BoxDecoration(
                       color: kBrandOrange,
                       borderRadius: BorderRadius.circular(99),
+                      boxShadow: Ax.orangeShadow,
                     ),
                     child: Center(
                       child: isLoading
@@ -523,7 +543,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
+                                color: Ax.ink,
                                 strokeWidth: 2.5,
                               ),
                             )
@@ -532,7 +552,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               style: TextStyle(
                                 fontSize: _tButton.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                // Navy: white on this orange is 2.8:1.
+                                color: Ax.onOrange,
                               ),
                             ),
                     ),

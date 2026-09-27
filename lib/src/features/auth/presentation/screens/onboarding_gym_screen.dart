@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 
@@ -251,28 +252,6 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // A single warm glow behind the top of the screen, echoing the rim
-          // light in the onboarding photographs so the two feel related.
-          Positioned(
-            top: -18.h,
-            left: -20.w,
-            child: IgnorePointer(
-              child: Container(
-                width: 80.w,
-                height: 80.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      kBrandOrange.withValues(alpha: 0.10),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
           SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 6.w),
@@ -291,9 +270,10 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                   Text(
                     'auth_onboarding_step_1'.tr(context),
                     style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w700,
-                      color: kBrandOrange,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
+                      // Orange as text needs the deep shade to read on white.
+                      color: Ax.orangeText,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -304,7 +284,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                     style: TextStyle(
                       fontSize: 26.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0D0D0F),
+                      color: Ax.ink,
                       height: 1.25,
                       letterSpacing: -0.3,
                     ),
@@ -313,10 +293,10 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                   Text(
                     'auth_enter_gym_code_desc'.tr(context),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
                       height: 1.6,
-                      color: const Color(0xFF6E6E73),
+                      color: Ax.muted,
                     ),
                   ),
 
@@ -324,9 +304,9 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                   Text(
                     'auth_gym_code_label'.tr(context),
                     style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF3A3A3C),
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.inkSoft,
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -367,7 +347,7 @@ class _StepBar extends StatelessWidget {
             height: 0.45.h,
             margin: EdgeInsetsDirectional.only(end: i == total - 1 ? 0 : 1.5.w),
             decoration: BoxDecoration(
-              color: done ? kBrandOrange : const Color(0xFFE5E5EA),
+              color: done ? kBrandOrange : Ax.line,
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -387,7 +367,7 @@ class _CircleBack extends StatelessWidget {
       width: 12.w,
       height: 12.w,
       child: Material(
-        color: const Color(0xFFF5F5F7),
+        color: Ax.fill,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -397,7 +377,7 @@ class _CircleBack extends StatelessWidget {
           child: Icon(
             Icons.arrow_back_rounded,
             size: 16.sp,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
           ),
         ),
       ),
@@ -437,12 +417,23 @@ class _CodeFieldState extends State<_CodeField> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: focused ? Colors.white : const Color(0xFFF5F5F7),
+        color: focused ? Colors.white : Ax.fill,
         borderRadius: BorderRadius.circular(4.w),
         border: Border.all(
-          color: focused ? kBrandOrange : const Color(0xFFE5E5EA),
+          color: focused ? kBrandOrange : Ax.line,
           width: focused ? 1.6 : 1,
         ),
+        // A soft orange halo on focus, so the field that is waiting for
+        // input is unmistakable.
+        boxShadow: focused
+            ? [
+                BoxShadow(
+                  color: kBrandOrange.withValues(alpha: 0.16),
+                  blurRadius: 0,
+                  spreadRadius: 4,
+                ),
+              ]
+            : const [],
       ),
       padding: EdgeInsets.symmetric(horizontal: 5.w),
       child: TextFormField(
@@ -457,14 +448,14 @@ class _CodeFieldState extends State<_CodeField> {
         style: TextStyle(
           fontSize: 22.sp,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFF0D0D0F),
+          color: Ax.ink,
           letterSpacing: 6,
         ),
         cursorColor: kBrandOrange,
         decoration: InputDecoration(
           hintText: '1001',
           hintStyle: TextStyle(
-            color: const Color(0xFFC7C7CC),
+            color: Ax.faint,
             fontSize: 22.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: 6,
@@ -512,11 +503,12 @@ class _ContinueButton extends StatelessWidget {
         // taking the tap away would silently change behaviour.
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: enabled
-              ? kBrandOrange
-              : kBrandOrange.withValues(alpha: 0.35),
-          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
-          foregroundColor: Colors.white,
+          // Waiting for a code: a quiet grey pill with readable text, not
+          // a washed-out orange with white on it (which read as nothing).
+          // Ready: orange with navy — white on this orange is 2.8:1.
+          backgroundColor: enabled ? kBrandOrange : Ax.fill,
+          disabledBackgroundColor: Ax.fill,
+          foregroundColor: enabled ? Ax.onOrange : Ax.muted,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(99),
@@ -527,7 +519,7 @@ class _ContinueButton extends StatelessWidget {
                 width: 5.w,
                 height: 5.w,
                 child: const CircularProgressIndicator(
-                  color: Colors.white,
+                  color: Ax.ink,
                   strokeWidth: 2,
                 ),
               )

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/image_decode.dart';
 import 'splash_screen.dart' show kBrandOrange;
 
@@ -176,7 +177,29 @@ class _OnboardingViewState extends State<OnboardingView> {
               child: Column(
                 children: [
                   SizedBox(height: 2.h),
-                  _ProgressBar(count: _slides.length, current: _currentPage),
+                  // Skip shares the progress bar's row. It used to be pinned
+                  // over the top corner on its own, where it landed on the
+                  // first segments of the bar and read as a smudge on it.
+                  SizedBox(
+                    height: 5.h,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _ProgressBar(
+                            count: _slides.length,
+                            current: _currentPage,
+                          ),
+                        ),
+                        if (!_isWelcome) ...[
+                          SizedBox(width: 3.w),
+                          _SkipPill(
+                            label: isAr ? 'تخطّي' : 'Skip',
+                            onTap: _finish,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                   const Spacer(),
 
                   // The welcome page carries the logo above its wordmark.
@@ -215,29 +238,6 @@ class _OnboardingViewState extends State<OnboardingView> {
             ),
           ),
 
-          // ── Skip ─────────────────────────────────────────────────────────
-          if (!_isWelcome)
-            Positioned(
-              top: 0,
-              right: isAr ? null : 4.w,
-              left: isAr ? 4.w : null,
-              child: SafeArea(
-                child: TextButton(
-                  onPressed: _finish,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white70,
-                    padding: EdgeInsets.symmetric(horizontal: 3.w),
-                  ),
-                  child: Text(
-                    isAr ? 'تخطّي' : 'Skip',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -340,12 +340,22 @@ class _SlideCopy extends StatelessWidget {
           // The welcome tagline is a backronym of N-E-X-U-S, so it stays in
           // English and left-to-right even in the Arabic UI.
           textDirection: isWelcome ? TextDirection.ltr : null,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w500,
-            height: 1.6,
-            color: Colors.white.withValues(alpha: 0.82),
-          ),
+          // The welcome tagline is a spaced-out signature under the
+          // wordmark; the feature pages get a readable body line.
+          style: isWelcome
+              ? TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                  letterSpacing: 1.6,
+                  color: Colors.white.withValues(alpha: 0.66),
+                )
+              : TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
+                  height: 1.65,
+                  color: Colors.white.withValues(alpha: 0.84),
+                ),
         ),
       ],
     );
@@ -368,7 +378,8 @@ class _WelcomeActions extends StatelessWidget {
             onPressed: onStart,
             style: ElevatedButton.styleFrom(
               backgroundColor: kBrandOrange,
-              foregroundColor: Colors.white,
+              // Navy, not white: white on this orange is 2.8:1.
+              foregroundColor: Ax.onOrange,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(99),
@@ -449,7 +460,7 @@ class _PagerControls extends StatelessWidget {
               onPressed: onNext,
               style: ElevatedButton.styleFrom(
                 backgroundColor: kBrandOrange,
-                foregroundColor: Colors.white,
+                foregroundColor: Ax.onOrange,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(99),
@@ -494,12 +505,46 @@ class _CircleButton extends StatelessWidget {
       width: 14.w,
       height: 6.4.h,
       child: Material(
-        color: filled ? kBrandOrange : Colors.white.withValues(alpha: 0.14),
-        shape: const CircleBorder(),
+        color: filled ? kBrandOrange : Colors.white.withValues(alpha: 0.12),
+        shape: CircleBorder(
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Icon(icon, color: Colors.white, size: 15.sp),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Skip", as a small frosted pill at the end of the progress row.
+class _SkipPill extends StatelessWidget {
+  const _SkipPill({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.14),
+      shape: StadiumBorder(
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.9.h),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );

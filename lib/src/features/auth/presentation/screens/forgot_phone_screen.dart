@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
@@ -372,6 +373,9 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
+          // No grey wash when the form scrolls under the bar.
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
           leadingWidth: 16.w,
           leading: IconButton(
             // arrow_back carries matchTextDirection — Flutter mirrors it for
@@ -380,13 +384,13 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Color(0xFFF5F5F7),
+                color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.arrow_back_rounded,
                 size: 15.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
               ),
             ),
             onPressed: () {
@@ -491,7 +495,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           child: _resendSeconds > 0
               ? Text(
                   'otp_resend_in_seconds'.trP(context, {'seconds': _resendSeconds}),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF6E6E73)),
+                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                 )
               : TextButton(
                   onPressed: _isLoading ? null : () => _sendOtp(isResend: true),
@@ -499,8 +503,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
                     'otp_resend_code'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: kBrandOrange,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.orangeText,
                     ),
                   ),
                 ),
@@ -559,7 +563,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           style: TextStyle(
             fontSize: 24.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0D0D0F),
+            color: Ax.ink,
             height: 1.25,
             letterSpacing: -0.3,
           ),
@@ -567,7 +571,12 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         SizedBox(height: 1.h),
         Text(
           subtitle,
-          style: TextStyle(fontSize: 13.sp, height: 1.6, color: const Color(0xFF6E6E73)),
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+            height: 1.6,
+            color: Ax.muted,
+          ),
         ),
       ],
     );
@@ -587,7 +596,11 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       inputFormatters: formatters,
       textDirection: TextDirection.ltr,
       cursorColor: kBrandOrange,
-      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF0D0D0F)),
+      style: TextStyle(
+        fontSize: 15.sp,
+        fontWeight: FontWeight.w600,
+        color: Ax.ink,
+      ),
       decoration: _decoration(label: label, hint: hint, prefix: Icon(icon)),
     );
   }
@@ -603,7 +616,11 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       obscureText: !show,
       textDirection: TextDirection.ltr,
       cursorColor: kBrandOrange,
-      style: TextStyle(fontSize: 15.sp, color: const Color(0xFF0D0D0F)),
+      style: TextStyle(
+        fontSize: 15.sp,
+        fontWeight: FontWeight.w600,
+        color: Ax.ink,
+      ),
       decoration: _decoration(
         label: label,
         hint: '••••••',
@@ -623,7 +640,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     Widget? suffix,
   }) {
     final radius = BorderRadius.all(Radius.circular(3.5.w));
-    const side   = BorderSide(color: Color(0xFFE5E5EA));
+    const side   = BorderSide(color: Ax.line);
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -631,16 +648,19 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       suffixIcon: suffix,
       // The label sits ON the border once it floats, so it has to be the same
       // colour as the ring it interrupts.
+      // The deep orange: the floating label is text, and #F97316 as text
+      // on white is 2.8:1.
       floatingLabelStyle: const TextStyle(
-        color: kBrandOrange,
+        color: Ax.orangeText,
         fontWeight: FontWeight.w700,
       ),
-      labelStyle: const TextStyle(color: Color(0xFF6E6E73)),
-      hintStyle: const TextStyle(color: Color(0xFFB0B0B5)),
-      prefixIconColor: const Color(0xFF8E8E93),
-      suffixIconColor: const Color(0xFF8E8E93),
+      labelStyle: const TextStyle(color: Ax.muted),
+      hintStyle: const TextStyle(color: Ax.faint),
+      prefixIconColor: Ax.muted,
+      suffixIconColor: Ax.muted,
       filled: true,
-      fillColor: const Color(0xFFF5F5F7),
+      fillColor: Ax.fill,
+      contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
       border:        OutlineInputBorder(borderRadius: radius, borderSide: side),
       enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: side),
       focusedBorder: OutlineInputBorder(
@@ -657,7 +677,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       child: Text(
         _error!,
         style: TextStyle(
-          color: const Color(0xFFE53935),
+          color: Ax.danger,
           fontSize: 13.sp,
           fontWeight: FontWeight.w600,
         ),
@@ -672,19 +692,20 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         onPressed: _isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: kBrandOrange,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
+          // Navy: white on this orange is 2.8:1.
+          foregroundColor: Ax.onOrange,
+          disabledBackgroundColor: Ax.fill,
           elevation: 0,
-          padding: EdgeInsets.symmetric(vertical: 2.1.h),
+          padding: EdgeInsets.symmetric(vertical: 2.2.h),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
         ),
         child: _isLoading
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Ax.ink),
               )
-            : Text(label, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+            : Text(label, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
       ),
     );
   }
@@ -707,7 +728,7 @@ class _StepBar extends StatelessWidget {
             height: 0.5.h,
             margin: EdgeInsetsDirectional.only(end: i == total - 1 ? 0 : 1.5.w),
             decoration: BoxDecoration(
-              color: done ? kBrandOrange : const Color(0xFFE5E5EA),
+              color: done ? kBrandOrange : Ax.line,
               borderRadius: BorderRadius.circular(99),
             ),
           ),
