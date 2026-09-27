@@ -79,23 +79,10 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Ax.ink,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        // A warm orange glow behind the mark, fading to plain navy at the
-        // edges — the edges must stay exactly Ax.ink (#0B1B3F) so the
-        // hand-off from the native launch screen (flutter_native_splash in
-        // pubspec.yaml, same colour) shows no seam.
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.12),
-            radius: 0.8,
-            colors: [
-              kBrandOrange.withValues(alpha: 0.22),
-              kBrandOrange.withValues(alpha: 0),
-            ],
-          ),
-        ),
+      // Plain navy, no glow — the same colour as the native launch screen
+      // (flutter_native_splash in pubspec.yaml), so the hand-off shows no
+      // seam.
+      body: SizedBox.expand(
         child: SafeArea(
           child: Center(
             child: AnimatedBuilder(
@@ -139,12 +126,6 @@ class _SplashScreenState extends State<SplashScreen>
                       color: Colors.white,
                       letterSpacing: 4,
                       height: 1.05,
-                      shadows: [
-                        Shadow(
-                          color: kBrandOrange.withValues(alpha: 0.25),
-                          blurRadius: 28,
-                        ),
-                      ],
                     ),
                   ),
                   SizedBox(height: 1.6.h),
