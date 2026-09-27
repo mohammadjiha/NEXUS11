@@ -8,6 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../wearables/presentation/screens/connect_device_screen.dart';
 import '../../providers/fitness_score_provider.dart';
 import 'bmi_detail_screen.dart';
@@ -15,10 +16,10 @@ import 'calorie_detail_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
 
-const Color _kInk = Color(0xFF0D0D0F);
-const Color _kMuted = Color(0xFF8A8A90);
-const Color _kFill = Color(0xFFF5F5F7);
-const Color _kGrid = Color(0xFFE5E5EA);
+const Color _kInk = Ax.ink;
+const Color _kMuted = Ax.muted;
+const Color _kFill = Ax.fill;
+const Color _kGrid = Ax.line;
 
 /// One colour per axis, used everywhere that axis appears.
 ///
@@ -37,7 +38,8 @@ const Color _kGrid = Color(0xFFE5E5EA);
 /// red already used for the pulse, and so on.
 const Map<ScoreAxis, Color> _kAxisColors = {
   ScoreAxis.calorie: kBrandOrange,
-  ScoreAxis.bmi: NexusPalette.ink,
+  // Body blue, as on the home screen's weight card (was ink — black).
+  ScoreAxis.bmi: Ax.blue,
   ScoreAxis.bpm: NexusPalette.bad,
   ScoreAxis.hydration: NexusPalette.water,
   ScoreAxis.sleep: NexusPalette.protein,
@@ -275,7 +277,8 @@ class _NotEnoughData extends StatelessWidget {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: kBrandOrange,
-                foregroundColor: Colors.white,
+                // Navy on orange (6:1); white was 2.8:1.
+                foregroundColor: Ax.onOrange,
                 elevation: 0,
                 padding: EdgeInsets.symmetric(vertical: 1.8.h),
                 shape: RoundedRectangleBorder(

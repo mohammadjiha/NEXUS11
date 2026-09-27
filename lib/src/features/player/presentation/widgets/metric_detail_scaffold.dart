@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../providers/dashboard_providers.dart';
 
-const Color kMdInk = Color(0xFF0D0D0F);
-const Color kMdMuted = Color(0xFF8A8A90);
-const Color kMdFill = Color(0xFFF5F5F7);
-const Color kMdLine = Color(0xFFE5E5EA);
+// The player palette, under the names these screens already use.
+const Color kMdInk = Ax.ink;
+const Color kMdMuted = Ax.muted;
+const Color kMdFill = Ax.fill;
+const Color kMdLine = Ax.line;
 
 /// Shared chrome for the four metric-detail screens (BMI, hydration, calories,
 /// macros).
@@ -53,14 +55,15 @@ class MetricDetailScaffold extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
               child: Row(
                 children: [
-                  GestureDetector(
+                  Pressable(
                     onTap: () => Navigator.pop(context),
                     child: Container(
                       width: 11.w,
                       height: 11.w,
-                      decoration: const BoxDecoration(
-                        color: kMdFill,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
                         shape: BoxShape.circle,
+                        boxShadow: Ax.cardShadow,
                       ),
                       // Mirrors itself under an RTL Directionality.
                       child: Icon(
@@ -202,14 +205,18 @@ class MetricRangeTabs extends StatelessWidget {
           children: [
             for (final range in ranges)
               Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: Pressable(
                   onTap: () => onChanged(range),
-                  child: Container(
+                  // The same segmented control as the home screen: the
+                  // chosen span is a white pill on the track. The solid
+                  // black pill was the darkest thing on these pages.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     padding: EdgeInsets.symmetric(vertical: 1.1.h),
                     decoration: BoxDecoration(
-                      color: selected == range ? kMdInk : Colors.transparent,
+                      color: selected == range ? Colors.white : Colors.transparent,
                       borderRadius: BorderRadius.circular(3.w),
+                      boxShadow: selected == range ? Ax.cardShadow : const [],
                     ),
                     alignment: Alignment.center,
                     child: Text(
@@ -217,7 +224,7 @@ class MetricRangeTabs extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: selected == range ? Colors.white : kMdMuted,
+                        color: selected == range ? kMdInk : kMdMuted,
                       ),
                     ),
                   ),
@@ -254,7 +261,16 @@ class MetricEmptyState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 26.sp, color: kBrandOrange),
+          Container(
+            width: 16.w,
+            height: 16.w,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: Ax.cardShadow,
+            ),
+            child: Icon(icon, size: 22.sp, color: Ax.orangeText),
+          ),
           SizedBox(height: 1.4.h),
           Text(
             title,

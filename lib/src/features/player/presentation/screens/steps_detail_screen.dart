@@ -9,6 +9,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../widgets/metric_detail_scaffold.dart';
@@ -54,7 +55,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
 
   /// Tile colours, taken straight from the reference: warm for energy, neutral
   /// for distance, blue for time.
-  static const _kTimeBlue = Color(0xFF2563EB);
+  static const _kTimeBlue = Ax.blue;
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +207,12 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            loading && steps == 0 ? '—' : _grouped(steps),
+            // '0', not '—': an em dash at 38sp black set as a solid bar.
+            loading && steps == 0 ? '0' : _grouped(steps),
             style: TextStyle(
               fontSize: _kBigNumber.sp,
               fontWeight: FontWeight.w900,
-              color: kMdInk,
+              color: loading && steps == 0 ? kMdLine : kMdInk,
               letterSpacing: -1.5,
               height: 1,
             ),
@@ -287,12 +289,18 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         Container(
           width: 13.w,
           height: 13.w,
+          // Tinted tile, coloured glyph — three SOLID tiles in orange, grey
+          // and royal blue read as three unrelated buttons.
           decoration: BoxDecoration(
-            color: color,
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(4.w),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: 17.sp, color: Colors.white),
+          child: Icon(
+            icon,
+            size: 17.sp,
+            color: color == kBrandOrange ? Ax.orangeText : color,
+          ),
         ),
         SizedBox(height: 1.2.h),
         FittedBox(
@@ -302,7 +310,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             style: TextStyle(
               fontSize: _kTileValue.sp,
               fontWeight: FontWeight.w900,
-              color: kMdInk,
+              // A missing figure is light, not a heavy black dash.
+              color: value == '--' ? kMdLine : kMdInk,
               height: 1.1,
             ),
           ),
@@ -417,8 +426,9 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           child: Container(
             padding: EdgeInsets.symmetric(vertical: 1.1.h),
             decoration: BoxDecoration(
-              color: selected ? kMdInk : Colors.transparent,
+              color: selected ? Colors.white : Colors.transparent,
               borderRadius: BorderRadius.circular(3.w),
+              boxShadow: selected ? Ax.cardShadow : const [],
             ),
             alignment: Alignment.center,
             child: Text(
@@ -426,7 +436,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : kMdMuted,
+                color: selected ? kMdInk : kMdMuted,
               ),
             ),
           ),
@@ -437,7 +447,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     return Container(
       padding: EdgeInsets.all(1.2.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: kMdFill,
         borderRadius: BorderRadius.circular(4.w),
       ),
       // Pinned LTR: these are a left-to-right time axis in Latin script, and

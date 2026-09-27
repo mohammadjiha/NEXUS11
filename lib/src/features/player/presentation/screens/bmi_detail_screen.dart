@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/metric_history_provider.dart';
 import '../widgets/metric_detail_scaffold.dart';
@@ -18,8 +19,13 @@ import '../widgets/metric_detail_scaffold.dart';
 class BmiDetailScreen extends ConsumerWidget {
   const BmiDetailScreen({super.key});
 
-  static const _under = Color(0xFF2563EB);
-  static const _normal = Color(0xFF141416);
+  // Four bands, four meanings: blue under, GREEN normal (it was black —
+  // "healthy" in the colour of nothing), orange over, red obese (it was a
+  // faded orange, one step from "over").
+  static const _under = Ax.blue;
+  static const _normal = Ax.good;
+  static const _over = Ax.orange;
+  static const _obese = Ax.danger;
 
   /// Exposed so _BandLegend can name the same colours the bar paints — one
   /// source, so the dot beside "Normal" can never drift from the segment.
@@ -35,9 +41,10 @@ class BmiDetailScreen extends ConsumerWidget {
     return MetricDetailScaffold(
       title: L.t('BMI Index', 'مؤشر الكتلة'),
       icon: Icons.monitor_weight_rounded,
-      iconColor: kBrandOrange,
+      iconColor: Ax.orangeText,
       value: bmi > 0 ? bmi.toStringAsFixed(1) : '--',
-      unit: 'pt',
+      // BMI has no unit; the "pt" that was here read as "points".
+      unit: '',
       caption: _verdict(bmi),
       children: [
         // ── Scale ────────────────────────────────────────────────────────────
@@ -113,7 +120,7 @@ class BmiDetailScreen extends ConsumerWidget {
   static Color bandColor(BmiBand band) => switch (band) {
     BmiBand.under => _under,
     BmiBand.normal => _normal,
-    BmiBand.over => kBrandOrange,
+    BmiBand.over => _over,
     BmiBand.unknown => kMdLine,
   };
 
@@ -265,7 +272,7 @@ class BmiDetailScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: inRange ? const Color(0xFF2E9E5B) : kBrandOrange,
+                color: inRange ? Ax.goodText : Ax.orangeText,
               ),
             ),
           ],
@@ -305,7 +312,7 @@ class BmiDetailScreen extends ConsumerWidget {
               child: Icon(
                 Icons.edit_rounded,
                 size: 14.sp,
-                color: kBrandOrange,
+                color: Ax.orangeText,
               ),
             ),
           ],
@@ -334,9 +341,9 @@ class _BandLegend extends StatelessWidget {
           'under 18.5', 'أقل من 18.5', bmi > 0 && bmi < 18.5),
       _Band(BmiDetailScreen.normalColor, L.t('Normal', 'طبيعي'),
           '18.5 – 24.9', '18.5 – 24.9', bmi >= 18.5 && bmi < 25),
-      _Band(kBrandOrange, L.t('Overweight', 'زيادة وزن'),
+      _Band(BmiDetailScreen._over, L.t('Overweight', 'زيادة وزن'),
           '25 – 29.9', '25 – 29.9', bmi >= 25 && bmi < 30),
-      _Band(kBrandOrange.withValues(alpha: 0.55), L.t('Obese', 'سمنة'),
+      _Band(BmiDetailScreen._obese, L.t('Obese', 'سمنة'),
           '30 and above', '30 فأعلى', bmi >= 30),
     ];
 
@@ -377,13 +384,13 @@ class _BandLegend extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 2.4.w, vertical: 0.3.h),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Ax.ink,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
                       L.t('You', 'أنت'),
                       style: TextStyle(
-                        fontSize: 10.5.sp,
+                        fontSize: 11.5.sp,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
@@ -460,8 +467,8 @@ class _BandScale extends StatelessWidget {
                           // Widths are the real band spans across 15–35.
                           _seg(3.5, BmiDetailScreen._under, isFirst: true),
                           _seg(6.5, BmiDetailScreen._normal),
-                          _seg(5, kBrandOrange),
-                          _seg(5, kBrandOrange.withValues(alpha: 0.55),
+                          _seg(5, BmiDetailScreen._over),
+                          _seg(5, BmiDetailScreen._obese,
                               isLast: true),
                         ],
                       ),
@@ -568,9 +575,12 @@ class _HistoryGrid extends StatelessWidget {
                 child: Text(
                   '${day.date.day}',
                   style: TextStyle(
-                    fontSize: 10.5.sp,
+                    fontSize: 11.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    // Navy on the orange day, white on the others.
+                    color: day.band == BmiBand.over
+                        ? Ax.onOrange
+                        : Colors.white,
                   ),
                 ),
               ),
@@ -608,14 +618,14 @@ class _LogWeightButton extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, color: Colors.white, size: 18.sp),
+            Icon(Icons.add_rounded, color: Ax.onOrange, size: 18.sp),
             SizedBox(width: 2.5.w),
             Text(
               L.t("Log today's weight", 'سجّل وزن اليوم'),
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: Ax.onOrange,
               ),
             ),
           ],
@@ -892,7 +902,7 @@ class _NumberSheetState extends State<_NumberSheet> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFFC7433F),
+                color: Ax.danger,
               ),
             ),
           ],
@@ -913,7 +923,7 @@ class _NumberSheetState extends State<_NumberSheet> {
                       height: 5.w,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Ax.onOrange,
                       ),
                     )
                   : Text(
@@ -921,7 +931,7 @@ class _NumberSheetState extends State<_NumberSheet> {
                       style: TextStyle(
                         fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: Ax.onOrange,
                       ),
                     ),
             ),

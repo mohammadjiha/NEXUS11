@@ -133,68 +133,131 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(NxRadius.sheet),
+        ),
       ),
       builder: (sheetCtx) {
+        // One row shape for every option: icon in a tinted disc, title,
+        // one quiet line under it. The old ListTiles had bare icons in three
+        // colours (ink, iOS blue, ink) and subtitles too small to read.
+        Widget row({
+          required IconData icon,
+          required String title,
+          String? subtitle,
+          required VoidCallback onTap,
+        }) => Pressable(
+          scale: 0.98,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: NxSpace.gutter,
+              vertical: NxSpace.sm,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 11.w,
+                  height: 11.w,
+                  decoration: const BoxDecoration(
+                    color: Ax.orangeBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: Ax.orangeText, size: NxIconSize.sm),
+                ),
+                SizedBox(width: NxSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: Ax.heading),
+                      if (subtitle != null)
+                        Text(subtitle, style: Ax.caption),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: NxIconSize.xs * 0.8,
+                  color: Ax.faint,
+                ),
+              ],
+            ),
+          ),
+        );
+
         return SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(height: 1.h),
-              ListTile(
-                leading: const Icon(Icons.add_comment_rounded,
-                    color: Ax.ink),
-                title: Text('ai_chat_new'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
-                subtitle: Text('ai_chat_new_desc'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 12.sp, color: Ax.muted)),
+              SizedBox(height: NxSpace.sm),
+              Center(
+                child: Container(
+                  width: 12.w,
+                  height: 1.2.w,
+                  decoration: BoxDecoration(
+                    color: Ax.line,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              SizedBox(height: NxSpace.xs),
+              row(
+                icon: Icons.add_comment_rounded,
+                title: 'ai_chat_new'.tr(sheetCtx),
+                subtitle: 'ai_chat_new_desc'.tr(sheetCtx),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _newChat();
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.ios_share_rounded,
-                    color: Ax.blueText),
-                title: Text('ai_chat_share'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
-                subtitle: Text('ai_chat_share_desc'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 12.sp, color: Ax.muted)),
+              row(
+                icon: Icons.ios_share_rounded,
+                title: 'ai_chat_share'.tr(sheetCtx),
+                subtitle: 'ai_chat_share_desc'.tr(sheetCtx),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _shareChat();
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.record_voice_over_rounded,
-                    color: Ax.ink),
-                title: Text('ai_chat_tone'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 15.sp, fontWeight: FontWeight.w700)),
-                subtitle: Text('ai_tone_$_tone'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 12.sp, color: Ax.ink)),
+              row(
+                icon: Icons.record_voice_over_rounded,
+                title: 'ai_chat_tone'.tr(sheetCtx),
+                subtitle: 'ai_tone_$_tone'.tr(sheetCtx),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _pickTone();
                 },
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading:
-                    const Icon(Icons.close_rounded, color: Ax.muted),
-                title: Text('cancel'.tr(sheetCtx),
-                    style: TextStyle(
-                        fontSize: 15.sp, fontWeight: FontWeight.w600)),
-                onTap: () => Navigator.pop(sheetCtx),
+              // "Cancel" as a plain full-width text button, not a fourth
+              // option dressed like the other three.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  NxSpace.gutter,
+                  NxSpace.xs,
+                  NxSpace.gutter,
+                  NxSpace.sm,
+                ),
+                child: Pressable(
+                  onTap: () => Navigator.pop(sheetCtx),
+                  child: Container(
+                    width: double.infinity,
+                    height: 12.w,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Ax.fill,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      'cancel'.tr(sheetCtx),
+                      style: Ax.heading.copyWith(color: Ax.inkSoft),
+                    ),
+                  ),
+                ),
               ),
-              SizedBox(height: 1.h),
             ],
           ),
         );

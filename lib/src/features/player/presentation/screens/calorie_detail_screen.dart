@@ -232,7 +232,7 @@ class _CalorieAreaPainter extends CustomPainter {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Colors.white,
+          color: Color(0xFF0B1B3F), // navy on the orange tag (white was 2.8:1)
         ),
       ),
       textDirection: TextDirection.ltr,
