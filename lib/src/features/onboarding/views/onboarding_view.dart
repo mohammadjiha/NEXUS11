@@ -136,7 +136,7 @@ class _OnboardingViewState extends State<OnboardingView> {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Ax.ink,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -152,18 +152,21 @@ class _OnboardingViewState extends State<OnboardingView> {
           // The photos are already dark at the bottom; this only guarantees it.
           // Without it a lighter image (the food one runs brightest) would put
           // white text on a mid-grey background.
-          const IgnorePointer(
+          //
+          // Navy, not black: the pages fade into the splash screen's colour,
+          // so splash → onboarding reads as one continuous brand surface.
+          IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.0, 0.42, 0.68, 1.0],
+                  stops: const [0.0, 0.4, 0.66, 1.0],
                   colors: [
-                    Color(0x66000000),
-                    Color(0x00000000),
-                    Color(0xCC000000),
-                    Color(0xF2000000),
+                    Ax.ink.withValues(alpha: 0.55),
+                    Ax.ink.withValues(alpha: 0),
+                    Ax.ink.withValues(alpha: 0.85),
+                    Ax.ink,
                   ],
                 ),
               ),
@@ -206,13 +209,15 @@ class _OnboardingViewState extends State<OnboardingView> {
                   if (_isWelcome) ...[
                     Image.asset(
                       'assets/images/nexus_logo_white.png',
-                      width: 16.w,
-                      height: 16.w,
-                      cacheWidth: decodePx(context, 16.w),
+                      width: 18.w,
+                      height: 18.w,
+                      cacheWidth: decodePx(context, 18.w),
+                      // Orange, as on the splash screen.
+                      color: kBrandOrange,
                       errorBuilder: (_, _, _) => Icon(
                         Icons.fitness_center_rounded,
                         size: 14.w,
-                        color: Colors.white,
+                        color: kBrandOrange,
                       ),
                     ),
                     SizedBox(height: 2.5.h),
@@ -269,7 +274,7 @@ class _SlideImage extends StatelessWidget {
         );
       },
       // A missing file must not leave a blank screen with unreadable text.
-      errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF141414)),
+      errorBuilder: (_, _, _) => const ColoredBox(color: Ax.ink),
     );
   }
 }
@@ -291,7 +296,9 @@ class _ProgressBar extends StatelessWidget {
             height: 0.45.h,
             margin: EdgeInsets.symmetric(horizontal: 0.6.w),
             decoration: BoxDecoration(
-              color: done ? Colors.white : Colors.white.withValues(alpha: 0.28),
+              color: done
+                  ? kBrandOrange
+                  : Colors.white.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -315,47 +322,44 @@ class _SlideCopy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final align = isWelcome ? TextAlign.center : TextAlign.start;
+    if (isWelcome) return const _WelcomeWordmark();
+
+    const align = TextAlign.start;
 
     return Column(
-      crossAxisAlignment: isWelcome
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           isAr ? slide.titleAr : slide.titleEn,
           textAlign: align,
           style: TextStyle(
-            fontSize: isWelcome ? 30.sp : 26.sp,
+            fontSize: 26.sp,
             fontWeight: FontWeight.w800,
             color: Colors.white,
             height: 1.2,
-            letterSpacing: isWelcome ? 1.5 : -0.3,
+            letterSpacing: -0.3,
           ),
         ),
-        SizedBox(height: 1.6.h),
+        SizedBox(height: 1.2.h),
+        // The splash screen's orange rule, carried onto every page.
+        Container(
+          width: 10.w,
+          height: 3.5,
+          decoration: BoxDecoration(
+            color: kBrandOrange,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        SizedBox(height: 1.4.h),
         Text(
           isAr ? slide.descAr : slide.descEn,
           textAlign: align,
-          // The welcome tagline is a backronym of N-E-X-U-S, so it stays in
-          // English and left-to-right even in the Arabic UI.
-          textDirection: isWelcome ? TextDirection.ltr : null,
-          // The welcome tagline is a spaced-out signature under the
-          // wordmark; the feature pages get a readable body line.
-          style: isWelcome
-              ? TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                  letterSpacing: 1.6,
-                  color: Colors.white.withValues(alpha: 0.66),
-                )
-              : TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
-                  height: 1.65,
-                  color: Colors.white.withValues(alpha: 0.84),
-                ),
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+            height: 1.65,
+            color: Colors.white.withValues(alpha: 0.84),
+          ),
         ),
       ],
     );
@@ -547,6 +551,77 @@ class _SkipPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The welcome page's copy: the splash screen's wordmark, rule and backronym,
+/// so the first onboarding page picks up exactly where the splash left off.
+class _WelcomeWordmark extends StatelessWidget {
+  const _WelcomeWordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          'NEXUS',
+          style: TextStyle(
+            fontSize: 34.sp,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            letterSpacing: 4,
+            height: 1.05,
+          ),
+        ),
+        SizedBox(height: 1.6.h),
+        Container(
+          width: 12.w,
+          height: 3.5,
+          decoration: BoxDecoration(
+            color: kBrandOrange,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        SizedBox(height: 1.6.h),
+        // A backronym of the name, so it stays in English and left to right
+        // in both locales; the initials in orange spell N-E-X-U-S.
+        Text.rich(
+          TextSpan(
+            children: [
+              for (final word in const [
+                'Never',
+                'Ending',
+                'Xcellence',
+                'Until',
+                'Success',
+              ]) ...[
+                TextSpan(
+                  text: word.substring(0, 1),
+                  style: const TextStyle(
+                    color: kBrandOrange,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                TextSpan(
+                  text: word == 'Success'
+                      ? word.substring(1)
+                      : '${word.substring(1)} ',
+                ),
+              ],
+            ],
+          ),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w700,
+            color: Colors.white.withValues(alpha: 0.9),
+            letterSpacing: 0.5,
+            height: 1.35,
+          ),
+        ),
+      ],
     );
   }
 }
