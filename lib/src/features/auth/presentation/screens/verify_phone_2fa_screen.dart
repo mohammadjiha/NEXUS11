@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
 import '../../../../core/utils/otp_rate_limiter.dart';
@@ -330,11 +331,15 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         ),
         title: Text(
           'otp_abort_title'.tr(ctx),
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
+          style: TextStyle(
+            fontSize: 17.sp,
+            fontWeight: FontWeight.w900,
+            color: Ax.ink,
+          ),
         ),
         content: Text(
           'otp_abort_body'.tr(ctx),
-          style: TextStyle(fontSize: 13.5.sp, height: 1.5),
+          style: TextStyle(fontSize: 14.sp, height: 1.55, color: Ax.inkSoft),
         ),
         actions: [
           TextButton(
@@ -344,7 +349,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF6E6E73),
+                color: Ax.muted,
               ),
             ),
           ),
@@ -355,7 +360,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: const Color(0xFFF97316),
+                color: Ax.orangeText,
               ),
             ),
           ),
@@ -432,7 +437,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           width: 11.w,
                           height: 11.w,
                           decoration: const BoxDecoration(
-                            color: Color(0xFFF5F5F7),
+                            color: Ax.fill,
                             shape: BoxShape.circle,
                           ),
                           // arrow_back carries matchTextDirection — Flutter
@@ -440,52 +445,79 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           child: Icon(
                             Icons.arrow_back_rounded,
                             size: 15.sp,
-                            color: const Color(0xFF1C1C1E),
+                            color: Ax.ink,
                           ),
                         ),
                       ),
                       SizedBox(height: 4.h),
 
-                      // ── Shield icon ───────────────────────────────────────────────
+                      // ── Shield ────────────────────────────────────────────
                       Container(
-                        width: 16.w,
-                        height: 16.w,
+                        width: 18.w,
+                        height: 18.w,
                         decoration: BoxDecoration(
-                          color: kBrandOrange.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4.w),
+                          color: Ax.orangeBg,
+                          borderRadius: BorderRadius.circular(5.w),
+                          border: Border.all(
+                            color: kBrandOrange.withValues(alpha: 0.18),
+                          ),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
-                          Icons.shield_outlined,
-                          size: 28.sp,
-                          color: kBrandOrange,
+                          Icons.verified_user_rounded,
+                          size: 26.sp,
+                          color: Ax.orangeText,
                         ),
                       ),
-                      SizedBox(height: 2.h),
+                      SizedBox(height: 2.5.h),
 
-                      // ── Title ─────────────────────────────────────────────────────
+                      // ── Title ─────────────────────────────────────────────
                       Text(
                         'two_factor_verification_title'.tr(context),
                         style: TextStyle(
-                          fontSize: 24.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0D0D0F),
-                          height: 1.25,
+                          fontSize: 26.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.ink,
+                          height: 1.2,
                           letterSpacing: -0.3,
                         ),
                       ),
-                      SizedBox(height: 1.h),
-                      Text(
-                        _phone != null
-                            ? '${'otp_sent_to_prefix'.tr(context)}$_phone'
-                            : 'otp_sending_now'.tr(context),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: const Color(0xFF6E6E73),
-                          height: 1.6,
+                      SizedBox(height: 1.2.h),
+                      // The number is its own bold run, isolated left to
+                      // right. Dropped raw into the Arabic sentence, bidi
+                      // moved its "+" to the far end: "962786996670+".
+                      if (_phone != null)
+                        Text.rich(
+                          TextSpan(
+                            text: 'otp_sent_to_prefix'.tr(context),
+                            children: [
+                              TextSpan(
+                                text: '⁦$_phone⁩',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: Ax.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w500,
+                            color: Ax.muted,
+                            height: 1.6,
+                          ),
+                        )
+                      else
+                        Text(
+                          'otp_sending_now'.tr(context),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w500,
+                            color: Ax.muted,
+                            height: 1.6,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 5.h),
+                      SizedBox(height: 4.5.h),
 
                       // ── Body ─────────────────────────────────────────────────────
                       if (_isLoading && !_otpSent)
@@ -529,85 +561,118 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                 ),
                               ),
                               // Visible digit boxes.
+                              //
+                              // Left to right in both languages. A code is
+                              // read and typed as one number; under the Arabic
+                              // Directionality the first digit landed in the
+                              // right-hand box, so "123456" showed as 654321
+                              // reading the row the way the SMS shows it.
                               ValueListenableBuilder<TextEditingValue>(
                                 valueListenable: _otpCtrl,
                                 builder: (context, value, _) {
                                   final text = value.text;
-                                  return Row(
-                                    children: List.generate(6, (i) {
-                                      final filled = i < text.length;
-                                      final isActive = i == text.length;
-                                      return Expanded(
-                                        child: Padding(
-                                          padding: EdgeInsetsDirectional.only(
-                                            end: i < 5 ? 2.w : 0,
-                                          ),
-                                          child: Container(
-                                            height: 7.h,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF5F5F7),
-                                              borderRadius:
-                                                  BorderRadius.circular(3.w),
-                                              border: Border.all(
-                                                color: isActive
-                                                    ? kBrandOrange
-                                                    : const Color(0xFFE5E5EA),
-                                                width: isActive ? 1.6 : 1,
-                                              ),
+                                  return Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Row(
+                                      children: List.generate(6, (i) {
+                                        final filled = i < text.length;
+                                        final isActive = i == text.length;
+                                        return Expanded(
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              right: i < 5 ? 2.2.w : 0,
                                             ),
-                                            alignment: Alignment.center,
-                                            child: Text(
-                                              filled ? text[i] : '',
-                                              style: TextStyle(
-                                                fontSize: 24.sp,
-                                                fontWeight: FontWeight.w900,
-                                                color: const Color(0xFF0D0D0F),
-                                              ),
+                                            child: _OtpBox(
+                                              digit: filled ? text[i] : null,
+                                              active: isActive,
                                             ),
                                           ),
-                                        ),
-                                      );
-                                    }),
+                                        );
+                                      }),
+                                    ),
                                   );
                                 },
                               ),
                             ],
                           ),
                         ),
-                        SizedBox(height: 1.5.h),
+                        SizedBox(height: 2.h),
 
                         if (_error != null)
-                          Text(
-                            _error!,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: const Color(0xFFE53935),
-                              fontWeight: FontWeight.w600,
+                          Container(
+                            width: double.infinity,
+                            margin: EdgeInsets.only(bottom: 1.5.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 3.5.w,
+                              vertical: 1.2.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Ax.dangerBg,
+                              borderRadius: BorderRadius.circular(3.w),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 16.sp,
+                                  color: Ax.danger,
+                                ),
+                                SizedBox(width: 2.w),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: Ax.danger,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        SizedBox(height: 1.h),
 
-                        // Resend timer
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
+                        // Resend timer — centred under the boxes it belongs
+                        // to, not tucked into a corner in grey.
+                        Center(
                           child: _resendSeconds > 0
-                              ? Text(
-                                  'otp_resend_in_seconds'.trP(context, {'seconds': _resendSeconds}),
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: const Color(0xFF8E8E93),
-                                  ),
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.schedule_rounded,
+                                      size: 15.sp,
+                                      color: Ax.muted,
+                                    ),
+                                    SizedBox(width: 1.5.w),
+                                    Text(
+                                      'otp_resend_in_seconds'.trP(
+                                        context,
+                                        {'seconds': _resendSeconds},
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 13.5.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: Ax.muted,
+                                      ),
+                                    ),
+                                  ],
                                 )
-                              : TextButton(
+                              : TextButton.icon(
                                   onPressed: _isLoading
                                       ? null
                                       : () => _sendOtp(isResend: true),
-                                  child: Text(
+                                  icon: Icon(
+                                    Icons.refresh_rounded,
+                                    size: 17.sp,
+                                    color: Ax.orangeText,
+                                  ),
+                                  label: Text(
                                     'otp_resend_code'.tr(context),
                                     style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: kBrandOrange,
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: Ax.orangeText,
                                     ),
                                   ),
                                 ),
@@ -615,38 +680,43 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         SizedBox(height: 4.h),
 
                         // Confirm button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _isLoading ? null : _verifyOtp,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: kBrandOrange,
-                              disabledBackgroundColor: kBrandOrange.withValues(
-                                alpha: 0.35,
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(99),
+                            boxShadow: _isLoading ? null : Ax.orangeShadow,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _verifyOtp,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: kBrandOrange,
+                                disabledBackgroundColor: Ax.fill,
+                                padding: EdgeInsets.symmetric(vertical: 2.3.h),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                elevation: 0,
                               ),
-                              padding: EdgeInsets.symmetric(vertical: 2.1.h),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              elevation: 0,
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        color: Ax.ink,
+                                        strokeWidth: 2.5,
+                                      ),
+                                    )
+                                  : Text(
+                                      'confirm_and_login'.tr(context),
+                                      style: TextStyle(
+                                        fontSize: 17.sp,
+                                        fontWeight: FontWeight.w800,
+                                        // Navy: white on this orange is 2.8:1.
+                                        color: Ax.onOrange,
+                                      ),
+                                    ),
                             ),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.5,
-                                    ),
-                                  )
-                                : Text(
-                                    'confirm_and_login'.tr(context),
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
                           ),
                         ),
                         SizedBox(height: 1.5.h),
@@ -656,11 +726,15 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           width: double.infinity,
                           child: TextButton(
                             onPressed: _abortAndGoLogin,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                            ),
                             child: Text(
                               'cancel_and_logout'.tr(context),
                               style: TextStyle(
                                 fontSize: 14.sp,
-                                color: const Color(0xFF8E8E93),
+                                fontWeight: FontWeight.w700,
+                                color: Ax.muted,
                               ),
                             ),
                           ),
@@ -674,6 +748,70 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One digit of the code.
+///
+/// Empty boxes sit back on the grey fill; a typed digit gets a white box with
+/// a navy edge; the box waiting for the next digit is outlined in orange with
+/// a soft halo and a caret, so it is obvious where typing lands.
+class _OtpBox extends StatelessWidget {
+  const _OtpBox({required this.digit, required this.active});
+
+  final String? digit;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = digit != null;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      height: 8.h,
+      decoration: BoxDecoration(
+        color: filled || active ? Colors.white : Ax.fill,
+        borderRadius: BorderRadius.circular(3.5.w),
+        border: Border.all(
+          color: active
+              ? kBrandOrange
+              : filled
+                  ? Ax.ink.withValues(alpha: 0.7)
+                  : Ax.line,
+          width: active ? 2 : 1.4,
+        ),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: kBrandOrange.withValues(alpha: 0.16),
+                  spreadRadius: 3,
+                ),
+              ]
+            : filled
+                ? Ax.cardShadow
+                : const [],
+      ),
+      alignment: Alignment.center,
+      child: filled
+          ? Text(
+              digit!,
+              style: TextStyle(
+                fontSize: 26.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+                height: 1,
+              ),
+            )
+          : active
+              ? Container(
+                  width: 2.5,
+                  height: 3.h,
+                  decoration: BoxDecoration(
+                    color: kBrandOrange,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                )
+              : null,
     );
   }
 }

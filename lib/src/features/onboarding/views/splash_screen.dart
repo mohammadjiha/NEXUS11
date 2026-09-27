@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/image_decode.dart';
 
 /// Brand orange, sampled from the design (#F97316).
@@ -78,7 +79,23 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBrandOrange,
-      body: SizedBox.expand(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        // A soft light behind the mark, fading to the plain brand orange at
+        // the edges — the edges must stay exactly #F97316 so the hand-off
+        // from the native launch screen (flutter_native_splash, same colour)
+        // shows no seam.
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.08),
+            radius: 0.85,
+            colors: [
+              Colors.white.withValues(alpha: 0.16),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ),
+        ),
         child: SafeArea(
           child: Center(
             child: AnimatedBuilder(
@@ -117,27 +134,70 @@ class _SplashScreenState extends State<SplashScreen>
                   Text(
                     'NEXUS',
                     style: TextStyle(
-                      fontSize: 30.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 36.sp,
+                      fontWeight: FontWeight.w900,
                       color: Colors.white,
-                      letterSpacing: 1.5,
-                      height: 1.1,
+                      letterSpacing: 4,
+                      height: 1.05,
+                      shadows: [
+                        Shadow(
+                          color: const Color(0xFF7C2D12).withValues(alpha: 0.28),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 1.2.h),
+                  SizedBox(height: 1.6.h),
+                  // A short rule between the wordmark and the tagline.
+                  Container(
+                    width: 10.w,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: Ax.ink,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  SizedBox(height: 1.6.h),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w),
-                    child: Text(
-                      'Never Ending Xcellence Until Success',
+                    padding: EdgeInsets.symmetric(horizontal: 6.w),
+                    // The tagline is a backronym of the name, so it stays in
+                    // English in both locales — translating it would break
+                    // the N-E-X-U-S initials it spells out. The initials are
+                    // set in navy so the backronym actually reads as one;
+                    // navy on this orange is 6:1, and the rest is heavy
+                    // enough to hold up in white.
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          for (final word in const [
+                            'Never',
+                            'Ending',
+                            'Xcellence',
+                            'Until',
+                            'Success',
+                          ]) ...[
+                            TextSpan(
+                              text: word.substring(0, 1),
+                              style: const TextStyle(color: Ax.ink),
+                            ),
+                            // No space after the last word, or the centred
+                            // line sits half a space off-centre.
+                            TextSpan(
+                              text: word == 'Success'
+                                  ? word.substring(1)
+                                  : '${word.substring(1)} ',
+                            ),
+                          ],
+                        ],
+                      ),
                       textAlign: TextAlign.center,
-                      // The tagline is a backronym of the name, so it stays in
-                      // English in both locales — translating it would break
-                      // the N-E-X-U-S initials it spells out.
                       textDirection: TextDirection.ltr,
                       style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.92),
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: 0.6,
                         height: 1.35,
                       ),
                     ),
