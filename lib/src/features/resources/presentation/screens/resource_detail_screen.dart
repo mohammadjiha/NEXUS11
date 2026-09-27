@@ -6,13 +6,12 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
 import 'resources_tab.dart' show ResourceCover;
+import '../../../../core/design/nexus_athletic.dart';
 
 /// One article, workshop or tip, read in full.
 class ResourceDetailScreen extends ConsumerWidget {
@@ -75,7 +74,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
-                    color: NexusPalette.muted,
+                    color: Ax.muted,
                     height: 1.5,
                   ),
                 ),
@@ -158,7 +157,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 24.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                     letterSpacing: -0.8,
                     height: 1.25,
                   ),
@@ -193,7 +192,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 14.5.sp,
                             fontWeight: FontWeight.w500,
-                            color: NexusPalette.ink,
+                            color: Ax.ink,
                             height: 1.85,
                           ),
                         ),
@@ -210,7 +209,7 @@ class ResourceDetailScreen extends ConsumerWidget {
   Widget _chip(String text) => Container(
     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
     decoration: BoxDecoration(
-      color: NexusPalette.fill,
+      color: Ax.fill,
       borderRadius: BorderRadius.circular(99),
     ),
     child: Text(
@@ -218,7 +217,7 @@ class ResourceDetailScreen extends ConsumerWidget {
       style: TextStyle(
         fontSize: 11.5.sp,
         fontWeight: FontWeight.w800,
-        color: NexusPalette.ink,
+        color: Ax.ink,
       ),
     ),
   );
@@ -244,7 +243,7 @@ class ResourceDetailScreen extends ConsumerWidget {
               Icon(
                 liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 size: 15.sp,
-                color: liked ? NexusPalette.bad : NexusPalette.muted,
+                color: liked ? Ax.danger : Ax.muted,
               ),
               SizedBox(width: 1.4.w),
               Text(
@@ -252,7 +251,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
-                  color: liked ? NexusPalette.bad : NexusPalette.muted,
+                  color: liked ? Ax.danger : Ax.muted,
                 ),
               ),
             ],
@@ -260,14 +259,14 @@ class ResourceDetailScreen extends ConsumerWidget {
         ),
         if (item.readMinutes > 0) ...[
           SizedBox(width: 4.w),
-          Icon(Icons.schedule_rounded, size: 14.sp, color: NexusPalette.muted),
+          Icon(Icons.schedule_rounded, size: 14.sp, color: Ax.muted),
           SizedBox(width: 1.4.w),
           Text(
             L.t('${item.readMinutes} min read', 'قراءة ${item.readMinutes} د'),
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: NexusPalette.muted,
+              color: Ax.muted,
             ),
           ),
         ],
@@ -280,7 +279,7 @@ class ResourceDetailScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w600,
-              color: NexusPalette.muted,
+              color: Ax.muted,
             ),
           ),
         ),
@@ -295,7 +294,7 @@ class ResourceDetailScreen extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Row(
@@ -313,7 +312,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                 ? Icon(
                     Icons.person_rounded,
                     size: 20.sp,
-                    color: kBrandOrange,
+                    color: Ax.orangeText,
                   )
                 : Image(
                     image: netImage(item.authorPhotoUrl, cacheWidth: 200),
@@ -323,7 +322,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                     errorBuilder: (_, _, _) => Icon(
                       Icons.person_rounded,
                       size: 20.sp,
-                      color: kBrandOrange,
+                      color: Ax.orangeText,
                     ),
                   ),
           ),
@@ -339,7 +338,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                   ),
                 ),
                 if (item.authorTitle.isNotEmpty) ...[
@@ -351,7 +350,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
-                      color: NexusPalette.muted,
+                      color: Ax.muted,
                     ),
                   ),
                 ],
@@ -385,15 +384,16 @@ class _RoundButton extends StatelessWidget {
         height: 11.w,
         decoration: BoxDecoration(
           color: onImage
-              ? Colors.black.withValues(alpha: 0.35)
-              : NexusPalette.fill,
+              // Darker scrim: at 35% the arrow vanished on a light photo.
+              ? Colors.black.withValues(alpha: 0.50)
+              : Ax.fill,
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
         child: Icon(
           icon,
           size: 17.sp,
-          color: onImage ? Colors.white : NexusPalette.ink,
+          color: onImage ? Colors.white : Ax.ink,
         ),
       ),
     );
