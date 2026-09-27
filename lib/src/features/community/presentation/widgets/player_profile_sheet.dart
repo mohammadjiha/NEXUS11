@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 
 /// One gym member, as another gym member may see them.
 ///
@@ -117,12 +118,12 @@ class PlayerProfileSheet extends ConsumerWidget {
           _grabber(onInk: false),
           SizedBox(height: 3.h),
           Icon(Icons.person_off_outlined,
-              size: 30.sp, color: NexusPalette.line),
+              size: 30.sp, color: Ax.line),
           SizedBox(height: 1.5.h),
           Text(
             L.t('This member is no longer in your gym',
                 'هذا العضو ما عاد بناديك'),
-            style: TextStyle(fontSize: 15.5.sp, color: NexusPalette.muted),
+            style: TextStyle(fontSize: 15.5.sp, color: Ax.muted),
           ),
           SizedBox(height: 6.h),
         ],
@@ -135,7 +136,7 @@ class PlayerProfileSheet extends ConsumerWidget {
             width: 10.w,
             height: 0.5.h,
             decoration: BoxDecoration(
-              color: onInk ? Colors.white54 : NexusPalette.line,
+              color: onInk ? Colors.white54 : Ax.line,
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -185,30 +186,21 @@ class PlayerProfileSheet extends ConsumerWidget {
                         name.isEmpty ? L.t('Player', 'لاعب') : name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 21.sp,
-                          fontWeight: FontWeight.w900,
-                          color: NexusPalette.ink,
-                          letterSpacing: -0.8,
-                          height: 1.2,
-                        ),
+                        style: Ax.display.copyWith(fontSize: 21.sp),
                       ),
                       if (since != null) ...[
                         SizedBox(height: 0.2.h),
                         Text(
                           L.t('Member since $since', 'عضو منذ $since'),
-                          style: TextStyle(
-                            fontSize: 15.5.sp,
-                            color: NexusPalette.muted,
-                          ),
+                          style: Ax.body.copyWith(color: Ax.muted),
                         ),
                       ],
                       if (rank != null) ...[
                         SizedBox(height: 1.2.h),
                         _chip(
                           L.t('Rank $rank', 'المركز $rank'),
-                          const Color(0xFFFDF0E4),
-                          const Color(0xFF8A4B0A),
+                          Ax.orangeBg,
+                          Ax.orangeText,
                         ),
                       ],
                       SizedBox(height: 1.6.h),
@@ -222,12 +214,14 @@ class PlayerProfileSheet extends ConsumerWidget {
     // Stat row — profile_screen's, four across with hairline rules.
     final stats = Transform.translate(
             offset: Offset(0, -4.h),
+            // An inset panel, not a band ruled edge to edge: the two
+            // full-width hairlines cut the sheet in half.
             child: Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: NexusPalette.line),
-                  bottom: BorderSide(color: NexusPalette.line),
-                ),
+              margin: EdgeInsets.symmetric(horizontal: 4.8.w),
+              padding: EdgeInsets.symmetric(vertical: NxSpace.xxs),
+              decoration: BoxDecoration(
+                color: Ax.fill,
+                borderRadius: NxRadius.lgAll,
               ),
               child: Row(
                 children: [
@@ -236,8 +230,10 @@ class PlayerProfileSheet extends ConsumerWidget {
                   _divider(),
                   _stat('${d['currentStreak'] ?? 0}', L.t('Streak', 'تتابع')),
                   _divider(),
+                  // Trophies are the app's orange (the cup icons, the +11
+                  // cup screen) — green here said "success", not "cups".
                   _stat('${d['trophies'] ?? 0}', L.t('Cups', 'كؤوس'),
-                      valColor: NexusPalette.good),
+                      valColor: Ax.orangeText),
                   _divider(),
                   _stat('${d['strengthPoints'] ?? 0}', L.t('Strength', 'قوة')),
                 ],
@@ -254,19 +250,31 @@ class PlayerProfileSheet extends ConsumerWidget {
                 children: [
                   Text(
                     L.t('Personal records', 'الأرقام القياسية'),
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w900,
-                      color: NexusPalette.ink,
-                      letterSpacing: -0.4,
-                    ),
+                    style: Ax.title,
                   ),
                   SizedBox(height: 1.4.h),
                   if (records.isEmpty)
-                    Text(
-                      L.t('No lifts logged yet', 'ما سجّل أرقام بعد'),
-                      style: TextStyle(
-                          fontSize: 15.5.sp, color: NexusPalette.muted),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(NxSpace.md),
+                      decoration: BoxDecoration(
+                        color: Ax.fill,
+                        borderRadius: NxRadius.lgAll,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.fitness_center_rounded,
+                            size: NxIconSize.sm,
+                            color: Ax.faint,
+                          ),
+                          SizedBox(width: NxSpace.xs),
+                          Text(
+                            L.t('No lifts logged yet', 'ما سجّل أرقام بعد'),
+                            style: Ax.body.copyWith(color: Ax.muted),
+                          ),
+                        ],
+                      ),
                     )
                   else
                     for (var i = 0; i < records.length; i++)
@@ -287,7 +295,14 @@ class PlayerProfileSheet extends ConsumerWidget {
           // the see-through band instead of being buried by it.
           Container(
             width: double.infinity,
-            color: Colors.white,
+            // Rounded top: the white used to begin with a hard straight edge
+            // across the leaderboard, the one square corner on the sheet.
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(NxRadius.sheet),
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [head, stats, prs],
@@ -331,9 +346,12 @@ class PlayerProfileSheet extends ConsumerWidget {
       width: frame,
       height: frame,
       alignment: Alignment.center,
+      // White frame with a navy shadow — the same as your own profile
+      // now. Orange is for things you press, and this is not one.
       decoration: BoxDecoration(
-        color: NexusPalette.brand,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(frame * 0.34),
+        boxShadow: Ax.heroShadow,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(frame * 0.34 - inset),
@@ -357,18 +375,17 @@ class PlayerProfileSheet extends ConsumerWidget {
   }
 
   Widget _chip(String text, Color bg, Color fg) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+        padding: EdgeInsets.symmetric(
+          horizontal: NxSpace.sm,
+          vertical: NxSpace.xxs,
+        ),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(3.w),
+          borderRadius: BorderRadius.circular(99),
         ),
         child: Text(
           text,
-          style: TextStyle(
-            fontSize: 14.5.sp,
-            fontWeight: FontWeight.w700,
-            color: fg,
-          ),
+          style: NxType.body.copyWith(fontWeight: NxType.strong, color: fg),
         ),
       );
 
@@ -381,24 +398,15 @@ class PlayerProfileSheet extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   val,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: valColor ?? NexusPalette.ink,
-                  ),
+                  style: Ax.title.copyWith(color: valColor ?? Ax.ink),
                 ),
               ),
               SizedBox(height: 0.3.h),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  lbl.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: NexusPalette.muted,
-                    letterSpacing: 0.3,
-                  ),
+                  lbl,
+                  style: Ax.caption,
                 ),
               ),
             ],
@@ -407,7 +415,7 @@ class PlayerProfileSheet extends ConsumerWidget {
       );
 
   Widget _divider() =>
-      Container(width: 1, height: 5.h, color: NexusPalette.fill);
+      Container(width: 1, height: 8.w, color: Ax.line);
 
   Widget _recordRow(MapEntry<String, double> r, {required bool isLast}) {
     final kg = r.value % 1 == 0 ? r.value.toInt().toString() : '${r.value}';
@@ -417,7 +425,7 @@ class PlayerProfileSheet extends ConsumerWidget {
         border: isLast
             ? null
             : const Border(
-                bottom: BorderSide(color: NexusPalette.line, width: 0.5),
+                bottom: BorderSide(color: Ax.line, width: 0.5),
               ),
       ),
       child: Row(
@@ -426,12 +434,12 @@ class PlayerProfileSheet extends ConsumerWidget {
             width: 10.w,
             height: 10.w,
             decoration: BoxDecoration(
-              color: NexusPalette.fill,
+              color: Ax.fill,
               borderRadius: BorderRadius.circular(3.w),
             ),
             alignment: Alignment.center,
             child: Icon(Icons.fitness_center_rounded,
-                size: 16.sp, color: NexusPalette.brand),
+                size: 16.sp, color: Ax.orangeText),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -445,7 +453,7 @@ class PlayerProfileSheet extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 15.5.sp,
                 fontWeight: FontWeight.w600,
-                color: NexusPalette.ink,
+                color: Ax.ink,
               ),
             ),
           ),
@@ -458,7 +466,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                   ),
                 ),
                 TextSpan(
@@ -466,7 +474,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w600,
-                    color: NexusPalette.muted,
+                    color: Ax.muted,
                   ),
                 ),
               ],

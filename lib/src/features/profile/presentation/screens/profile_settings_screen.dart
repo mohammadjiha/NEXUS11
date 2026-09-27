@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
@@ -21,6 +20,7 @@ import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
@@ -31,15 +31,18 @@ class ProfileSettingsScreen extends ConsumerWidget {
   // with #F5F5F7 cards. Every card on this screen reads `_surface` and every
   // field reads `_bg`, so swapping the two constants flips the whole screen at
   // once instead of touching forty call sites.
-  static const _bg = NexusPalette.fill;
-  static const _surface = NexusPalette.fill;
-  static const _primary = NexusPalette.ink;
-  static const _secondary = NexusPalette.muted;
+  // The page is the player palette's ice ground and every card is white
+  // with the shared soft shadow — the same layering as the other player
+  // screens. Fields keep the inset fill.
+  static const _bg = Ax.fill;
+  static const _surface = Colors.white;
+  static const _primary = Ax.ink;
+  static const _secondary = Ax.muted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Ax.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -56,7 +59,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       'NEXUS v$kAppVersion',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        color: NexusPalette.faint,
+                        color: Ax.faint,
                       ),
                     ),
                     SizedBox(height: 6.h),
@@ -82,9 +85,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
             child: Container(
               width: 11.w,
               height: 11.w,
-              decoration: const BoxDecoration(
-                color: NexusPalette.fill,
+              decoration: BoxDecoration(
+                color: Colors.white,
                 shape: BoxShape.circle,
+                boxShadow: Ax.cardShadow,
               ),
               alignment: Alignment.center,
               child: Icon(
@@ -161,7 +165,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     ),
                     SizedBox(height: 0.3.h),
                     Text(
-                      '${profile['handle']} · ${profile['gym']}',
+                      // Isolated: a Latin handle in an Arabic line had its
+                      // "@" pushed to the wrong end.
+                      '\u2066${profile['handle']}\u2069 · ${profile['gym']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -181,13 +187,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 10.w,
                   height: 10.w,
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: Ax.orangeBg,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.edit_rounded,
-                    color: kBrandOrange,
+                    color: Ax.orangeText,
                     size: 15.sp,
                   ),
                 ),
@@ -208,6 +214,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(5.w),
+            boxShadow: Ax.cardShadow,
           ),
           child: child,
         );
@@ -232,6 +239,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: _surface,
               borderRadius: BorderRadius.circular(5.w),
+              boxShadow: Ax.cardShadow,
             ),
             child: _buildSubscriptionDetails(context, ref),
           ),
@@ -239,14 +247,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.person_outline,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'edit_profile'.tr(context),
               onTap: () => _showEditProfileSheet(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.store_mall_directory_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'my_gym'.tr(context),
               val:
@@ -259,7 +267,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.cake_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'age'.tr(context),
               val: metrics.age <= 0
@@ -268,43 +276,43 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.flag_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'goal'.tr(context),
               val: _displayChoice(context, metrics.goal),
             ),
             _buildSettingsRow(
               icon: Icons.fitness_center_outlined,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.good,
+              bg: Ax.fill,
+              iconColor: Ax.goodText,
               label: 'experience_level'.tr(context),
               val: _displayChoice(context, metrics.experienceLevel),
             ),
             _buildSettingsRow(
               icon: Icons.wc_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'gender'.tr(context),
               val: _displayChoice(context, metrics.gender),
             ),
             _buildSettingsRow(
               icon: Icons.phone_iphone_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'phone'.tr(context),
               val: userModel?.phone ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
               icon: Icons.badge_outlined,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'role'.tr(context),
               val: userModel?.role?.tr(context) ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
               icon: Icons.verified_user_outlined,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.good,
+              bg: Ax.fill,
+              iconColor: Ax.goodText,
               label: 'email_verified'.tr(context),
               val: userModel?.emailVerified ?? false
                   ? 'yes'.tr(context)
@@ -315,7 +323,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.language_rounded,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'settings_language'.tr(context),
               val: ref.watch(localeProvider).languageCode == 'ar'
@@ -327,8 +335,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.favorite_rounded,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.faint,
+              bg: Ax.fill,
+              iconColor: Ax.faint,
               label: 'favorites'.tr(context),
               onTap: () {
                 context.push('/favorites');
@@ -338,7 +346,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final reminder = ref.watch(dailyReminderProvider);
               return _buildSettingsRow(
                 icon: Icons.notifications_active_outlined,
-                bg: NexusPalette.fill,
+                bg: Ax.fill,
                 iconColor: kBrandOrange,
                 label: 'daily_reminder'.tr(context),
                 val: reminder != null
@@ -356,8 +364,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final enabled = ref.watch(autoRemindersEnabledProvider);
               return _buildSettingsRow(
                 icon: Icons.alarm_on_rounded,
-                bg: NexusPalette.fill,
-                iconColor: NexusPalette.good,
+                bg: Ax.fill,
+                iconColor: Ax.goodText,
                 label: L.t('Automatic reminders', 'التذكيرات التلقائية'),
                 val: enabled
                     ? L.t('On', 'مفعّلة')
@@ -369,15 +377,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
             }),
             _buildSettingsRow(
               icon: Icons.support_agent_rounded,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
             ),
             _buildSettingsRow(
               icon: Icons.feedback_outlined,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.bad,
+              bg: Ax.fill,
+              iconColor: Ax.danger,
               label: L.t('Feedback & Support', 'الملاحظات والدعم'),
               onTap: () => context.push('/feedback'),
             ),
@@ -387,14 +395,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.privacy_tip_rounded,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.good,
+              bg: Ax.fill,
+              iconColor: Ax.goodText,
               label: L.t('Privacy Policy', 'سياسة الخصوصية'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/privacy'),
             ),
             _buildSettingsRow(
               icon: Icons.description_rounded,
-              bg: NexusPalette.fill,
+              bg: Ax.fill,
               iconColor: kBrandOrange,
               label: L.t('Terms of Use', 'شروط الاستخدام'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/terms'),
@@ -404,8 +412,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.logout_rounded,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.bad,
+              bg: Ax.fill,
+              iconColor: Ax.danger,
               label: 'logout'.tr(context),
               isDanger: true,
               onTap: () => runSignOutWithLoader(
@@ -420,8 +428,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.delete_forever_rounded,
-              bg: NexusPalette.fill,
-              iconColor: NexusPalette.bad,
+              bg: Ax.fill,
+              iconColor: Ax.danger,
               label: 'delete_account'.tr(context),
               isDanger: true,
               onTap: () async {
@@ -431,11 +439,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   context: context,
                   barrierColor: Colors.black.withValues(alpha: 0.7),
                   builder: (dctx) => AlertDialog(
-                    backgroundColor: NexusPalette.ink,
+                    backgroundColor: Ax.ink,
                     title: Text(
                       'delete_account'.tr(context),
                       style: const TextStyle(
-                        color: NexusPalette.bad,
+                        color: Ax.danger,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -456,7 +464,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         child: Text(
                           'delete_account_confirm'.tr(context),
                           style: const TextStyle(
-                            color: NexusPalette.bad,
+                            color: Ax.danger,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -538,15 +546,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
     final IconData statusIcon;
     final String statusText;
     if (!hasSub) {
-      statusColor = NexusPalette.muted;
+      statusColor = Ax.muted;
       statusIcon = Icons.remove_circle_outline_rounded;
       statusText = 'sub_card_none'.tr(context);
     } else if (expired) {
-      statusColor = NexusPalette.bad;
+      statusColor = Ax.danger;
       statusIcon = Icons.error_outline_rounded;
       statusText = 'sub_card_expired'.tr(context);
     } else {
-      statusColor = NexusPalette.good;
+      statusColor = Ax.goodText;
       statusIcon = Icons.check_circle_rounded;
       statusText = 'sub_card_active'.tr(context);
     }
@@ -620,16 +628,17 @@ class ProfileSettingsScreen extends ConsumerWidget {
           infoRow(
             'sub_card_days_left',
             '${expired ? 0 : (daysLeft ?? 0)} ${'days'.tr(context)}',
-            valueColor: expired ? NexusPalette.bad : _primary,
+            valueColor: expired ? Ax.danger : _primary,
           ),
           // White hairline, not #ECECEC — which is nearly the card's own
           // colour now that the page and cards are inverted.
-          Divider(height: 2.5.h, thickness: 1.4, color: Colors.white),
-          infoRow('sub_card_paid', '${paid.toStringAsFixed(0)} JD',
-              valueColor: NexusPalette.good),
-          infoRow('sub_card_remaining', '${remaining.toStringAsFixed(0)} JD',
+          Divider(height: 2.5.h, thickness: 1, color: Ax.line),
+          // Isolated LTR: "JD 13" read backwards in an Arabic row.
+          infoRow('sub_card_paid', '\u2066${paid.toStringAsFixed(0)} JD\u2069',
+              valueColor: Ax.goodText),
+          infoRow('sub_card_remaining', '\u2066${remaining.toStringAsFixed(0)} JD\u2069',
               valueColor:
-                  remaining > 0 ? NexusPalette.bad : NexusPalette.good),
+                  remaining > 0 ? Ax.danger : Ax.goodText),
         ],
       ],
     );
@@ -661,6 +670,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(5.w),
+            boxShadow: Ax.cardShadow,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -675,7 +685,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   if (!isLast)
                     Padding(
                       padding: EdgeInsetsDirectional.only(start: 16.w),
-                      child: Container(height: 1.4, color: Colors.white),
+                      child: Container(height: 1, color: Ax.line),
                     ),
                 ],
               );
@@ -739,15 +749,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   child: interactive
                       ? DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDanger ? Ax.dangerBg : Ax.orangeBg,
                             borderRadius: BorderRadius.circular(3.w),
                           ),
                           child: Center(
                             child: Icon(
                               icon,
                               color: isDanger
-                                  ? NexusPalette.bad
-                                  : kBrandOrange,
+                                  ? Ax.danger
+                                  : Ax.orangeText,
                               size: 16.sp,
                             ),
                           ),
@@ -755,7 +765,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       : Center(
                           child: Icon(
                             icon,
-                            color: NexusPalette.faint,
+                            color: Ax.faint,
                             size: 16.sp,
                           ),
                         ),
@@ -776,7 +786,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: isDanger
-                          ? NexusPalette.bad
+                          ? Ax.danger
                           : interactive
                           ? _primary
                           : _secondary,
@@ -814,9 +824,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     // matchTextDirection — it pointed right in Arabic, into
                     // the row instead of out of it.
                     Icons.arrow_forward_ios_rounded,
-                    // Was NexusPalette.line, which is the hairline colour —
+                    // Was Ax.line, which is the hairline colour —
                     // it read as a scratch, not as a direction.
-                    color: NexusPalette.muted,
+                    color: Ax.muted,
                     size: 13.sp,
                   ),
                 ],
@@ -848,7 +858,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: NexusPalette.line,
+                    color: Ax.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -895,13 +905,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               if (current != null) ...[
                 const Divider(color: _bg),
                 ListTile(
-                  leading: const Icon(Icons.notifications_off_outlined, color: NexusPalette.bad),
+                  leading: const Icon(Icons.notifications_off_outlined, color: Ax.danger),
                   title: Text(
                     'daily_reminder_turn_off'.tr(context),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
-                      color: NexusPalette.bad,
+                      color: Ax.danger,
                     ),
                   ),
                   onTap: () async {
@@ -936,7 +946,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: NexusPalette.line,
+                    color: Ax.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -960,7 +970,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'en'
-                    ? const Icon(Icons.check, color: NexusPalette.good)
+                    ? const Icon(Icons.check, color: Ax.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -979,7 +989,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'ar'
-                    ? const Icon(Icons.check, color: NexusPalette.good)
+                    ? const Icon(Icons.check, color: Ax.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -1144,7 +1154,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       width: 12.w,
                       height: 0.6.h,
                       decoration: BoxDecoration(
-                        color: NexusPalette.line,
+                        color: Ax.line,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -1265,7 +1275,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               Text(
                                 otpError!,
                                 style: TextStyle(
-                                  color: NexusPalette.bad,
+                                  color: Ax.danger,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1390,7 +1400,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             Text(
                               error,
                               style: TextStyle(
-                                color: NexusPalette.bad,
+                                color: Ax.danger,
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1517,7 +1527,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               child: const CircularProgressIndicator(
                                 strokeWidth: 2.4,
                                 valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                                    AlwaysStoppedAnimation<Color>(Ax.onOrange),
                               ),
                             )
                           : Text(
@@ -1525,7 +1535,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                color: Ax.onOrange,
                               ),
                             ),
                     ),
