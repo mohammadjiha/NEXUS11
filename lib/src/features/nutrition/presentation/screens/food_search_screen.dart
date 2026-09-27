@@ -14,13 +14,14 @@ import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.
-const _kInk = NexusPalette.ink;
-const _kMuted = NexusPalette.muted;
-const _kFill = NexusPalette.fill;
-const _kGreen = NexusPalette.good;
+const _kInk = Ax.ink;
+const _kMuted = Ax.muted;
+const _kFill = Ax.fill;
+const _kGreen = Ax.good;
 
 class FoodSearchScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -380,7 +381,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 borderRadius: BorderRadius.circular(6.w),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 28.sp, color: NexusPalette.faint),
+              child: Icon(icon, size: 28.sp, color: Ax.faint),
             ),
             SizedBox(height: 2.5.h),
             Text(
@@ -476,7 +477,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 decoration: InputDecoration(
                   hintText: 'search_food_brand_scan'.tr(context),
                   hintStyle: TextStyle(
-                    color: const Color(0xFFAEAEB2),
+                    color: Ax.faint,
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -509,7 +510,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 child: Icon(
                   Icons.cancel_rounded,
                   size: 17.sp,
-                  color: NexusPalette.faint,
+                  color: Ax.faint,
                 ),
               ),
             )
@@ -627,7 +628,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${food.calories.toInt()} kcal',
+                  '\u2066${food.calories.toInt()} kcal\u2069',
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w900,
@@ -700,7 +701,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                     width: 12.w,
                     height: 0.6.h,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE5E5EA),
+                      color: Ax.line,
                       borderRadius: BorderRadius.circular(1.w),
                     ),
                   ),
@@ -771,7 +772,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.check_rounded,
-                  color: Colors.white,
+                  color: Ax.onOrange,
                   size: 12.sp,
                 ),
               ),

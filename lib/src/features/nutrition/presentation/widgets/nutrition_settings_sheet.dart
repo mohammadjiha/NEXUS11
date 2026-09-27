@@ -4,6 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class NutritionSettingsSheet {
   static void show(
@@ -18,7 +21,14 @@ class NutritionSettingsSheet {
 
     if (!context.mounted) return;
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet(
+      useSafeArea: true,
+      // On the ROOT navigator. The nutrition tab runs its own nested
+      // navigator, and a sheet opened there was drawn UNDER the app's
+      // floating tab bar — which covered its last option (the 12.h of
+      // bottom padding below was a workaround for exactly that). Every pop
+      // in this sheet uses the sheet's own context, so it closes the same.
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -41,15 +51,24 @@ class NutritionSettingsSheet {
     String? playerName,
     String? assignedCoachUid,
   }) {
+    final hasPlanOption = currentPath == '/build_own' ||
+        currentPath == '/templates' ||
+        currentPath == '/ai_coach' ||
+        currentPath == '/coach_plan';
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(NxRadius.sheet),
+          ),
         ),
-        // Extra bottom padding lifts content clear of the app's persistent
-        // bottom nav bar, which overlays this sheet and hid the last option.
-        padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.lg,
+          NxSpace.sm,
+          NxSpace.lg,
+          NxSpace.lg,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -61,24 +80,17 @@ class NutritionSettingsSheet {
               width: 12.w,
               height: 1.w,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
+                color: Ax.line,
                 borderRadius: BorderRadius.circular(1.w),
               ),
             ),
           ),
-          SizedBox(height: 1.5.h),
-          Text(
-            'plan_settings'.tr(context),
-            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 1.h),
-          Text(
-            'what_would_you_like_to_change'.tr(context),
-            style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 4.h),
+          SizedBox(height: NxSpace.lg),
+          // Start-aligned like every other sheet in the app, not centred.
+          Text('plan_settings'.tr(context), style: Ax.display),
+          SizedBox(height: NxSpace.xxs),
+          Text('what_would_you_like_to_change'.tr(context), style: Ax.caption),
+          SizedBox(height: NxSpace.lg),
 
           if (currentPath == '/build_own') ...[
             _buildOption(
@@ -86,7 +98,7 @@ class NutritionSettingsSheet {
               icon: Icons.edit_note_rounded,
               title: 'edit_goal_macros'.tr(context),
               subtitle: 'edit_goal_macros_desc'.tr(context),
-              color: const Color(0xFF007AFF),
+              color: Ax.blueText,
               onTap: () {
                 Navigator.pop(context);
                 navigator.pushNamedAndRemoveUntil('/build_own', (route) => route.settings.name == '/', arguments: true);
@@ -98,7 +110,7 @@ class NutritionSettingsSheet {
               icon: Icons.list_alt_rounded,
               title: 'change_template'.tr(context),
               subtitle: 'change_template_desc'.tr(context),
-              color: const Color(0xFF007AFF),
+              color: Ax.blueText,
               onTap: () {
                 Navigator.pop(context);
                 navigator.popUntil((route) => route.settings.name == '/templates');
@@ -110,7 +122,7 @@ class NutritionSettingsSheet {
               icon: Icons.refresh_rounded,
               title: 'request_new_plan'.tr(context),
               subtitle: 'request_new_plan_desc'.tr(context),
-              color: const Color(0xFF007AFF),
+              color: Ax.blueText,
               onTap: () async {
                 Navigator.pop(context);
                 // Send notification to coach if player has one
@@ -135,7 +147,7 @@ class NutritionSettingsSheet {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('request_sent_to_coach'.tr(context)),
-                          backgroundColor: const Color(0xFF34C759),
+                          backgroundColor: Ax.goodText,
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
@@ -146,16 +158,33 @@ class NutritionSettingsSheet {
             ),
           ],
           
-          SizedBox(height: 2.h),
-          const Divider(height: 1, color: Color(0xFFF2F2F7)),
-          SizedBox(height: 2.h),
+          // The divider only separates something from something. With no
+          // plan option for the current path it used to sit under an empty
+          // gap, above the one remaining (destructive) row.
+          if (hasPlanOption) ...[
+            SizedBox(height: NxSpace.md),
+            Row(
+              children: [
+                Expanded(child: Divider(height: 1, color: Ax.line)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: NxSpace.xs),
+                  child: Text(
+                    L.t('Start over', 'البداية من جديد'),
+                    style: Ax.caption,
+                  ),
+                ),
+                Expanded(child: Divider(height: 1, color: Ax.line)),
+              ],
+            ),
+            SizedBox(height: NxSpace.md),
+          ],
 
           _buildOption(
             context,
             icon: Icons.sync_problem_rounded,
             title: 'change_entire_strategy'.tr(context),
             subtitle: 'change_entire_strategy_desc'.tr(context),
-            color: const Color(0xFFFF3B30),
+            color: Ax.danger,
             isDestructive: true,
             onTap: () async {
               // Show confirmation dialog before deleting
@@ -179,38 +208,57 @@ class NutritionSettingsSheet {
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
-    return InkWell(
+    // The destructive row is quiet until it matters: an outline and red
+    // words, not a filled pink block. A pink block was the loudest thing on
+    // the sheet — for the one option a player should think twice about.
+    final fg = isDestructive ? Ax.danger : Ax.ink;
+    return Pressable(
+      scale: 0.98,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(3.w),
       child: Container(
-        padding: EdgeInsets.all(3.w),
+        padding: EdgeInsets.all(NxSpace.md),
         decoration: BoxDecoration(
-          color: isDestructive ? const Color(0xFFFFF0F0) : const Color(0xFFF5F5F7),
-          borderRadius: BorderRadius.circular(3.w),
-          border: isDestructive ? Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.3)) : null,
+          color: isDestructive ? Colors.white : Ax.fill,
+          borderRadius: NxRadius.lgAll,
+          border: isDestructive
+              ? Border.all(color: Ax.danger.withValues(alpha: 0.35))
+              : null,
         ),
         child: Row(
           children: [
             Container(
-              padding: EdgeInsets.all(2.w),
+              width: 11.w,
+              height: 11.w,
               decoration: BoxDecoration(
-                color: isDestructive ? const Color(0xFFFF3B30).withValues(alpha: 0.1) : Colors.white,
+                color: isDestructive ? Ax.dangerBg : Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: 20.sp),
+              child: Icon(icon, color: color, size: NxIconSize.md),
             ),
-            SizedBox(width: 4.w),
+            SizedBox(width: NxSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: isDestructive ? const Color(0xFFFF3B30) : const Color(0xFF1C1C1E))),
-                  SizedBox(height: 0.5.h),
-                  Text(subtitle, style: TextStyle(fontSize: 12.sp, color: isDestructive ? const Color(0xFFFF3B30).withValues(alpha: 0.8) : const Color(0xFF8E8E93))),
+                  Text(title, style: Ax.heading.copyWith(color: fg)),
+                  SizedBox(height: NxSpace.xxs * 0.5),
+                  Text(
+                    subtitle,
+                    style: Ax.caption.copyWith(
+                      color: isDestructive
+                          ? Ax.danger.withValues(alpha: 0.85)
+                          : Ax.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: isDestructive ? const Color(0xFFFF3B30) : const Color(0xFFC7C7CC), size: 20.sp),
+            SizedBox(width: NxSpace.xs),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: isDestructive ? Ax.danger : Ax.faint,
+              size: NxIconSize.xs * 0.8,
+            ),
           ],
         ),
       ),
@@ -222,22 +270,22 @@ class NutritionSettingsSheet {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
         title: Row(
           children: [
-            Icon(Icons.warning_rounded, color: const Color(0xFFFF3B30), size: 20.sp),
+            Icon(Icons.warning_rounded, color: Ax.danger, size: 20.sp),
             SizedBox(width: 2.w),
-            Text('warning'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFF3B30))),
+            Text('warning'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.danger)),
           ],
         ),
         content: Text(
           'changing_strategy_warning'.tr(context),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73), height: 1.4),
+          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('cancel'.tr(context), style: TextStyle(color: const Color(0xFF8E8E93), fontSize: 14.sp)),
+            child: Text('cancel'.tr(context), style: TextStyle(color: Ax.muted, fontSize: 14.sp)),
           ),
           TextButton(
             onPressed: () async {
@@ -259,7 +307,7 @@ class NutritionSettingsSheet {
               Navigator.pop(context); // pop bottom sheet
               navigator.popUntil((route) => route.settings.name == '/');
             },
-            child: Text('change_strategy'.tr(context), style: TextStyle(color: const Color(0xFFFF3B30), fontSize: 14.sp, fontWeight: FontWeight.bold)),
+            child: Text('change_strategy'.tr(context), style: TextStyle(color: Ax.danger, fontSize: 14.sp, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

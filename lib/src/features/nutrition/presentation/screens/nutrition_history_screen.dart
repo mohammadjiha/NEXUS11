@@ -7,6 +7,10 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../player/providers/dashboard_providers.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/widgets/pressable.dart';
 
 /// ConsumerStatefulWidget, not StatefulWidget.
 ///
@@ -65,17 +69,9 @@ class _NutritionHistoryScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(5.w),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
-        ),
-        content: Text(
-          body,
-          style: TextStyle(fontSize: 13.5.sp, height: 1.5),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
+        title: Text(title, style: Ax.title),
+        content: Text(body, style: Ax.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -84,7 +80,7 @@ class _NutritionHistoryScreenState
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF8E8E93),
+                color: Ax.muted,
               ),
             ),
           ),
@@ -95,7 +91,7 @@ class _NutritionHistoryScreenState
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: const Color(0xFFFF3B30),
+                color: Ax.danger,
               ),
             ),
           ),
@@ -148,103 +144,151 @@ class _NutritionHistoryScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Ax.ground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 16.sp,
-            color: const Color(0xFF1C1C1E),
-          ),
-        ),
-        title: Text(
-          'history_log'.tr(context),
-          style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 15.sp,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          if (_history.isNotEmpty)
-            IconButton(
-              onPressed: _clearAll,
-              tooltip: 'clear_all'.tr(context),
-              icon: Icon(
-                Icons.delete_sweep_outlined,
-                size: 19.sp,
-                color: const Color(0xFFFF3B30),
+        automaticallyImplyLeading: false,
+        titleSpacing: NxSpace.gutter,
+        title: Row(
+          children: [
+            Pressable(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: Ax.cardShadow,
+                ),
+                child: Icon(
+                  // Mirrors in Arabic; arrow_back_ios_new does not.
+                  Icons.arrow_back_rounded,
+                  size: NxIconSize.sm,
+                  color: Ax.ink,
+                ),
               ),
             ),
-        ],
+            SizedBox(width: NxSpace.sm),
+            Expanded(child: Text('history_log'.tr(context), style: Ax.title)),
+            // "Clear all" is the ejector seat: available, not prominent. It
+            // used to be a red icon in the corner — the only red on the
+            // screen, pulling the eye to the one thing you rarely want.
+            if (_history.isNotEmpty)
+              Pressable(
+                onTap: _clearAll,
+                child: Tooltip(
+                  message: 'clear_all'.tr(context),
+                  child: Container(
+                    width: 10.w,
+                    height: 10.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: Ax.cardShadow,
+                    ),
+                    child: Icon(
+                      Icons.delete_sweep_outlined,
+                      size: NxIconSize.sm,
+                      color: Ax.muted,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator(color: Ax.orange))
           : _history.isEmpty
-              ? Center(
-                  child: Text(
-                    'no_history_logged_yet'.tr(context),
-                    style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
-                  ),
-                )
-              : ListView.builder(
-                  padding: EdgeInsets.all(4.w),
-                  // +1 for the hint row: a swipe target with nothing saying it
-                  // can be swiped is a feature only the author knows about.
-                  itemCount: _history.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 2.h),
-                        child: Text(
-                          'swipe_to_delete'.tr(context),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: const Color(0xFF8E8E93),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      );
-                    }
-                    final i = index - 1;
-                    final record = _history[i];
-                    return Dismissible(
-                      // Keyed by DATE, not by list position. A ValueKey(index)
-                      // would let Flutter reuse the wrong card's state after a
-                      // delete shifts everything up, and the row that animated
-                      // away would not be the row that was removed.
-                      key: ValueKey(record['date']),
-                      direction: DismissDirection.endToStart,
-                      confirmDismiss: (_) => _confirm(
-                        'delete_day_title'.tr(context),
-                        'delete_day_body'.tr(context),
+          ? Center(
+              child: Padding(
+                padding: EdgeInsets.all(NxSpace.xxl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 20.w,
+                      height: 20.w,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: Ax.cardShadow,
                       ),
-                      onDismissed: (_) => _deleteAt(i),
-                      background: Container(
-                        margin: EdgeInsets.only(bottom: 3.h),
-                        padding: EdgeInsetsDirectional.only(end: 6.w),
-                        alignment: AlignmentDirectional.centerEnd,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
-                          borderRadius: BorderRadius.circular(4.w),
-                        ),
-                        child: Icon(
-                          Icons.delete_outline_rounded,
-                          color: Colors.white,
-                          size: 22.sp,
-                        ),
+                      child: Icon(
+                        Icons.history_rounded,
+                        size: NxIconSize.lg,
+                        color: Ax.muted,
                       ),
-                      child: _buildHistoryCard(record, context),
-                    );
-                  },
+                    ),
+                    SizedBox(height: NxSpace.md),
+                    Text(
+                      'no_history_logged_yet'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: Ax.body.copyWith(color: Ax.muted),
+                    ),
+                  ],
                 ),
+              ),
+            )
+          : ListView.builder(
+              padding: EdgeInsets.fromLTRB(
+                NxSpace.gutter,
+                NxSpace.xs,
+                NxSpace.gutter,
+                13.h,
+              ),
+              // +1 for the hint row: a swipe target with nothing saying it
+              // can be swiped is a feature only the author knows about.
+              itemCount: _history.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: NxSpace.sm),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.swipe_left_rounded,
+                          size: NxIconSize.xs,
+                          color: Ax.muted,
+                        ),
+                        SizedBox(width: NxSpace.xxs),
+                        Text('swipe_to_delete'.tr(context), style: Ax.caption),
+                      ],
+                    ),
+                  );
+                }
+                final i = index - 1;
+                final record = _history[i];
+                return Dismissible(
+                  // Keyed by DATE, not by list position — see git history.
+                  key: ValueKey(record['date']),
+                  direction: DismissDirection.endToStart,
+                  confirmDismiss: (_) => _confirm(
+                    'delete_day_title'.tr(context),
+                    'delete_day_body'.tr(context),
+                  ),
+                  onDismissed: (_) => _deleteAt(i),
+                  background: Container(
+                    margin: EdgeInsets.only(bottom: NxSpace.sm),
+                    padding: EdgeInsetsDirectional.only(end: NxSpace.xl),
+                    alignment: AlignmentDirectional.centerEnd,
+                    decoration: BoxDecoration(
+                      color: Ax.danger,
+                      borderRadius: NxRadius.lgAll,
+                    ),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.white,
+                      size: NxIconSize.md,
+                    ),
+                  ),
+                  child: _buildHistoryCard(record, context),
+                );
+              },
+            ),
     );
   }
 
@@ -257,79 +301,120 @@ class _NutritionHistoryScreenState
     final fat = record['fat'] ?? 0;
 
     final progress = targetKcal == 0 ? 0.0 : consumedKcal / targetKcal;
-    
-    return Container(
-      margin: EdgeInsets.only(bottom: 3.h),
-      padding: EdgeInsets.all(5.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-      ),
+    final onTarget = progress >= 0.7;
+
+    Widget macro(String label, String value, Color color) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '📅 $date',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+              Container(
+                width: 2.w,
+                height: 2.w,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              SizedBox(width: NxSpace.xxs),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ax.caption,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: NxSpace.xxs * 0.5),
+          Text(
+            value,
+            textDirection: TextDirection.ltr,
+            style: Ax.heading.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
+      padding: EdgeInsets.all(NxSpace.md),
+      decoration: Ax.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_rounded,
+                size: NxIconSize.xs,
+                color: Ax.muted,
+              ),
+              SizedBox(width: NxSpace.xs),
+              Expanded(
+                child: Text(
+                  '$date',
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.start,
+                  style: Ax.heading,
                 ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+                padding: EdgeInsets.symmetric(
+                  horizontal: NxSpace.xs,
+                  vertical: NxSpace.xxs * 0.6,
+                ),
                 decoration: BoxDecoration(
-                  color: progress >= 0.7 ? const Color(0xFFE8F8EE) : const Color(0xFFFFEBEE),
-                  borderRadius: BorderRadius.circular(2.w),
+                  color: onTarget ? Ax.goodBg : Ax.dangerBg,
+                  borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   "${(progress * 100).toInt()}% ${'achieved'.tr(context)}",
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: progress >= 0.7 ? const Color(0xFF34C759) : const Color(0xFFFF3B30),
+                  style: NxType.caption.copyWith(
+                    fontWeight: NxType.strong,
+                    color: onTarget ? Ax.goodText : Ax.danger,
                   ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 3.h),
+          SizedBox(height: NxSpace.md),
+          // The day in one line: eaten against target, then a bar.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('calories_title'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
-                  SizedBox(height: 0.5.h),
-                  Text('$consumedKcal / $targetKcal', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
-                ],
+              Text('calories_title'.tr(context), style: Ax.caption),
+              const Spacer(),
+              Text(
+                '⁦$consumedKcal / $targetKcal kcal⁩',
+                style: Ax.heading.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-              Column(
-                children: [
-                  Text('protein_title'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
-                  SizedBox(height: 0.5.h),
-                  Text('${protein}g', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: const Color(0xFF007AFF))),
-                ],
-              ),
-              Column(
-                children: [
-                  Text('carbs_title'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
-                  SizedBox(height: 0.5.h),
-                  Text('${carbs}g', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFF9500))),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('fat_title'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93))),
-                  SizedBox(height: 0.5.h),
-                  Text('${fat}g', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFF3B30))),
-                ],
-              ),
+            ],
+          ),
+          SizedBox(height: NxSpace.xs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0).toDouble(),
+              minHeight: 6,
+              backgroundColor: Ax.fill,
+              valueColor: const AlwaysStoppedAnimation(Ax.orange),
+            ),
+          ),
+          SizedBox(height: NxSpace.md),
+          // The app's macro colours — the same three the plan builder and
+          // the dashboard chart use. This card had its own set (iOS blue,
+          // orange and red), so "protein" was a different colour here.
+          Row(
+            children: [
+              macro('protein_title'.tr(context), '${protein}g',
+                  NexusPalette.protein),
+              macro('carbs_title'.tr(context), '${carbs}g', NexusPalette.carbs),
+              macro('fat_title'.tr(context), '${fat}g', NexusPalette.fat),
             ],
           ),
         ],

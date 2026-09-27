@@ -17,13 +17,16 @@ import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'meal_tracking_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.
-const _kInk = NexusPalette.ink;
-const _kMuted = NexusPalette.muted;
-const _kFill = NexusPalette.fill;
-const _kGreen = NexusPalette.good;
+const _kInk = Ax.ink;
+const _kMuted = Ax.muted;
+const _kFill = Ax.fill;
+const _kGreen = Ax.good;
 
 class CoachPlanScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -57,7 +60,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('meal_reminders_set'.tr(context)),
-            backgroundColor: NexusPalette.good,
+            backgroundColor: Ax.good,
           ),
         );
       }
@@ -101,10 +104,27 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
 
     final planAsync = ref.watch(coachNutritionPlanProvider(uid));
 
+    // One definition of "open the chat", used by the header button and by
+    // the empty state — where the player most needs it.
+    void openChat() {
+      final chatId = '${uid}_$coachUid';
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HumanCoachChatScreen(
+            chatId: chatId,
+            participantName: coach != null
+                ? '${coach.firstName ?? ''} ${coach.lastName ?? ''}'.trim()
+                : 'Coach',
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Ax.ground,
         elevation: 0,
         scrolledUnderElevation: 0,
         // Wider than the default 56, so the round button isn't clipped.
@@ -120,12 +140,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         ),
         title: Text(
           'coach_plan_title'.tr(context),
-          style: TextStyle(
-            color: _kInk,
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
-          ),
+          style: Ax.title,
         ),
         centerTitle: true,
         actions: [
@@ -142,24 +157,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           SizedBox(width: 2.w),
           // ── Chat with coach ─────────────────────────────────────────
           if (coachUid.isNotEmpty)
-            _roundButton(
-              Icons.chat_bubble_rounded,
-              () {
-                final chatId = '${uid}_$coachUid';
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => HumanCoachChatScreen(
-                      chatId: chatId,
-                      participantName: coach != null
-                          ? '${coach.firstName ?? ''} ${coach.lastName ?? ''}'
-                                .trim()
-                          : 'Coach',
-                    ),
-                  ),
-                );
-              },
-            )
+            _roundButton(Icons.chat_bubble_rounded, openChat)
           else
             _roundButton(Icons.chat_bubble_rounded, null),
           SizedBox(width: 4.w),
@@ -170,7 +168,12 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         error: (e, _) =>
             Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         data: (plan) {
-          if (plan == null) return _buildEmptyState(context);
+          if (plan == null) {
+            return _buildEmptyState(
+              context,
+              onChat: coachUid.isNotEmpty ? openChat : null,
+            );
+          }
           return _buildPlan(context, plan);
         },
       ),
@@ -181,69 +184,101 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
   /// screens use for their back arrow.
   Widget _roundButton(IconData icon, VoidCallback? onTap) {
     final enabled = onTap != null;
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: Container(
         width: 11.w,
         height: 11.w,
-        decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: enabled ? Ax.cardShadow : const [],
+        ),
         alignment: Alignment.center,
         child: Icon(
           icon,
-          size: 17.sp,
-          color: enabled ? _kInk : NexusPalette.faint,
+          size: NxIconSize.sm,
+          color: enabled ? _kInk : Ax.faint,
         ),
       ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  /// Not a dead end: the plan is the coach's to write, so the one useful
+  /// thing to offer is a way to ask them. It used to be an icon and two
+  /// lines, with the chat button hidden in the header's corner.
+  Widget _buildEmptyState(BuildContext context, {VoidCallback? onChat}) {
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(9.w),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.xl,
+          NxSpace.xl,
+          NxSpace.xl,
+          14.h,
+        ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Was a 50sp 🍽️ emoji, drawn by the system font at whatever size
-            // and colour the platform felt like. A Material icon in a tile
-            // matches every other empty state in the redesign.
             Container(
-              width: 22.w,
-              height: 22.w,
+              width: 24.w,
+              height: 24.w,
               decoration: BoxDecoration(
-                color: _kFill,
-                borderRadius: BorderRadius.circular(7.w),
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: Ax.cardShadow,
               ),
               alignment: Alignment.center,
               child: Icon(
                 Icons.restaurant_menu_rounded,
-                size: 32.sp,
-                color: NexusPalette.faint,
+                size: NxIconSize.lg,
+                color: Ax.orangeText,
               ),
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: NxSpace.lg),
             Text(
               'no_coach_plan_yet'.tr(context),
-              style: TextStyle(
-                fontSize: 19.sp,
-                fontWeight: FontWeight.w900,
-                color: _kInk,
-                letterSpacing: -0.5,
-              ),
+              style: Ax.title,
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 1.h),
-            Text(
-              'coach_will_set_plan'.tr(context),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
-                color: _kMuted,
-                height: 1.5,
+            SizedBox(height: NxSpace.xs),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 72.w),
+              child: Text(
+                'coach_will_set_plan'.tr(context),
+                style: Ax.body.copyWith(color: Ax.muted),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
+            if (onChat != null) ...[
+              SizedBox(height: NxSpace.xl),
+              Pressable(
+                onTap: onChat,
+                child: Container(
+                  height: 12.w,
+                  padding: EdgeInsets.symmetric(horizontal: NxSpace.xl),
+                  decoration: BoxDecoration(
+                    color: Ax.orange,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: Ax.orangeShadow,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_rounded,
+                        size: NxIconSize.sm,
+                        color: Ax.onOrange,
+                      ),
+                      SizedBox(width: NxSpace.xs),
+                      Text(
+                        L.t('Message your coach', 'راسل مدرّبك'),
+                        style: Ax.heading.copyWith(color: Ax.onOrange),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -311,7 +346,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                 children: [
                   Icon(
                     Icons.check_circle_outline_rounded,
-                    color: Colors.white,
+                    color: Ax.onOrange,
                     size: 18.sp,
                   ),
                   SizedBox(width: 2.w),
@@ -320,7 +355,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: Ax.onOrange,
                     ),
                   ),
                 ],
@@ -368,7 +403,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                 child: Icon(
                   Icons.person_rounded,
                   size: 24.sp,
-                  color: kBrandOrange,
+                  color: Ax.orangeText,
                 ),
               ),
               SizedBox(width: 3.5.w),
@@ -535,7 +570,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
             child: LinearProgressIndicator(
               value: rate,
               minHeight: 8,
-              backgroundColor: const Color(0xFFE5E5EA),
+              backgroundColor: Ax.line,
               valueColor: AlwaysStoppedAnimation<Color>(
                 allDone ? _kGreen : kBrandOrange,
               ),
@@ -569,7 +604,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
             children: [
               // An orange quote mark makes it read as the coach speaking
               // rather than as one more grey block of body text.
-              Icon(Icons.format_quote_rounded, size: 17.sp, color: kBrandOrange),
+              Icon(Icons.format_quote_rounded, size: 17.sp, color: Ax.orangeText),
               SizedBox(width: 1.5.w),
               Expanded(
                 child: Text(
@@ -662,10 +697,12 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
       bool isCompleted = false,
       bool isLast = false}) {
     final mealCal = meal.totalCalories;
-    final macroStr = '$mealCal kcal'
+    // LRI…PDI: a Latin run inside an Arabic line. Without the isolate the
+    // bidi algorithm put the unit before the number ("kcal 480").
+    final macroStr = '\u2066$mealCal kcal'
         ' · P:${meal.totalProtein.toStringAsFixed(0)}g'
         ' · C:${meal.totalCarbs.toStringAsFixed(0)}g'
-        ' · F:${meal.totalFat.toStringAsFixed(0)}g';
+        ' · F:${meal.totalFat.toStringAsFixed(0)}g\u2069';
 
     return Container(
       // Hairline separators, now white on the card fill instead of grey on
@@ -754,7 +791,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                         border: Border.all(
                           color: isCompleted
                               ? _kGreen
-                              : NexusPalette.line,
+                              : Ax.line,
                           width: 2,
                         ),
                         shape: BoxShape.circle,
@@ -821,11 +858,11 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           ),
           SizedBox(width: 2.w),
           Text(
-            '${food.calories} kcal',
+            '\u2066${food.calories} kcal\u2069',
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w900,
-              color: kBrandOrange,
+              color: Ax.orangeText,
             ),
             strutStyle: StrutStyle(
               fontSize: 13.sp,
