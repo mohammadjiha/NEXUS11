@@ -1,108 +1,196 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 
+/// "3 hours ago" in the reader's language.
+///
+/// Was DateFormat('MMM d, h:mm a') — English month names ("Sep 27, 8:00 AM")
+/// on an Arabic screen, and an absolute stamp where the question a player
+/// asks of a notification is "how recent is this?".
+bool _agoReady = false;
+String _ago(DateTime d) {
+  if (!_agoReady) {
+    timeago.setLocaleMessages('ar', timeago.ArMessages());
+    _agoReady = true;
+  }
+  return timeago.format(d, locale: L.isAr ? 'ar' : 'en');
+}
+
+/// The player's notifications.
+///
+/// REDESIGN — visual only. Every action (mark read on tap, delete one, clear
+/// all behind a confirm) is the one it was.
+///
+/// What changed, and why:
+///   • iOS system blue for every icon, tint and unread dot → the player
+///     palette: unread is an orange dot and a warm tint, read is plain white.
+///   • A red trash can on EVERY row — the loudest thing in the list, repeated
+///     — is now a quiet grey icon. Deleting stays one tap away; it just stops
+///     shouting.
+///   • "Clear all" in red beside the title → a quiet text button; the confirm
+///     dialog is where the red belongs.
+///   • Dividers between rows that were already separate cards → removed.
 class NotificationsSheet extends ConsumerWidget {
   const NotificationsSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(notificationsProvider);
+    final list = notificationsAsync.asData?.value ?? const [];
+    final unread = list.where((n) => !n.read).length;
 
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: EdgeInsets.fromLTRB(
+        NxSpace.gutter,
+        NxSpace.sm,
+        NxSpace.gutter,
+        NxSpace.md,
+      ),
       constraints: BoxConstraints(maxHeight: 70.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'coach_notifications'.tr(context),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                ),
+          Center(
+            child: Container(
+              width: 12.w,
+              height: 1.2.w,
+              decoration: BoxDecoration(
+                color: Ax.line,
+                borderRadius: BorderRadius.circular(99),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if ((notificationsAsync.asData?.value ?? const []).isNotEmpty)
-                    TextButton(
-                      onPressed: () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: Text('clear_all_notifications_q'.tr(context),
-                                style: TextStyle(
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w800)),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: Text('cancel'.tr(context),
-                                    style: const TextStyle(
-                                        color: Color(0xFF8E8E93))),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: Text('delete'.tr(context),
-                                    style: const TextStyle(
-                                        color: Color(0xFFFF3B30),
-                                        fontWeight: FontWeight.w700)),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (ok ?? false) {
-                          await ref.read(clearAllNotificationsProvider)();
-                        }
-                      },
-                      child: Text(
-                        'clear_all'.tr(context),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: const Color(0xFFFF3B30),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          SizedBox(height: NxSpace.md),
+          Row(
+            children: [
+              Text('coach_notifications'.tr(context), style: Ax.title),
+              if (unread > 0) ...[
+                SizedBox(width: NxSpace.xs),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: NxSpace.xs,
+                    vertical: NxSpace.xxs * 0.4,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: Ax.orange,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '$unread',
+                    style: NxType.caption.copyWith(
+                      fontWeight: NxType.strong,
+                      color: Ax.onOrange,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+              const Spacer(),
+              if (list.isNotEmpty)
+                Pressable(
+                  onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: NxRadius.lgAll,
+                        ),
+                        title: Text(
+                          'clear_all_notifications_q'.tr(context),
+                          style: Ax.title,
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text(
+                              'cancel'.tr(context),
+                              style: Ax.body.copyWith(color: Ax.muted),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(
+                              'delete'.tr(context),
+                              style: Ax.body.copyWith(
+                                color: Ax.danger,
+                                fontWeight: NxType.strong,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok ?? false) {
+                      await ref.read(clearAllNotificationsProvider)();
+                    }
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: NxSpace.xs,
+                      vertical: NxSpace.xs,
+                    ),
+                    child: Text(
+                      'clear_all'.tr(context),
+                      style: Ax.caption.copyWith(fontWeight: NxType.emphasis),
+                    ),
+                  ),
+                ),
+              SizedBox(width: NxSpace.xxs),
+              Pressable(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: const BoxDecoration(
+                    color: Ax.fill,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: NxIconSize.sm,
+                    color: Ax.ink,
+                  ),
+                ),
               ),
             ],
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: NxSpace.md),
           Expanded(
             child: notificationsAsync.when(
               data: (notifications) {
                 if (notifications.isEmpty) {
                   return Center(
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.notifications_off_outlined,
-                          size: 40.sp,
-                          color: const Color(0xFFC7C7CC),
+                        Container(
+                          width: 20.w,
+                          height: 20.w,
+                          decoration: const BoxDecoration(
+                            color: Ax.fill,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            size: NxIconSize.lg,
+                            color: Ax.muted,
+                          ),
                         ),
-                        SizedBox(height: 2.h),
+                        SizedBox(height: NxSpace.md),
                         Text(
                           'coach_no_notifications_yet'.tr(context),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: const Color(0xFF8E8E93),
-                          ),
+                          textAlign: TextAlign.center,
+                          style: Ax.body.copyWith(color: Ax.muted),
                         ),
                       ],
                     ),
@@ -112,111 +200,116 @@ class NotificationsSheet extends ConsumerWidget {
                 return ListView.separated(
                   itemCount: notifications.length,
                   separatorBuilder: (context, index) =>
-                      Divider(color: const Color(0xFFE5E5EA), height: 3.h),
+                      SizedBox(height: NxSpace.xs),
                   itemBuilder: (context, index) {
                     final note = notifications[index];
-                    return GestureDetector(
+                    final isNew = !note.read;
+                    return Pressable(
+                      scale: 0.98,
                       onTap: () {
                         if (!note.read) {
+                          HapticFeedback.selectionClick();
                           ref.read(markNotificationReadProvider)(note.id);
                         }
                       },
-                      child: Container(
-                        padding: EdgeInsets.all(3.w),
+                      child: AnimatedContainer(
+                        duration: NxMotion.base,
+                        padding: EdgeInsets.all(NxSpace.sm),
                         decoration: BoxDecoration(
-                          color: note.read
-                              ? Colors.transparent
-                              : const Color(0xFF007AFF).withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(2.w),
+                          color: isNew ? Ax.orangeBg : Colors.white,
+                          borderRadius: NxRadius.lgAll,
+                          border: Border.all(
+                            color: isNew
+                                ? Ax.orange.withValues(alpha: 0.25)
+                                : Ax.line,
+                          ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: EdgeInsets.all(2.w),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFF007AFF,
-                                ).withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.notifications_active,
-                                color: Color(0xFF007AFF),
-                                size: 20,
-                              ),
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 10.w,
+                                  height: 10.w,
+                                  decoration: BoxDecoration(
+                                    color: isNew ? Colors.white : Ax.fill,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.notifications_rounded,
+                                    size: NxIconSize.sm,
+                                    color: isNew ? Ax.orangeText : Ax.muted,
+                                  ),
+                                ),
+                                // Unread: a dot ON the icon, where every app
+                                // puts it — not a stray dot at the far edge.
+                                if (isNew)
+                                  PositionedDirectional(
+                                    top: 0,
+                                    end: 0,
+                                    child: Container(
+                                      width: 2.6.w,
+                                      height: 2.6.w,
+                                      decoration: BoxDecoration(
+                                        color: Ax.orange,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Ax.orangeBg,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                            SizedBox(width: 3.w),
+                            SizedBox(width: NxSpace.sm),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          note.title,
-                                          style: TextStyle(
-                                            fontSize: 14.sp,
-                                            fontWeight: note.read
-                                                ? FontWeight.w600
-                                                : FontWeight.w800,
-                                            color: const Color(0xFF1C1C1E),
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        DateFormat(
-                                          'MMM d, h:mm a',
-                                        ).format(note.createdAt),
-                                        style: TextStyle(
-                                          fontSize: 14.sp,
-                                          color: const Color(0xFF8E8E93),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 0.5.h),
                                   Text(
-                                    note.body,
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      color: const Color(0xFF6E6E73),
+                                    note.title,
+                                    style: NxType.body.copyWith(
+                                      fontWeight: isNew
+                                          ? NxType.strong
+                                          : NxType.emphasis,
+                                      color: Ax.ink,
+                                      height: 1.35,
                                     ),
                                   ),
+                                  SizedBox(height: NxSpace.xxs * 0.5),
+                                  Text(
+                                    note.body,
+                                    style: Ax.body.copyWith(
+                                      color: Ax.inkSoft,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                  SizedBox(height: NxSpace.xxs),
+                                  Text(_ago(note.createdAt), style: Ax.caption),
                                 ],
                               ),
                             ),
-                            SizedBox(width: 1.w),
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'delete'.tr(context),
-                                  visualDensity: VisualDensity.compact,
-                                  icon: const Icon(
+                            SizedBox(width: NxSpace.xxs),
+                            Pressable(
+                              onTap: () async {
+                                await ref.read(deleteNotificationProvider)(
+                                  note.id,
+                                );
+                              },
+                              child: Tooltip(
+                                message: 'delete'.tr(context),
+                                child: Padding(
+                                  padding: EdgeInsets.all(NxSpace.xxs),
+                                  child: Icon(
                                     Icons.delete_outline_rounded,
-                                    color: Color(0xFFFF3B30),
-                                    size: 20,
+                                    color: Ax.faint,
+                                    size: NxIconSize.sm,
                                   ),
-                                  onPressed: () async {
-                                    await ref.read(deleteNotificationProvider)(
-                                      note.id,
-                                    );
-                                  },
                                 ),
-                                if (!note.read)
-                                  Container(
-                                    width: 2.w,
-                                    height: 2.w,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF007AFF),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
