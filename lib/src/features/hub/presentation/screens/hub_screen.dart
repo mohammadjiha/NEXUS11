@@ -78,204 +78,211 @@ class HubScreen extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: Ax.ground,
-        body: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: 15.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Header ───────────────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Ax.hero,
-                  borderRadius: BorderRadiusDirectional.only(
-                    bottomStart: Radius.circular(7.w),
-                    bottomEnd: Radius.circular(7.w),
-                  ),
-                  boxShadow: Ax.heroShadow,
-                ),
-                padding: EdgeInsetsDirectional.only(
-                  start: NxSpace.gutter,
-                  end: NxSpace.gutter,
-                  top: MediaQuery.paddingOf(context).top + NxSpace.sm,
-                  bottom: NxSpace.lg,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'the_hub'.tr(context),
-                            style: NxType.display.copyWith(
-                              color: Colors.white,
-                              fontSize: 26.sp,
-                            ),
-                          ),
-                          SizedBox(height: NxSpace.xxs),
-                          Text(
-                            'hub_subtitle'.tr(context),
-                            style: NxType.body.copyWith(
-                              color: Ax.onHeroMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 12.w,
-                      height: 12.w,
-                      decoration: const BoxDecoration(
-                        color: Ax.heroRaised,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.grid_view_rounded,
-                        color: Ax.orange,
-                        size: NxIconSize.md,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── AI tools: the grid ─────────────────────────────────
-                    _sectionTitle('ai_tools'.tr(context)),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _tile(
-                              title: 'food_scanner'.tr(context),
-                              subtitle: 'food_scanner_desc'.tr(context),
-                              iconAsset: AppIcons.foodScan,
-                              locked: !foodScanOpen,
-                              onTap: () => pushIfPro(
-                                context,
-                                ref,
-                                ProFeature.foodScan,
-                                () => const AIFoodScannerScreen(),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: NxSpace.sm),
-                          Expanded(
-                            child: _tile(
-                              title: 'form_coach'.tr(context),
-                              subtitle: 'form_coach_desc'.tr(context),
-                              iconAsset: AppIcons.formCoach,
-                              tintable: false,
-                              locked: !formOpen,
-                              onTap: () => pushIfPro(
-                                context,
-                                ref,
-                                ProFeature.formCheck,
-                                () => const AICoachLiveScreen(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _tile(
-                              title: 'ai_tracking'.tr(context),
-                              subtitle: 'ai_tracking_desc'.tr(context),
-                              iconAsset: AppIcons.aiTracking,
-                              tintable: false,
-                              // Gated on formCheck — the same gate it had.
-                              locked: !formOpen,
-                              onTap: () => pushIfPro(
-                                context,
-                                ref,
-                                ProFeature.formCheck,
-                                () => const AiTrackingScreen(),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: NxSpace.sm),
-                          Expanded(
-                            child: _tile(
-                              title: 'ai_chat_assistant'.tr(context),
-                              subtitle: 'ai_chat_assistant_desc'.tr(context),
-                              iconAsset: AppIcons.aiChat,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const AiCoachChatScreen(),
+        // The navy header is pinned; the page scrolls beneath it, under its
+        // rounded corners.
+        body: CustomMultiChildLayout(
+          delegate: _PinnedHeaderLayout(overlap: 7.w),
+          children: [
+            LayoutId(
+              id: _PinnedHeaderLayout.body,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: 7.w, bottom: 15.h),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── AI tools: the grid ─────────────────────────────────
+                      _sectionTitle('ai_tools'.tr(context)),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _tile(
+                                title: 'food_scanner'.tr(context),
+                                subtitle: 'food_scanner_desc'.tr(context),
+                                iconAsset: AppIcons.foodScan,
+                                locked: !foodScanOpen,
+                                onTap: () => pushIfPro(
+                                  context,
+                                  ref,
+                                  ProFeature.foodScan,
+                                  () => const AIFoodScannerScreen(),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            SizedBox(width: NxSpace.sm),
+                            Expanded(
+                              child: _tile(
+                                title: 'form_coach'.tr(context),
+                                subtitle: 'form_coach_desc'.tr(context),
+                                iconAsset: AppIcons.formCoach,
+                                tintable: false,
+                                locked: !formOpen,
+                                onTap: () => pushIfPro(
+                                  context,
+                                  ref,
+                                  ProFeature.formCheck,
+                                  () => const AICoachLiveScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      SizedBox(height: NxSpace.sm),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _tile(
+                                title: 'ai_tracking'.tr(context),
+                                subtitle: 'ai_tracking_desc'.tr(context),
+                                iconAsset: AppIcons.aiTracking,
+                                tintable: false,
+                                // Gated on formCheck — the same gate it had.
+                                locked: !formOpen,
+                                onTap: () => pushIfPro(
+                                  context,
+                                  ref,
+                                  ProFeature.formCheck,
+                                  () => const AiTrackingScreen(),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: NxSpace.sm),
+                            Expanded(
+                              child: _tile(
+                                title: 'ai_chat_assistant'.tr(context),
+                                subtitle: 'ai_chat_assistant_desc'.tr(context),
+                                iconAsset: AppIcons.aiChat,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AiCoachChatScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-                    // ── Lifestyle: a list ──────────────────────────────────
-                    _sectionTitle('lifestyle'.tr(context)),
-                    _group([
-                      _row(
-                        title: 'my_profile'.tr(context),
-                        subtitle: 'my_profile_desc'.tr(context),
-                        iconAsset: AppIcons.profile,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ProfileScreen(),
+                      // ── Lifestyle: a list ──────────────────────────────────
+                      _sectionTitle('lifestyle'.tr(context)),
+                      _group([
+                        _row(
+                          title: 'my_profile'.tr(context),
+                          subtitle: 'my_profile_desc'.tr(context),
+                          iconAsset: AppIcons.profile,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ProfileScreen(),
+                            ),
                           ),
                         ),
-                      ),
-                      _row(
-                        title: 'nexus_shop'.tr(context),
-                        subtitle: 'nexus_shop_desc'.tr(context),
-                        iconAsset: AppIcons.shop,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const NexusShopScreen(),
+                        _row(
+                          title: 'nexus_shop'.tr(context),
+                          subtitle: 'nexus_shop_desc'.tr(context),
+                          iconAsset: AppIcons.shop,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NexusShopScreen(),
+                            ),
                           ),
                         ),
-                      ),
-                      _row(
-                        title: 'exercises_label'.tr(context),
-                        subtitle: 'search_exercises'.tr(context),
-                        iconAsset: AppIcons.exercises,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ExercisesScreen(),
+                        _row(
+                          title: 'exercises_label'.tr(context),
+                          subtitle: 'search_exercises'.tr(context),
+                          iconAsset: AppIcons.exercises,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ExercisesScreen(),
+                            ),
                           ),
                         ),
-                      ),
-                    ]),
+                      ]),
 
-                    // ── Support ────────────────────────────────────────────
-                    _sectionTitle('support'.tr(context)),
-                    _group([
-                      _row(
-                        title: 'human_coach'.tr(context),
-                        subtitle: 'human_coach_desc'.tr(context),
-                        iconAsset: AppIcons.humanCoach,
-                        tintable: false,
-                        onTap: openHumanCoach,
-                      ),
-                    ]),
-                  ],
+                      // ── Support ────────────────────────────────────────────
+                      _sectionTitle('support'.tr(context)),
+                      _group([
+                        _row(
+                          title: 'human_coach'.tr(context),
+                          subtitle: 'human_coach_desc'.tr(context),
+                          iconAsset: AppIcons.humanCoach,
+                          tintable: false,
+                          onTap: openHumanCoach,
+                        ),
+                      ]),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+            LayoutId(
+              id: _PinnedHeaderLayout.header,
+              child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Ax.hero,
+                    borderRadius: BorderRadiusDirectional.only(
+                      bottomStart: Radius.circular(7.w),
+                      bottomEnd: Radius.circular(7.w),
+                    ),
+                    boxShadow: Ax.heroShadow,
+                  ),
+                  padding: EdgeInsetsDirectional.only(
+                    start: NxSpace.gutter,
+                    end: NxSpace.gutter,
+                    top: MediaQuery.paddingOf(context).top + NxSpace.sm,
+                    bottom: NxSpace.lg,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'the_hub'.tr(context),
+                              style: NxType.display.copyWith(
+                                color: Colors.white,
+                                fontSize: 26.sp,
+                              ),
+                            ),
+                            SizedBox(height: NxSpace.xxs),
+                            Text(
+                              'hub_subtitle'.tr(context),
+                              style: NxType.body.copyWith(
+                                color: Ax.onHeroMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 12.w,
+                        height: 12.w,
+                        decoration: const BoxDecoration(
+                          color: Ax.heroRaised,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.grid_view_rounded,
+                          color: Ax.orange,
+                          size: NxIconSize.md,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ),
+          ],
         ),
       ),
     );
@@ -464,4 +471,40 @@ class HubScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Pins the navy header over the scrolling page: the header takes the height
+/// it needs, the scroll area starts [overlap] above its bottom edge so content
+/// passes under the rounded corners, and the header is painted last so its
+/// shadow falls on the cards.
+class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
+  _PinnedHeaderLayout({required this.overlap});
+
+  static const header = 'header';
+  static const body = 'body';
+
+  final double overlap;
+
+  @override
+  void performLayout(Size size) {
+    final headerHeight = layoutChild(
+      header,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    ).height;
+    final top = (headerHeight - overlap).clamp(0.0, size.height);
+    layoutChild(
+      body,
+      BoxConstraints.tight(Size(size.width, size.height - top)),
+    );
+    positionChild(body, Offset(0, top));
+    positionChild(header, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
+      oldDelegate.overlap != overlap;
 }
