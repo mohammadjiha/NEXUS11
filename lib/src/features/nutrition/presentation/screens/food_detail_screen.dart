@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/nexus_athletic.dart';
 import '../../data/favorite_foods_provider.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
@@ -41,6 +40,11 @@ class FoodDetailScreen extends StatelessWidget {
   static const _tScore = 24.0;
   static const _sScore = 13.5;
 
+  /// Bar fills for carbs and fat — the bright members of the amber and red
+  /// families whose deep shades colour the carb and fat figures above.
+  static const _kCarbBar = Color(0xFFF5A524);
+  static const _kFatBar = Color(0xFFEF5A4C);
+
   final GlobalKey<NavigatorState> navigatorKey;
   final FoodModel food;
 
@@ -60,7 +64,7 @@ class FoodDetailScreen extends StatelessWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Ax.ground,
         // No AppBar: the hero IS the top of the screen and has to paint behind
         // the status bar. An AppBar would have reserved a white strip above it.
         // The back and favourite buttons float on the hero instead.
@@ -108,16 +112,16 @@ class FoodDetailScreen extends StatelessWidget {
         // row above it added its own height on only one side.
         bottom: 1.5.h,
       ),
+      // Navy, like every other header in the player's app. On a full orange
+      // panel the food — mostly greens and oranges itself — had nothing to
+      // stand out against; on navy it is the brightest thing on the screen.
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFB923C), kBrandOrange],
-        ),
+        color: Ax.hero,
         borderRadius: BorderRadiusDirectional.only(
           bottomStart: Radius.circular(8.w),
           bottomEnd: Radius.circular(8.w),
         ),
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         children: [
@@ -168,8 +172,17 @@ class FoodDetailScreen extends StatelessWidget {
             width: 46.w,
             height: 46.w,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
+              // A faint disc with a warm glow under the food.
+              color: Colors.white.withValues(alpha: 0.07),
               shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+              boxShadow: [
+                BoxShadow(
+                  color: Ax.orange.withValues(alpha: 0.22),
+                  blurRadius: 60,
+                  spreadRadius: 2,
+                ),
+              ],
             ),
             alignment: Alignment.center,
             // inset 0.04, not the default 0.12. The generated art already
@@ -191,8 +204,9 @@ class FoodDetailScreen extends StatelessWidget {
         width: 11.w,
         height: 11.w,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.22),
+          color: Colors.white.withValues(alpha: 0.12),
           shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
         ),
         alignment: Alignment.center,
         child: Icon(icon, size: 18.sp, color: Colors.white),
@@ -219,7 +233,7 @@ class FoodDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: _tTitle.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               letterSpacing: -0.8,
               height: 1.2,
             ),
@@ -229,10 +243,16 @@ class FoodDetailScreen extends StatelessWidget {
             spacing: 2.w,
             runSpacing: 1.h,
             children: [
-              _metaChip(Icons.restaurant_rounded, food.servingSize),
+              // Isolated: "1 cup (175g)" and "35 kcal" are Latin runs, and
+              // inside the Arabic layout bidi moved their numbers to the far
+              // end ("cup (175g) 1", "kcal 35").
+              _metaChip(
+                Icons.restaurant_rounded,
+                '\u2066${food.servingSize}\u2069',
+              ),
               _metaChip(
                 Icons.local_fire_department_rounded,
-                '${_fmt(food.calories)} kcal',
+                '${_fmt(food.calories)} ${L.t('kcal', 'سعرة')}',
               ),
               // The score's colour and word, together. The badge used to say
               // "Excellent" in a pale green pill with no number beside it, and
@@ -273,20 +293,21 @@ class FoodDetailScreen extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.8.h),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(99),
+        boxShadow: Ax.cardShadow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.sp, color: NexusPalette.muted),
+          Icon(icon, size: 13.sp, color: Ax.orangeText),
           SizedBox(width: 1.4.w),
           Text(
             text,
             style: TextStyle(
               fontSize: _tChip.sp,
               fontWeight: FontWeight.w800,
-              color: NexusPalette.ink,
+              color: Ax.ink,
             ),
           ),
         ],
@@ -304,73 +325,91 @@ class FoodDetailScreen extends StatelessWidget {
   /// which is a bar, not four cells — see [_buildSplitBar]. The tag count is
   /// gone; the tags themselves are listed further down.
   Widget _buildMacroGrid(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.5.h),
-      padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 2.w),
-      decoration: BoxDecoration(
-        color: NexusPalette.fill,
-        borderRadius: BorderRadius.circular(5.w),
-      ),
+    // Four tinted tiles, each macro in its own colour family — the same four
+    // colours the split bar and the score bars below use.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.8.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _gridItem(
             _fmt(food.calories),
             'calories_upper'.tr(context),
-            kBrandOrange,
+            Ax.orangeText,
+            Ax.orangeBg,
           ),
+          SizedBox(width: 2.w),
           _gridItem(
             '${_fmt(food.protein)}g',
             'protein_upper'.tr(context),
-            NexusPalette.protein,
+            Ax.blueText,
+            Ax.blueBg,
           ),
+          SizedBox(width: 2.w),
           _gridItem(
             '${_fmt(food.carbs)}g',
             'carbs_upper'.tr(context),
-            NexusPalette.carbs,
+            Ax.warn,
+            Ax.warnBg,
           ),
+          SizedBox(width: 2.w),
           _gridItem(
             '${_fmt(food.fat)}g',
             'fat_upper'.tr(context),
-            NexusPalette.fat,
+            Ax.danger,
+            Ax.dangerBg,
           ),
         ],
       ),
     );
   }
 
-  Widget _gridItem(String val, String lbl, Color color) {
-    return Column(
-      children: [
-        Text(
-          val,
-          style: TextStyle(
-            fontSize: _tStat.sp,
-            fontWeight: FontWeight.w900,
-            color: color,
-            letterSpacing: -0.5,
-          ),
-          // Tajawal ships no Latin digits; without a forced strut the fallback
-          // face sits high and the four figures lose their shared baseline.
-          strutStyle: StrutStyle(
-            fontSize: _tStat.sp,
-            forceStrutHeight: true,
-            height: 1.0,
-            leading: 0,
-            leadingDistribution: TextLeadingDistribution.even,
-          ),
+  Widget _gridItem(String val, String lbl, Color color, Color ground) {
+    return Expanded(
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 1.8.h),
+        decoration: BoxDecoration(
+          color: ground,
+          borderRadius: BorderRadius.circular(4.w),
         ),
-        SizedBox(height: 0.5.h),
-        Text(
-          lbl,
-          style: TextStyle(
-            fontSize: _sStat.sp,
-            fontWeight: FontWeight.w700,
-            color: NexusPalette.muted,
-            letterSpacing: 0.3,
-          ),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                val,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: _tStat.sp,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                  letterSpacing: -0.5,
+                ),
+                // Tajawal ships no Latin digits; without a forced strut the
+                // fallback face sits high and the four figures lose their
+                // shared baseline.
+                strutStyle: StrutStyle(
+                  fontSize: _tStat.sp,
+                  forceStrutHeight: true,
+                  height: 1.0,
+                  leading: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Text(
+              lbl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: _sStat.sp,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -391,8 +430,9 @@ class FoodDetailScreen extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.5.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,7 +442,7 @@ class FoodDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: _tCard.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               letterSpacing: -0.4,
             ),
           ),
@@ -422,15 +462,15 @@ class FoodDetailScreen extends StatelessWidget {
                   // A macro at 0 gets flex 0 and simply doesn't appear.
                   Expanded(
                     flex: (pPct * 1000).round(),
-                    child: const ColoredBox(color: NexusPalette.protein),
+                    child: const ColoredBox(color: Ax.blue),
                   ),
                   Expanded(
                     flex: (cPct * 1000).round(),
-                    child: const ColoredBox(color: NexusPalette.carbs),
+                    child: const ColoredBox(color: _kCarbBar),
                   ),
                   Expanded(
                     flex: (fPct * 1000).round(),
-                    child: const ColoredBox(color: NexusPalette.fat),
+                    child: const ColoredBox(color: _kFatBar),
                   ),
                 ],
               ),
@@ -443,17 +483,17 @@ class FoodDetailScreen extends StatelessWidget {
               // ("PROTEIN %" / "بروتين %"), so appending the value printed
               // "PROTEIN % 31%" — the sign twice.
               _legend(
-                NexusPalette.protein,
+                Ax.blue,
                 'protein_upper'.tr(context),
                 '${(pPct * 100).round()}%',
               ),
               _legend(
-                NexusPalette.carbs,
+                _kCarbBar,
                 'carbs_upper'.tr(context),
                 '${(cPct * 100).round()}%',
               ),
               _legend(
-                NexusPalette.fat,
+                _kFatBar,
                 'fat_upper'.tr(context),
                 '${(fPct * 100).round()}%',
               ),
@@ -476,13 +516,14 @@ class FoodDetailScreen extends StatelessWidget {
           SizedBox(width: 1.5.w),
           Flexible(
             child: Text(
-              '$label $value',
+              // The percentage isolated, or "31%" reads "%31" in Arabic.
+              '$label \u2066$value\u2069',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: _tChip.sp,
                 fontWeight: FontWeight.w800,
-                color: NexusPalette.muted,
+                color: Ax.muted,
               ),
             ),
           ),
@@ -498,8 +539,9 @@ class FoodDetailScreen extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.5.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +551,7 @@ class FoodDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: _tCard.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Ax.ink,
               letterSpacing: -0.4,
             ),
           ),
@@ -564,7 +606,7 @@ class FoodDetailScreen extends StatelessWidget {
         border: isLast
             ? null
             : const Border(
-                bottom: BorderSide(color: Colors.white, width: 1.2),
+                bottom: BorderSide(color: Ax.line, width: 1),
               ),
       ),
       child: Row(
@@ -576,7 +618,7 @@ class FoodDetailScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: _tLabel.sp,
                 fontWeight: FontWeight.w600,
-                color: NexusPalette.muted,
+                color: Ax.muted,
               ),
             ),
           ),
@@ -588,12 +630,13 @@ class FoodDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  val,
+                  // Isolated: "9.4g/100kcal" is one Latin run.
+                  '\u2066$val\u2069',
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: _tRow.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Ax.ink,
                   ),
                 ),
                 if (note.isNotEmpty) ...[
@@ -604,7 +647,7 @@ class FoodDetailScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: _sRow.sp,
                       fontWeight: FontWeight.w600,
-                      color: NexusPalette.muted,
+                      color: Ax.muted,
                     ),
                   ),
                 ],
@@ -624,8 +667,9 @@ class FoodDetailScreen extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.5.h),
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,7 +706,7 @@ class FoodDetailScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: _sScore.sp,
                     fontWeight: FontWeight.w700,
-                    color: NexusPalette.muted,
+                    color: Ax.muted,
                   ),
                 ),
               ),
@@ -673,21 +717,21 @@ class FoodDetailScreen extends StatelessWidget {
             'protein_score'.tr(context),
             (food.protein / 35).clamp(0, 1),
             _fmt((food.protein / 3.5).clamp(0, 10)),
-            NexusPalette.protein,
+            Ax.blue,
           ),
           SizedBox(height: 1.4.h),
           _scoreBar(
             'calorie_control'.tr(context),
             (1 - (food.calories / 700)).clamp(0, 1),
             _fmt((10 - food.calories / 70).clamp(0, 10)),
-            NexusPalette.good,
+            Ax.good,
           ),
           SizedBox(height: 1.4.h),
           _scoreBar(
             'energy_score'.tr(context),
             (food.carbs / 60).clamp(0, 1),
             _fmt((food.carbs / 6).clamp(0, 10)),
-            NexusPalette.carbs,
+            _kCarbBar,
           ),
           if (food.tags.isNotEmpty) ...[
             SizedBox(height: 2.5.h),
@@ -714,7 +758,7 @@ class FoodDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: _tLabel.sp,
               fontWeight: FontWeight.w700,
-              color: NexusPalette.muted,
+              color: Ax.muted,
               height: 1.3,
             ),
           ),
@@ -726,7 +770,7 @@ class FoodDetailScreen extends StatelessWidget {
               value: pct,
               // White track on the card fill. It was #F0F0F5, all but
               // invisible against the old white card.
-              backgroundColor: Colors.white,
+              backgroundColor: Ax.fill,
               color: color,
               minHeight: 0.9.h,
             ),
@@ -741,7 +785,7 @@ class FoodDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: _tRow.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Ax.ink,
             ),
             strutStyle: StrutStyle(
               fontSize: _tRow.sp,
@@ -760,7 +804,7 @@ class FoodDetailScreen extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.8.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
@@ -768,7 +812,7 @@ class FoodDetailScreen extends StatelessWidget {
         style: TextStyle(
           fontSize: _tChip.sp,
           fontWeight: FontWeight.w800,
-          color: NexusPalette.ink,
+          color: Ax.ink,
         ),
       ),
     );
@@ -804,15 +848,17 @@ class FoodDetailScreen extends StatelessWidget {
   }
 
   Color _scoreColor(num score) {
-    if (score >= 9) return NexusPalette.scoreHigh;
-    if (score >= 7) return NexusPalette.scoreMid;
-    return NexusPalette.scoreLow;
+    // The text shades: the mid band used to be the brand orange itself,
+    // which as text on white is 2.8:1.
+    if (score >= 9) return Ax.goodText;
+    if (score >= 7) return Ax.orangeText;
+    return Ax.danger;
   }
 
   Color _scoreBg(num score) {
-    if (score >= 9) return NexusPalette.scoreHighBg;
-    if (score >= 7) return NexusPalette.scoreMidBg;
-    return NexusPalette.scoreLowBg;
+    if (score >= 9) return Ax.goodBg;
+    if (score >= 7) return Ax.orangeBg;
+    return Ax.dangerBg;
   }
 
   /// Matches the badge on the search results, so the same food carries the
