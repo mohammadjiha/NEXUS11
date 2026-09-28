@@ -133,189 +133,220 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: 12.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (coachSession != null &&
-                  coachSession.sessionAt.isAfter(DateTime.now()))
-                _buildCoachSessionBanner(context, coachSession),
-              // Greeting
-              // ── Header ───────────────────────────────────────────────────
-              // One orange panel holding the greeting, the actions and the
-              // week strip. Every handler inside is untouched — only the
-              // surface under them changed.
-              Container(
-                width: double.infinity,
-                // Navy, not orange: the "clean athletic" palette keeps one
-                // dark hero per screen, and orange for the things you press.
-                // A full orange panel made every orange button under it
-                // compete with the page itself.
-                decoration: BoxDecoration(
-                  color: Ax.hero,
-                  borderRadius: BorderRadiusDirectional.only(
-                    bottomStart: Radius.circular(7.w),
-                    bottomEnd: Radius.circular(7.w),
-                  ),
-                  boxShadow: Ax.heroShadow,
-                ),
-                padding: EdgeInsetsDirectional.only(
-                  start: 4.4.w,
-                  end: 4.4.w,
-                  top: MediaQuery.paddingOf(context).top + 1.4.h,
-                  bottom: 2.5.h,
-                ),
+        // The header is pinned: it stays put and the page scrolls beneath
+        // it, under its rounded corners — laid out first so the list can
+        // start where it ends, painted last so its shadow falls on the cards.
+        child: CustomMultiChildLayout(
+          delegate: _PinnedHeaderLayout(overlap: 7.w),
+          children: [
+            LayoutId(
+              id: _PinnedHeaderLayout.body,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: 7.w + 1.h, bottom: 12.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            memberSinceStr,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Ax.onHeroMuted,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          SizedBox(height: 0.4.h),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              // A screen title, not a greeting. The dashboard
-                              // tab already says hello by name; repeating it on
-                              // every tab is noise, and it pushed the header
-                              // wider than the week strip below it.
-                              L.t('My Workouts', 'تماريني'),
+                  if (coachSession != null &&
+                      coachSession.sessionAt.isAfter(DateTime.now()))
+                    _buildCoachSessionBanner(context, coachSession),
+
+                  // Plan source: choose / switch between coach plan and own plan.
+                  const PlanSourceBanner(),
+
+                  // Today Card
+                  routinesAsync.when(
+                    data: (routines) {
+                      if (routines.isEmpty) return const SizedBox();
+
+                      final planPrefs =
+                          ref.watch(planSourceProvider).asData?.value ??
+                          const PlanPrefs();
+
+                      if (completedSessionToday != null) {
+                        return _buildTodayCompletedCard(
+                          completedSessionToday,
+                          context,
+                          followingCoach: planPrefs.isCoach,
+                        );
+                      }
+
+                      // ── COACH PLAN ─────────────────────────────────────────────
+                      // Fully independent of the player's own split — show the
+                      // coach's workout for the REAL weekday. Never gated by the
+                      // self plan's day/rest schedule (that gating was the "mixing":
+                      // a coach workout hidden on the self plan's rest day, etc.).
+                      if (planPrefs.isCoach) {
+                        // The coach's week is a POOL now, not a timetable.
+                        //
+                        // This used to resolve today's weekday — through the
+                        // player's day-swaps — into the one routine the coach had
+                        // pinned there, and show a rest card when the coach had
+                        // pinned nothing. Which day a workout sat on decided
+                        // whether the player could do it at all, so changing your
+                        // mind meant rescheduling the calendar.
+                        //
+                        // Now every untrained workout is offered on any day, and
+                        // the swaps are gone with the timetable they edited.
+                        final week = ref.watch(weekPoolProvider);
+                        final remaining = ref.watch(remainingRoutinesProvider);
+
+                        if (week.trainedToday) {
+                          return _buildDoneForTodayCard(
+                              context, ref, remaining.length);
+                        }
+                        if (remaining.isEmpty) {
+                          return _buildRestDayCard(context, ref);
+                        }
+                        return _buildPickWorkoutCard(
+                          context,
+                          ref,
+                          remaining,
+                          recoveryScore,
+                          fromCoach: true,
+                        );
+                      }
+
+                      // ── SELF PLAN ──────────────────────────────────────────────
+                      // Same pool rule as the coach branch above. The plan is a
+                      // set of workouts for the week; which one happens today is
+                      // the player's call, made today.
+                      //
+                      // What this replaces: (today - planStartDate) % 7 indexed
+                      // into the plan to find "today's workout", so the answer
+                      // depended on the date the plan was created — and a player
+                      // who missed a day did not get that workout back, they got
+                      // the next day's.
+                      final setupDataData = ref.read(splitSetupDataProvider).value;
+                      final week = ref.watch(weekPoolProvider);
+                      final remaining = ref.watch(remainingRoutinesProvider);
+
+                      // Custom split still logs through the restricted Quick Log
+                      // — the player picks muscles, not a prebuilt routine, so
+                      // there is no pool to choose from.
+                      if (setupDataData?.splitType == 'custom') {
+                        final todayDay = generatedPlan.isEmpty
+                            ? null
+                            : generatedPlan[DateTime.now().weekday % generatedPlan.length];
+                        return _buildCustomDayCard(
+                            context, todayDay?.categories ?? const []);
+                      }
+
+                      if (week.trainedToday) {
+                        return _buildDoneForTodayCard(
+                            context, ref, remaining.length);
+                      }
+                      if (remaining.isEmpty) {
+                        return _buildRestDayCard(context, ref);
+                      }
+                      return _buildPickWorkoutCard(
+                        context,
+                        ref,
+                        remaining,
+                        recoveryScore,
+                        fromCoach: false,
+                      );
+                    },
+                    // The shape of what is coming, not a spinner in a gap.
+                    //
+                    // This is the card the screen exists for, and it waits on
+                    // Firestore. A spinner here leaves a hole where the main
+                    // content goes, and when the data lands everything below it
+                    // jumps down. Blocks the size of the card hold the space and
+                    // the page settles instead of rearranging itself.
+                    loading: () => Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+                      child: const SkeletonWorkoutList(count: 2),
+                    ),
+                    error: (err, stack) => Center(
+                      child: Text("${'error_loading_routines'.tr(context)}: $err"),
+                    ),
+                  ),
+
+                  SizedBox(height: 2.h),
+
+                  // Upcoming Strip
+                  _buildUpcomingStrip(ref, context),
+
+                  SizedBox(height: 2.h),
+
+                  // History Strip
+                  _buildHistoryStrip(ref, context),
+                  ],
+                ),
+              ),
+            ),
+            LayoutId(
+              id: _PinnedHeaderLayout.header,
+              child: Container(
+                  width: double.infinity,
+                  // Navy, not orange: the "clean athletic" palette keeps one
+                  // dark hero per screen, and orange for the things you press.
+                  // A full orange panel made every orange button under it
+                  // compete with the page itself.
+                  decoration: BoxDecoration(
+                    color: Ax.hero,
+                    borderRadius: BorderRadiusDirectional.only(
+                      bottomStart: Radius.circular(7.w),
+                      bottomEnd: Radius.circular(7.w),
+                    ),
+                    boxShadow: Ax.heroShadow,
+                  ),
+                  padding: EdgeInsetsDirectional.only(
+                    start: 4.4.w,
+                    end: 4.4.w,
+                    top: MediaQuery.paddingOf(context).top + 1.4.h,
+                    bottom: 2.5.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              memberSinceStr,
                               style: TextStyle(
-                                fontSize: 20.sp,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                letterSpacing: -0.5,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Ax.onHeroMuted,
+                                letterSpacing: 0.5,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        // My Log — full workout history (always available).
-                        Pressable(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const WorkoutLogScreen(),
+                            SizedBox(height: 0.4.h),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                // A screen title, not a greeting. The dashboard
+                                // tab already says hello by name; repeating it on
+                                // every tab is noise, and it pushed the header
+                                // wider than the week strip below it.
+                                L.t('My Workouts', 'تماريني'),
+                                style: TextStyle(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
                             ),
-                          ),
-                          child: Container(
-                            width: 11.w,
-                            height: 11.w,
-                            decoration: const BoxDecoration(
-                              color: Ax.heroRaised,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.history_rounded,
-                              color: Colors.white,
-                              size: 20.sp,
-                            ),
-                          ),
+                          ],
                         ),
-                        // Only while the player is on their OWN plan.
-                        //
-                        // This button re-opens the split-setup wizard, which
-                        // builds the player's own plan. lockedByCoach asked
-                        // the wrong question — a player can be following
-                        // their coach WITHOUT being locked to them — so the
-                        // button showed on the coach's plan too, where
-                        // pressing it edited a plan that was not on screen.
-                        if (!planPrefs.isCoach && !planPrefs.lockedByCoach) ...[
-                          SizedBox(width: 2.w),
-                          // Edit Plan
+                      ),
+                      Row(
+                        children: [
+                          // My Log — full workout history (always available).
                           Pressable(
-                            onTap: () {
-                              final setupData = ref
-                                  .read(splitSetupDataProvider)
-                                  .value;
-                              if (setupData != null &&
-                                  setupData.planStartDate != null) {
-                                final startDate = setupData.planStartDate!;
-                                final startOfPlan = DateTime(
-                                  startDate.year,
-                                  startDate.month,
-                                  startDate.day,
-                                );
-                                final endOfPlan = startOfPlan.add(
-                                  const Duration(days: 7),
-                                );
-                                final now = DateTime.now();
-
-                                if (now.isAfter(
-                                      startOfPlan.subtract(
-                                        const Duration(days: 1),
-                                      ),
-                                    ) &&
-                                    now.isBefore(endOfPlan)) {
-                                  final history = ref.read(
-                                    workoutHistoryProvider,
-                                  );
-                                  final hasCompletedSession = history.any((
-                                    session,
-                                  ) {
-                                    if (session.timestampIso == null) {
-                                      return false;
-                                    }
-                                    try {
-                                      final sessionDate = DateTime.parse(
-                                        session.timestampIso!,
-                                      );
-                                      return sessionDate.isAfter(
-                                        startOfPlan.subtract(
-                                          const Duration(seconds: 1),
-                                        ),
-                                      );
-                                    } catch (_) {
-                                      return false;
-                                    }
-                                  });
-
-                                  if (hasCompletedSession) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'already_started_week'.tr(context),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        backgroundColor: Ax.ink,
-                                        behavior: SnackBarBehavior.floating,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                        ),
-                                        margin: EdgeInsets.all(4.w),
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                }
-                              }
-                              ref
-                                  .read(splitSetupStatusProvider.notifier)
-                                  .resetSetup();
-                            },
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const WorkoutLogScreen(),
+                              ),
+                            ),
                             child: Container(
                               width: 11.w,
                               height: 11.w,
@@ -324,146 +355,124 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                Icons.tune_rounded,
+                                Icons.history_rounded,
                                 color: Colors.white,
                                 size: 20.sp,
                               ),
                             ),
                           ),
+                          // Only while the player is on their OWN plan.
+                          //
+                          // This button re-opens the split-setup wizard, which
+                          // builds the player's own plan. lockedByCoach asked
+                          // the wrong question — a player can be following
+                          // their coach WITHOUT being locked to them — so the
+                          // button showed on the coach's plan too, where
+                          // pressing it edited a plan that was not on screen.
+                          if (!planPrefs.isCoach && !planPrefs.lockedByCoach) ...[
+                            SizedBox(width: 2.w),
+                            // Edit Plan
+                            Pressable(
+                              onTap: () {
+                                final setupData = ref
+                                    .read(splitSetupDataProvider)
+                                    .value;
+                                if (setupData != null &&
+                                    setupData.planStartDate != null) {
+                                  final startDate = setupData.planStartDate!;
+                                  final startOfPlan = DateTime(
+                                    startDate.year,
+                                    startDate.month,
+                                    startDate.day,
+                                  );
+                                  final endOfPlan = startOfPlan.add(
+                                    const Duration(days: 7),
+                                  );
+                                  final now = DateTime.now();
+
+                                  if (now.isAfter(
+                                        startOfPlan.subtract(
+                                          const Duration(days: 1),
+                                        ),
+                                      ) &&
+                                      now.isBefore(endOfPlan)) {
+                                    final history = ref.read(
+                                      workoutHistoryProvider,
+                                    );
+                                    final hasCompletedSession = history.any((
+                                      session,
+                                    ) {
+                                      if (session.timestampIso == null) {
+                                        return false;
+                                      }
+                                      try {
+                                        final sessionDate = DateTime.parse(
+                                          session.timestampIso!,
+                                        );
+                                        return sessionDate.isAfter(
+                                          startOfPlan.subtract(
+                                            const Duration(seconds: 1),
+                                          ),
+                                        );
+                                      } catch (_) {
+                                        return false;
+                                      }
+                                    });
+
+                                    if (hasCompletedSession) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'already_started_week'.tr(context),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          backgroundColor: Ax.ink,
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          margin: EdgeInsets.all(4.w),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                  }
+                                }
+                                ref
+                                    .read(splitSetupStatusProvider.notifier)
+                                    .resetSetup();
+                              },
+                              child: Container(
+                                width: 11.w,
+                                height: 11.w,
+                                decoration: const BoxDecoration(
+                                  color: Ax.heroRaised,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.tune_rounded,
+                                  color: Colors.white,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
+                      SizedBox(height: 2.6.h),
+                      _buildWeekStrip(context, ref.watch(weekPoolProvider)),
+                    ],
+                  ),
                 ),
-                    SizedBox(height: 2.6.h),
-                    _buildWeekStrip(context, ref.watch(weekPoolProvider)),
-                  ],
-                ),
-              ),
-
-              // Plan source: choose / switch between coach plan and own plan.
-              const PlanSourceBanner(),
-
-              // Today Card
-              routinesAsync.when(
-                data: (routines) {
-                  if (routines.isEmpty) return const SizedBox();
-
-                  final planPrefs =
-                      ref.watch(planSourceProvider).asData?.value ??
-                      const PlanPrefs();
-
-                  if (completedSessionToday != null) {
-                    return _buildTodayCompletedCard(
-                      completedSessionToday,
-                      context,
-                      followingCoach: planPrefs.isCoach,
-                    );
-                  }
-
-                  // ── COACH PLAN ─────────────────────────────────────────────
-                  // Fully independent of the player's own split — show the
-                  // coach's workout for the REAL weekday. Never gated by the
-                  // self plan's day/rest schedule (that gating was the "mixing":
-                  // a coach workout hidden on the self plan's rest day, etc.).
-                  if (planPrefs.isCoach) {
-                    // The coach's week is a POOL now, not a timetable.
-                    //
-                    // This used to resolve today's weekday — through the
-                    // player's day-swaps — into the one routine the coach had
-                    // pinned there, and show a rest card when the coach had
-                    // pinned nothing. Which day a workout sat on decided
-                    // whether the player could do it at all, so changing your
-                    // mind meant rescheduling the calendar.
-                    //
-                    // Now every untrained workout is offered on any day, and
-                    // the swaps are gone with the timetable they edited.
-                    final week = ref.watch(weekPoolProvider);
-                    final remaining = ref.watch(remainingRoutinesProvider);
-
-                    if (week.trainedToday) {
-                      return _buildDoneForTodayCard(
-                          context, ref, remaining.length);
-                    }
-                    if (remaining.isEmpty) {
-                      return _buildRestDayCard(context, ref);
-                    }
-                    return _buildPickWorkoutCard(
-                      context,
-                      ref,
-                      remaining,
-                      recoveryScore,
-                      fromCoach: true,
-                    );
-                  }
-
-                  // ── SELF PLAN ──────────────────────────────────────────────
-                  // Same pool rule as the coach branch above. The plan is a
-                  // set of workouts for the week; which one happens today is
-                  // the player's call, made today.
-                  //
-                  // What this replaces: (today - planStartDate) % 7 indexed
-                  // into the plan to find "today's workout", so the answer
-                  // depended on the date the plan was created — and a player
-                  // who missed a day did not get that workout back, they got
-                  // the next day's.
-                  final setupDataData = ref.read(splitSetupDataProvider).value;
-                  final week = ref.watch(weekPoolProvider);
-                  final remaining = ref.watch(remainingRoutinesProvider);
-
-                  // Custom split still logs through the restricted Quick Log
-                  // — the player picks muscles, not a prebuilt routine, so
-                  // there is no pool to choose from.
-                  if (setupDataData?.splitType == 'custom') {
-                    final todayDay = generatedPlan.isEmpty
-                        ? null
-                        : generatedPlan[DateTime.now().weekday % generatedPlan.length];
-                    return _buildCustomDayCard(
-                        context, todayDay?.categories ?? const []);
-                  }
-
-                  if (week.trainedToday) {
-                    return _buildDoneForTodayCard(
-                        context, ref, remaining.length);
-                  }
-                  if (remaining.isEmpty) {
-                    return _buildRestDayCard(context, ref);
-                  }
-                  return _buildPickWorkoutCard(
-                    context,
-                    ref,
-                    remaining,
-                    recoveryScore,
-                    fromCoach: false,
-                  );
-                },
-                // The shape of what is coming, not a spinner in a gap.
-                //
-                // This is the card the screen exists for, and it waits on
-                // Firestore. A spinner here leaves a hole where the main
-                // content goes, and when the data lands everything below it
-                // jumps down. Blocks the size of the card hold the space and
-                // the page settles instead of rearranging itself.
-                loading: () => Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-                  child: const SkeletonWorkoutList(count: 2),
-                ),
-                error: (err, stack) => Center(
-                  child: Text("${'error_loading_routines'.tr(context)}: $err"),
-                ),
-              ),
-
-              SizedBox(height: 2.h),
-
-              // Upcoming Strip
-              _buildUpcomingStrip(ref, context),
-
-              SizedBox(height: 2.h),
-
-              // History Strip
-              _buildHistoryStrip(ref, context),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       ),
@@ -2313,4 +2322,42 @@ class _DashedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashedLinePainter oldDelegate) => false;
+}
+
+/// Pins the navy header over the scrolling page.
+///
+/// The header takes the height it needs (it grows with the status bar and the
+/// text scale, so a fixed-extent sliver header would clip it on some phones).
+/// The scroll area starts [overlap] above the header's bottom edge, so content
+/// passes under the rounded corners, and fills the rest.
+class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
+  _PinnedHeaderLayout({required this.overlap});
+
+  static const header = 'header';
+  static const body = 'body';
+
+  final double overlap;
+
+  @override
+  void performLayout(Size size) {
+    final headerHeight = layoutChild(
+      header,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    ).height;
+    final top = (headerHeight - overlap).clamp(0.0, size.height);
+    layoutChild(
+      body,
+      BoxConstraints.tight(Size(size.width, size.height - top)),
+    );
+    positionChild(body, Offset(0, top));
+    positionChild(header, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
+      oldDelegate.overlap != overlap;
 }
