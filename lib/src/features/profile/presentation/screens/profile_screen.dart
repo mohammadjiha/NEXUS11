@@ -40,10 +40,16 @@ class ProfileScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: Column(
+        // The navy header is pinned: the page scrolls beneath it, under its
+        // rounded corners. It is laid out first so the scroll area can start
+        // where it ends, and painted last so its shadow falls on the cards.
+        child: CustomMultiChildLayout(
+          delegate: _PinnedHeaderLayout(overlap: 7.w),
           children: [
-            Expanded(
+            LayoutId(
+              id: _PinnedHeaderLayout.body,
               child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: 7.w + 2.h),
                 child: Column(
                   children: [
                     _buildHeroSection(context, ref),
@@ -55,6 +61,10 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+            ),
+            LayoutId(
+              id: _PinnedHeaderLayout.header,
+              child: _buildHeaderPanel(context),
             ),
           ],
         ),
@@ -120,6 +130,34 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
+  /// The dark panel with the header row — pinned at the top of the screen.
+  ///
+  /// It used to be the first thing inside the hero, with the avatar
+  /// straddling its lower edge. Pinned, anything straddling it would slide
+  /// underneath and be cut off, so the avatar now opens the scrolling page
+  /// just below it instead, and the panel no longer needs the extra depth it
+  /// kept for the avatar's top half.
+  Widget _buildHeaderPanel(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsetsDirectional.only(
+        start: 4.8.w,
+        end: 4.8.w,
+        top: MediaQuery.paddingOf(context).top + 1.5.h,
+        bottom: 2.6.h,
+      ),
+      decoration: BoxDecoration(
+        color: Ax.hero,
+        borderRadius: BorderRadiusDirectional.only(
+          bottomStart: Radius.circular(7.w),
+          bottomEnd: Radius.circular(7.w),
+        ).resolve(Directionality.of(context)),
+        boxShadow: Ax.heroShadow,
+      ),
+      child: _buildTopBar(context),
+    );
+  }
+
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
 
@@ -137,52 +175,18 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Cover Image
-              // One dark panel holding the header row, with rounded bottom
-              // corners — the avatar straddles its lower edge.
-              //
-              // The bar and the cover used to be two separate widgets: a
-              // white row, then a black strip under it. Merging them is what
-              // the reference shows, and it removes a seam that existed for
-              // no reason.
-              //
-              // The old cover was a gradient from #1C1C1E to #2C2C2E and back
-              // — stops 16 units apart, which is not a visible gradient. Flat
-              // ink says the same thing honestly.
-              Container(
-                width: double.infinity,
-                padding: EdgeInsetsDirectional.only(
-                  start: 4.8.w,
-                  end: 4.8.w,
-                  top: MediaQuery.paddingOf(context).top + 1.5.h,
-                  // Deep enough that the avatar can sit half on the panel and
-                  // half on the white below it.
-                  bottom: 6.h,
-                ),
-                decoration: BoxDecoration(
-                  color: Ax.hero,
-                  borderRadius: BorderRadiusDirectional.only(
-                    bottomStart: Radius.circular(7.w),
-                    bottomEnd: Radius.circular(7.w),
-                  ).resolve(Directionality.of(context)),
-                  boxShadow: Ax.heroShadow,
-                ),
-                child: _buildTopBar(context),
-              ),
               // Avatar and Info
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4.8.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // No longer straddling the header: the header is pinned,
+                    // and a straddling avatar would slide under it.
+                    _avatarFrame(context, ref, user),
+                    SizedBox(height: 1.6.h),
                     Transform.translate(
-                      // Half the frame's height, so it straddles the panel's
-                      // bottom edge instead of hanging below it.
-                      offset: Offset(0, -5.h),
-                      child: _avatarFrame(context, ref, user),
-                    ),
-                    Transform.translate(
-                      offset: Offset(0, -3.5.h),
+                      offset: Offset.zero,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1807,4 +1811,40 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
       ),
     );
   }
+}
+
+/// Pins the navy header over the scrolling page: the header takes the height
+/// it needs, the scroll area starts [overlap] above its bottom edge so content
+/// passes under the rounded corners, and the header is painted last so its
+/// shadow falls on the cards.
+class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
+  _PinnedHeaderLayout({required this.overlap});
+
+  static const header = 'header';
+  static const body = 'body';
+
+  final double overlap;
+
+  @override
+  void performLayout(Size size) {
+    final headerHeight = layoutChild(
+      header,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    ).height;
+    final top = (headerHeight - overlap).clamp(0.0, size.height);
+    layoutChild(
+      body,
+      BoxConstraints.tight(Size(size.width, size.height - top)),
+    );
+    positionChild(body, Offset(0, top));
+    positionChild(header, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
+      oldDelegate.overlap != overlap;
 }
