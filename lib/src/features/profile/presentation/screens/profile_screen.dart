@@ -308,8 +308,15 @@ class ProfileScreen extends ConsumerWidget {
               // top and bottom rules were the only full-width lines on the
               // screen and cut the profile in two.
               Container(
-                margin: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
-                padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
+                // Space above it: the edit button sat right on top of this
+                // card with no gap between them.
+                margin: EdgeInsets.fromLTRB(
+                  NxSpace.gutter,
+                  2.h,
+                  NxSpace.gutter,
+                  0,
+                ),
+                padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
                 decoration: Ax.card,
                 child: Row(
                   children: [
