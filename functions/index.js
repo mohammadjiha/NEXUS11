@@ -1209,6 +1209,10 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         payload: { aps: { sound: "default", badge: 1 } },
       },
     });
+    // Logged on success too. Without this line a delivered push and a push
+    // that was never attempted looked identical in the log — both silent —
+    // and "did it go out?" could not be answered from the console.
+    console.log(`[FCM] sent to uid=${uid} type=${data.type || "-"}`);
   } catch (e) {
     // A token that FCM rejects as unregistered is DEAD — the app was
     // uninstalled, its data cleared, or the token rotated while the device was
@@ -1231,6 +1235,14 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         .doc(uid)
         .update({ fcmToken: FieldValue.delete() })
         .catch(() => {});
+    } else if (e.code === "messaging/third-party-auth-error") {
+      // FCM accepted the message but Apple refused it: the project has no
+      // (or a wrong) APNs authentication key. Every iPhone fails this way at
+      // once, while Android keeps working — so it is named here outright.
+      console.error(
+        `[FCM] APNs rejected the push for uid=${uid} — upload the APNs ` +
+        `Auth Key (.p8) in Firebase → Project settings → Cloud Messaging.`
+      );
     } else {
       console.warn(`[FCM] Failed to send to uid=${uid}: ${e.code} ${e.message}`);
     }
@@ -1458,12 +1470,9 @@ exports.onCommunityComment = functions.firestore
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    // Send FCM directly as well (faster than waiting for onNotificationCreated)
-    await sendFcmToUser(postOwnerId, title, body, {
-      type: "community_comment",
-      route: "/community",
-      postId,
-    });
+    // No direct send here. The notification doc above fires
+    // onNotificationCreated, which pushes it — sending here as well made
+    // every comment ring the owner's phone twice.
 
     return null;
   });
@@ -1624,11 +1633,8 @@ exports.onWorkoutSessionCreated = functions.firestore
       const lvTitle = `🏆 ترقية في الرانك!`;
       const lvBody  = `وصلت لمستوى ${levelName} — تحقق من الرانك في صفحة المجتمع!`;
 
-      await sendFcmToUser(uid, lvTitle, lvBody, {
-        type:  "level_up",
-        route: "/community",
-      });
-
+      // Pushed by onNotificationCreated when the doc below is written — a
+      // direct send here as well delivered the level-up twice.
       const notifDb = getFirestore();
       await notifDb.collection("users").doc(uid).collection("notifications").add({
         type:      "level_up",
@@ -1695,12 +1701,8 @@ exports.onCommunityLike = functions.firestore
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    // Send FCM
-    await sendFcmToUser(postOwnerId, title, body, {
-      type: "community_like",
-      route: "/community",
-      postId: context.params.postId,
-    });
+    // No direct send: the doc above fires onNotificationCreated, which pushes
+    // it. Sending here too delivered every like twice.
 
     return null;
   });

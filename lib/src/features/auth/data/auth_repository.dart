@@ -6,7 +6,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -772,19 +771,14 @@ class AuthRepository {
       );
     }
     await _userRepo.updateLastLogin(user.uid);
-    // FCM: register token so backend can push notifications to this device.
-    _saveFcmToken(user.uid); // fire-and-forget — never blocks sign-in
-  }
-
-  Future<void> _saveFcmToken(String uid) async {
-    try {
-      final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
-      final token = await messaging.getToken();
-      await _userRepo.updateFcmToken(uid, token);
-    } catch (e) {
-      debugPrint('FCM token registration failed: $e');
-    }
+    // The FCM token is NOT registered here any more.
+    //
+    // NotificationService._watchToken does it on every sign-in (it listens to
+    // authStateChanges), and it waits for Apple's APNs token first. This call
+    // did not wait: on an iPhone, getToken() right after sign-in returns null,
+    // and updateFcmToken(uid, null) DELETES the field — so it could wipe the
+    // token the service had just written, a race that left most accounts
+    // with no fcmToken and no push ever reaching them.
   }
 
   Future<void> _ensureEmailCanJoinGym(
