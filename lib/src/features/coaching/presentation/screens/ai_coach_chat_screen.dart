@@ -823,10 +823,9 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        // Orange, not grey: the assistant's avatar is the one thing on this
-        // screen that IS the brand speaking, and on a grey square it looked
-        // like a third header button.
-        color: kBrandOrange,
+        // The brand tile: navy with the white mark — the same tile as the app
+        // icon and the login screen, so the assistant speaks as the app.
+        color: Ax.hero,
         borderRadius: BorderRadius.circular(size * 0.30),
       ),
       padding: EdgeInsets.all(size * 0.24),

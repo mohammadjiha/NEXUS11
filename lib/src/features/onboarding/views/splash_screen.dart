@@ -106,15 +106,16 @@ class _SplashScreenState extends State<SplashScreen>
                     width: 28.w,
                     height: 28.w,
                     cacheWidth: decodePx(context, 28.w),
-                    // The mark in brand orange on the navy: the one warm
-                    // thing on the screen, above a white wordmark.
-                    color: kBrandOrange,
+                    // White on the navy — the brand mark exactly as it sits
+                    // on the app icon, so launching the app continues from
+                    // the icon the player just tapped.
+                    color: Colors.white,
                     // A missing asset must not leave a blank orange screen with
                     // no way to tell what went wrong.
                     errorBuilder: (_, _, _) => Icon(
                       Icons.fitness_center_rounded,
                       size: 20.w,
-                      color: kBrandOrange,
+                      color: Colors.white,
                     ),
                   ),
                   SizedBox(height: 3.h),

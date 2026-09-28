@@ -385,12 +385,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Container(
                     width: 20.w,
                     height: 20.w,
+                    // The brand tile: navy with the white mark, the same as
+                    // the app icon.
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Ax.hero,
                       borderRadius: BorderRadius.circular(6.w),
                       boxShadow: [
                         BoxShadow(
-                          color: kBrandOrange.withValues(alpha: 0.32),
+                          color: Ax.hero.withValues(alpha: 0.30),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),

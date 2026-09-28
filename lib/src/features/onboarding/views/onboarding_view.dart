@@ -212,12 +212,12 @@ class _OnboardingViewState extends State<OnboardingView> {
                       width: 18.w,
                       height: 18.w,
                       cacheWidth: decodePx(context, 18.w),
-                      // Orange, as on the splash screen.
-                      color: kBrandOrange,
+                      // White, as on the splash screen and the app icon.
+                      color: Colors.white,
                       errorBuilder: (_, _, _) => Icon(
                         Icons.fitness_center_rounded,
                         size: 14.w,
-                        color: kBrandOrange,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 2.5.h),
