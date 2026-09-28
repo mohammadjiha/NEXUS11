@@ -275,7 +275,9 @@ class _NutritionSourceSelectionScreenState
   /// clear it. Mirrors that bar's own height math plus the same Android
   /// system-nav inset the bar absorbs.
   double _buttonBlock(BuildContext context) {
-    return 10.5.h +
+    // 12.h, up from 10.5.h: at 10.5 the button's lower edge sat right on
+    // the floating tab bar, with no air between them.
+    return 12.h +
         (Theme.of(context).platform == TargetPlatform.android
             ? MediaQuery.of(context).padding.bottom * 0.7
             : 0);
