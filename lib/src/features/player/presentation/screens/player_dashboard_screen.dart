@@ -3132,13 +3132,12 @@ class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
   void performLayout(Size size) {
     final headerHeight = layoutChild(
       header,
-      BoxConstraints(
-        minWidth: size.width,
-        maxWidth: size.width,
-        maxHeight: size.height,
-      ),
+      // Unbounded height on purpose: a header whose Column is MainAxisSize.max
+      // would otherwise stretch to the whole screen. Unbounded, it takes
+      // exactly the height of what it holds.
+      BoxConstraints(minWidth: size.width, maxWidth: size.width),
     ).height;
-    final top = (headerHeight - overlap).clamp(0.0, size.height);
+    final top = (headerHeight - overlap).clamp(0.0, size.height).toDouble();
     layoutChild(
       body,
       BoxConstraints.tight(Size(size.width, size.height - top)),
