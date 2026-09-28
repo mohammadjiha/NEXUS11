@@ -2117,22 +2117,38 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                       // A label, not a button: small, outlined, beside the
                       // name it qualifies. The old solid orange "Pro" block
                       // at the far end looked like the thing to tap.
+                      // Fixed height, text centred by a forced strut. "PRO" is
+                      // Latin capitals drawn from a fallback face: caps have no
+                      // descenders, so in a line box sized for them the word
+                      // sat visibly high. The 1px nudge puts the caps' optical
+                      // centre on the pill's centre.
                       Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: NxSpace.xs * 0.75,
-                          vertical: 1,
-                        ),
+                        height: 5.2.w,
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(99),
                           border: Border.all(color: kBrandOrange, width: 1.2),
                         ),
-                        child: Text(
-                          'PRO',
-                          style: NxType.caption.copyWith(
-                            fontWeight: NxType.strong,
-                            color: _kAccentInk,
-                            height: 1.2,
-                            letterSpacing: 0.6,
+                        child: Transform.translate(
+                          offset: const Offset(0, 1),
+                          child: Text(
+                            'PRO',
+                            textDirection: TextDirection.ltr,
+                            strutStyle: StrutStyle(
+                              fontSize: 11.5.sp,
+                              height: 1,
+                              forceStrutHeight: true,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              fontWeight: FontWeight.w900,
+                              color: _kAccentInk,
+                              height: 1,
+                              leadingDistribution: TextLeadingDistribution.even,
+                              letterSpacing: 0.6,
+                            ),
                           ),
                         ),
                       ),
