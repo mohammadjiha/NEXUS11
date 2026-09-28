@@ -708,7 +708,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       borderRadius: BorderRadius.circular(1.5.w),
                     ),
                     child: _termsAccepted
-                        ? Icon(Icons.check, color: Colors.white, size: 12.sp)
+                        ? Icon(Icons.check, color: Colors.white, size: 14.sp)
                         : null,
                   ),
                 ),

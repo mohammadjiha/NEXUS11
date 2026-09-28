@@ -1137,7 +1137,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                           ? Icon(
                               Icons.check_rounded,
                               color: Colors.white,
-                              size: 4.w,
+                              size: 4.8.w,
                             )
                           : null,
                     ),

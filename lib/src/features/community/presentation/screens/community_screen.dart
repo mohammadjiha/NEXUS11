@@ -1429,7 +1429,7 @@ class CommunityScreen extends ConsumerWidget {
                           if (mine) ...[
                             Icon(
                               Icons.check_circle_rounded,
-                              size: 14.sp,
+                              size: 16.sp,
                               color: Ax.orangeText,
                             ),
                             SizedBox(width: 1.5.w),

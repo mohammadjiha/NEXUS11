@@ -385,7 +385,7 @@ class _SuperAdminSentMessagesScreenState
                 color: isRead
                     ? const Color(0xFF34C759)
                     : Colors.white24,
-                size: 12.sp,
+                size: 14.sp,
               ),
             ),
           ),

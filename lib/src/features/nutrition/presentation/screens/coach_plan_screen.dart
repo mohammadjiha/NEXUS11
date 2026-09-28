@@ -800,7 +800,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                           ? Icon(
                               Icons.check_rounded,
                               color: Colors.white,
-                              size: 12.sp,
+                              size: 14.sp,
                             )
                           : null,
                     ),

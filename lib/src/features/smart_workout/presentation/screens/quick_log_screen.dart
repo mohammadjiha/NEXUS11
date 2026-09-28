@@ -786,7 +786,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                         ? Icon(
                             Icons.check_rounded,
                             color: Colors.white,
-                            size: 12.sp,
+                            size: 14.sp,
                           )
                         : null,
                   ),
@@ -1079,7 +1079,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 child: Icon(
                   Icons.check_rounded,
                   color: Colors.white,
-                  size: 12.sp,
+                  size: 14.sp,
                 ),
               )
             else

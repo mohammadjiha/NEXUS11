@@ -464,7 +464,7 @@ class _SplitSetupWizardScreenState
                 ),
               ),
               child: selected
-                  ? Icon(Icons.check, size: 12.sp, color: Colors.white)
+                  ? Icon(Icons.check, size: 14.sp, color: Colors.white)
                   : null,
             ),
           ],
@@ -850,7 +850,7 @@ class _SplitSetupWizardScreenState
                 ),
               ),
               child: isSel
-                  ? Icon(Icons.check, size: 12.sp, color: Colors.white)
+                  ? Icon(Icons.check, size: 14.sp, color: Colors.white)
                   : null,
             ),
           ],

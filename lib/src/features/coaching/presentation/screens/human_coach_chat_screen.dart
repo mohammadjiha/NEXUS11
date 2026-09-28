@@ -643,7 +643,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                       // Green stays: this is a read receipt, and green means
                       // "done" everywhere in the app.
                       Icon(Icons.done_all_rounded,
-                          size: 13.sp, color: Ax.goodText),
+                          size: 15.sp, color: Ax.goodText),
                     ],
                   ),
                 ),

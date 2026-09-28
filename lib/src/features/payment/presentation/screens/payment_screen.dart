@@ -380,7 +380,7 @@ class _PlanPickerStep extends ConsumerWidget {
             ),
             alignment: Alignment.center,
             child: active
-                ? Icon(Icons.check, color: activeColor, size: 10.sp)
+                ? Icon(Icons.check, color: activeColor, size: 13.sp)
                 : Icon(Icons.close, color: inactiveColor, size: 10.sp),
           ),
           SizedBox(width: 2.w),

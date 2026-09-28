@@ -574,7 +574,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                       border: Border.all(color: meal.isEaten ? color : const Color(0xFFE5E5EA), width: 1.5),
                     ),
                     alignment: Alignment.center,
-                    child: meal.isEaten ? Icon(Icons.check, color: Colors.white, size: 14.sp) : null,
+                    child: meal.isEaten ? Icon(Icons.check, color: Colors.white, size: 16.sp) : null,
                   ),
                 ),
                 Container(

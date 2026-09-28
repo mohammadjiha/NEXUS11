@@ -1168,7 +1168,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               ),
               alignment: Alignment.center,
               child: isSel
-                  ? Icon(Icons.check_rounded, size: 4.w, color: Ax.onOrange)
+                  ? Icon(Icons.check_rounded, size: 4.8.w, color: Ax.onOrange)
                   : null,
             ),
           ],
@@ -3483,7 +3483,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                               Icon(
                                                 Icons.check_rounded,
                                                 color: Ax.good,
-                                                size: 13.sp,
+                                                size: 15.sp,
                                               ),
                                             ],
                                           ),

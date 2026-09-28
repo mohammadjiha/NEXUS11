@@ -1596,7 +1596,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ? kBrandOrange
                       : Ax.fill;
                   final Widget badgeChild = isDone
-                      ? Icon(Icons.check_rounded, size: 14.sp, color: Colors.white)
+                      ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.white)
                       : isSkipped
                       ? Icon(Icons.close_rounded, size: 14.sp, color: Colors.white)
                       : Text(
@@ -2174,7 +2174,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               child: Icon(
                                 Icons.check_rounded,
                                 color: kBrandOrange,
-                                size: 14.sp,
+                                size: 16.sp,
                               ),
                             ),
                             SizedBox(width: 2.5.w),

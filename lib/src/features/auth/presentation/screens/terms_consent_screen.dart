@@ -168,7 +168,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                             ),
                             child: _agreed
                                 ? const Icon(Icons.check_rounded,
-                                    color: Colors.white, size: 16)
+                                    color: Colors.white, size: 18)
                                 : null,
                           ),
                           SizedBox(width: 3.w),

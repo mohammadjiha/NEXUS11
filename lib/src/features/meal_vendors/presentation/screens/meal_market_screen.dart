@@ -841,7 +841,7 @@ class MealListingCard extends StatelessWidget {
                         : matchOver
                         ? Icons.trending_up_rounded
                         : Icons.trending_down_rounded,
-                    size: 14.sp,
+                    size: 16.sp,
                     color: matchFg,
                   ),
                   SizedBox(width: 2.w),

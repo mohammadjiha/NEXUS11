@@ -402,7 +402,7 @@ class _NutritionSourceSelectionScreenState
       border: Border.all(color: selected ? Ax.orange : Ax.faint, width: 2),
     ),
     child: selected
-        ? Icon(Icons.check_rounded, color: Ax.onOrange, size: 12.sp)
+        ? Icon(Icons.check_rounded, color: Ax.onOrange, size: 14.sp)
         : null,
   );
 

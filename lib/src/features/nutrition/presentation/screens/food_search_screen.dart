@@ -773,7 +773,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 child: Icon(
                   Icons.check_rounded,
                   color: Ax.onOrange,
-                  size: 12.sp,
+                  size: 14.sp,
                 ),
               ),
           ],

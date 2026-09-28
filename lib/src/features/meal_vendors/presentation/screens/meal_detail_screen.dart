@@ -646,7 +646,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                     ),
                   ),
                   child: on
-                      ? Icon(Icons.check_rounded, size: 13.sp, color: Ax.ink)
+                      ? Icon(Icons.check_rounded, size: 15.sp, color: Ax.ink)
                       : null,
                 ),
                 SizedBox(width: 2.5.w),
