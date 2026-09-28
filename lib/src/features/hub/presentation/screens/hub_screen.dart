@@ -340,10 +340,11 @@ class HubScreen extends ConsumerWidget {
                   // A filled badge, not a hairline outline: the thin ring with
                   // tiny text read as a smudge in the card corner.
                   Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.4.w,
-                      vertical: 0.55.h,
-                    ),
+                    // Fixed height + centred children: vertical padding left
+                    // the Latin "PRO" (a fallback face) riding low.
+                    height: 6.4.w,
+                    padding: EdgeInsets.symmetric(horizontal: 2.4.w),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: Ax.orange,
                       borderRadius: BorderRadius.circular(99),
@@ -367,12 +368,19 @@ class HubScreen extends ConsumerWidget {
                         Text(
                           'PRO',
                           textDirection: TextDirection.ltr,
+                          strutStyle: StrutStyle(
+                            fontSize: 12.sp,
+                            height: 1,
+                            forceStrutHeight: true,
+                            leadingDistribution: TextLeadingDistribution.even,
+                          ),
                           style: TextStyle(
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w900,
                             // Navy: white on this orange is 2.8:1.
                             color: Ax.onOrange,
-                            height: 1.1,
+                            height: 1,
+                            leadingDistribution: TextLeadingDistribution.even,
                             letterSpacing: 0.8,
                           ),
                         ),

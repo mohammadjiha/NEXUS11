@@ -75,21 +75,33 @@ class NotificationsSheet extends ConsumerWidget {
               Text('coach_notifications'.tr(context), style: Ax.title),
               if (unread > 0) ...[
                 SizedBox(width: NxSpace.xs),
+                // A fixed-height pill with the count centred by a forced
+                // strut. The digits come from a fallback face (Tajawal has no
+                // Latin numerals) whose own metrics sat them low in the pill.
                 Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: NxSpace.xs,
-                    vertical: NxSpace.xxs * 0.4,
-                  ),
+                  height: 6.2.w,
+                  constraints: BoxConstraints(minWidth: 6.2.w),
+                  padding: EdgeInsets.symmetric(horizontal: 2.w),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: Ax.orange,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     '$unread',
-                    style: NxType.caption.copyWith(
-                      fontWeight: NxType.strong,
+                    textAlign: TextAlign.center,
+                    strutStyle: StrutStyle(
+                      fontSize: 12.5.sp,
+                      height: 1,
+                      forceStrutHeight: true,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w900,
                       color: Ax.onOrange,
-                      height: 1.2,
+                      height: 1,
+                      leadingDistribution: TextLeadingDistribution.even,
                     ),
                   ),
                 ),
