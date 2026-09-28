@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/theme/nexus_palette.dart';
-import '../../../core/widgets/app_back_button.dart';
+import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/pressable.dart';
 
@@ -17,19 +17,6 @@ class ContactDeveloperScreen extends StatelessWidget {
   static const String _phoneDigits = '962796592789'; // for wa.me / tel
   static const String _email = 'mohammadhindy2020@gmail.com';
   static const String _website = 'https://nexusjo.fit';
-
-  // Theme tokens, not local copies.
-  //
-  // These were four hand-written hex values that had drifted from the
-  // palette: _ink was 0xFF1C1C1E against NexusPalette.ink's 0xFF0D0D0F, and
-  // _line was 0xFFE5E5EA against line's 0xFFD1D1D6. Close enough to look
-  // deliberate, far enough that this screen's text and borders did not match
-  // the card next to it anywhere else in the app.
-  static const _bg = NexusPalette.fill;
-  static const _card = Colors.white;
-  static const _ink = NexusPalette.ink;
-  static const _ink2 = NexusPalette.muted;
-  static const _line = NexusPalette.line;
 
   Future<void> _launch(BuildContext context, Uri uri) async {
     try {
@@ -48,171 +35,260 @@ class ContactDeveloperScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
-        title: Text(
-          L.t('Contact the Developer', 'تواصل مع المطوّر'),
-          style: TextStyle(
-              color: _ink, fontSize: 18.sp, fontWeight: FontWeight.w700),
-        ),
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The navy header runs under the status bar: light icons.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
-        children: [
-          // Header
-          Center(
-            child: Column(
-              children: [
-                Container(
-                  width: 22.w,
-                  height: 22.w,
-                  decoration: BoxDecoration(
-                    // Brand orange. This was an iOS-system blue gradient,
-                    // which is the one colour on the screen that says whose
-                    // app this is — and it was saying someone else's.
-                    gradient: const LinearGradient(
-                      colors: [
-                        NexusPalette.brand,
-                        Color(0xFFFB923C),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(6.w),
+      child: Scaffold(
+        backgroundColor: Ax.ground,
+        body: ListView(
+          padding: EdgeInsets.only(bottom: 4.h),
+          children: [
+            // ── Header ─────────────────────────────────────────────────────
+            // The same navy panel as the workout, hub and profile tabs, with
+            // the promise and the brand mark on it.
+            Container(
+              decoration: BoxDecoration(
+                color: Ax.hero,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(7.w),
+                ),
+                boxShadow: Ax.heroShadow,
+              ),
+              padding: EdgeInsets.fromLTRB(
+                4.8.w,
+                MediaQuery.paddingOf(context).top + 1.5.h,
+                4.8.w,
+                3.4.h,
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Pressable(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: const BoxDecoration(
+                            color: Ax.heroRaised,
+                            shape: BoxShape.circle,
+                          ),
+                          // Mirrors itself under RTL.
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 16.sp,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 3.w),
+                      Expanded(
+                        child: Text(
+                          L.t('Contact the Developer', 'تواصل مع المطوّر'),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Icon(Icons.support_agent_rounded,
-                      color: Colors.white, size: 12.w),
-                ),
-                SizedBox(height: 1.5.h),
-                Text(
-                  L.t('We\'re here to help', 'نحن هنا لمساعدتك'),
-                  style: TextStyle(
-                      color: _ink,
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w800),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  L.t('Questions, ideas or a problem? Reach out any time.',
-                      'استفسار، فكرة، أو مشكلة؟ تواصل معنا بأي وقت.'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _ink2, fontSize: 13.sp, height: 1.4),
-                ),
-              ],
+                  SizedBox(height: 3.h),
+                  Container(
+                    width: 20.w,
+                    height: 20.w,
+                    decoration: BoxDecoration(
+                      color: Ax.orange,
+                      borderRadius: BorderRadius.circular(6.w),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Ax.orange.withValues(alpha: 0.4),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    // Navy on the orange: white on #F97316 is 2.8:1.
+                    child: Icon(
+                      Icons.support_agent_rounded,
+                      color: Ax.onOrange,
+                      size: 11.w,
+                    ),
+                  ),
+                  SizedBox(height: 1.8.h),
+                  Text(
+                    L.t('We\'re here to help', 'نحن هنا لمساعدتك'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  SizedBox(height: 0.6.h),
+                  Text(
+                    L.t('Questions, ideas or a problem? Reach out any time.',
+                        'استفسار، فكرة، أو مشكلة؟ تواصل معنا بأي وقت.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Ax.onHeroMuted,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w500,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: 3.h),
+            SizedBox(height: 2.6.h),
 
-          _contactCard(
-            context,
-            icon: Icons.chat_rounded,
-            color: const Color(0xFF25D366),
-            label: L.t('WhatsApp', 'واتساب'),
-            value: _phone,
-            onTap: () => _launch(
-              context,
-              Uri.parse('https://wa.me/$_phoneDigits'),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.8.w),
+              child: Column(
+                children: [
+                  _contactCard(
+                    context,
+                    isAr: isAr,
+                    icon: Icons.chat_rounded,
+                    // WhatsApp's own green, the deep shade that holds up as
+                    // an icon on its light tint.
+                    color: const Color(0xFF128C7E),
+                    ground: const Color(0xFFE3F5EF),
+                    label: L.t('WhatsApp', 'واتساب'),
+                    value: _phone,
+                    onTap: () => _launch(
+                      context,
+                      Uri.parse('https://wa.me/$_phoneDigits'),
+                    ),
+                  ),
+                  _contactCard(
+                    context,
+                    isAr: isAr,
+                    icon: Icons.phone_rounded,
+                    color: Ax.orangeText,
+                    ground: Ax.orangeBg,
+                    label: L.t('Call', 'اتصال'),
+                    value: _phone,
+                    onTap: () => _launch(context, Uri.parse('tel:$_phone')),
+                  ),
+                  _contactCard(
+                    context,
+                    isAr: isAr,
+                    icon: Icons.email_rounded,
+                    color: Ax.blueText,
+                    ground: Ax.blueBg,
+                    label: L.t('Email', 'البريد الإلكتروني'),
+                    value: _email,
+                    onTap: () => _launch(
+                      context,
+                      Uri(scheme: 'mailto', path: _email),
+                    ),
+                  ),
+                  _contactCard(
+                    context,
+                    isAr: isAr,
+                    icon: Icons.language_rounded,
+                    color: Ax.ink,
+                    ground: Ax.fill,
+                    label: L.t('Website', 'الموقع الإلكتروني'),
+                    value: 'nexusjo.fit',
+                    onTap: () => _launch(context, Uri.parse(_website)),
+                  ),
+                ],
+              ),
             ),
-          ),
-          _contactCard(
-            context,
-            icon: Icons.phone_rounded,
-            color: NexusPalette.brand,
-            label: L.t('Call', 'اتصال'),
-            value: _phone,
-            onTap: () => _launch(context, Uri.parse('tel:$_phone')),
-          ),
-          _contactCard(
-            context,
-            icon: Icons.email_rounded,
-            color: NexusPalette.bad,
-            label: L.t('Email', 'البريد الإلكتروني'),
-            value: _email,
-            onTap: () => _launch(
-              context,
-              Uri(scheme: 'mailto', path: _email),
-            ),
-          ),
-          _contactCard(
-            context,
-            icon: Icons.language_rounded,
-            color: NexusPalette.ink,
-            label: L.t('Website', 'الموقع الإلكتروني'),
-            value: 'nexusjo.fit',
-            onTap: () => _launch(context, Uri.parse(_website)),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _contactCard(
     BuildContext context, {
+    required bool isAr,
     required IconData icon,
     required Color color,
+    required Color ground,
     required String label,
     required String value,
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 1.5.h),
+      padding: EdgeInsets.only(bottom: 1.6.h),
       // Pressable, not InkWell: the rest of the app answers a tap with a
       // scale dip, and a ripple here read as a different app's button.
       child: Pressable(
         onTap: onTap,
         child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.9.h),
           decoration: BoxDecoration(
-            color: _card,
-            borderRadius: BorderRadius.circular(4.w),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(5.w),
+            boxShadow: Ax.cardShadow,
           ),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4.w),
-              border: Border.all(color: _line),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 11.w,
-                  height: 11.w,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                  child: Icon(icon, color: color, size: 20.sp),
+          child: Row(
+            children: [
+              Container(
+                width: 12.w,
+                height: 12.w,
+                decoration: BoxDecoration(
+                  color: ground,
+                  borderRadius: BorderRadius.circular(3.8.w),
                 ),
-                SizedBox(width: 4.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label,
-                          style: TextStyle(
-                              color: _ink2,
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600)),
-                      SizedBox(height: 0.3.h),
-                      Text(value,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                              color: _ink,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w800)),
-                    ],
-                  ),
+                child: Icon(icon, color: color, size: 19.sp),
+              ),
+              SizedBox(width: 3.8.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: Ax.muted,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    // Latin (a number, an address), typed left to right but
+                    // kept against the label's edge in the Arabic layout.
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      textAlign: isAr ? TextAlign.right : TextAlign.left,
+                      style: TextStyle(
+                        color: Ax.ink,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-                Icon(Icons.arrow_forward_ios_rounded,
-                    color: _ink2, size: 14.sp),
-              ],
-            ),
+              ),
+              SizedBox(width: 2.w),
+              Container(
+                width: 8.w,
+                height: 8.w,
+                decoration: const BoxDecoration(
+                  color: Ax.fill,
+                  shape: BoxShape.circle,
+                ),
+                // Mirrors itself under RTL, unlike arrow_forward_ios.
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: Ax.inkSoft,
+                  size: 16.sp,
+                ),
+              ),
+            ],
           ),
         ),
       ),
