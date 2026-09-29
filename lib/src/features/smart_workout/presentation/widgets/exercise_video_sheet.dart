@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -109,10 +110,10 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
     final locale = Localizations.localeOf(context).languageCode;
 
     return Container(
-      height: 70.h,
+      height: 78.h,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+        color: Ax.ground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
       ),
       child: Column(
         children: [
@@ -123,61 +124,80 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               width: 12.w,
               height: 5,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
+                color: Ax.line,
                 borderRadius: BorderRadius.circular(5),
               ),
             ),
           ),
 
-          // Header
+          // Header — the exercise is the title; "Exercise video" is the
+          // small line above it, not the other way round.
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 5.w),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Text(
-                    'exercise_video'.tr(context),
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
-                      letterSpacing: -0.5,
-                    ),
+                Container(
+                  width: 11.w,
+                  height: 11.w,
+                  decoration: BoxDecoration(
+                    color: Ax.orange,
+                    borderRadius: BorderRadius.circular(3.5.w),
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    size: 20.sp,
+                    // Navy on the orange: white is 2.8:1.
+                    color: Ax.onOrange,
                   ),
                 ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'exercise_video'.tr(context),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Ax.muted,
+                        ),
+                      ),
+                      Text(
+                        _foundExercise?.localizedName(locale) ??
+                            widget.exerciseName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.ink,
+                          letterSpacing: -0.3,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 2.w),
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
                   child: Container(
-                    width: 8.w,
-                    height: 8.w,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF5F5F7),
+                    width: 10.w,
+                    height: 10.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
                       shape: BoxShape.circle,
+                      boxShadow: Ax.cardShadow,
                     ),
                     child: Icon(
                       Icons.close_rounded,
-                      size: 14.sp,
-                      color: const Color(0xFF8E8E93),
+                      size: 16.sp,
+                      color: Ax.ink,
                     ),
                   ),
                 ),
               ],
-            ),
-          ),
-          SizedBox(height: 1.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                _foundExercise?.localizedName(locale) ?? widget.exerciseName,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF007AFF),
-                ),
-              ),
             ),
           ),
           SizedBox(height: 3.h),
@@ -229,12 +249,17 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Video Player
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4.w),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(5.w),
+                          boxShadow: Ax.heroShadow,
+                        ),
+                        child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5.w),
                         child: Container(
                           width: double.infinity,
                           height: 25.h,
-                          color: const Color(0xFF0A0A0E),
+                          color: Ax.hero,
                           child: _isYouTube && _ytController != null
                               ? (!_isVideoVisible
                                     ? GestureDetector(
@@ -257,18 +282,35 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                               ),
                                               fit: BoxFit.cover,
                                             ),
+                                            // A navy wash so the play disc
+                                            // reads on any thumbnail.
+                                            DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: Ax.ink.withValues(
+                                                  alpha: 0.25,
+                                                ),
+                                              ),
+                                            ),
                                             Center(
                                               child: Container(
-                                                padding: EdgeInsets.all(3.w),
+                                                padding: EdgeInsets.all(3.4.w),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.6),
+                                                  color: Ax.orange,
                                                   shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Ax.orange
+                                                          .withValues(
+                                                            alpha: 0.5,
+                                                          ),
+                                                      blurRadius: 24,
+                                                    ),
+                                                  ],
                                                 ),
                                                 child: Icon(
                                                   Icons.play_arrow_rounded,
-                                                  color: Colors.white,
-                                                  size: 30.sp,
+                                                  color: Ax.onOrange,
+                                                  size: 28.sp,
                                                 ),
                                               ),
                                             ),
@@ -290,12 +332,10 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           }
                                         },
                                         showVideoProgressIndicator: true,
-                                        progressIndicatorColor: const Color(
-                                          0xFF8CFB17,
-                                        ),
+                                        progressIndicatorColor: Ax.orange,
                                         progressColors: const ProgressBarColors(
-                                          playedColor: Color(0xFF8CFB17),
-                                          handleColor: Color(0xFF8CFB17),
+                                          playedColor: Ax.orange,
+                                          handleColor: Ax.orange,
                                         ),
                                       ))
                               : Center(
@@ -313,7 +353,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           context,
                                         ),
                                         style: TextStyle(
-                                          color: const Color(0xFF8E8E93),
+                                          color: Ax.onHeroMuted,
                                           fontSize: 12.sp,
                                         ),
                                       ),
@@ -335,10 +375,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           ),
                                         ),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFF2C2C2E,
-                                          ),
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: Ax.orange,
+                                          foregroundColor: Ax.onOrange,
                                           elevation: 0,
                                           padding: EdgeInsets.symmetric(
                                             horizontal: 5.w,
@@ -355,6 +393,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                   ),
                                 ),
                         ),
+                      ),
                       ),
 
                       // AD CARD — directly under the exercise video, styled to
@@ -391,31 +430,66 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFFFA4D5E),
+                            foregroundColor: Ax.orangeText,
                           ),
                         ),
                       ),
                       ],
-                      SizedBox(height: 3.h),
-                      Text(
-                        'tips'.tr(context).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF8E8E93),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      SizedBox(height: 1.5.h),
-                      Text(
-                        (_foundExercise!.localizedWarnings(locale).isNotEmpty &&
-                                _foundExercise!.localizedWarnings(locale) != 'None')
-                            ? _foundExercise!.localizedWarnings(locale)
-                            : 'form_focus_fallback'.tr(context),
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: const Color(0xFF3A3A3C),
-                          height: 1.5,
+                      SizedBox(height: 2.4.h),
+                      // Form notes, as a card with its own mark — they are
+                      // what to watch for while doing the movement.
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(4.w),
+                        decoration: Ax.card,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 9.w,
+                                  height: 9.w,
+                                  decoration: BoxDecoration(
+                                    color: Ax.orangeBg,
+                                    borderRadius: BorderRadius.circular(2.8.w),
+                                  ),
+                                  child: Icon(
+                                    Icons.lightbulb_rounded,
+                                    size: 15.sp,
+                                    color: Ax.orangeText,
+                                  ),
+                                ),
+                                SizedBox(width: 2.8.w),
+                                Text(
+                                  'tips'.tr(context),
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Ax.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 1.4.h),
+                            Text(
+                              (_foundExercise!
+                                          .localizedWarnings(locale)
+                                          .isNotEmpty &&
+                                      _foundExercise!.localizedWarnings(
+                                            locale,
+                                          ) !=
+                                          'None')
+                                  ? _foundExercise!.localizedWarnings(locale)
+                                  : 'form_focus_fallback'.tr(context),
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w500,
+                                color: Ax.inkSoft,
+                                height: 1.6,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       SizedBox(height: 4.h),
@@ -427,7 +501,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               error: (e, st) => Center(
                 child: Text(
                   'error_loading_data'.tr(context),
-                  style: TextStyle(color: Colors.red, fontSize: 13.sp),
+                  style: TextStyle(color: Ax.danger, fontSize: 13.sp),
                 ),
               ),
             ),
@@ -442,24 +516,29 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.search_off_rounded,
-            size: 40.sp,
-            color: const Color(0xFFD1D1D6),
+          Container(
+            width: 20.w,
+            height: 20.w,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: Ax.cardShadow,
+            ),
+            child: Icon(Icons.search_off_rounded, size: 26.sp, color: Ax.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(
             'video_not_found'.tr(context).tr(context),
             style: TextStyle(
               fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF3A3A3C),
+              fontWeight: FontWeight.w900,
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 1.h),
           Text(
             'could_not_find_video'.tr(context).tr(context),
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
           ),
         ],
       ),
@@ -471,24 +550,29 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.videocam_off_rounded,
-            size: 40.sp,
-            color: const Color(0xFFD1D1D6),
+          Container(
+            width: 20.w,
+            height: 20.w,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: Ax.cardShadow,
+            ),
+            child: Icon(Icons.videocam_off_rounded, size: 26.sp, color: Ax.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(
             'no_video_available'.tr(context).tr(context),
             style: TextStyle(
               fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF3A3A3C),
+              fontWeight: FontWeight.w900,
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 1.h),
           Text(
             'no_attached_video'.tr(context).tr(context),
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
           ),
         ],
       ),
