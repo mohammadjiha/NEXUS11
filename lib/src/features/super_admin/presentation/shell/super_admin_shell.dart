@@ -152,9 +152,8 @@ class _HomeTab extends ConsumerWidget {
     final owners = role('owner') + role('admin');
     final now = DateTime.now();
     final activeSubs = users.where((u) {
-      final end = u['subscriptionEnd'];
-      final d = end is DateTime ? end : (end as dynamic)?.toDate?.call();
-      return d is DateTime && d.isAfter(now);
+      final d = saDate(u['subscriptionEnd']);
+      return d != null && d.isAfter(now);
     }).length;
     final pro = users
         .where((u) => u['proFoodScan'] == true || u['proFormCheck'] == true)

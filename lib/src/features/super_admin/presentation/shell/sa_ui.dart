@@ -360,6 +360,17 @@ final saCountProvider =
           .handleError((_) => 0);
     });
 
+/// A date field as the app has stored it over time: a Firestore Timestamp,
+/// a DateTime, an ISO string like "2026-10-01", or epoch milliseconds.
+/// Anything else is null — never a throw.
+DateTime? saDate(Object? v) {
+  if (v is Timestamp) return v.toDate();
+  if (v is DateTime) return v;
+  if (v is String) return DateTime.tryParse(v.trim());
+  if (v is int) return DateTime.fromMillisecondsSinceEpoch(v);
+  return null;
+}
+
 String saUserName(Map<String, dynamic> u) {
   final n = '${u['firstName'] ?? ''} ${u['lastName'] ?? ''}'.trim();
   if (n.isNotEmpty) return n;

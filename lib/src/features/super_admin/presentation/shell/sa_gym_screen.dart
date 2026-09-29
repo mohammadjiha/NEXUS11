@@ -85,9 +85,9 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
     final activePlayers = players.where((u) => u['isActive'] as bool? ?? true).length;
     final now = DateTime.now();
     final expiring = players.where((u) {
-      final e = u['subscriptionEnd'];
-      if (e is! Timestamp) return false;
-      final d = e.toDate().difference(now).inDays;
+      final e = saDate(u['subscriptionEnd']);
+      if (e == null) return false;
+      final d = e.difference(now).inDays;
       return d >= 0 && d <= 7;
     }).length;
 
@@ -237,10 +237,10 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
   Widget _person(Map<String, dynamic> u) {
     final role = u['role'] as String?;
     final active = u['isActive'] as bool? ?? true;
-    final end = u['subscriptionEnd'];
+    final end = saDate(u['subscriptionEnd']);
     String? sub;
-    if ((role ?? 'player') == 'player' && end is Timestamp) {
-      final d = end.toDate().difference(DateTime.now()).inDays;
+    if ((role ?? 'player') == 'player' && end != null) {
+      final d = end.difference(DateTime.now()).inDays;
       sub = d < 0 ? 'منتهي من ${-d} يوم' : 'باقي $d يوم';
     }
     return Padding(

@@ -38,12 +38,14 @@ class SaUserScreen extends ConsumerWidget {
   const SaUserScreen({super.key, required this.uid});
   final String uid;
 
-  static DateTime? _date(Object? v) => v is Timestamp ? v.toDate() : null;
+  static DateTime? _date(Object? v) => saDate(v);
   static String _d(DateTime? d) => d == null
       ? '—'
       : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  static double _num(Object? v) =>
+      v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
   static String _money(Object? v) {
-    final x = (v as num?)?.toDouble() ?? 0;
+    final x = _num(v);
     return x % 1 == 0 ? x.toInt().toString() : x.toStringAsFixed(2);
   }
 
@@ -193,7 +195,7 @@ class SaUserScreen extends ConsumerWidget {
                       _kv('المجموع', '${_money(u['totalAmount'])} د.أ'),
                       _kv('المدفوع', '${_money(u['amountPaid'])} د.أ'),
                       _kv('المتبقّي', '${_money(u['amountRemaining'])} د.أ',
-                          color: ((u['amountRemaining'] as num?) ?? 0) > 0
+                          color: _num(u['amountRemaining']) > 0
                               ? Ax.danger
                               : null),
                       SizedBox(height: 1.h),
