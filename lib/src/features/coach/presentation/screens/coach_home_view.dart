@@ -12,6 +12,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import '../widgets/coach_priority_list.dart';
 import 'coach_broadcast_screen.dart';
 
 class CoachHomeView extends ConsumerStatefulWidget {
@@ -58,11 +59,13 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                   _buildCheckinCard(context, userModel),
                   _buildTemplatesCard(context),
                   _buildBroadcastCard(context),
+                  // Today's priorities: who needs the coach today, ranked,
+                  // with the reasons and a chat / WhatsApp button beside each.
                   _buildSectionHeader(
-                    '⚠ ${'needs_attention_label'.tr(context)}',
+                    L.t('🎯 Today\'s priorities', '🎯 أولويات اليوم'),
                     color: const Color(0xFFFF3B30),
                   ),
-                  _buildFirebaseNeedsAttention(context),
+                  const CoachPriorityList(),
                   _buildSectionHeader(
                     'coach_all_my_players'.tr(context),
                     linkText: 'see_all_arrow'.tr(context),
@@ -557,42 +560,6 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildFirebaseNeedsAttention(BuildContext context) {
-    final playersAsync = ref.watch(coachMembersProvider);
-    return playersAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
-        child: Text('${'error_prefix'.tr(context)} $error'),
-      ),
-      data: (players) {
-        final attention = players.where(_needsAttentionPlayer).take(3).toList();
-        if (attention.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-            child: _emptyState('coach_all_clear'.tr(context)),
-          );
-        }
-        return Padding(
-          padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-          child: Column(
-            children: [
-              ...attention.map(
-                (player) => Padding(
-                  padding: EdgeInsets.only(bottom: 1.h),
-                  child: _buildFirebasePlayerCard(context, player),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 

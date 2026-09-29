@@ -34,6 +34,9 @@ Future<void> openWhatsAppToPlayer(
   required String playerName,
   double? amountDue,
   String? gymName,
+  /// A message of the caller's own, used instead of the dues/renewal text —
+  /// e.g. the coach checking in on a member who stopped training.
+  String? customText,
 }) async {
   // normalizePhone yields E.164 (+962…). wa.me wants the digits WITHOUT the
   // plus — passing it through produces a link WhatsApp silently refuses to
@@ -56,7 +59,9 @@ Future<void> openWhatsAppToPlayer(
   // Two messages, because chasing an amount and asking about a renewal are
   // different conversations and the wrong one reads as careless.
   final String text;
-  if (amountDue != null && amountDue > 0) {
+  if (customText != null && customText.trim().isNotEmpty) {
+    text = customText;
+  } else if (amountDue != null && amountDue > 0) {
     final amount = amountDue % 1 == 0
         ? amountDue.toInt().toString()
         : amountDue.toStringAsFixed(2);
