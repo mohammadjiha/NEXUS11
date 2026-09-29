@@ -1,3 +1,5 @@
+import '../../gym/models/exercise_model.dart' show cleanExerciseName;
+
 class RoutineExercise {
   final String name;
   final int sets;
@@ -10,6 +12,19 @@ class RoutineExercise {
   /// generated routines so the UI can label each exercise by muscle.
   final String? muscleGroup;
 
+  /// The name the coach wants the player to see ("سحب ظهر ضيق"). Optional.
+  ///
+  /// [name] stays the library name and remains the key everything matches
+  /// on — the video, the history, personal records. Only the label changes.
+  final String? displayName;
+
+  /// What to show the player: the coach's name when set, otherwise the
+  /// library name without its scraped suffix.
+  String get shownName {
+    final d = displayName?.trim() ?? '';
+    return d.isNotEmpty ? d : cleanExerciseName(name);
+  }
+
   RoutineExercise({
     required this.name,
     required this.sets,
@@ -18,6 +33,7 @@ class RoutineExercise {
     this.restTime = 60,
     this.note,
     this.muscleGroup,
+    this.displayName,
   });
 
   factory RoutineExercise.fromJson(Map<String, dynamic> json) {
@@ -29,6 +45,7 @@ class RoutineExercise {
       restTime: json['restTime'] as int? ?? 60,
       note: json['note'] as String?,
       muscleGroup: json['muscleGroup'] as String?,
+      displayName: json['displayName'] as String?,
     );
   }
 
@@ -40,6 +57,7 @@ class RoutineExercise {
     int? restTime,
     String? note,
     String? muscleGroup,
+    String? displayName,
   }) {
     return RoutineExercise(
       name: name ?? this.name,
@@ -49,6 +67,7 @@ class RoutineExercise {
       restTime: restTime ?? this.restTime,
       note: note ?? this.note,
       muscleGroup: muscleGroup ?? this.muscleGroup,
+      displayName: displayName ?? this.displayName,
     );
   }
 
@@ -61,6 +80,8 @@ class RoutineExercise {
       'restTime': restTime,
       'note': note,
       'muscleGroup': muscleGroup,
+      if (displayName != null && displayName!.trim().isNotEmpty)
+        'displayName': displayName!.trim(),
     };
   }
 }

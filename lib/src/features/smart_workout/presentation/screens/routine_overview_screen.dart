@@ -74,7 +74,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          exercise.name,
+                          exercise.shownName,
                           style: TextStyle(
                             fontSize: 16.sp, // Increased from 14.sp
                             fontWeight: FontWeight.w800,

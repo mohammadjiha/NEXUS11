@@ -952,7 +952,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ),
                           ),
                           child: Text(
-                            _displayName(ex.name),
+                            ex.shownName,
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
@@ -1102,19 +1102,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   // ── Presentation helpers ──────────────────────────────────────────────────
 
-  /// Library names end in "Video Exercise Guide" — the title of the source
-  /// video, not part of the movement's name, and it ate half of a two-line
-  /// headline. Trimmed for DISPLAY only: the stored name, and every lookup
-  /// keyed on it (history, hero image, video sheet), still use the full one.
-  static final _guideSuffix = RegExp(
-    r'\s*video\s+exercise\s+guide\s*$',
-    caseSensitive: false,
-  );
-
-  String _displayName(String name) {
-    final trimmed = name.replaceFirst(_guideSuffix, '').trim();
-    return trimmed.isEmpty ? name : trimmed;
-  }
+  // Names on screen come from RoutineExercise.shownName: the coach's label
+  // when there is one, otherwise the library name without its
+  // "Video Exercise Guide" suffix. Lookups still use the stored name.
 
   /// Latin digits come from a fallback face (Tajawal ships none), so every
   /// numeral that has to sit dead-centre in a box forces its own strut.
@@ -1457,7 +1447,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     SizedBox(height: 7.5.h),
 
                     Text(
-                      _displayName(currentName),
+                      current.shownName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -2177,7 +2167,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ),
                     ),
                     Text(
-                      _displayName(ex.name),
+                      ex.shownName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -2439,17 +2429,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       final ns = currentSets[nextIdx];
       final reps = (ns['repsCtrl'] as TextEditingController).text;
       final kg = (ns['kgCtrl'] as TextEditingController).text;
-      nextTitle = _displayName(
-        widget.routine.exercises[_currentExerciseIndex].name,
-      );
+      nextTitle = widget.routine.exercises[_currentExerciseIndex].shownName;
       // The "reps × kg" run is isolated: Latin digits and "×" inside an
       // Arabic line are otherwise reordered by bidi.
       nextBadge =
           '${L.t('Set ', 'جولة ')}${nextIdx + 1} · \u2066$reps × $kg\u2069 ${'kg_upper'.tr(context).toLowerCase()}';
     } else if (_currentExerciseIndex < widget.routine.exercises.length - 1) {
-      nextTitle = _displayName(
-        widget.routine.exercises[_currentExerciseIndex + 1].name,
-      );
+      nextTitle = widget.routine.exercises[_currentExerciseIndex + 1].shownName;
       nextBadge = L.t('Next exercise', 'التمرين التالي');
     } else {
       nextTitle = 'workout_complete_exclamation'.tr(context);

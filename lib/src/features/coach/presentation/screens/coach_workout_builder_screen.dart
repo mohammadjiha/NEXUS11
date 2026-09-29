@@ -169,6 +169,7 @@ class _CoachWorkoutBuilderScreenState
   Future<void> _editRepsWeight(int i) async {
     final ex = _exercises![i];
     final repsCtrl = TextEditingController(text: ex.reps);
+    final nameCtrl = TextEditingController(text: ex.displayName ?? '');
     final weightCtrl =
         TextEditingController(text: ex.weight > 0 ? ex.weight.toString() : '');
     final ok = await showDialog<bool>(
@@ -178,6 +179,18 @@ class _CoachWorkoutBuilderScreenState
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // The coach's own name for the exercise. The library name stays
+            // underneath as the link to the video and the player's history.
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                labelText: _isAr
+                    ? 'الاسم اللي بيشوفه اللاعب (اختياري)'
+                    : 'Name the player sees (optional)',
+                helperText: cleanExerciseName(ex.name),
+                helperMaxLines: 2,
+              ),
+            ),
             TextField(
               controller: repsCtrl,
               decoration: InputDecoration(
@@ -203,9 +216,18 @@ class _CoachWorkoutBuilderScreenState
     );
     if (ok ?? false) {
       setState(() {
-        _exercises![i] = ex.copyWith(
+        final shown = nameCtrl.text.trim();
+        // Built directly rather than via copyWith so that clearing the field
+        // really removes the custom name.
+        _exercises![i] = RoutineExercise(
+          name: ex.name,
+          sets: ex.sets,
           reps: repsCtrl.text.trim().isEmpty ? ex.reps : repsCtrl.text.trim(),
           weight: double.tryParse(weightCtrl.text.trim()) ?? ex.weight,
+          restTime: ex.restTime,
+          note: ex.note,
+          muscleGroup: ex.muscleGroup,
+          displayName: shown.isEmpty ? null : shown,
         );
       });
     }
@@ -448,11 +470,20 @@ class _CoachWorkoutBuilderScreenState
                       // were the last two places in the app still showing it,
                       // so the coach built plans out of names no other screen
                       // displayed that way.
-                      Text(cleanExerciseName(ex.name),
+                      Text(ex.shownName,
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF1C1C1E))),
+                      if ((ex.displayName ?? '').trim().isNotEmpty)
+                        Text(
+                          cleanExerciseName(ex.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11.sp,
+                              color: const Color(0xFF8E8E93)),
+                        ),
                       SizedBox(height: 0.3.h),
                       Text(
                         '${ex.reps}${ex.muscleGroup != null ? ' · ${ex.muscleGroup}' : ''}${ex.weight > 0 ? ' · ${ex.weight}kg' : ''}',
@@ -574,10 +605,20 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final muscles = widget.catalog.keys.toList();
-    final all = widget.catalog[_muscle] ?? const <ExerciseModel>[];
-    var exercises = _query.isEmpty
-        ? all
-        : all.where((e) => e.matchesSearch(_query)).toList();
+    // Typing searches the WHOLE library, not just the selected muscle: a
+    // coach who knows the exercise as "سحب ضيق" has no way to know which
+    // muscle group the library filed it under. Results come closest first.
+    final searching = _query.trim().isNotEmpty;
+    var exercises = searching
+        ? () {
+            final scored = <(int, ExerciseModel)>[
+              for (final list in widget.catalog.values)
+                for (final e in list)
+                  if (e.searchScore(_query) case final s when s > 0) (s, e),
+            ]..sort((a, b) => b.$1.compareTo(a.$1));
+            return [for (final r in scored) r.$2];
+          }()
+        : (widget.catalog[_muscle] ?? const <ExerciseModel>[]);
     if (_equipment != 'All') {
       exercises = exercises
           .where((e) =>
@@ -637,7 +678,9 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                   child: TextField(
                     onChanged: (v) => setState(() => _query = v),
                     decoration: InputDecoration(
-                      hintText: widget.isAr ? 'بحث...' : 'Search…',
+                      hintText: widget.isAr
+                          ? 'ابحث بأي اسم: سحب ضيق، بنش مائل، DB…'
+                          : 'Any name: close grip pulldown, DB bench…',
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(3.w)),
@@ -666,6 +709,24 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
               ],
             ),
             SizedBox(height: 1.h),
+            if (searching)
+              Padding(
+                padding: EdgeInsets.only(bottom: 0.6.h),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    exercises.isEmpty
+                        ? (widget.isAr
+                            ? 'ما لقينا شي — جرّب كلمة ثانية أو اختار العضلة وتصفّح'
+                            : 'Nothing found — try another word or browse by muscle')
+                        : (widget.isAr
+                            ? '${exercises.length} نتيجة من كل التمارين'
+                            : '${exercises.length} results across all muscles'),
+                    style: TextStyle(
+                        fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView.builder(
                 controller: scroll,

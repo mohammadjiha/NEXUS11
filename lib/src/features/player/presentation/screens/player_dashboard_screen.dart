@@ -1678,7 +1678,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                                         todaysRoutine.category,
                                         locale,
                                       )
-                                    : '${exercises.first.name}'
+                                    : '${exercises.first.shownName}'
                                           '${exercises.length > 1 ? '  ·  + ${exercises.length - 1} ${'more_exercises'.tr(context)}' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

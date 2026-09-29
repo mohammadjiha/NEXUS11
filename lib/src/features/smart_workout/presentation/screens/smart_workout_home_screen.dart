@@ -1190,7 +1190,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       SizedBox(width: 2.5.w),
                       Expanded(
                         child: Text(
-                          ex.name,
+                          ex.shownName,
                           style: TextStyle(
                             fontSize: 14.5.sp,
                             fontWeight: FontWeight.w700,
@@ -2593,7 +2593,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ex.name,
+                              ex.shownName,
                               // Exercise names in this library run very long
                               // ("Decline Smith Machine Bench Press Video
                               // Exercise Guide") — one line clipped most of it.

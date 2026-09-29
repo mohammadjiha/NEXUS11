@@ -1,3 +1,5 @@
+import 'exercise_search.dart';
+
 /// Strips the boilerplate suffix every English exercise name carries.
 ///
 /// All 1,189 entries in all_exercises.json end with " Video Exercise Guide" —
@@ -40,6 +42,10 @@ class ExerciseModel {
   final String? warningsAr;
   final List<String> stepsAr;
 
+  /// Other names people use for this exercise (English variants and Arabic
+  /// gym words). Optional; read from the library when present.
+  final List<String> aliases;
+
   ExerciseModel({
     required this.name,
     required this.targetMuscleGroup,
@@ -62,6 +68,7 @@ class ExerciseModel {
     this.secondaryMusclesAr,
     this.warningsAr,
     this.stepsAr = const [],
+    this.aliases = const [],
   });
 
   factory ExerciseModel.fromJson(Map<String, dynamic> json) {
@@ -104,6 +111,10 @@ class ExerciseModel {
                     ?.map((e) => e.toString())
                     .toList() ??
                 const [],
+      aliases: ((json['Aliases'] ?? json['aliases']) as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 
@@ -149,23 +160,43 @@ class ExerciseModel {
     return steps;
   }
 
-  bool matchesSearch(String query) {
-    final normalized = query.trim().toLowerCase();
-    if (normalized.isEmpty) return true;
-    final haystack = [
-      name,
-      nameAr,
+  /// Prepared once per exercise; see exercise_search.dart.
+  late final SearchIndex searchIndex = SearchIndex(
+    name: name,
+    others: [
+      if (nameAr != null) nameAr!,
+      ...aliases,
       targetMuscleGroup,
-      targetMuscleGroupAr,
-      exerciseType,
-      exerciseTypeAr,
+      if (targetMuscleGroupAr != null) targetMuscleGroupAr!,
       equipmentRequired,
-      equipmentRequiredAr,
+      if (equipmentRequiredAr != null) equipmentRequiredAr!,
       secondaryMuscles,
-      secondaryMusclesAr,
-    ].whereType<String>().join(' ').toLowerCase();
-    return haystack.contains(normalized);
+      if (secondaryMusclesAr != null) secondaryMusclesAr!,
+      exerciseType,
+      if (exerciseTypeAr != null) exerciseTypeAr!,
+    ],
+  );
+
+  static String _lastRaw = '';
+  static ExerciseQuery _lastQuery = ExerciseQuery('');
+
+  static ExerciseQuery _parsed(String raw) {
+    if (raw != _lastRaw) {
+      _lastRaw = raw;
+      _lastQuery = ExerciseQuery(raw);
+    }
+    return _lastQuery;
   }
+
+  /// How close this exercise is to [query]; 0 when it does not match.
+  int searchScore(String query) {
+    if (query.trim().isEmpty) return 1;
+    return _parsed(query).score(searchIndex);
+  }
+
+  /// Word-by-word, any order, Arabic-folded, shorthand- and typo-tolerant.
+  bool matchesSearch(String query) => searchScore(query) > 0;
+
 
   Map<String, dynamic> toJson() {
     return {
