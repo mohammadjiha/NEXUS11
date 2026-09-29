@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,4 +106,86 @@ final feedbackRepositoryProvider =
 final allFeedbackProvider =
     StreamProvider.autoDispose<List<FeedbackEntry>>((ref) {
   return ref.read(feedbackRepositoryProvider).allFeedbackStream();
+});
+
+/// A moderation report filed from the community or a chat ("إبلاغ").
+/// Written by CommunityRepository.reportContent into `contentReports`.
+class ContentReport {
+  final String id;
+  final String targetType; // post | comment | message | user
+  final String reportedUserName;
+  final String reportedUserId;
+  final String reporterId;
+  final String gymId;
+  final String reason;
+  final String snapshot;
+  final String status; // open | reviewed
+  final DateTime? createdAt;
+
+  const ContentReport({
+    required this.id,
+    required this.targetType,
+    required this.reportedUserName,
+    required this.reportedUserId,
+    required this.reporterId,
+    required this.gymId,
+    required this.reason,
+    required this.snapshot,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory ContentReport.fromDoc(String id, Map<String, dynamic> d) =>
+      ContentReport(
+        id: id,
+        targetType: d['targetType'] as String? ?? '',
+        reportedUserName: d['reportedUserName'] as String? ?? '',
+        reportedUserId: d['reportedUserId'] as String? ?? '',
+        reporterId: d['reporterId'] as String? ?? '',
+        gymId: d['gymId'] as String? ?? '',
+        reason: d['reason'] as String? ?? '',
+        snapshot: d['contentSnapshot'] as String? ?? '',
+        status: d['status'] as String? ?? 'open',
+        createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+      );
+}
+
+/// Super Admin: every content report, newest first.
+final contentReportsProvider =
+    StreamProvider.autoDispose<List<ContentReport>>((ref) {
+  return FirebaseFirestore.instance
+      .collection('contentReports')
+      .orderBy('createdAt', descending: true)
+      .limit(200)
+      .snapshots()
+      .map((s) =>
+          s.docs.map((d) => ContentReport.fromDoc(d.id, d.data())).toList());
+});
+
+/// How many entries are waiting: new feedback + open reports. For the badge
+/// on the Super Admin dashboard.
+final superAdminInboxCountProvider = StreamProvider.autoDispose<int>((ref) {
+  final db = FirebaseFirestore.instance;
+  final fb = db.collection('feedback').where('status', isEqualTo: 'new');
+  final rp = db.collection('contentReports').where('status', isEqualTo: 'open');
+  late StreamController<int> ctrl;
+  var a = 0, b = 0;
+  StreamSubscription? s1, s2;
+  ctrl = StreamController<int>(
+    onListen: () {
+      s1 = fb.snapshots().listen((s) {
+        a = s.size;
+        ctrl.add(a + b);
+      }, onError: (_) {});
+      s2 = rp.snapshots().listen((s) {
+        b = s.size;
+        ctrl.add(a + b);
+      }, onError: (_) {});
+    },
+    onCancel: () async {
+      await s1?.cancel();
+      await s2?.cancel();
+    },
+  );
+  return ctrl.stream;
 });

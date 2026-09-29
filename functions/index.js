@@ -5287,6 +5287,68 @@ exports.onGymVisitWritten = functions.firestore
     return null;
   });
 
+// ─── Tell the super admins about new feedback and new content reports ────────
+//
+// Both inboxes existed but nothing announced a new entry: the super admin only
+// saw a problem by happening to open the screen. Each new entry now lands in
+// every super admin's notifications (→ push via onNotificationCreated).
+const _FEEDBACK_LABELS = {
+  bug: "مشكلة", idea: "اقتراح", support: "دعم فني",
+  app_issue: "خلل بالتطبيق", sponsor: "رعاية",
+};
+
+async function _notifySuperAdmins(docId, payload) {
+  const db = getFirestore();
+  const snap = await db.collection("users")
+    .where("role", "in", ["super_admin", "SuperAdmin"]).get();
+  if (snap.empty) {
+    console.warn("[notifySuperAdmins] no super admin accounts found");
+    return;
+  }
+  const batch = db.batch();
+  for (const d of snap.docs) {
+    batch.set(d.ref.collection("notifications").doc(docId), {
+      ...payload,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+exports.onFeedbackCreated = functions.firestore
+  .document("feedback/{id}")
+  .onCreate(async (snap, context) => {
+    const f = snap.data() || {};
+    const cat = _FEEDBACK_LABELS[f.category] || "ملاحظة";
+    const msg = String(f.message || "").trim();
+    await _notifySuperAdmins(`feedback_${context.params.id}`, {
+      title: `🎧 ${cat} جديد${f.name ? ` · ${f.name}` : ""}`,
+      body: msg.length > 140 ? `${msg.slice(0, 140)}…` : msg,
+      type: "sa_feedback",
+      route: "/super_admin",
+      senderId: f.uid || null,
+    });
+    return null;
+  });
+
+exports.onContentReportCreated = functions.firestore
+  .document("contentReports/{id}")
+  .onCreate(async (snap, context) => {
+    const r = snap.data() || {};
+    const what = { post: "منشور", comment: "تعليق", message: "رسالة", user: "مستخدم" }[r.targetType] || "محتوى";
+    const who = r.reportedUserName ? ` (${r.reportedUserName})` : "";
+    const reason = String(r.reason || "").trim();
+    await _notifySuperAdmins(`report_${context.params.id}`, {
+      title: `🚩 بلاغ عن ${what}${who}`,
+      body: reason || String(r.contentSnapshot || "").slice(0, 140),
+      type: "sa_report",
+      route: "/super_admin",
+      senderId: r.reporterId || null,
+    });
+    return null;
+  });
+
 exports.sendSubscriptionReminders = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
   .pubsub.schedule("0 8 * * *")

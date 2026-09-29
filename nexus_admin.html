@@ -400,6 +400,9 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         </select>
       </div>
       <div id="feedback-list" style="margin-top:16px"><div class="no-data"><div class="spinner"></div></div></div>
+      <div class="page-title" style="margin-top:28px;font-size:18px">البلاغات 🚩</div>
+      <div class="page-sub">بلاغات المنشورات والتعليقات والمحادثات من داخل التطبيق.</div>
+      <div id="reports-list" style="margin-top:12px"><div class="no-data"><div class="spinner"></div></div></div>
     </div>
 
     <!-- Players -->
@@ -1414,7 +1417,7 @@ import { getAuth, signInWithEmailAndPassword, signOut,
 import { getFirestore, collection, collectionGroup, getDocs, getDoc,
          doc, setDoc, updateDoc, deleteDoc, addDoc, writeBatch,
          query, where, orderBy, limit, deleteField,
-         onSnapshot, serverTimestamp, Timestamp }
+         onSnapshot, serverTimestamp, Timestamp, getCountFromServer }
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL }
                               from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
@@ -2093,20 +2096,76 @@ async function toggleDeviceLock() {
 
 let allFeedback=[], unsubFeedback=null;
 function loadFeedback() {
-  unsubFeedback=onSnapshot(collection(db,'feedback'),snap=>{
-    allFeedback=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  // Newest 300 only — the inbox never needs the whole history at once.
+  unsubFeedback=onSnapshot(query(collection(db,'feedback'),orderBy('createdAt','desc'),limit(300)),snap=>{
+    allFeedback=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(currentPage==='feedback') renderFeedback();
+    updateInboxBadge();
   },err=>console.error('loadFeedback:',err));
+  // Community / chat reports («إبلاغ») — shown under the feedback list.
+  onSnapshot(query(collection(db,'contentReports'),orderBy('createdAt','desc'),limit(200)),snap=>{
+    allReports=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(currentPage==='feedback') renderReports();
+    updateInboxBadge();
+  },err=>console.error('loadReports:',err));
 }
+let allReports=[];
+function updateInboxBadge(){
+  const n = allFeedback.filter(f=>(f.status||'new')==='new').length
+          + allReports.filter(r=>(r.status||'open')==='open').length;
+  const b=document.getElementById('nav-feedback');
+  if(b) b.innerHTML='<span class="nav-icon">🎧</span>الملاحظات والدعم'+(n>0?` <span style="background:#FF3B30;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-inline-start:6px">${n}</span>`:'');
+}
+const RP_TARGET={post:'منشور',comment:'تعليق',message:'رسالة',user:'مستخدم'};
+function renderReports(){
+  const box=document.getElementById('reports-list');
+  if(!box) return;
+  if(allReports.length===0){ box.innerHTML='<div class="no-data">لا توجد بلاغات ✅</div>'; return; }
+  const btn='border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px';
+  box.innerHTML=allReports.map(r=>{
+    const open=(r.status||'open')==='open';
+    return `<div style="background:var(--card);border:1px solid ${open?'#FF3B3066':'var(--border)'};border-radius:12px;padding:16px;margin-bottom:12px">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <span style="background:#FF3B3022;color:#FF3B30;font-size:11px;font-weight:800;padding:3px 10px;border-radius:8px">🚩 ${RP_TARGET[r.targetType]||esc(r.targetType||'')}</span>
+        <span style="color:${open?'#FF9500':'#34C759'};font-size:11px;font-weight:800">${open?'مفتوح':'تمت المراجعة'}</span>
+        <span style="color:var(--text3);font-size:11px;margin-inline-start:auto">${r.createdAt?fmtDate(r.createdAt):''}</span>
+      </div>
+      ${r.reportedUserName?`<div style="font-size:13px">المُبلَّغ عنه: ${esc(r.reportedUserName)}</div>`:''}
+      ${r.reason?`<div style="font-size:13px;color:var(--text2)">السبب: ${esc(r.reason)}</div>`:''}
+      ${r.contentSnapshot?`<div style="font-size:13px;background:#ffffff0d;border-radius:8px;padding:10px;margin-top:8px;white-space:pre-wrap">${esc(r.contentSnapshot)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:12px">
+        ${open?`<button style="${btn};background:#34C75922;color:#34C759" onclick="setReportStatus('${r.id}','reviewed')">تمت المراجعة</button>`:''}
+        <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteReport('${r.id}')">🗑 حذف</button>
+      </div></div>`;
+  }).join('');
+}
+async function setReportStatus(id,status){
+  try{ await updateDoc(doc(db,'contentReports',id),{status}); showToast('تم التحديث','success'); }
+  catch(e){ showToast('تعذر التحديث: '+e.message,'error'); }
+}
+async function deleteReport(id){
+  if(!confirm('حذف البلاغ؟')) return;
+  try{ await deleteDoc(doc(db,'contentReports',id)); showToast('تم الحذف','success'); }
+  catch(e){ showToast('تعذر الحذف: '+e.message,'error'); }
+}
+window.setReportStatus=setReportStatus; window.deleteReport=deleteReport; window.renderReports=renderReports;
 
 // ── Data loading ──
 function loadGyms() {
   unsubGyms=onSnapshot(collection(db,'gyms'),async snap=>{
     allGyms=snap.docs.map(d=>({id:d.id,...d.data()}));
+    // Member counts: a server-side COUNT per gym (one cheap read each), cached
+    // for 10 minutes — this used to download every member document of every
+    // gym on every change to any gym document.
+    const now=Date.now();
     await Promise.all(allGyms.map(async g=>{
-      try{const ms=await getDocs(collection(db,'gyms',g.id,'members'));g._memberCount=ms.size;}
-      catch(_){g._memberCount=0;}
+      const c=_memberCountCache[g.id];
+      if(c && now-c.at<600000){ g._memberCount=c.n; return; }
+      try{
+        const agg=await getCountFromServer(collection(db,'gyms',g.id,'members'));
+        g._memberCount=agg.data().count;
+      }catch(_){ g._memberCount=c?c.n:0; }
+      _memberCountCache[g.id]={n:g._memberCount,at:now};
     }));
     updateGymFilters(); updateStats();
     if(currentPage==='gyms') renderGyms();
@@ -2114,11 +2173,26 @@ function loadGyms() {
   },err=>console.error('loadGyms:',err));
 }
 
+const _memberCountCache={};
+let _usersRenderTimer=null, _usersRenderedOnce=false;
 function loadUsers() {
   unsubUsers=onSnapshot(collection(db,'users'),snap=>{
     allUsers=snap.docs.filter(d=>!d.data().deleted).map(d=>({...d.data(),uid:d.id})); // uid always = document ID
     accessDenied=false;
     document.getElementById('access-warning').style.display='none';
+    // Users change constantly (every workout, login, token refresh). Redraw
+    // at most every 1.5 s instead of rebuilding big tables on each change.
+    if(!_usersRenderedOnce){ _usersRenderedOnce=true; _renderAfterUsers(); return; }
+    if(_usersRenderTimer) return;
+    _usersRenderTimer=setTimeout(()=>{ _usersRenderTimer=null; _renderAfterUsers(); }, 1500);
+  },err=>{
+    if(err.code==='permission-denied'){
+      accessDenied=true;
+      document.getElementById('access-warning').style.display='block';
+    }
+  });
+}
+function _renderAfterUsers(){
     updateStats();
     if(currentPage==='overview') renderOverview();
     if(currentPage==='users')    renderUsers();
@@ -2126,12 +2200,6 @@ function loadUsers() {
     if(currentPage==='players')  renderPlayers();
     if(currentPage==='coaches')  renderCoaches();
     if(currentPage==='payments') renderPaymentsPage();
-  },err=>{
-    if(err.code==='permission-denied'){
-      accessDenied=true;
-      document.getElementById('access-warning').style.display='block';
-    }
-  });
 }
 
 // ── Navigation ──
@@ -2145,7 +2213,7 @@ function showPage(page) {
     devicerequests:renderDeviceRequests,consents:renderConsents,
     players:renderPlayers,coaches:renderCoaches,
     payments:loadPaymentsPage,messages:loadMessagesPage,
-    invoices:loadInvoicesPage,feedback:renderFeedback,
+    invoices:loadInvoicesPage,feedback:()=>{renderFeedback();renderReports();},
     shopproducts:loadShopProductsPage,shoporders:loadShopOrdersPage,
     vendors:loadVendorsPage,
     resources:loadResourcesPage,

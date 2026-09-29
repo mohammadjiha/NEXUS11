@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -21,6 +22,9 @@ class _SuperAdminFeedbackScreenState
     extends ConsumerState<SuperAdminFeedbackScreen> {
   String _categoryFilter = 'all';
   String _statusFilter = 'all';
+
+  /// false = feedback inbox, true = content reports («إبلاغ»).
+  bool _reports = false;
 
   static const _catLabels = {
     'all': 'الكل',
@@ -81,6 +85,11 @@ class _SuperAdminFeedbackScreenState
       ),
       body: Column(
         children: [
+          _tabs(),
+          if (_reports)
+            Expanded(child: _reportsList())
+          else
+            Expanded(child: Column(children: [
           _filterRow(_catLabels, _categoryFilter,
               (v) => setState(() => _categoryFilter = v)),
           _filterRow(_statusLabels, _statusFilter,
@@ -119,6 +128,173 @@ class _SuperAdminFeedbackScreenState
                 );
               },
             ),
+          ),
+            ])),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs() {
+    final open = ref.watch(contentReportsProvider).asData?.value
+            .where((r) => r.status == 'open')
+            .length ??
+        0;
+    Widget tab(String label, bool on, VoidCallback tap) => Expanded(
+          child: GestureDetector(
+            onTap: tap,
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 1.h),
+              decoration: BoxDecoration(
+                color: on ? const Color(0xFFAF52DE) : Colors.white10,
+                borderRadius: BorderRadius.circular(2.w),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 0.6.h, 4.w, 0.6.h),
+      child: Row(
+        children: [
+          tab('الملاحظات', !_reports, () => setState(() => _reports = false)),
+          SizedBox(width: 2.w),
+          tab(open > 0 ? 'البلاغات ($open)' : 'البلاغات', _reports,
+              () => setState(() => _reports = true)),
+        ],
+      ),
+    );
+  }
+
+  static const _targetLabels = {
+    'post': 'منشور',
+    'comment': 'تعليق',
+    'message': 'رسالة',
+    'user': 'مستخدم',
+  };
+
+  Widget _reportsList() {
+    return ref.watch(contentReportsProvider).when(
+          loading: () => const SkeletonListPage(count: 6),
+          error: (e, _) => Center(
+            child: Text('خطأ: $e',
+                style: const TextStyle(color: Colors.white70)),
+          ),
+          data: (items) {
+            if (items.isEmpty) {
+              return const Center(
+                child: Text('لا توجد بلاغات',
+                    style: TextStyle(color: Colors.white54)),
+              );
+            }
+            return ListView.builder(
+              padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
+              itemCount: items.length,
+              itemBuilder: (context, i) => _reportCard(items[i]),
+            );
+          },
+        );
+  }
+
+  Widget _reportCard(ContentReport r) {
+    final open = r.status == 'open';
+    return Container(
+      margin: EdgeInsets.only(bottom: 1.4.h),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(3.w),
+        border: Border.all(
+          color: open
+              ? const Color(0xFFFF3B30).withValues(alpha: 0.4)
+              : Colors.white10,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '🚩 ${_targetLabels[r.targetType] ?? r.targetType}',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFFFF3B30),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                open ? 'مفتوح' : 'تمت المراجعة',
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  color: open ? const Color(0xFFFF9500) : const Color(0xFF34C759),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              if (r.createdAt != null)
+                Text(
+                  timeago.format(r.createdAt!, locale: 'ar'),
+                  style: TextStyle(fontSize: 9.sp, color: Colors.white38),
+                ),
+            ],
+          ),
+          SizedBox(height: 0.8.h),
+          if (r.reportedUserName.isNotEmpty)
+            Text(
+              'المُبلَّغ عنه: ${r.reportedUserName}',
+              style: TextStyle(fontSize: 12.sp, color: Colors.white),
+            ),
+          if (r.reason.isNotEmpty)
+            Text(
+              'السبب: ${r.reason}',
+              style: TextStyle(fontSize: 12.sp, color: Colors.white70),
+            ),
+          if (r.snapshot.isNotEmpty) ...[
+            SizedBox(height: 0.6.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(2.5.w),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(2.w),
+              ),
+              child: Text(
+                r.snapshot,
+                style: TextStyle(
+                    fontSize: 12.sp, color: Colors.white70, height: 1.4),
+              ),
+            ),
+          ],
+          SizedBox(height: 1.h),
+          Row(
+            children: [
+              if (open)
+                _actionBtn('تمت المراجعة', const Color(0xFF34C759), () {
+                  FirebaseFirestore.instance
+                      .collection('contentReports')
+                      .doc(r.id)
+                      .set({'status': 'reviewed'}, SetOptions(merge: true));
+                }),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => FirebaseFirestore.instance
+                    .collection('contentReports')
+                    .doc(r.id)
+                    .delete(),
+                child: Icon(Icons.delete_outline_rounded,
+                    color: const Color(0xFFFF3B30), size: 18.sp),
+              ),
+            ],
           ),
         ],
       ),

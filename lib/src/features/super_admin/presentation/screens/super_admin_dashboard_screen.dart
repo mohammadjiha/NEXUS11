@@ -11,6 +11,7 @@ import 'create_gym_screen.dart';
 import 'shop_products_screen.dart';
 import 'super_admin_consents_screen.dart';
 import 'super_admin_device_requests_screen.dart';
+import '../../../feedback/data/feedback_repository.dart';
 import 'super_admin_feedback_screen.dart';
 import 'super_admin_gym_detail_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
@@ -288,13 +289,17 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                       Icon(Icons.support_agent_rounded,
                           color: const Color(0xFFAF52DE), size: 11.sp),
                       SizedBox(width: 1.w),
-                      Text(
-                        'الملاحظات',
+                      Consumer(builder: (context, ref, _) {
+                        final n = ref.watch(superAdminInboxCountProvider)
+                                .asData?.value ?? 0;
+                        return Text(
+                        n > 0 ? 'الملاحظات ($n)' : 'الملاحظات',
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFFAF52DE)),
-                      ),
+                        );
+                      }),
                     ],
                   ),
                 ),

@@ -73,9 +73,14 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-          children: [
+        // Slivers, so the players list is built lazily: a gym of 270
+        // members used to build every card up front before showing any.
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
             // ── Stats strip ──────────────────────────────────────────
             _StatsStrip(coachesAsync: coachesAsync, playersAsync: playersAsync),
             SizedBox(height: 2.h),
@@ -149,21 +154,30 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               ],
             ),
             SizedBox(height: 1.h),
+                ]),
+              ),
+            ),
             playersAsync.when(
-              loading: () => const SkeletonListPage(count: 6),
-              error: (e, _) => _ErrorTile('$e'),
+              loading: () => const SliverToBoxAdapter(
+                child: SkeletonListPage(count: 6),
+              ),
+              error: (e, _) => SliverToBoxAdapter(child: _ErrorTile('$e')),
               data: (players) {
                 if (players.isEmpty) {
-                  return const _EmptyState(
-                      icon: '🏋️', message: 'لا يوجد لاعبون في هذا النادي');
+                  return const SliverToBoxAdapter(
+                    child: _EmptyState(
+                        icon: '🏋️', message: 'لا يوجد لاعبون في هذا النادي'),
+                  );
                 }
-                return Column(
-                  children: players.map((p) => _PlayerTile(player: p)).toList(),
+                return SliverPadding(
+                  padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
+                  sliver: SliverList.builder(
+                    itemCount: players.length,
+                    itemBuilder: (_, i) => _PlayerTile(player: players[i]),
+                  ),
                 );
               },
             ),
-
-            SizedBox(height: 4.h),
           ],
         ),
       ),
