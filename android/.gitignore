@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Editor backups of key.properties (nano writes key.properties.save) hold
+# the keystore password too — never commit them.
+key.properties.*
+!key.properties.template
