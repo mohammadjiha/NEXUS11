@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -15,8 +16,13 @@ class RoutineEditBottomSheet extends StatelessWidget {
   final VoidCallback onChangeMuscle;
   final VoidCallback onRebuildPlan;
 
+  /// Opens the full exercise editor (the same one coaches use). Null for a
+  /// coach's routine — the coach owns that one.
+  final VoidCallback? onEditExercises;
+
   const RoutineEditBottomSheet({
     super.key,
+    this.onEditExercises,
     required this.onAdjustTime,
     required this.onAdjustIntensity,
     required this.onChangeMuscle,
@@ -33,6 +39,12 @@ class RoutineEditBottomSheet extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => RoutineEditBottomSheet(
+        onEditExercises: routine.id.startsWith('coach_')
+            ? null
+            : () {
+                Navigator.pop(context);
+                _openFullEditor(context, ref, routine);
+              },
         onAdjustTime: () {
           Navigator.pop(context);
           _showTimeSheet(context, ref, routine);
@@ -49,6 +61,41 @@ class RoutineEditBottomSheet extends StatelessWidget {
           Navigator.pop(context);
           _showRebuildPlanDialog(context, ref);
         },
+      ),
+    );
+  }
+
+  /// A player without a coach edits their own routine with the coach's
+  /// builder: add, remove, reorder exercises and set sets, reps and weight.
+  /// The routine keeps its id, category and description so it stays the same
+  /// slot in the week; only its exercises (and a custom name) change.
+  static Future<void> _openFullEditor(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel routine,
+  ) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
+          dayName: '',
+          initialRoutine: routine,
+          titleText: isArabic ? 'عدّل تمرينك' : 'Edit your workout',
+          onSaveRoutine: (edited) async {
+            // The builder names an unnamed result like a coach day; keep the
+            // player's own name in that case.
+            const generic = {'خطة المدرّب', "Coach's Workout"};
+            ref.read(msRoutinesProvider.notifier).updateRoutine(
+                  routine.id,
+                  routine.copyWith(
+                    exercises: edited.exercises,
+                    routineName: generic.contains(edited.routineName)
+                        ? routine.routineName
+                        : edited.routineName,
+                  ),
+                );
+          },
+        ),
       ),
     );
   }
@@ -571,6 +618,18 @@ class RoutineEditBottomSheet extends StatelessWidget {
           ),
           SizedBox(height: 3.h),
 
+          if (onEditExercises != null)
+            _buildOptionTile(
+              context,
+              icon: Icons.tune_rounded,
+              title: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'عدّل التمارين بالكامل'
+                  : 'Edit exercises',
+              subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'زيد، شيل، بدّل، وغيّر الجولات والعدّات والوزن'
+                  : 'Add, remove, swap — sets, reps and weight',
+              onTap: onEditExercises!,
+            ),
           _buildOptionTile(
             context,
             icon: Icons.timer_outlined,
