@@ -20,6 +20,7 @@ import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/week_pool_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
@@ -1647,14 +1648,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final fromCoach =
         ref.watch(planSourceProvider).asData?.value.isCoach ?? false;
 
+    final reminders = ref.watch(workoutSlotRemindersProvider);
+
     if (remaining.isEmpty) return const SizedBox.shrink();
 
     // Days still available to train in, today included when it is unused.
-    final daysLeft = week.days
+    final openDays = week.days
         .where((d) =>
             d.outcome == DayOutcome.upcoming ||
             (d.outcome == DayOutcome.today && !week.trainedToday))
-        .length;
+        .map((d) => d.date)
+        .toList();
+    final daysLeft = openDays.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1690,11 +1695,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           itemBuilder: (context, i) {
             final r = remaining[i];
             final sets = r.exercises.fold<int>(0, (sum, e) => sum + e.sets);
+            final at = reminders[r.id];
             return _timelineRow(
               context: context,
-              // No clock: there is no time for a workout with no day.
-              time: '',
+              // The reminder the player set for this workout — the day and
+              // the hour — or a prompt to set one.
+              time: at == null
+                  ? L.t('Set time', 'حدّد موعد')
+                  : '${_dayShort(at, isAr)}\n${_hhmm(at)}',
               subLabel: '',
+              onTimeTap: openDays.isEmpty
+                  ? null
+                  : () => _pickSlotReminder(context, ref, r, openDays, at),
               icon: Icons.fitness_center_rounded,
               title: r.routineName,
               chips: [
@@ -1727,6 +1739,351 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ),
         SizedBox(height: 2.h),
       ],
+    );
+  }
+
+  // ── Per-workout reminders ───────────────────────────────────────────────────
+
+  static String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  static const _daysAr = [
+    'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
+  ];
+  static const _daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // Three letters for the narrow clock gutter, like the week strip.
+  static const _daysArShort = [
+    'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد',
+  ];
+
+  static bool _isToday(DateTime d) {
+    final now = DateTime.now();
+    return d.year == now.year && d.month == now.month && d.day == now.day;
+  }
+
+  /// Full day name — for the sheet and the confirmation.
+  static String _dayFull(DateTime d, bool isAr) {
+    if (_isToday(d)) return isAr ? 'اليوم' : 'Today';
+    return (isAr ? _daysAr : _daysEn)[d.weekday - 1];
+  }
+
+  /// Short day name — for the clock gutter, which is only 15% wide.
+  static String _dayShort(DateTime d, bool isAr) {
+    if (_isToday(d)) return isAr ? 'اليوم' : 'Today';
+    return (isAr ? _daysArShort : _daysEn)[d.weekday - 1];
+  }
+
+  /// Day + time for one workout in "Left this week", and a notification with
+  /// sound at that moment — delivered by the OS, so it rings with the app
+  /// closed. Only the days still open this week are offered.
+  Future<void> _pickSlotReminder(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel routine,
+    List<DateTime> openDays,
+    DateTime? current,
+  ) async {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final setup = ref.read(splitSetupDataProvider).value;
+    DateTime day = current != null
+        ? DateTime(current.year, current.month, current.day)
+        : openDays.first;
+    if (!openDays.any((d) =>
+        d.year == day.year && d.month == day.month && d.day == day.day)) {
+      day = openDays.first;
+    }
+    TimeOfDay time = current != null
+        ? TimeOfDay(hour: current.hour, minute: current.minute)
+        : TimeOfDay(
+            hour: setup?.reminderHour ?? ReminderDefaults.workoutTime.hour,
+            minute:
+                setup?.reminderMinute ?? ReminderDefaults.workoutTime.minute,
+          );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      // Root navigator: the floating tab bar must not cover the sheet.
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheet) {
+          final at = DateTime(
+            day.year, day.month, day.day, time.hour, time.minute,
+          );
+          final inPast = !at.isAfter(DateTime.now());
+          return Container(
+            decoration: BoxDecoration(
+              color: Ax.ground,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              5.w,
+              1.4.h,
+              5.w,
+              MediaQuery.viewPaddingOf(sheetCtx).bottom + 2.h,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 11.w,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Ax.line,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Row(
+                  children: [
+                    Container(
+                      width: 11.w,
+                      height: 11.w,
+                      decoration: BoxDecoration(
+                        color: Ax.orangeBg,
+                        borderRadius: BorderRadius.circular(3.5.w),
+                      ),
+                      child: Icon(
+                        Icons.alarm_rounded,
+                        color: Ax.orangeText,
+                        size: 18.sp,
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L.t('Workout reminder', 'موعد التمرين'),
+                            style: TextStyle(
+                              fontSize: 17.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.ink,
+                            ),
+                          ),
+                          Text(
+                            routine.routineName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Ax.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2.4.h),
+
+                // Day
+                Text(
+                  L.t('Day', 'اليوم'),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Ax.ink,
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                Wrap(
+                  spacing: 2.w,
+                  runSpacing: 1.h,
+                  children: [
+                    for (final d in openDays)
+                      GestureDetector(
+                        onTap: () => setSheet(() => day = d),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3.6.w,
+                            vertical: 1.1.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (d.year == day.year &&
+                                    d.month == day.month &&
+                                    d.day == day.day)
+                                ? Ax.ink
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(99),
+                            boxShadow: Ax.cardShadow,
+                          ),
+                          child: Text(
+                            '${_dayFull(d, isAr)} ${d.day}',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w800,
+                              color: (d.year == day.year &&
+                                      d.month == day.month &&
+                                      d.day == day.day)
+                                  ? Colors.white
+                                  : Ax.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 2.2.h),
+
+                // Time
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: sheetCtx,
+                      initialTime: time,
+                      builder: (ctx, child) => Theme(
+                        data: Theme.of(ctx).copyWith(
+                          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+                            primary: kBrandOrange,
+                          ),
+                        ),
+                        child: child!,
+                      ),
+                    );
+                    if (picked != null) setSheet(() => time = picked);
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(4.w),
+                    decoration: Ax.card,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          color: Ax.orangeText,
+                          size: 18.sp,
+                        ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Text(
+                            L.t('Time', 'الوقت'),
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.ink,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          _hhmm(at),
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Ax.ink,
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                        Icon(
+                          Icons.edit_rounded,
+                          color: Ax.muted,
+                          size: 15.sp,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (inPast) ...[
+                  SizedBox(height: 1.h),
+                  Text(
+                    L.t(
+                      'That time has already passed — pick a later one.',
+                      'هاد الوقت مرق — اختار وقت لاحق.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Ax.danger,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 2.4.h),
+
+                // Save
+                GestureDetector(
+                  onTap: inPast
+                      ? null
+                      : () async {
+                          await ref
+                              .read(workoutSlotRemindersProvider.notifier)
+                              .set(
+                                routine.id,
+                                at,
+                                title: L.t('⏰ Workout time!', '⏰ وقت تمرينك!'),
+                                body: L.t(
+                                  '${routine.routineName} — let\'s go!',
+                                  '${routine.routineName} — يلا نبدأ!',
+                                ),
+                              );
+                          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text(
+                                  L.t(
+                                    'Reminder set · ${_dayFull(at, false)} ${_hhmm(at)}',
+                                    'تم ضبط التذكير · ${_dayFull(at, true)} ${_hhmm(at)}',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 2.h),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: inPast ? Ax.fill : Ax.orange,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: inPast ? null : Ax.orangeShadow,
+                    ),
+                    child: Text(
+                      L.t('Set reminder', 'اضبط التذكير'),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w900,
+                        // Navy: white on this orange is 2.8:1.
+                        color: inPast ? Ax.muted : Ax.onOrange,
+                      ),
+                    ),
+                  ),
+                ),
+                if (current != null) ...[
+                  SizedBox(height: 1.h),
+                  Center(
+                    child: TextButton(
+                      onPressed: () async {
+                        await ref
+                            .read(workoutSlotRemindersProvider.notifier)
+                            .clear(routine.id);
+                        if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                      },
+                      child: Text(
+                        L.t('Remove reminder', 'إلغاء التذكير'),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.danger,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1872,7 +2229,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       SizedBox(height: 0.5.h),
                       Text(
                         time,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
+                          height: 1.25,
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: onTimeTap == null
