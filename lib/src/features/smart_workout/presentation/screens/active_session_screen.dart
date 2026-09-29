@@ -76,6 +76,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // the rest timer runs. Rest finishing/closing normally → done (green);
   // pressing Skip in the rest overlay → skipped (red) on that same set.
   int? _pendingExerciseIndex;
+
+  /// The saved session's id — the post-session rating is attached to it.
+  Future<String?>? _savedSessionId;
   int? _pendingSetIndex;
 
   @override
@@ -508,13 +511,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           'setIndex': s + 1,
           'kg': (sets[s]['kgCtrl'] as TextEditingController).text,
           'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
+          // Reps left in the tank (0–5). The player types it in the "left"
+          // column; it used to be thrown away here. It is the effort signal
+          // the plan-suggestion engine reads.
+          'rir': int.tryParse(
+            (sets[s]['rpeCtrl'] as TextEditingController).text.trim(),
+          ),
           // Skipped if explicitly skipped OR never marked done — either way the
           // coach's monitor shows it red / not-done.
           'skipped': skipped || !done,
         });
       }
       // Always log the exercise so coach sees full picture (even if all skipped)
-      exercisesLog.add({'name': ex.name, 'sets': logSets});
+      exercisesLog.add({
+        'name': ex.name,
+        'sets': logSets,
+        // What the plan asked for, so the session can be judged against it
+        // later without reading a plan that may have changed since.
+        'targetSets': ex.sets,
+        'targetReps': ex.reps,
+        'targetWeight': ex.weight,
+      });
     }
 
     final session = CompletedSession(
@@ -546,7 +563,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           ? 'coach'
           : 'self',
     );
-    ref.read(workoutHistoryProvider.notifier).addSession(session);
+    _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session);
 
     // Save each exercise's ACTUAL performance (working weight + reps) so next
     // week's session pre-fills from it and can progress. reachedTarget = every
@@ -609,7 +626,26 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void _showWorkoutCompletedOverlay(BuildContext context) {
     // Everything the two buttons do, in one place — the close icon and the
     // primary button were running identical five-line bodies.
+    // The player's answer to "how was it?" (1 easy … 4 too hard, null = not
+    // answered) and any exercise that hurt. Sent when they leave the dialog,
+    // whichever way they leave it.
+    int? rating;
+    final pain = <String>{};
+    var painOpen = false;
+
     void leave(BuildContext ctx) {
+      final saved = _savedSessionId;
+      if (saved != null) {
+        final r = rating;
+        final p = pain.toList();
+        saved.then((id) {
+          if (id != null) {
+            ref
+                .read(workoutHistoryProvider.notifier)
+                .saveFeedback(id, rating: r, painExercises: p);
+          }
+        });
+      }
       Navigator.pop(ctx);
       context.go('/dashboard');
       // The workout is over, so lift the mid-workout ad suppression before
@@ -624,9 +660,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: EdgeInsets.all(6.w),
+        child: SingleChildScrollView(
         child: Container(
           padding: EdgeInsets.fromLTRB(6.w, 3.h, 6.w, 4.h),
           decoration: BoxDecoration(
@@ -789,7 +827,159 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ],
                 ),
               ),
-              SizedBox(height: 3.h),
+              SizedBox(height: 2.4.h),
+
+              // ── How was it? ───────────────────────────────────────────
+              // One tap, skippable. It is what lets the plan adapt: easy
+              // sessions suggest more, too-hard ones suggest less.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  L.t('How was this workout?', 'كيف كان التمرين؟'),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Ax.ink,
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.h),
+              Row(
+                children: [
+                  for (final o in <(int, String, String)>[
+                    (1, L.t('Easy', 'سهل'), '😌'),
+                    (2, L.t('Just right', 'مناسب'), '💪'),
+                    (3, L.t('Hard', 'صعب'), '😤'),
+                    (4, L.t('Too hard', 'صعب كثير'), '🥵'),
+                  ]) ...[
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setDialog(
+                          () => rating = rating == o.$1 ? null : o.$1,
+                        ),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: EdgeInsets.symmetric(vertical: 1.h),
+                          decoration: BoxDecoration(
+                            color: rating == o.$1 ? Ax.ink : Ax.fill,
+                            borderRadius: BorderRadius.circular(3.w),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(o.$3, style: TextStyle(fontSize: 16.sp)),
+                              SizedBox(height: 0.3.h),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  o.$2,
+                                  style: TextStyle(
+                                    fontSize: 11.5.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: rating == o.$1
+                                        ? Colors.white
+                                        : Ax.inkSoft,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (o.$1 != 4) SizedBox(width: 1.6.w),
+                  ],
+                ],
+              ),
+              SizedBox(height: 1.4.h),
+
+              // ── Pain ─────────────────────────────────────────────────────
+              // Not a diagnosis. It tells the coach, and keeps the automatic
+              // suggestions away from that exercise.
+              GestureDetector(
+                onTap: () => setDialog(() => painOpen = !painOpen),
+                child: Row(
+                  children: [
+                    Icon(
+                      painOpen
+                          ? Icons.expand_less_rounded
+                          : Icons.healing_rounded,
+                      size: 16.sp,
+                      color: pain.isEmpty ? Ax.muted : Ax.danger,
+                    ),
+                    SizedBox(width: 1.6.w),
+                    Expanded(
+                      child: Text(
+                        pain.isEmpty
+                            ? L.t('Felt pain in an exercise?',
+                                'حسّيت بألم بتمرين؟')
+                            : L.t('Pain in ${pain.length} exercise(s)',
+                                'ألم بـ ${pain.length} تمرين'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: pain.isEmpty ? Ax.muted : Ax.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (painOpen) ...[
+                SizedBox(height: 1.h),
+                Wrap(
+                  spacing: 1.6.w,
+                  runSpacing: 0.8.h,
+                  children: [
+                    for (final ex in widget.routine.exercises)
+                      GestureDetector(
+                        onTap: () => setDialog(() {
+                          if (!pain.remove(ex.name)) pain.add(ex.name);
+                        }),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 2.8.w,
+                            vertical: 0.7.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: pain.contains(ex.name)
+                                ? Ax.dangerBg
+                                : Ax.fill,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: pain.contains(ex.name)
+                                  ? Ax.danger
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          child: Text(
+                            _displayName(ex.name),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: pain.contains(ex.name)
+                                  ? Ax.danger
+                                  : Ax.inkSoft,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 0.8.h),
+                Text(
+                  L.t(
+                    'Your coach will be told. If the pain is sharp or lasts, see a doctor.',
+                    'رح يوصل لمدربك. إذا الألم قوي أو مستمر راجع طبيب.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Ax.muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              SizedBox(height: 2.4.h),
 
               SizedBox(
                 width: double.infinity,
@@ -819,6 +1009,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
             ],
           ),
+        ),
+        ),
         ),
       ),
     );

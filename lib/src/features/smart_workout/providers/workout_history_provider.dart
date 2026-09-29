@@ -201,9 +201,11 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     });
   }
 
-  Future<void> addSession(CompletedSession session) async {
+  /// Saves [session] and returns the new document's id, or null if the save
+  /// failed — the id is what the post-session rating attaches itself to.
+  Future<String?> addSession(CompletedSession session) async {
     final user = ref.read(authStateProvider).asData?.value;
-    if (user == null) return;
+    if (user == null) return null;
 
     state = [session, ...state]; // optimistic
 
@@ -231,13 +233,47 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
       // instead of pretending the session saved.
       debugPrint('Failed to save workout session: $e');
       state = state.where((s) => s != session).toList();
-      return;
+      return null;
     }
 
     // The lifetime count is a separate query and does not follow the stream,
     // so it has to be told. Without this the profile still reads the old
     // total until the next launch.
     ref.invalidate(lifetimeWorkoutsProvider);
+    return sessionRef.id;
+  }
+
+  /// The player's answer to "how was it?", attached to the saved session.
+  ///
+  /// [rating] 1 easy · 2 right · 3 hard · 4 too hard, or null when skipped.
+  /// [painExercises] names the exercises the player felt pain in — never a
+  /// diagnosis; it only tells the coach, and stops the automatic suggestions
+  /// for those exercises. Written even when skipped, because writing it is
+  /// what runs the plan-suggestion check on the server.
+  Future<void> saveFeedback(
+    String sessionId, {
+    int? rating,
+    List<String> painExercises = const [],
+  }) async {
+    final user = ref.read(authStateProvider).asData?.value;
+    if (user == null) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('workoutHistory')
+          .doc(sessionId)
+          .update({
+            'feedback': {
+              'rating': rating,
+              'painExercises': painExercises,
+              'skipped': rating == null && painExercises.isEmpty,
+              'at': FieldValue.serverTimestamp(),
+            },
+          });
+    } catch (e) {
+      debugPrint('Failed to save session feedback: $e');
+    }
   }
 }
 
