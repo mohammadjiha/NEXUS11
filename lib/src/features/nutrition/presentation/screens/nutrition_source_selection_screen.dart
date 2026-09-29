@@ -277,7 +277,8 @@ class _NutritionSourceSelectionScreenState
   double _buttonBlock(BuildContext context) {
     // 12.h, up from 10.5.h: at 10.5 the button's lower edge sat right on
     // the floating tab bar, with no air between them.
-    return 12.h +
+    // 13.h: the tab bar grew a step taller.
+    return 13.h +
         (Theme.of(context).platform == TargetPlatform.android
             ? MediaQuery.of(context).padding.bottom * 0.7
             : 0);

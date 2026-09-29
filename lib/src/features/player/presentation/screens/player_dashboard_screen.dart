@@ -2217,7 +2217,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
+            // A step bigger all round (bar, icons, labels, centre disc):
+            // the tab bar is touched more than anything else in the app.
+            padding: EdgeInsets.symmetric(vertical: 1.3.h),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(99),
@@ -2301,7 +2303,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         label,
         maxLines: 1,
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 13.sp,
           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
           color: color,
         ),
@@ -2321,8 +2323,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 11.w,
-                height: 11.w,
+                width: 13.w,
+                height: 13.w,
                 decoration: BoxDecoration(
                   color: _kDark,
                   shape: BoxShape.circle,
@@ -2333,7 +2335,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
                 child: Icon(
                   isSelected ? activeIcon : inactiveIcon,
-                  size: NxIconSize.md,
+                  size: 22.sp,
                   color: Colors.white,
                 ),
               ),
@@ -2356,7 +2358,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           children: [
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              size: 21.sp,
+              size: 24.sp,
               color: color,
             ),
             SizedBox(height: 0.3.h),
