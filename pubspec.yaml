@@ -99,6 +99,7 @@ dependencies:
   # guideline 5.1.2 before the ads SDK may read the IDFA. (GDPR/UMP consent
   # itself ships inside google_mobile_ads — no extra package needed for that.)
   app_tracking_transparency: ^2.0.6
+  geolocator: ^14.0.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

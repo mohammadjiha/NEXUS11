@@ -52,6 +52,7 @@ import '../../features/user/presentation/screens/subscription_expired_screen.dar
 import '../services/ad_manager.dart';
 import '../services/force_update_service.dart';
 import '../../features/progress_report/progress_report_screen.dart';
+import '../../features/spotter/spotter_widgets.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -1192,6 +1193,17 @@ final appRouter = GoRouter(
       path: '/profile',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ProfileScreen()),
+    ),
+    GoRoute(
+      // Spot requests: the notification to helpers and the "X is coming"
+      // one to the requester both open this with ?id=<requestId>.
+      path: '/spot_request',
+      pageBuilder: (context, state) => _buildPageWithFastFade(
+        state,
+        SpotRequestScreen(
+          requestId: state.uri.queryParameters['id'] ?? '',
+        ),
+      ),
     ),
     GoRoute(
       // The route the coach's-note notification opens (onProgressNoteWritten

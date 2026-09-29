@@ -17,6 +17,7 @@ import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
 import 'admin_checkin_view.dart';
 import 'admin_subscription_plans_view.dart';
+import '../../../spotter/spotter_widgets.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -49,6 +50,15 @@ class AdminMoreView extends ConsumerWidget {
                 padding: EdgeInsets.only(bottom: 12.h),
                 children: [
                   _buildSettingsCard(context, ref, gymId, adminUid),
+                  if (gymId.isNotEmpty)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1C1C1E),
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: GymLocationTile(gymId: gymId),
+                    ),
                   SizedBox(height: 1.h),
                   _buildCoachesSection(
                     context,

@@ -22,6 +22,7 @@ import '../../providers/exercise_media_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/exercise_swap_sheet.dart';
+import '../../../spotter/spotter_widgets.dart';
 import '../widgets/exercise_video_sheet.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/routines_provider.dart';
@@ -149,6 +150,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         'prevLoaded': false,
         'prev': '-',
       },
+    );
+  }
+
+  /// Opens the spot request for the current exercise, with the weight of the
+  /// next set to do.
+  void _askForSpot() {
+    final i = _currentExerciseIndex;
+    final sets = _exerciseSets[i] ?? const [];
+    var kg = 0.0;
+    for (final st in sets) {
+      if (st['done'] != true) {
+        kg = double.tryParse(
+                (st['kgCtrl'] as TextEditingController).text.trim()) ??
+            0;
+        break;
+      }
+    }
+    SpotRequestSheet.show(
+      context,
+      exercise: _exercises[i].shownName,
+      weight: kg,
     );
   }
 
@@ -1634,6 +1656,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ),
                         const Spacer(),
                         if (!widget.isViewOnly) ...[
+                          // «حدا يسنّدني؟» — ask for a spot on this exercise.
+                          GestureDetector(
+                            onTap: _askForSpot,
+                            child: Container(
+                              width: 9.5.w,
+                              height: 9.5.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.back_hand_rounded,
+                                color: Colors.white,
+                                size: 15.sp,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
                           GestureDetector(
                             onTap: _swapCurrentExercise,
                             child: Container(

@@ -27,6 +27,7 @@ import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../spotter/spotter_widgets.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
   const SmartWorkoutHomeScreen({super.key});
@@ -162,6 +163,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       playerId: userModel.uid,
                       coachView: false,
                     ),
+
+                  // Spotter: take spot requests while in the gym (off unless
+                  // the player turns it on).
+                  const SpotAvailabilityCard(),
 
                   // Today Card
                   routinesAsync.when(

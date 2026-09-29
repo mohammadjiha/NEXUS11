@@ -14,6 +14,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import '../widgets/coach_priority_list.dart';
 import 'coach_broadcast_screen.dart';
+import '../../../spotter/spotter_widgets.dart';
 
 class CoachHomeView extends ConsumerStatefulWidget {
   const CoachHomeView({super.key});
@@ -66,6 +67,10 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
                     color: const Color(0xFFFF3B30),
                   ),
                   const CoachPriorityList(),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    child: const SpotAvailabilityCard(dark: true),
+                  ),
                   _buildSectionHeader(
                     'coach_all_my_players'.tr(context),
                     linkText: 'see_all_arrow'.tr(context),

@@ -431,6 +431,24 @@ service cloud.firestore {
         allow read: if isSuperAdmin();
         allow read: if canManageGym() && gymId == currentUserGymId();
       }
+      // Spotter presence: "I'm inside this gym (checked on my phone against
+      // the gym's location) until <until>, and I do / don't take spot
+      // requests". Each member writes only their own, for at most 5 hours.
+      // The server reads them to route requests; nobody else can.
+      match /spotPresence/{uid} {
+        allow read, write: if isSuperAdmin();
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid &&
+          gymId == currentUserGymId() &&
+          request.resource.data.uid == uid &&
+          request.resource.data.accepting is bool &&
+          request.resource.data.until is timestamp &&
+          request.resource.data.until < request.time + duration.value(5, 'h') &&
+          request.resource.data.keys().hasOnly(
+            ['uid', 'accepting', 'until', 'updatedAt', 'notifyHour', 'notifyCount']) &&
+          (resource == null ||
+            request.resource.data.get('notifyCount', 0) == resource.data.get('notifyCount', 0));
+      }
       match /journeyDaily/{day} {
         allow read: if isSuperAdmin();
         allow read: if canManageGym() && gymId == currentUserGymId();
@@ -1469,6 +1487,50 @@ service cloud.firestore {
     // Super-Admin-only (managed from the web panel) — orders carry a
     // delivery address + phone, so gym staff no longer get read access to
     // this collection; only the buyer themselves and Super Admin can read.
+    // Spotter requests («حدا يسنّدني؟»). The requester creates one, for their
+    // own gym, open, expiring within 6 minutes. Anyone in the same gym may
+    // read it (to see it and accept); ACCEPTING happens only through the
+    // acceptSpotRequest callable. The requester may cancel an open request,
+    // close an accepted one, and rate it once.
+    match /spotRequests/{requestId} {
+      allow read, write: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.gymId == currentUserGymId();
+      allow create: if signedIn() &&
+        request.resource.data.requesterUid == request.auth.uid &&
+        request.resource.data.gymId == currentUserGymId() &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.keys().hasOnly(['requesterUid', 'requesterName',
+          'gymId', 'exercise', 'weight', 'place', 'status', 'createdAt',
+          'expiresAt']) &&
+        request.resource.data.exercise is string &&
+        request.resource.data.exercise.size() <= 120 &&
+        request.resource.data.place is string &&
+        request.resource.data.place.size() <= 80 &&
+        request.resource.data.weight is number &&
+        request.resource.data.expiresAt is timestamp &&
+        request.resource.data.expiresAt < request.time + duration.value(6, 'm');
+      allow update: if signedIn() &&
+        resource.data.requesterUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'rating', 'ratedAt', 'closedAt']) &&
+        (
+          (resource.data.status == 'open' &&
+            request.resource.data.status == 'cancelled') ||
+          (resource.data.status in ['accepted', 'done'] &&
+            request.resource.data.status in ['accepted', 'done'])
+        ) &&
+        (!('rating' in request.resource.data) ||
+          (request.resource.data.rating in ['helped', 'not_helped'] &&
+            (!('rating' in resource.data) ||
+              resource.data.rating == request.resource.data.rating)));
+    }
+
+    // A helper's spotting record — server-written; they can see their own.
+    match /spotterStats/{uid} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+
     match /shopOrders/{orderId} {
       allow read: if isSuperAdmin();
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
