@@ -31,6 +31,7 @@ import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
 import '../../../smart_workout/presentation/widgets/plan_suggestions_panel.dart';
 import '../../../journey/journey_widgets.dart';
+import '../../../progress_report/progress_report_screen.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -589,6 +590,15 @@ class _CoachPlayerDetailScreenState
                 ),
               );
             }
+          }),
+          SizedBox(width: 2.w),
+          _buildQaItem('📋', L.t('Report', 'التقرير'), () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProgressReportScreen(player: player),
+              ),
+            );
           }),
           SizedBox(width: 2.w),
           _buildQaItem(

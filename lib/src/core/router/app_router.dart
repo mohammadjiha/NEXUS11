@@ -51,6 +51,7 @@ import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
 import '../services/ad_manager.dart';
 import '../services/force_update_service.dart';
+import '../../features/progress_report/progress_report_screen.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -1191,6 +1192,13 @@ final appRouter = GoRouter(
       path: '/profile',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ProfileScreen()),
+    ),
+    GoRoute(
+      // The route the coach's-note notification opens (onProgressNoteWritten
+      // writes this exact string) — keep them in step.
+      path: '/progress_report',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const ProgressReportScreen()),
     ),
     GoRoute(
       path: '/favorites',

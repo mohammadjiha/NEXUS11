@@ -647,6 +647,7 @@ class ProfileScreen extends ConsumerWidget {
     final metrics = ref.watch(profileMetricsUiProvider);
     return Column(
       children: [
+        _buildProgressReportEntry(context),
         _buildSection(
           title: 'body_metrics'.tr(context),
           actionText: 'update'.tr(context),
@@ -737,6 +738,69 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Entry to the monthly Progress Report (Progress Passport).
+  Widget _buildProgressReportEntry(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: NxSpace.md),
+      child: Pressable(
+        onTap: () => context.push('/progress_report'),
+        child: Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: Ax.hero,
+            borderRadius: NxRadius.lgAll,
+            boxShadow: Ax.heroShadow,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: const BoxDecoration(
+                  color: Ax.orange,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.insights_rounded,
+                    color: Ax.onOrange, size: 17.sp),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('Monthly progress report', 'تقرير تقدّمك الشهري'),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      L.t('Training, body, lifts and your coach\'s note',
+                          'التمرين، القياسات، الأوزان وملاحظة مدربك'),
+                      style: TextStyle(
+                        color: Ax.onHeroMuted,
+                        fontSize: 12.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                L.isAr
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                color: Ax.onHeroMuted,
+                size: 20.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
