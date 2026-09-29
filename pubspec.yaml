@@ -19,7 +19,7 @@ publish_to: 'none'
 # The part AFTER the "+" is the build number. codemagic.yaml overrides it with
 # a UTC timestamp (--build-number=$(date -u +%y%m%d%H%M)) on every iOS build,
 # so the 9 here is only a placeholder for local/Android builds.
-version: 1.4.0+14
+version: 1.5.0+15
 
 environment:
   sdk: ^3.10.4
