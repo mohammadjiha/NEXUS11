@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
@@ -365,7 +366,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                   if (v.description.trim().isNotEmpty) ...[
                     SizedBox(height: 0.3.h),
                     Text(
-                      v.description,
+                      isolateLatinRuns(v.description),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

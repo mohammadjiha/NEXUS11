@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
@@ -223,7 +224,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                     if (vendor.description.trim().isNotEmpty) ...[
                       SizedBox(height: 0.4.h),
                       Text(
-                        vendor.description,
+                        isolateLatinRuns(vendor.description),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w500,
