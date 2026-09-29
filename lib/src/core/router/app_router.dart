@@ -42,7 +42,6 @@ import '../../features/smart_workout/presentation/screens/active_session_screen.
 import '../../features/smart_workout/presentation/screens/exercise_selection_screen.dart';
 import '../../features/smart_workout/presentation/screens/quick_log_screen.dart';
 import '../../features/smart_workout/presentation/screens/routine_overview_screen.dart';
-import '../../features/super_admin/presentation/screens/super_admin_dashboard_screen.dart';
 import '../../features/user/models/user_model.dart';
 import '../../features/user/presentation/screens/account_frozen_screen.dart';
 import '../../features/user/presentation/screens/account_suspended_screen.dart';
@@ -53,6 +52,7 @@ import '../services/ad_manager.dart';
 import '../services/force_update_service.dart';
 import '../../features/progress_report/progress_report_screen.dart';
 import '../../features/spotter/spotter_widgets.dart';
+import '../../features/super_admin/presentation/shell/super_admin_shell.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -1099,7 +1099,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/super_admin',
       pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const SuperAdminDashboardScreen()),
+          _buildPageWithFastFade(state, const SuperAdminShell()),
     ),
     GoRoute(
       path: '/coach_player_detail',

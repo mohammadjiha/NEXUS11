@@ -109,6 +109,13 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
   /// from, so it can never collide with a real kitchen's code.
   static const _kitchenCodes = {'111111'};
 
+  /// The Super Admin's own code. Same idea as the kitchen code above: NOT a
+  /// secret and it grants nothing — it only opens the ordinary login form,
+  /// where Firebase Auth, the phone check and the security rules decide. It
+  /// exists because the super admin belongs to no gym and so has no gym code.
+  /// Outside the 900000–999999 kitchen band.
+  static const _superAdminCodes = {'777000'};
+
   /// Resolves a per-kitchen join code.
   ///
   /// Reads vendorCodes/{CODE}, which firestore.rules exposes to signed-out
@@ -155,6 +162,10 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
     // design exists to prevent. Checked before findGymByCode so it costs no
     // Firestore read, and so a gym that ever registered the literal code
     // "kitchen" could not shadow it.
+    if (_superAdminCodes.contains(gymCode)) {
+      unawaited(context.push('/login'));
+      return;
+    }
     if (_kitchenCodes.contains(gymCode.toLowerCase())) {
       // unawaited, not bare: push returns a Future that completes when the
       // pushed route is popped, which is not something this handler waits for.

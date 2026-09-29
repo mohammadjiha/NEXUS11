@@ -1,0 +1,379 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../core/design/nexus_athletic.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Super Admin, in the player's "clean athletic" look: ice ground, white cards,
+// one navy hero per screen, orange for actions.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Navy header used at the top of every Super Admin tab.
+class SaHero extends StatelessWidget {
+  const SaHero({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.child,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  /// Optional content under the title (numbers, a search field…).
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(5.w, top + 1.6.h, 5.w, 2.4.h),
+      decoration: BoxDecoration(
+        color: Ax.hero,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
+        boxShadow: Ax.heroShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SUPER ADMIN',
+                      style: TextStyle(
+                        color: Ax.orange,
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 21.sp,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: TextStyle(
+                          color: Ax.onHeroMuted,
+                          fontSize: 12.5.sp,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+          if (child != null) ...[SizedBox(height: 1.8.h), child!],
+        ],
+      ),
+    );
+  }
+}
+
+/// A number on the navy hero.
+class SaHeroStat extends StatelessWidget {
+  const SaHeroStat(this.value, this.label, {super.key});
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 2.w),
+      decoration: BoxDecoration(
+        color: Ax.heroRaised,
+        borderRadius: BorderRadius.circular(3.5.w),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Ax.onHeroMuted, fontSize: 11.sp),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class SaSectionTitle extends StatelessWidget {
+  const SaSectionTitle(this.text, {super.key, this.trailing});
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(1.w, 2.4.h, 1.w, 1.h),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w900,
+              color: Ax.ink,
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// A tappable row inside a white card.
+class SaTile extends StatelessWidget {
+  const SaTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.color,
+    this.onTap,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  /// Shown as a red count pill when > 0.
+  final int? badge;
+  final Color? color;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Ax.ink;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4.w),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+        child: Row(
+          children: [
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              child: Icon(icon, size: 16.sp, color: c),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.ink,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty)
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                    ),
+                ],
+              ),
+            ),
+            if (badge != null && badge! > 0)
+              Container(
+                margin: EdgeInsetsDirectional.only(end: 2.w),
+                padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.3.h),
+                decoration: BoxDecoration(
+                  color: Ax.danger,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${badge!}',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            trailing ??
+                (onTap == null
+                    ? const SizedBox.shrink()
+                    : Icon(Icons.chevron_right_rounded,
+                        color: Ax.faint, size: 18.sp)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A white card holding tiles, with hairlines between them.
+class SaCard extends StatelessWidget {
+  const SaCard({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: Ax.card,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          children[i],
+          if (i < children.length - 1)
+            const Divider(height: 1, thickness: 1, color: Ax.line),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Search field on the hero.
+class SaSearchField extends StatelessWidget {
+  const SaSearchField({super.key, required this.onChanged, required this.hint});
+  final ValueChanged<String> onChanged;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    onChanged: onChanged,
+    style: TextStyle(color: Colors.white, fontSize: 14.sp),
+    cursorColor: Ax.orange,
+    decoration: InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: Ax.onHeroMuted, fontSize: 13.sp),
+      prefixIcon: const Icon(Icons.search_rounded, color: Ax.onHeroMuted),
+      filled: true,
+      fillColor: Ax.heroRaised,
+      contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(3.5.w),
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
+}
+
+/// A small coloured label.
+class SaPill extends StatelessWidget {
+  const SaPill(this.text, {super.key, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.3.h),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 11.sp,
+        fontWeight: FontWeight.w800,
+        color: color,
+      ),
+    ),
+  );
+}
+
+// ── Data ─────────────────────────────────────────────────────────────────────
+
+/// Every user, lightly: the Super Admin's people list and the home numbers
+/// both read this one stream.
+final saAllUsersProvider =
+    StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      return FirebaseFirestore.instance
+          .collection('users')
+          .snapshots()
+          .map((s) => s.docs
+              .where((d) => d.data()['deleted'] != true && d.data()['isDeleted'] != true)
+              .map((d) => {...d.data(), 'uid': d.id})
+              .toList());
+    });
+
+final saVendorsProvider =
+    StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      return FirebaseFirestore.instance
+          .collection('vendors')
+          .snapshots()
+          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+    });
+
+/// Size of a live query — for the "needs your attention" counts.
+final saCountProvider =
+    StreamProvider.autoDispose.family<int, String>((ref, key) {
+      final db = FirebaseFirestore.instance;
+      final Query<Map<String, dynamic>> q = switch (key) {
+        'feedback' => db.collection('feedback').where('status', isEqualTo: 'new'),
+        'reports' => db.collection('contentReports').where('status', isEqualTo: 'open'),
+        'devices' => db.collection('users').where('deviceChangeRequested', isEqualTo: true),
+        'pro' => db.collection('proRequests').where('status', isEqualTo: 'pending'),
+        'disputes' => db.collection('mealOrders').where('receipt', isEqualTo: 'disputed'),
+        _ => db.collection('feedback').limit(0),
+      };
+      return q.snapshots().map((s) => s.size).handleError((_) => 0);
+    });
+
+String saUserName(Map<String, dynamic> u) {
+  final n = '${u['firstName'] ?? ''} ${u['lastName'] ?? ''}'.trim();
+  if (n.isNotEmpty) return n;
+  final e = (u['email'] as String? ?? '').trim();
+  return e.isEmpty ? '—' : e;
+}
+
+String saRoleLabel(String? role) => switch ((role ?? '').toLowerCase()) {
+  'player' || '' => 'لاعب',
+  'coach' => 'مدرب',
+  'owner' => 'صاحب نادي',
+  'admin' || 'gym_admin' => 'أدمن نادي',
+  'vendor' => 'مطبخ',
+  'super_admin' || 'superadmin' => 'سوبر أدمن',
+  _ => role!,
+};
+
+Color saRoleColor(String? role) => switch ((role ?? '').toLowerCase()) {
+  'coach' => Ax.blueText,
+  'owner' || 'admin' || 'gym_admin' => Ax.orangeText,
+  'vendor' => Ax.goodText,
+  'super_admin' || 'superadmin' => Ax.danger,
+  _ => Ax.muted,
+};

@@ -567,7 +567,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _BroadcastSheet(),
+      builder: (_) => const SuperAdminBroadcastSheet(),
     );
   }
 
@@ -601,14 +601,14 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
 
 // ─── Broadcast Sheet ──────────────────────────────────────────────────────────
 
-class _BroadcastSheet extends StatefulWidget {
-  const _BroadcastSheet();
+class SuperAdminBroadcastSheet extends StatefulWidget {
+  const SuperAdminBroadcastSheet();
 
   @override
-  State<_BroadcastSheet> createState() => _BroadcastSheetState();
+  State<SuperAdminBroadcastSheet> createState() => SuperAdminBroadcastSheetState();
 }
 
-class _BroadcastSheetState extends State<_BroadcastSheet> {
+class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
   final _titleCtrl = TextEditingController();
   final _bodyCtrl  = TextEditingController();
   bool _loading    = false;
