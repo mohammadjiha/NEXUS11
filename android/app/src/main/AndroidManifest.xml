@@ -117,6 +117,31 @@
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
+        <!-- flutter_local_notifications: the receivers that actually POST a
+             scheduled notification when its time comes, and re-arm them after
+             a reboot or an app update.
+
+             They were missing. zonedSchedule() handed the alarm to Android,
+             Android fired it at the right moment — and found no receiver to
+             deliver it to, so nothing appeared. Every locally scheduled
+             reminder on Android was silent: meal alarms, the weekday workout
+             reminder, the coach-session reminder, and the per-workout
+             "Left this week" reminders. Pushes from the server were never
+             affected; they do not go through these. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
