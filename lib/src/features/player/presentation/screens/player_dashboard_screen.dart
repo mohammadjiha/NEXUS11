@@ -2219,7 +2219,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           child: Container(
             // Sized for thumbs (bar, icons, labels, disc):
             // the tab bar is touched more than anything else in the app.
-            padding: EdgeInsets.symmetric(vertical: 1.h),
+            // More room above than below: the row sits a little low in the
+            // pill, which reads as centred once the underline is counted.
+            padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(99),
