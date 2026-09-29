@@ -15,6 +15,7 @@ import '../screens/super_admin_feedback_screen.dart';
 import '../screens/super_admin_sent_messages_screen.dart';
 import 'sa_content_screens.dart';
 import 'sa_gym_screen.dart';
+import 'sa_pro_requests_screen.dart';
 import 'sa_kitchen_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -169,7 +170,7 @@ class _HomeTab extends ConsumerWidget {
       ('devices', Icons.phonelink_lock_rounded, 'طلبات تغيير جهاز', Ax.warn,
           () => _push(context, const SuperAdminDeviceRequestsScreen())),
       ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
-          () => onGo(2)),
+          () => _push(context, const SaProRequestsScreen())),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
           Ax.danger, () => onGo(3)),
     ];
@@ -662,6 +663,13 @@ Expanded(child: ListView(
                     value: ref.watch(saDeviceLockProvider).asData?.value ?? false,
                     onChanged: (v) => saSetDeviceLock(v),
                   ),
+                ),
+                SaTile(
+                  icon: Icons.workspace_premium_rounded,
+                  title: 'طلبات PRO',
+                  color: Ax.orangeText,
+                  badge: c('pro'),
+                  onTap: () => _push(context, const SaProRequestsScreen()),
                 ),
                 SaTile(
                   icon: Icons.phonelink_lock_rounded,
