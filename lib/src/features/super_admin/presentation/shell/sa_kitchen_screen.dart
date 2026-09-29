@@ -128,10 +128,8 @@ class _SaKitchenScreenState extends ConsumerState<SaKitchenScreen> {
             o.status != MealOrderStatus.cancelled)
         .length;
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+    return Column(children: [
+SaHero(
             title: v.name.isEmpty ? '—' : v.name,
             subtitle: [
               v.isActive ? 'مفعّل' : 'موقوف',
@@ -157,7 +155,8 @@ class _SaKitchenScreenState extends ConsumerState<SaKitchenScreen> {
               _segments(dishes.length, orders.length),
             ]),
           ),
-        ),
+Expanded(child: CustomScrollView(
+      slivers: [
         ...switch (_tab) {
           1 => _dishes(dishes),
           2 => _orders(orders),
@@ -165,7 +164,8 @@ class _SaKitchenScreenState extends ConsumerState<SaKitchenScreen> {
         },
         SliverToBoxAdapter(child: SizedBox(height: 6.h)),
       ],
-    );
+    )),
+]);
   }
 
   Widget _segments(int dishes, int orders) {
@@ -626,9 +626,8 @@ class SaDisputesScreen extends ConsumerWidget {
         .toList();
     return Scaffold(
       backgroundColor: Ax.ground,
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+      body: Column(children: [
+SaHero(
             title: 'بلاغات الطلبات',
             subtitle: '${list.length} طلب اللاعب بيقول ما وصل',
             trailing: IconButton(
@@ -636,7 +635,7 @@ class SaDisputesScreen extends ConsumerWidget {
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),
-        ),
+Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator(color: Ax.orange)))
@@ -653,7 +652,8 @@ class SaDisputesScreen extends ConsumerWidget {
               ),
             ),
           ),
-      ]),
+      ])),
+]),
     );
   }
 }

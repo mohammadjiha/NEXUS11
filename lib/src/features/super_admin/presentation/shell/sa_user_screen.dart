@@ -113,10 +113,8 @@ class SaUserScreen extends ConsumerWidget {
     final end = _date(u['subscriptionEnd']);
     final me = ref.watch(currentUserModelProvider).asData?.value;
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        SaHero(
+    return Column(children: [
+SaHero(
           title: saUserName(u),
           subtitle: [saRoleLabel(role), if (gymName.isNotEmpty) gymName].join(' · '),
           trailing: IconButton(
@@ -134,6 +132,10 @@ class SaUserScreen extends ConsumerWidget {
               SaPill('⁦${u['phone']}⁩', color: Ax.onHeroMuted),
           ]),
         ),
+Expanded(child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        
         Padding(
           padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 6.h),
           child: Column(
@@ -298,7 +300,8 @@ class SaUserScreen extends ConsumerWidget {
           ),
         ),
       ],
-    );
+    )),
+]);
   }
 
   // ── Pieces ──────────────────────────────────────────────────────────────

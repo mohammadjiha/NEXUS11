@@ -78,9 +78,8 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
 
     return Scaffold(
       backgroundColor: Ax.ground,
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+      body: Column(children: [
+SaHero(
             title: 'قوالب التمارين',
             subtitle: '${staff.length} من الإدارة · ${coaches.length} من المدربين',
             trailing: IconButton(
@@ -93,7 +92,7 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
               _seg('من المدربين', !_staff, () => setState(() => _staff = false)),
             ]),
           ),
-        ),
+Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator(color: Ax.orange)))
@@ -115,7 +114,8 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
               itemBuilder: (_, i) => _card(list[i], nameOf, gymName, gyms),
             ),
           ),
-      ]),
+      ])),
+]),
     );
   }
 
@@ -334,9 +334,8 @@ class _SaLibraryScreenState extends ConsumerState<SaLibraryScreen> {
 
     return Scaffold(
       backgroundColor: Ax.ground,
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+      body: Column(children: [
+SaHero(
             title: 'مكتبة التمارين',
             subtitle: '${all.length} تمرين · $noVideo بدون فيديو',
             trailing: IconButton(
@@ -359,7 +358,7 @@ class _SaLibraryScreenState extends ConsumerState<SaLibraryScreen> {
               ]),
             ]),
           ),
-        ),
+Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator(color: Ax.orange)))
@@ -400,7 +399,8 @@ class _SaLibraryScreenState extends ConsumerState<SaLibraryScreen> {
               },
             ),
           ),
-      ]),
+      ])),
+]),
     );
   }
 

@@ -175,10 +175,8 @@ class _HomeTab extends ConsumerWidget {
     ];
     final waiting = attention.where((a) => c(a.$1) > 0).toList();
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        SaHero(
+    return Column(children: [
+SaHero(
           title: 'أهلاً ${(me?.firstName ?? '').trim().isEmpty ? '' : me!.firstName}',
           subtitle: 'كل المنصة من مكان واحد',
           child: Column(
@@ -201,6 +199,10 @@ class _HomeTab extends ConsumerWidget {
             ],
           ),
         ),
+Expanded(child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        
         Padding(
           padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
           child: Column(
@@ -263,7 +265,8 @@ class _HomeTab extends ConsumerWidget {
           ),
         ),
       ],
-    );
+    )),
+]);
   }
 }
 
@@ -310,10 +313,8 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
         label: Text('نادي جديد',
             style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w900)),
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: SaHero(
+      body: Column(children: [
+SaHero(
               title: 'الأندية',
               subtitle: '${gymsAsync.asData?.value.length ?? 0} نادي',
               child: SaSearchField(
@@ -321,7 +322,8 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
                 onChanged: (v) => setState(() => _q = v.trim()),
               ),
             ),
-          ),
+Expanded(child: CustomScrollView(
+        slivers: [
           if (gymsAsync.isLoading)
             const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator(color: Ax.orange)),
@@ -358,7 +360,8 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
               ),
             ),
         ],
-      ),
+      )),
+]),
     );
   }
 }
@@ -420,10 +423,8 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
         .toList()
       ..sort((a, b) => saUserName(a).compareTo(saUserName(b)));
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+    return Column(children: [
+SaHero(
             title: 'الأشخاص',
             subtitle: '${async.asData?.value.length ?? 0} حساب',
             child: SaSearchField(
@@ -431,7 +432,8 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
               onChanged: (v) => setState(() => _q = v.trim()),
             ),
           ),
-        ),
+Expanded(child: CustomScrollView(
+      slivers: [
         SliverToBoxAdapter(
           child: SizedBox(
             height: 6.h,
@@ -509,7 +511,8 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
             ),
           ),
       ],
-    );
+    )),
+]);
   }
 }
 
@@ -523,10 +526,8 @@ class _KitchensTab extends ConsumerWidget {
     final async = ref.watch(saVendorsProvider);
     final disputes = ref.watch(saCountProvider('disputes')).asData?.value ?? 0;
     final list = async.asData?.value ?? const <Map<String, dynamic>>[];
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+    return Column(children: [
+SaHero(
             title: 'المطابخ',
             subtitle: '${list.length} مطبخ',
             trailing: IconButton.filled(
@@ -542,7 +543,8 @@ class _KitchensTab extends ConsumerWidget {
               ),
             ),
           ),
-        ),
+Expanded(child: CustomScrollView(
+      slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0),
           sliver: SliverToBoxAdapter(
@@ -595,7 +597,8 @@ class _KitchensTab extends ConsumerWidget {
             ),
           ),
       ],
-    );
+    )),
+]);
   }
 }
 
@@ -607,10 +610,12 @@ class _MoreTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     int c(String k) => ref.watch(saCountProvider(k)).asData?.value ?? 0;
-    return ListView(
+    return Column(children: [
+const SaHero(title: 'المزيد', subtitle: 'الأدوات والإعدادات'),
+Expanded(child: ListView(
       padding: EdgeInsets.zero,
       children: [
-        const SaHero(title: 'المزيد', subtitle: 'الأدوات والإعدادات'),
+        
         Padding(
           padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
           child: Column(
@@ -709,6 +714,7 @@ class _MoreTab extends ConsumerWidget {
           ),
         ),
       ],
-    );
+    )),
+]);
   }
 }

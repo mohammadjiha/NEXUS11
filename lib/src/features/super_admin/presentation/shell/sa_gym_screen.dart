@@ -103,10 +103,8 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
 
     final active = g['isActive'] as bool? ?? true;
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: SaHero(
+    return Column(children: [
+SaHero(
             title: g['name'] as String? ?? _id,
             subtitle: [
               if ((g['city'] as String? ?? '').isNotEmpty) g['city'] as String,
@@ -127,7 +125,8 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
               SaHeroStat('$expiring', 'بيخلص بأسبوع'),
             ]),
           ),
-        ),
+Expanded(child: CustomScrollView(
+      slivers: [
         SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: 4.w),
           sliver: SliverList.list(children: [
@@ -231,7 +230,8 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
                 ),
         ),
       ],
-    );
+    )),
+]);
   }
 
   Widget _person(Map<String, dynamic> u) {
