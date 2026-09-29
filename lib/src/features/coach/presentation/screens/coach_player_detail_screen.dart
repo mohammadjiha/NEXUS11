@@ -29,6 +29,7 @@ import '../../models/payment_record.dart';
 import '../../providers/coach_monitoring_provider.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
+import '../../../smart_workout/presentation/widgets/plan_suggestions_panel.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -1285,7 +1286,14 @@ class _CoachPlayerDetailScreenState
   }
 
   Widget _buildTrainingTab(UserModel player, BuildContext context) {
-    return _CoachPlanTab(player: player);
+    // Suggestions from the player's own sessions first — they are about the
+    // plan below, and waiting on the coach's decision.
+    return Column(
+      children: [
+        PlanSuggestionsPanel(playerId: player.uid, coachView: true),
+        _CoachPlanTab(player: player),
+      ],
+    );
   }
 
   Widget _buildBodyTab(UserModel player, BuildContext context) {

@@ -23,6 +23,7 @@ import '../../providers/workout_history_provider.dart';
 import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
 import '../widgets/plan_source_banner.dart';
+import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -153,6 +154,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
+
+                  // Suggestions from the player's own sessions — shown here only
+                  // for a player without a coach (a coach decides for the rest).
+                  if (userModel != null)
+                    PlanSuggestionsPanel(
+                      playerId: userModel.uid,
+                      coachView: false,
+                    ),
 
                   // Today Card
                   routinesAsync.when(

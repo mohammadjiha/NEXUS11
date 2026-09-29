@@ -27,7 +27,7 @@ class CoachPriorityList extends ConsumerStatefulWidget {
   ConsumerState<CoachPriorityList> createState() => _CoachPriorityListState();
 }
 
-enum _Why { inactive, notStarted, expiring, expired, owes }
+enum _Why { inactive, notStarted, expiring, expired, owes, pain, suggestions }
 
 class _Reason {
   const _Reason(this.kind, this.text, this.color);
@@ -50,6 +50,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
   static const _amber = Color(0xFFB54708);
   static const _blue = Color(0xFF1F5AE6);
   static const _wa = Color(0xFF128C7E);
+  static const _violet = Color(0xFF6D28D9);
 
   static const _collapsed = 5;
   bool _expanded = false;
@@ -156,6 +157,30 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
       }
     }
 
+    // ── Plan (adaptive coaching) ────────────────────────────────────────────
+    // Pain reported after a session in the last week is the most urgent thing
+    // a coach can hear about; waiting plan suggestions come next.
+    final pain = p.lastPainFlagAt;
+    if (pain != null && now.difference(pain).inDays < 7) {
+      score += 45;
+      reasons.add(_Reason(
+        _Why.pain,
+        L.t('Reported pain', 'اشتكى من ألم'),
+        _red,
+      ));
+    }
+    final pending = p.pendingPlanSuggestions;
+    if (pending > 0) {
+      score += 15;
+      reasons.add(_Reason(
+        _Why.suggestions,
+        pending == 1
+            ? L.t('1 plan suggestion', 'اقتراح واحد للخطة')
+            : L.t('$pending plan suggestions', '$pending اقتراحات للخطة'),
+        _violet,
+      ));
+    }
+
     // ── Money ───────────────────────────────────────────────────────────────
     final owes = p.amountRemaining ?? 0;
     if (owes > 0) {
@@ -176,6 +201,14 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
     final first = (s.player.firstName ?? '').trim();
     final who = first.isEmpty ? L.t('there', 'فيك') : first;
     final kinds = s.reasons.map((r) => r.kind).toSet();
+    if (kinds.contains(_Why.pain)) {
+      return L.t(
+        'Hi $who 👋 you mentioned pain after your last workout — where exactly '
+            'does it hurt? Let\'s adjust the exercise before your next session.',
+        'مرحباً $who 👋 ذكرت إنك حسّيت بألم بآخر تمرين، وين بالضبط؟ '
+            'خلينا نعدّل التمرين قبل الجلسة الجاية.',
+      );
+    }
     if (kinds.contains(_Why.inactive)) {
       return L.t(
         'Hi $who 👋 I noticed you haven\'t trained in a while — is everything '

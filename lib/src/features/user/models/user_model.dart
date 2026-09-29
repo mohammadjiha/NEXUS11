@@ -151,6 +151,12 @@ class UserModel {
   /// is told without the player having to remember — see MealOrder.allergies.
   final String allergies;
 
+  /// Adaptive coaching (server-written, read-only here): how many plan
+  /// suggestions are waiting for a decision, and when the player last
+  /// flagged pain after a workout. Never written by the app — not in toMap.
+  final int pendingPlanSuggestions;
+  final DateTime? lastPainFlagAt;
+
   bool get isSubscriptionExpired =>
       subscriptionEnd != null && subscriptionEnd!.isBefore(DateTime.now());
 
@@ -218,6 +224,8 @@ class UserModel {
     this.adsDisabled = false,
     this.blockedUsers = const [],
     this.allergies = '',
+    this.pendingPlanSuggestions = 0,
+    this.lastPainFlagAt,
   });
 
   Map<String, dynamic> toMap() => {
@@ -370,6 +378,9 @@ class UserModel {
                 .toList() ??
             const [],
         allergies: map['allergies'] as String? ?? '',
+        pendingPlanSuggestions:
+            (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
+        lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -535,6 +546,8 @@ class UserModel {
       adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       allergies: allergies ?? this.allergies,
+      pendingPlanSuggestions: pendingPlanSuggestions,
+      lastPainFlagAt: lastPainFlagAt,
     );
   }
 }
