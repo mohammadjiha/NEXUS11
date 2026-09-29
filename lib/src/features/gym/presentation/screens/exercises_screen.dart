@@ -14,6 +14,43 @@ import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
 import '../../models/exercise_model.dart';
 
+/// A muscle-group name from the exercise library, in the reader's language.
+///
+/// The library stores English names; shared so every screen that lists
+/// exercises by muscle (the library, favourites) says them the same way.
+String localizeMuscleGroup(String raw, String locale) {
+  if (!locale.toLowerCase().startsWith('ar')) return raw;
+  const ar = {
+    'chest': 'صدر',
+    'back': 'ظهر',
+    'lats': 'ظهر عريض',
+    'lower back': 'أسفل الظهر',
+    'shoulders': 'أكتاف',
+    'legs': 'أرجل',
+    'quads': 'أمامية الفخذ',
+    'quadriceps': 'أمامية الفخذ',
+    'hamstrings': 'خلفية الفخذ',
+    'glutes': 'أرداف',
+    'calves': 'سمانة',
+    'arms': 'ذراعين',
+    'biceps': 'بايسبس',
+    'triceps': 'ترايسبس',
+    'forearms': 'ساعد',
+    'abs': 'بطن',
+    'abdominals': 'بطن',
+    'core': 'بطن',
+    'obliques': 'جوانب البطن',
+    'traps': 'ترابيس',
+    'neck': 'رقبة',
+    'hips': 'ورك',
+    'adductors': 'مقرّبات الفخذ',
+    'abductors': 'مبعّدات الفخذ',
+    'full body': 'جسم كامل',
+    'cardio': 'كارديو',
+  };
+  return ar[raw.trim().toLowerCase()] ?? raw;
+}
+
 class ExercisesScreen extends ConsumerStatefulWidget {
   /// When true, tapping an exercise returns it via `Navigator.pop` instead of
   /// opening the read-only details screen — used by the "Build My Own"
@@ -651,38 +688,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   /// the strip and the card tags read "Chest", "Back", "Shoulders" on an
   /// Arabic screen. Display only: the filter still matches on the English
   /// key.
-  static String _muscleLabel(String raw, String locale) {
-    if (!locale.toLowerCase().startsWith('ar')) return raw;
-    const ar = {
-      'chest': 'صدر',
-      'back': 'ظهر',
-      'lats': 'ظهر عريض',
-      'lower back': 'أسفل الظهر',
-      'shoulders': 'أكتاف',
-      'legs': 'أرجل',
-      'quads': 'أمامية الفخذ',
-      'quadriceps': 'أمامية الفخذ',
-      'hamstrings': 'خلفية الفخذ',
-      'glutes': 'أرداف',
-      'calves': 'سمانة',
-      'arms': 'ذراعين',
-      'biceps': 'بايسبس',
-      'triceps': 'ترايسبس',
-      'forearms': 'ساعد',
-      'abs': 'بطن',
-      'abdominals': 'بطن',
-      'core': 'بطن',
-      'obliques': 'جوانب البطن',
-      'traps': 'ترابيس',
-      'neck': 'رقبة',
-      'hips': 'ورك',
-      'adductors': 'مقرّبات الفخذ',
-      'abductors': 'مبعّدات الفخذ',
-      'full body': 'جسم كامل',
-      'cardio': 'كارديو',
-    };
-    return ar[raw.trim().toLowerCase()] ?? raw;
-  }
+  static String _muscleLabel(String raw, String locale) =>
+      localizeMuscleGroup(raw, locale);
 
   void _showFilterBottomSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
