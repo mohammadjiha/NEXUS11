@@ -1283,6 +1283,27 @@ service cloud.firestore {
           withinSizeLimit(1000);
       }
 
+      // Adaptive-coaching suggestions (onWorkoutFeedback). Created only by
+      // the server. The coach of the player's gym, or the player for a
+      // suggestion addressed to them ('self'), may DECIDE one — status and
+      // the decision fields, nothing else — so nobody can rewrite the reason
+      // or the proposal the suggestion was made with.
+      match /planSuggestions/{suggestionId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow update: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          resource.data.target == 'self' &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'decidedAt', 'decidedBy', 'applied']) &&
+          request.resource.data.status in ['approved', 'edited', 'rejected'];
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow update: if canManageGym() && userGymId(userId) == currentUserGymId() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'decidedAt', 'decidedBy', 'applied']) &&
+          request.resource.data.status in ['approved', 'edited', 'rejected'];
+      }
+
       match /trophyAwards/{awardId} {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above — blocked while suspended/frozen/expired.

@@ -3856,6 +3856,334 @@ exports.sendDailyNudges = functions
     );
   });
 
+// ─── Adaptive coaching: plan suggestions ──────────────────────────────────────
+//
+// After each workout the player rates it (easy … too hard) and may flag pain.
+// That write lands on the session doc as `feedback`, and this trigger reads
+// the player's last few sessions to suggest ONE concrete change per exercise
+// when the numbers clearly call for it. It never changes a plan by itself:
+// every suggestion waits for the coach — or, for a player without a coach,
+// the player — to approve, edit or reject it.
+//
+// THE RULES (per exercise, over its last appearances)
+//  • up    — the last 2 times: every set done at the TOP of the rep range, and
+//            not rated hard. → +5% weight (at least +2.5 kg), rounded to 2.5;
+//            bodyweight → one more set (max 5).
+//  • down  — the last 2 times: sets missed, reps under the range, or rated
+//            "too hard". → −10% weight; bodyweight → rep range lowered by 2.
+//  • stall — the last 3 times: same weight, reps not improving, neither easy
+//            nor failing. → a lighter week (−10%) to break the plateau.
+//  • pain  — the player flagged it. → NO load change; the coach is told.
+// One pending suggestion per exercise (a newer one replaces it), nothing new
+// for 10 days after a decision on it, and at most 3 per workout.
+
+function _parseRepRange(reps) {
+  const m = String(reps || "").match(/(\d+)\s*[-–]\s*(\d+)/);
+  if (m) return [Number(m[1]), Number(m[2])];
+  const n = parseInt(reps, 10);
+  return Number.isFinite(n) && n > 0 ? [n, n] : null;
+}
+
+function _round25(x) {
+  return Math.max(0, Math.round(x / 2.5) * 2.5);
+}
+
+function _exerciseSlug(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9؀-ۿ]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 80) || "exercise";
+}
+
+function _appearance(exLog, feedback) {
+  const sets = Array.isArray(exLog.sets) ? exLog.sets : [];
+  const range = _parseRepRange(exLog.targetReps);
+  const done = sets.filter((x) => x && !x.skipped);
+  const reps = done.map((x) => parseInt(x.reps, 10)).filter(Number.isFinite);
+  const kgs = done.map((x) => parseFloat(x.kg)).filter(Number.isFinite);
+  const rirs = done
+    .map((x) => (typeof x.rir === "number" ? x.rir : null))
+    .filter((v) => v !== null);
+  const rating = feedback && typeof feedback.rating === "number" ? feedback.rating : null;
+  const avgRir = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
+  const allDone = sets.length > 0 && done.length === sets.length;
+  const topReps = !!range && reps.length > 0 && reps.length === done.length &&
+    reps.every((r) => r >= range[1]);
+  const underReps = !!range && reps.some((r) => r < range[0]);
+  return {
+    range,
+    allDone,
+    topReps,
+    underReps,
+    anySkipped: done.length < sets.length,
+    avgRir,
+    rating,
+    maxKg: kgs.length ? Math.max(...kgs) : 0,
+    maxReps: reps.length ? Math.max(...reps) : 0,
+    targetSets: Number(exLog.targetSets) || sets.length || 0,
+    targetReps: String(exLog.targetReps || ""),
+    targetWeight: Number(exLog.targetWeight) || 0,
+    easy: allDone && topReps && !(rating !== null && rating >= 3) &&
+      !(avgRir !== null && avgRir < 1),
+    hard: done.length < sets.length || underReps || rating === 4 ||
+      (avgRir !== null && avgRir === 0 && rating !== null && rating >= 3),
+  };
+}
+
+function _fmtKg(x) {
+  return Number.isInteger(x) ? String(x) : x.toFixed(1);
+}
+
+/// One suggestion for an exercise from its appearances (newest first), or null.
+function _suggestFor(name, apps) {
+  const a = apps[0];
+  if (!a) return null;
+  const w = a.targetWeight > 0 ? a.targetWeight : a.maxKg;
+  const cur = { sets: a.targetSets, reps: a.targetReps, weight: w };
+
+  if (apps.length >= 2 && apps[0].easy && apps[1].easy) {
+    const hi = a.range ? a.range[1] : null;
+    const rirNote = a.avgRir !== null && a.avgRir >= 2
+      ? { ar: ` وضل معك تقريباً ${Math.round(a.avgRir)} تكرارات`, en: ` with about ${Math.round(a.avgRir)} reps left` }
+      : { ar: "", en: "" };
+    if (w > 0) {
+      const nw = _round25(Math.max(w * 1.05, w + 2.5));
+      return {
+        kind: "weight_up",
+        current: cur,
+        proposed: { ...cur, weight: nw },
+        reasonAr: `آخر جلستين خلّصت كل الجولات بأعلى التكرار${hi ? ` (${hi})` : ""}${rirNote.ar}. وقت ترفع الوزن من ${_fmtKg(w)} لـ ${_fmtKg(nw)} كغ.`,
+        reasonEn: `Last two sessions: every set done at the top of the range${hi ? ` (${hi})` : ""}${rirNote.en}. Time to go from ${_fmtKg(w)} to ${_fmtKg(nw)} kg.`,
+      };
+    }
+    if (cur.sets > 0 && cur.sets < 5) {
+      return {
+        kind: "volume_up",
+        current: cur,
+        proposed: { ...cur, sets: cur.sets + 1 },
+        reasonAr: `آخر جلستين خلّصت كل الجولات بأعلى التكرار${rirNote.ar}. جولة زيادة (${cur.sets + 1} بدل ${cur.sets}).`,
+        reasonEn: `Last two sessions: every set at the top of the range${rirNote.en}. One more set (${cur.sets + 1} instead of ${cur.sets}).`,
+      };
+    }
+    return null;
+  }
+
+  if (apps.length >= 2 && apps[0].hard && apps[1].hard) {
+    const why = a.rating === 4
+      ? { ar: "قيّمت الجلسة صعب كثير", en: "you rated the session too hard" }
+      : a.anySkipped
+        ? { ar: "ما قدرت تكمّل كل الجولات", en: "sets were left unfinished" }
+        : { ar: "التكرارات كانت أقل من المطلوب", en: "reps fell short of the range" };
+    if (w > 0) {
+      const nw = _round25(w * 0.9);
+      if (nw > 0 && nw < w) {
+        return {
+          kind: "weight_down",
+          current: cur,
+          proposed: { ...cur, weight: nw },
+          reasonAr: `آخر جلستين ${why.ar}. تخفيف الوزن من ${_fmtKg(w)} لـ ${_fmtKg(nw)} كغ بيخلّيك تكمّل الجولات بأداء صح.`,
+          reasonEn: `Last two sessions: ${why.en}. Dropping from ${_fmtKg(w)} to ${_fmtKg(nw)} kg lets you finish every set with good form.`,
+        };
+      }
+    }
+    if (a.range && a.range[0] > 3) {
+      const lo = Math.max(1, a.range[0] - 2);
+      const hi = Math.max(lo, a.range[1] - 2);
+      const nr = lo === hi ? String(lo) : `${lo}-${hi}`;
+      return {
+        kind: "reps_down",
+        current: cur,
+        proposed: { ...cur, reps: nr },
+        reasonAr: `آخر جلستين ${why.ar}. نزّل التكرار لـ ${nr} لحد ما تقوى عليه.`,
+        reasonEn: `Last two sessions: ${why.en}. Lower the reps to ${nr} until it gets easier.`,
+      };
+    }
+    return null;
+  }
+
+  if (apps.length >= 3 && w > 0) {
+    const [n, m, o] = apps;
+    const sameW = n.maxKg > 0 && n.maxKg === m.maxKg && m.maxKg === o.maxKg;
+    const noGain = n.maxReps <= o.maxReps;
+    if (sameW && noGain && !n.easy && !n.hard) {
+      const nw = _round25(w * 0.9);
+      if (nw > 0 && nw < w) {
+        return {
+          kind: "deload",
+          current: cur,
+          proposed: { ...cur, weight: nw },
+          reasonAr: `3 جلسات على نفس الوزن (${_fmtKg(n.maxKg)} كغ) بدون تحسّن بالتكرار. أسبوع أخف (${_fmtKg(nw)} كغ) بيساعدك تكسر الثبات وترجع أقوى.`,
+          reasonEn: `3 sessions at the same weight (${_fmtKg(n.maxKg)} kg) with no rep gains. A lighter week (${_fmtKg(nw)} kg) helps break the plateau.`,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+exports.onWorkoutFeedback = functions.firestore
+  .document("users/{uid}/workoutHistory/{sessionId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    // Only the moment the rating is first attached.
+    if (before.feedback || !after.feedback) return null;
+
+    const { uid, sessionId } = context.params;
+    const db = getFirestore();
+    const userRef = db.collection("users").doc(uid);
+    const user = (await userRef.get()).data() || {};
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "لاعب";
+
+    // Who decides: the coach for a coach-plan session, the player otherwise.
+    const coachUid = user.assignedCoachUid || null;
+    const target = after.source === "coach" && coachUid ? "coach" : "self";
+    const routineId = after.routineId || null;
+    const routineName = after.routineName || "";
+
+    const pain = Array.isArray(after.feedback.painExercises)
+      ? after.feedback.painExercises.filter((x) => typeof x === "string")
+      : [];
+
+    // The player's recent sessions, newest first (this one included).
+    const recent = await userRef.collection("workoutHistory")
+      .orderBy("timestampIso", "desc").limit(10).get();
+    const sessions = recent.docs.map((d) => d.data());
+
+    const sugCol = userRef.collection("planSuggestions");
+    const cooldownMs = 10 * 86400000;
+    const writes = [];
+
+    // ── Pain: tell, don't adjust ──────────────────────────────────────────
+    for (const ex of pain) {
+      writes.push({
+        id: `pain_${_exerciseSlug(ex)}`,
+        data: {
+          kind: "pain",
+          exercise: ex,
+          routineId,
+          routineName,
+          target,
+          current: null,
+          proposed: null,
+          reasonAr: `اللاعب حسّ بألم بتمرين ${ex}. ما في اقتراح تلقائي لهاد التمرين — راجع معه قبل الجلسة الجاية.`,
+          reasonEn: `The player felt pain in ${ex}. No automatic suggestion for it — check in before the next session.`,
+        },
+      });
+    }
+
+    // ── Load suggestions ─────────────────────────────────────────────────
+    const log = Array.isArray(after.exercisesLog) ? after.exercisesLog : [];
+    let made = 0;
+    for (const exLog of log) {
+      if (made >= 3) break;
+      const exName = exLog && exLog.name;
+      if (!exName || pain.includes(exName)) continue;
+      // Old sessions logged before targets existed cannot be judged.
+      if (exLog.targetReps === undefined) continue;
+
+      const apps = [];
+      for (const s of sessions) {
+        const e = (s.exercisesLog || []).find((x) => x && x.name === exName);
+        if (e && e.targetReps !== undefined) apps.push(_appearance(e, s.feedback));
+        if (apps.length >= 3) break;
+      }
+      const sug = _suggestFor(exName, apps);
+      if (!sug) continue;
+      writes.push({
+        id: _exerciseSlug(exName),
+        data: { ...sug, exercise: exName, routineId, routineName, target },
+      });
+      made++;
+    }
+
+    let written = 0;
+    for (const w of writes) {
+      const ref = sugCol.doc(w.id);
+      const prev = (await ref.get()).data();
+      // Respect a recent decision on the same exercise.
+      const decidedAt = prev?.decidedAt?.toDate?.()?.getTime?.() || 0;
+      if (prev && prev.status !== "pending" && Date.now() - decidedAt < cooldownMs) continue;
+      await ref.set({
+        ...w.data,
+        status: "pending",
+        sessionId,
+        createdAt: FieldValue.serverTimestamp(),
+        decidedAt: null,
+        decidedBy: null,
+      });
+      written++;
+    }
+    if (written === 0) return null;
+
+    // Counters the coach's lists read from the player doc.
+    const pendingCount = (await sugCol.where("status", "==", "pending").count().get()).data().count;
+    await userRef.update({
+      pendingPlanSuggestions: pendingCount,
+      ...(pain.length ? { lastPainFlagAt: FieldValue.serverTimestamp() } : {}),
+    });
+
+    // Tell whoever decides.
+    const loadCount = writes.filter((w) => w.data.kind !== "pain").length;
+    if (target === "coach") {
+      const title = pain.length ? "⚠️ لاعب حسّ بألم" : "💡 اقتراح لتعديل خطة";
+      const body = pain.length
+        ? `${name} حسّ بألم بـ ${pain.join("، ")}. شوف التفاصيل وراجع معه.`
+        : `${name}: ${loadCount} اقتراح لتعديل خطته حسب أدائه. راجعها ووافق أو عدّل.`;
+      await db.collection("users").doc(coachUid).collection("notifications").add({
+        title, body, type: "plan_suggestion", route: "/coach_dashboard",
+        playerId: uid, read: false, senderId: uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    } else if (loadCount > 0) {
+      await userRef.collection("notifications").add({
+        title: "💡 خطتك جاهزة تتطوّر",
+        body: `عندك ${loadCount} اقتراح لتعديل تمارينك حسب أدائك. راجعها بصفحة التمرين.`,
+        type: "plan_suggestion", route: "/dashboard", read: false,
+        senderId: uid, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return null;
+  });
+
+/// When a suggestion is decided: refresh the pending counter, and tell a
+/// coach-plan player what their coach changed.
+exports.onPlanSuggestionDecided = functions.firestore
+  .document("users/{uid}/planSuggestions/{sid}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    if (before.status !== "pending" || after.status === "pending") return null;
+
+    const { uid } = context.params;
+    const db = getFirestore();
+    const userRef = db.collection("users").doc(uid);
+    const pendingCount = (await userRef.collection("planSuggestions")
+      .where("status", "==", "pending").count().get()).data().count;
+    await userRef.update({ pendingPlanSuggestions: pendingCount });
+
+    const applied = after.status === "approved" || after.status === "edited";
+    if (applied && after.target === "coach" && after.kind !== "pain") {
+      const p = after.applied || after.proposed || {};
+      const detail = after.kind === "weight_up" || after.kind === "weight_down" || after.kind === "deload"
+        ? `${after.exercise}: ${_fmtKg(Number(after.current?.weight) || 0)} ← ${_fmtKg(Number(p.weight) || 0)} كغ`
+        : after.kind === "volume_up"
+          ? `${after.exercise}: ${p.sets} جولات`
+          : after.kind === "reps_down"
+            ? `${after.exercise}: ${p.reps} تكرار`
+            : after.exercise;
+      await userRef.collection("notifications").add({
+        title: "🏋️ مدربك عدّل خطتك",
+        body: `حسب أدائك بآخر الجلسات — ${detail}`,
+        type: "plan_update", route: "/dashboard", read: false,
+        senderId: after.decidedBy || uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return null;
+  });
+
 // ─── sendInactivityNudges ─────────────────────────────────────────────────────
 //
 // One personal message to a player who has stopped training, before the gap
