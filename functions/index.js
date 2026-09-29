@@ -4361,6 +4361,241 @@ exports.inactivityNudgeStats = functions.https.onCall(async (data, context) => {
   };
 });
 
+// ─── Member journey (Member Success Engine) ──────────────────────────────────
+//
+// Where every player is in their membership, recomputed once a day, with the
+// reasons in data and one suggested next step for the coach.
+//
+// STAGES
+//  new       joined in the last NEW_DAYS days
+//  regular   trained in the last 7 days and at least REGULAR_MIN_28 times in 28
+//  attention something needs a look: 7–13 idle days, training less than once a
+//            week, pain reported this week, or the subscription ending soon
+//  frozen    membership paused on purpose
+//  lapsed    14+ idle days, never trained after the first weeks, or the
+//            subscription ran out more than LAPSED_EXPIRED_DAYS ago
+//
+// WHERE IT IS WRITTEN (server only — no client can write any of these)
+//  users/{uid}/journey/current      the player's own stage (player, coach, admin)
+//  gyms/{gymId}/journey/latest      today's snapshot of every member of the gym
+//  gyms/{gymId}/journeyDaily/{day}  counts per stage and the moves since the
+//                                   previous run — the history that makes the
+//                                   feature measurable ("how many came back")
+const JOURNEY_NEW_DAYS = 21;
+const JOURNEY_REGULAR_MIN_28 = 4;
+const JOURNEY_LAPSED_EXPIRED_DAYS = 14;
+
+/// Pure: the stage, reasons and next step for one player. [sessions28] is the
+/// number of sessions logged in the last 28 days.
+function _journeyFor(data, todayKey, sessions28, now) {
+  const reasons = [];
+  const r = (code, n) => reasons.push(n == null ? { code } : { code, n });
+
+  const created = data.createdAt?.toDate?.() || null;
+  const joinedDays = created ? _daysBetweenKeys(_dayKey(created), todayKey) : null;
+  const lw = typeof data.lastWorkoutDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(data.lastWorkoutDate) ? data.lastWorkoutDate : null;
+  const idle = lw ? _daysBetweenKeys(lw, todayKey) : null;
+  const total = Number(data.totalSessionsCompleted) || 0;
+
+  const subEnd = data.subscriptionEnd?.toDate?.() || null;
+  const subLeft = subEnd ? _daysBetweenKeys(todayKey, _dayKey(subEnd)) : null;
+  const pain = data.lastPainFlagAt?.toDate?.() || null;
+  const painRecent = !!pain && (now - pain) < 7 * 86400000;
+  const pending = Number(data.pendingPlanSuggestions) || 0;
+  const owes = Number(data.amountRemaining) || 0;
+
+  // Frozen first: a paused member is not chased for anything.
+  if (data.isFrozen === true) {
+    r("frozen");
+    return { stage: "frozen", reasons, next: "none" };
+  }
+
+  // Subscription over for a while: the membership itself has lapsed.
+  if (subLeft != null && subLeft < -JOURNEY_LAPSED_EXPIRED_DAYS) {
+    r("sub_expired", -subLeft);
+    return { stage: "lapsed", reasons, next: "win_back" };
+  }
+
+  // New: the first weeks, whatever they did — the job is to get them going.
+  if (joinedDays != null && joinedDays <= JOURNEY_NEW_DAYS) {
+    if (total === 0 && idle == null) r("new_not_started", joinedDays);
+    else r("new_started", total);
+    if (painRecent) r("pain");
+    return {
+      stage: "new",
+      reasons,
+      next: painRecent ? "review_plan_pain"
+        : (total === 0 && idle == null) ? (joinedDays >= 2 ? "welcome" : "none")
+        : "first_weeks_checkin",
+    };
+  }
+
+  // Lapsed: long gap, or never trained after the first weeks.
+  if (idle == null || idle >= 14) {
+    if (idle == null) r("never_trained");
+    else r("idle", idle);
+    if (subLeft != null && subLeft < 0) r("sub_expired", -subLeft);
+    return { stage: "lapsed", reasons, next: "win_back" };
+  }
+
+  // Attention: collect every reason, pick the most useful single next step.
+  let next = null;
+  if (painRecent) { r("pain"); next = next || "review_plan_pain"; }
+  if (idle >= 7) { r("idle", idle); next = next || "check_in"; }
+  if (sessions28 < JOURNEY_REGULAR_MIN_28) {
+    r("low_frequency", sessions28);
+    next = next || "review_plan";
+  }
+  if (subLeft != null && subLeft < 0) { r("sub_expired", -subLeft); next = next || "renewal"; }
+  else if (subLeft != null && subLeft <= 7) { r("sub_ending", subLeft); next = next || "renewal"; }
+  if (next) {
+    if (owes > 0) r("owes", Math.round(owes * 100) / 100);
+    if (pending > 0) r("suggestions", pending);
+    return { stage: "attention", reasons, next };
+  }
+
+  // Regular.
+  r("steady", sessions28);
+  const streak = Number(data.currentStreak) || 0;
+  if (streak >= 3) r("streak", streak);
+  if (pending > 0) r("suggestions", pending);
+  return {
+    stage: "regular",
+    reasons,
+    next: pending > 0 ? "review_suggestions" : "none",
+  };
+}
+
+exports.computeMemberJourney = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .pubsub.schedule("30 3 * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const now = new Date();
+    const todayKey = _dayKey(now);
+    const since28 = new Date(now.getTime() - 28 * 86400000).toISOString().slice(0, 19);
+
+    const snap = await db.collection("users").where("role", "==", "player").get();
+
+    // Yesterday's snapshot per gym: where each member was, and since when.
+    const prevByGym = new Map();
+    const prevFor = async (gymId) => {
+      if (prevByGym.has(gymId)) return prevByGym.get(gymId);
+      const d = await db.collection("gyms").doc(gymId).collection("journey").doc("latest").get();
+      const members = (d.exists && d.data().members) || {};
+      prevByGym.set(gymId, members);
+      return members;
+    };
+
+    const byGym = new Map(); // gymId → { members, counts, transitions }
+    let userWrites = db.batch();
+    let ops = 0;
+    const flush = async () => {
+      if (ops > 0) { await userWrites.commit(); userWrites = db.batch(); ops = 0; }
+    };
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data.isDeleted === true || data.isActive === false) continue;
+      const uid = doc.id;
+
+      // Sessions in the last 28 days — only asked for players who trained in
+      // that window at all, which is most of the query cost saved.
+      let sessions28 = 0;
+      const lw = typeof data.lastWorkoutDate === "string" ? data.lastWorkoutDate : null;
+      if (lw && /^\d{4}-\d{2}-\d{2}$/.test(lw) && _daysBetweenKeys(lw, todayKey) <= 28) {
+        try {
+          const c = await db.collection("users").doc(uid).collection("workoutHistory")
+            .where("timestampIso", ">=", since28).count().get();
+          sessions28 = c.data().count || 0;
+        } catch (e) {
+          console.warn(`[journey] count failed uid=${uid}: ${e.message}`);
+        }
+      }
+
+      const j = _journeyFor(data, todayKey, sessions28, now);
+      const gymId = typeof data.gymId === "string" && data.gymId ? data.gymId : null;
+
+      let since = todayKey;
+      let from = null;
+      if (gymId) {
+        const prev = (await prevFor(gymId))[uid];
+        if (prev && prev.s === j.stage && prev.since) since = prev.since;
+        if (prev && prev.s !== j.stage) from = prev.s;
+
+        if (!byGym.has(gymId)) byGym.set(gymId, { members: {}, counts: {}, transitions: {} });
+        const g = byGym.get(gymId);
+        g.members[uid] = {
+          s: j.stage, r: j.reasons, n: j.next, since,
+          coach: data.assignedCoachUid || null,
+        };
+        g.counts[j.stage] = (g.counts[j.stage] || 0) + 1;
+        if (from) g.transitions[`${from}>${j.stage}`] = (g.transitions[`${from}>${j.stage}`] || 0) + 1;
+      }
+
+      userWrites.set(
+        db.collection("users").doc(uid).collection("journey").doc("current"),
+        {
+          stage: j.stage, reasons: j.reasons, next: j.next, since,
+          previousStage: from, sessions28, day: todayKey,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+      ops++;
+      if (ops >= 400) await flush();
+    }
+    await flush();
+
+    for (const [gymId, g] of byGym) {
+      const gymRef = db.collection("gyms").doc(gymId);
+      const batch = db.batch();
+      batch.set(gymRef.collection("journey").doc("latest"), {
+        day: todayKey, counts: g.counts, members: g.members,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      batch.set(gymRef.collection("journeyDaily").doc(todayKey), {
+        day: todayKey, counts: g.counts, transitions: g.transitions,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    }
+
+    console.log(`[computeMemberJourney] ${snap.size} players · gyms=${byGym.size} · day=${todayKey}`);
+  });
+
+// ─── onProgressNoteWritten ────────────────────────────────────────────────────
+// The coach wrote (or rewrote) their note on a player's monthly progress
+// report — tell the player, once per month's note: the notification id is
+// derived from the month, so an edit refreshes it instead of stacking.
+exports.onProgressNoteWritten = functions.firestore
+  .document("users/{uid}/progressNotes/{monthId}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return null;
+    const after = change.after.data() || {};
+    const before = change.before.exists ? change.before.data() || {} : {};
+    if ((before.note || "") === (after.note || "")) return null;
+
+    const { uid, monthId } = context.params;
+    const coach = (after.coachName || "").trim();
+    await getFirestore().collection("users").doc(uid)
+      .collection("notifications").doc(`progress_note_${monthId}`)
+      .set({
+        title: "📋 ملاحظة جديدة على تقرير تقدّمك",
+        body: coach
+          ? `${coach} كتبلك ملاحظة على تقرير الشهر — افتحه وشوف.`
+          : "مدربك كتبلك ملاحظة على تقرير الشهر — افتحه وشوف.",
+        type: "progress_note",
+        route: "/progress_report",
+        read: false,
+        senderId: after.coachId || null,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    return null;
+  });
+
 exports.sendSubscriptionReminders = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
   .pubsub.schedule("0 8 * * *")

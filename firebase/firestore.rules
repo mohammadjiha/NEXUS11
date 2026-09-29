@@ -424,6 +424,18 @@ service cloud.firestore {
         allow read, write: if isSuperAdmin();
       }
 
+      // Member journey (computeMemberJourney): today's snapshot of every
+      // member and the daily history of stage counts and moves. Written only
+      // by the server; read by the gym's staff (owner, admin, coach).
+      match /journey/{docId} {
+        allow read: if isSuperAdmin();
+        allow read: if canManageGym() && gymId == currentUserGymId();
+      }
+      match /journeyDaily/{day} {
+        allow read: if isSuperAdmin();
+        allow read: if canManageGym() && gymId == currentUserGymId();
+      }
+
       // Private allow-list: an email must exist here before it can join this gym.
       // Doc id is the normalized email, for example player@example.com.
       match /memberEmails/{email} {
@@ -1302,6 +1314,35 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'decidedAt', 'decidedBy', 'applied']) &&
           request.resource.data.status in ['approved', 'edited', 'rejected'];
+      }
+
+      // The player's own journey stage (computeMemberJourney). Server-written;
+      // the player reads it without accountUsable() on purpose — a frozen or
+      // lapsed player is exactly who the message is for.
+      match /journey/{docId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // The coach's monthly note on the player's progress report, one
+      // document per month (id 'yyyy-MM'). The gym's staff write it; the
+      // player reads it.
+      match /progressNotes/{monthId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow create, update: if canManageGym() &&
+          userGymId(userId) == currentUserGymId() &&
+          monthId.matches('^[0-9]{4}-[0-9]{2}$') &&
+          request.resource.data.keys()
+            .hasOnly(['note', 'coachId', 'coachName', 'month', 'updatedAt']) &&
+          request.resource.data.note is string &&
+          request.resource.data.note.size() > 0 &&
+          request.resource.data.note.size() <= 1500 &&
+          request.resource.data.coachId == request.auth.uid &&
+          request.resource.data.month == monthId;
+        allow delete: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       match /trophyAwards/{awardId} {
