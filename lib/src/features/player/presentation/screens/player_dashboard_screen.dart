@@ -2217,9 +2217,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            // Half a step bigger than the original (bar, icons, labels, disc):
+            // Sized for thumbs (bar, icons, labels, disc):
             // the tab bar is touched more than anything else in the app.
-            padding: EdgeInsets.symmetric(vertical: 1.15.h),
+            padding: EdgeInsets.symmetric(vertical: 1.h),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(99),
@@ -2234,6 +2234,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _buildNavItem(
                   Icons.home_outlined,
@@ -2303,7 +2304,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         label,
         maxLines: 1,
         style: TextStyle(
-          fontSize: 12.5.sp,
+          fontSize: 12.sp,
           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
           color: color,
         ),
@@ -2323,8 +2324,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 12.w,
-                height: 12.w,
+                width: 11.5.w,
+                height: 11.5.w,
                 decoration: BoxDecoration(
                   color: _kDark,
                   shape: BoxShape.circle,
@@ -2335,7 +2336,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
                 child: Icon(
                   isSelected ? activeIcon : inactiveIcon,
-                  size: 20.sp,
+                  size: 19.sp,
                   color: Colors.white,
                 ),
               ),
@@ -2356,9 +2357,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Matches the underline's height + gap below, so the icon and
+            // label are centred in the bar instead of riding high above the
+            // "you are here" mark.
+            SizedBox(height: 3 + 0.3.h),
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              size: 22.5.sp,
+              size: 21.sp,
               color: color,
             ),
             SizedBox(height: 0.3.h),
