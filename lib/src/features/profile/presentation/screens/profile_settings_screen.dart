@@ -383,6 +383,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               onTap: () => context.push('/contact_developer'),
             ),
             _buildSettingsRow(
+              icon: Icons.forum_rounded,
+              bg: Ax.fill,
+              iconColor: Ax.blueText,
+              label: L.t('Live support chat', 'محادثة مباشرة مع الدعم'),
+              onTap: () => context.push('/support_chat'),
+            ),
+            _buildSettingsRow(
               icon: Icons.feedback_outlined,
               bg: Ax.fill,
               iconColor: Ax.danger,

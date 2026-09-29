@@ -11,6 +11,7 @@ import '../../../core/design/nexus_athletic.dart';
 import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/feedback_repository.dart';
+import '../../support/support_chat.dart';
 
 /// App-wide feedback / support form. Reachable from the floating button on
 /// every player, coach and admin screen. Submissions land in the top-level
@@ -134,6 +135,48 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // ── Live chat: for when a form is too slow ─────────────
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const SupportChatScreen())),
+                      child: Container(
+                        padding: EdgeInsets.all(4.w),
+                        margin: EdgeInsets.only(bottom: 2.4.h),
+                        decoration: BoxDecoration(
+                          color: Ax.hero,
+                          borderRadius: BorderRadius.circular(4.w),
+                          boxShadow: Ax.heroShadow,
+                        ),
+                        child: Row(children: [
+                          Container(
+                            width: 11.w,
+                            height: 11.w,
+                            decoration: const BoxDecoration(
+                                color: Ax.orange, shape: BoxShape.circle),
+                            child: Icon(Icons.forum_rounded,
+                                color: Colors.white, size: 17.sp),
+                          ),
+                          SizedBox(width: 3.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('محادثة مباشرة مع الدعم',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15.sp,
+                                        fontWeight: FontWeight.w900)),
+                                Text('احكي معنا هلأ وخلّينا نحلّها سوا',
+                                    style: TextStyle(
+                                        color: Ax.onHeroMuted, fontSize: 13.sp)),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_left_rounded,
+                              color: Colors.white, size: 20.sp),
+                        ]),
+                      ),
+                    ),
                     // ── What is it about ───────────────────────────────────
                     _sectionLabel('fb_category'.tr(context)),
                     SizedBox(height: 1.2.h),

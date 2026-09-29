@@ -24,6 +24,7 @@ import '../../features/coach/presentation/screens/coach_templates_screen.dart';
 import '../../features/coach/presentation/screens/members_management_screen.dart';
 import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
+import '../../features/support/support_chat.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
 import '../../features/meal_vendors/presentation/screens/meal_market_screen.dart';
@@ -1256,6 +1257,11 @@ final appRouter = GoRouter(
       path: '/ai_tracking',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const AiTrackingScreen()),
+    ),
+    GoRoute(
+      path: '/support_chat',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const SupportChatScreen()),
     ),
     GoRoute(
       path: '/feedback',

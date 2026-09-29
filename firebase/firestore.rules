@@ -1853,6 +1853,42 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // ── Live support chat (user ↔ super admin) ───────────────────────────────
+    // One ticket per conversation. The owner opens it, writes into it and marks
+    // it read; only the super admin closes or reopens it. The ticket carries
+    // `userGymId`, never `gymId`, and the collection is also excluded from the
+    // gym-scoped catch-all below — gym staff must not read members' support
+    // threads.
+    match /supportTickets/{ticketId} {
+      allow read, write: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        !('gymId' in request.resource.data) &&
+        withinSizeLimit(4000);
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastMessage', 'lastSender', 'updatedAt',
+                    'unreadForAdmin', 'unreadForUser']) &&
+        withinSizeLimit(4000);
+
+      match /messages/{messageId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() &&
+          get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.uid == request.auth.uid;
+        allow create: if signedIn() &&
+          request.resource.data.sender == 'user' &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000 &&
+          get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.uid == request.auth.uid &&
+          get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.status == 'open';
+      }
+    }
+
     // ── User feedback / support requests ─────────────────────────────────────
     // Any signed-in user (player, coach, admin) may submit feedback; they can
     // only create a doc stamped with THEIR OWN uid. Only the Super Admin can
@@ -1904,7 +1940,7 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'users', 'accountRecovery',
+                         'feedback', 'supportTickets', 'users', 'accountRecovery',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
@@ -1916,7 +1952,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'users', 'accountRecovery',
+                         'feedback', 'supportTickets', 'users', 'accountRecovery',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all

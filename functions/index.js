@@ -5332,6 +5332,46 @@ exports.onFeedbackCreated = functions.firestore
     return null;
   });
 
+// ── Live support chat ────────────────────────────────────────────────────────
+// A message from the user pings every super admin; a reply (or the closing
+// note) from the super admin pings the user and opens their chat on tap.
+exports.onSupportMessageCreated = functions.firestore
+  .document("supportTickets/{ticketId}/messages/{messageId}")
+  .onCreate(async (snap, context) => {
+    const m = snap.data() || {};
+    const { ticketId, messageId } = context.params;
+    const db = getFirestore();
+    const tSnap = await db.collection("supportTickets").doc(ticketId).get();
+    if (!tSnap.exists) return null;
+    const t = tSnap.data() || {};
+    const text = String(m.text || "").trim();
+    const short = text.length > 140 ? `${text.slice(0, 140)}…` : text;
+
+    if (m.sender === "user") {
+      await _notifySuperAdmins(`support_${ticketId}_${messageId}`, {
+        title: `💬 دعم مباشر${t.userName ? ` · ${t.userName}` : ""}`,
+        body: short || "رسالة جديدة",
+        type: "sa_support",
+        route: "/super_admin",
+        senderId: t.uid || null,
+      });
+      return null;
+    }
+
+    if ((m.sender === "admin" || m.sender === "system") && t.uid) {
+      await db.collection("users").doc(t.uid)
+        .collection("notifications").doc(`support_${messageId}`).set({
+          title: m.sender === "system" ? "✅ الدعم" : "💬 ردّ من الدعم",
+          body: short || "ردّ جديد",
+          type: "support",
+          route: "/support_chat",
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+    }
+    return null;
+  });
+
 exports.onContentReportCreated = functions.firestore
   .document("contentReports/{id}")
   .onCreate(async (snap, context) => {

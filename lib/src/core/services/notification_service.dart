@@ -442,6 +442,8 @@ class NotificationService {
     // A kitchen's new-order push (onMealOrderCreated). /dashboard would also
     // reach it, via the router's vendor redirect, but only by accident.
     '/vendor',
+    // A super-admin reply in the live support chat (onSupportMessageCreated).
+    '/support_chat',
   };
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it

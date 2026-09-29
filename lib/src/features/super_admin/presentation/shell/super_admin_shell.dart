@@ -16,6 +16,7 @@ import '../screens/super_admin_sent_messages_screen.dart';
 import 'sa_content_screens.dart';
 import 'sa_gym_screen.dart';
 import 'sa_pro_requests_screen.dart';
+import 'sa_support_screens.dart';
 import 'sa_kitchen_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -169,6 +170,8 @@ class _HomeTab extends ConsumerWidget {
           () => _push(context, const SuperAdminFeedbackScreen())),
       ('devices', Icons.phonelink_lock_rounded, 'طلبات تغيير جهاز', Ax.warn,
           () => _push(context, const SuperAdminDeviceRequestsScreen())),
+      ('support', Icons.forum_rounded, 'رسائل دعم مباشر', Ax.blueText,
+          () => _push(context, const SaSupportInboxScreen())),
       ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
           () => _push(context, const SaProRequestsScreen())),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
@@ -624,6 +627,14 @@ Expanded(child: ListView(
             children: [
               const SaSectionTitle('التواصل'),
               SaCard(children: [
+                SaTile(
+                  icon: Icons.forum_rounded,
+                  title: 'الدعم المباشر',
+                  subtitle: 'محادثات اللاعبين والأدمن معك',
+                  color: Ax.blueText,
+                  badge: c('support'),
+                  onTap: () => _push(context, const SaSupportInboxScreen()),
+                ),
                 SaTile(
                   icon: Icons.support_agent_rounded,
                   title: 'الملاحظات والبلاغات',
