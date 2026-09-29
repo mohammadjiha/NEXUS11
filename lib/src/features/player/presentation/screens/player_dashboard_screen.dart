@@ -2217,9 +2217,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            // A step bigger all round (bar, icons, labels, centre disc):
+            // Half a step bigger than the original (bar, icons, labels, disc):
             // the tab bar is touched more than anything else in the app.
-            padding: EdgeInsets.symmetric(vertical: 1.3.h),
+            padding: EdgeInsets.symmetric(vertical: 1.15.h),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(99),
@@ -2303,7 +2303,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
         label,
         maxLines: 1,
         style: TextStyle(
-          fontSize: 13.sp,
+          fontSize: 12.5.sp,
           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
           color: color,
         ),
@@ -2323,8 +2323,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 13.w,
-                height: 13.w,
+                width: 12.w,
+                height: 12.w,
                 decoration: BoxDecoration(
                   color: _kDark,
                   shape: BoxShape.circle,
@@ -2335,7 +2335,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                 ),
                 child: Icon(
                   isSelected ? activeIcon : inactiveIcon,
-                  size: 22.sp,
+                  size: 20.sp,
                   color: Colors.white,
                 ),
               ),
@@ -2358,7 +2358,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
           children: [
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              size: 24.sp,
+              size: 22.5.sp,
               color: color,
             ),
             SizedBox(height: 0.3.h),
