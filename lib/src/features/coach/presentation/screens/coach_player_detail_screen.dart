@@ -30,6 +30,7 @@ import '../../providers/coach_monitoring_provider.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
 import '../../../smart_workout/presentation/widgets/plan_suggestions_panel.dart';
+import '../../../journey/journey_widgets.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -191,6 +192,7 @@ class _CoachPlayerDetailScreenState
       children: [
         _buildHeroSection(player),
         _buildQuickActions(player),
+        CoachJourneyCard(player: player),
         _buildNutritionComplianceCard(player),
         _buildPersonalInfoCard(player, context),
         _buildAccountInfoCard(player, context),

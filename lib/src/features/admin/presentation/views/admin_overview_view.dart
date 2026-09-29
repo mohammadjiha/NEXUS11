@@ -7,6 +7,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
+import '../../../journey/journey_board_screen.dart';
 import '../screens/renewals_board_screen.dart';
 
 class AdminOverviewView extends ConsumerWidget {
@@ -185,6 +186,8 @@ class AdminOverviewView extends ConsumerWidget {
                   _buildLiveActivityCard(context, ref, livePlayers, players),
                   SizedBox(height: 1.5.h),
                   _buildRenewalsEntry(context, expiringSoon),
+                  SizedBox(height: 1.5.h),
+                  _buildJourneyEntry(context),
                   SizedBox(height: 1.5.h),
                   _buildAlerts(
                       context, expiringSoon, suspended, unassigned, ref),
@@ -1332,6 +1335,74 @@ class AdminOverviewView extends ConsumerWidget {
                               '$expiringSoon بينتهوا هالأسبوع · نسبة التجديد')
                           : L.t('Renewal rate and who to contact',
                               'نسبة التجديد ومين لازم تتواصل معه'),
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white38,
+                size: 18.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJourneyEntry(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const JourneyBoardScreen()),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: Border.all(
+              color: const Color(0xFFFF9500).withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF9500).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.route_rounded,
+                  color: const Color(0xFFFF9500),
+                  size: 18.sp,
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('Member journey', 'رحلة الأعضاء'),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      L.t('Who is new, regular, slipping or gone — and why',
+                          'مين جديد، منتظم، بيغيب أو انقطع — وليش'),
                       style: TextStyle(
                         color: Colors.white54,
                         fontSize: 12.5.sp,

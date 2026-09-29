@@ -45,6 +45,7 @@ import '../../../profile/data/avatar_catalog.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
+import '../../../journey/journey_widgets.dart';
 
 // ── Dashboard palette — "clean athletic" ─────────────────────────────────────
 // The player's own identity, distinct from the kitchen's warm cream: an ice
@@ -445,6 +446,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     ),
 
                     SizedBox(height: NxSpace.xs),
+
+                    // One encouraging line for where the player is in their
+                    // membership (member journey, computed nightly).
+                    PlayerJourneyCard(
+                      onStart: () =>
+                          ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+                    ),
 
                     // ── Today's workout — the hero ────────────────────────────
                     _buildSectionHeader(

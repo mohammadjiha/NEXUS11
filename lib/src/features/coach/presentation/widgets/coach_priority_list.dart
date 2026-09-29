@@ -9,6 +9,8 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import '../../../journey/journey_model.dart';
+import '../../../journey/journey_widgets.dart';
 
 /// Today's priorities: which of my players need me today, and why.
 ///
@@ -316,6 +318,10 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
 
   Widget _card(BuildContext context, _Scored s) {
     final p = s.player;
+    final gymId = ref.watch(currentUserModelProvider).value?.gymId;
+    final stage = gymId == null
+        ? null
+        : ref.watch(gymJourneyProvider(gymId)).asData?.value?.members[p.uid]?.stage;
     final top = s.reasons.first.color;
     final owes = p.amountRemaining ?? 0;
     return GestureDetector(
@@ -359,6 +365,8 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
                     spacing: 1.6.w,
                     runSpacing: 0.5.h,
                     children: [
+                      if (stage != null && stage != JourneyStage.unknown)
+                        JourneyStagePill(stage: stage),
                       for (final r in s.reasons)
                         Container(
                           padding: EdgeInsets.symmetric(
