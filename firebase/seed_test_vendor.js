@@ -78,7 +78,9 @@ const NOW = () => ({ timestampValue: new Date().toISOString() });
 
 const vendor = {
   name: S("مطبخ تجريبي — احذفني"),
-  description: S("مطبخ للاختبار فقط. أُنشئ بـseed_test_vendor.js"),
+  // What a player reads under the name. It used to name this script
+  // ("أُنشئ بـseed_test_vendor.js"), which leaked a file name into the app.
+  description: S("مطبخ تجريبي لتجربة سوق الوجبات"),
   logoUrl: S(""),
   phone: S("+962790370846"),
   areas: A(["عمّان — الاختبار"]),
