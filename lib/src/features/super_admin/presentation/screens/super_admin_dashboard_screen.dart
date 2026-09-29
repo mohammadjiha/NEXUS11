@@ -15,6 +15,7 @@ import '../../../feedback/data/feedback_repository.dart';
 import 'super_admin_feedback_screen.dart';
 import 'super_admin_gym_detail_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class SuperAdminDashboardScreen extends ConsumerWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -645,7 +646,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('✅ تم الإرسال إلى $sentCount مستخدم'),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: Ax.good,
           ),
         );
       }
@@ -654,7 +655,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('خطأ: $e'),
-            backgroundColor: const Color(0xFFFF3B30),
+            backgroundColor: Ax.danger,
           ),
         );
       }
@@ -667,7 +668,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF1C1C1E),
+        color: Ax.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -688,7 +689,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
               width: 10.w,
               height: 0.4.h,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: Ax.faint,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -700,21 +701,21 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
             Container(
               padding: EdgeInsets.all(2.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF9500).withValues(alpha: 0.12),
+                color: Ax.orange.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Icon(Icons.campaign_rounded,
-                  color: const Color(0xFFFF9500), size: 14.sp),
+                  color: Ax.orange, size: 14.sp),
             ),
             SizedBox(width: 3.w),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('إشعار عام 📢',
                   style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.sp,
+                      color: Ax.ink,
+                      fontSize: 15.sp,
                       fontWeight: FontWeight.w800)),
               Text('سيصل لجميع مستخدمي التطبيق',
-                  style: TextStyle(color: Colors.white38, fontSize: 9.sp)),
+                  style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
             ]),
           ]),
           SizedBox(height: 2.5.h),
@@ -736,21 +737,21 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF9500).withValues(alpha: 0.08),
+              color: Ax.orange.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.w),
               border: Border.all(
-                  color: const Color(0xFFFF9500).withValues(alpha: 0.2)),
+                  color: Ax.orange.withValues(alpha: 0.2)),
             ),
             child: Row(children: [
               Icon(Icons.warning_amber_rounded,
-                  color: const Color(0xFFFF9500), size: 12.sp),
+                  color: Ax.orange, size: 12.sp),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
                   'سيتلقى هذا الإشعار جميع المدربين والمشرفين والمشتركين في جميع الأندية.',
                   style: TextStyle(
-                      color: const Color(0xFFFF9500).withValues(alpha: 0.8),
-                      fontSize: 9.sp,
+                      color: Ax.orange.withValues(alpha: 0.8),
+                      fontSize: 13.sp,
                       height: 1.4),
                 ),
               ),
@@ -764,8 +765,8 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
             child: ElevatedButton(
               onPressed: _loading ? null : _send,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF9500),
-                disabledBackgroundColor: Colors.white12,
+                backgroundColor: Ax.orange,
+                disabledBackgroundColor: Ax.fill,
                 padding: EdgeInsets.symmetric(vertical: 1.8.h),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w)),
@@ -778,7 +779,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
                           color: Colors.white, strokeWidth: 2))
                   : Text('إرسال للجميع',
                       style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.white)),
             ),
@@ -791,8 +792,8 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
   Widget _label(String text) => Text(
         text,
         style: TextStyle(
-            color: Colors.white54,
-            fontSize: 9.sp,
+            color: Ax.muted,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.3),
       );
@@ -802,27 +803,27 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
       TextField(
         controller: ctrl,
         maxLines: maxLines,
-        style: TextStyle(color: Colors.white, fontSize: 12.sp),
+        style: TextStyle(color: Ax.ink, fontSize: 13.5.sp),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle:
-              TextStyle(color: Colors.white24, fontSize: 11.sp),
+              TextStyle(color: Ax.faint, fontSize: 13.5.sp),
           filled: true,
-          fillColor: Colors.white.withValues(alpha: 0.06),
+          fillColor: Ax.fill,
           contentPadding:
               EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            borderSide: BorderSide(color: Ax.line),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            borderSide: BorderSide(color: Ax.line),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
             borderSide:
-                const BorderSide(color: Color(0xFFFF9500), width: 1.2),
+                const BorderSide(color: Ax.orange, width: 1.2),
           ),
         ),
       );

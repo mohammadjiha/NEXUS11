@@ -79,7 +79,7 @@ class _SuperAdminSentMessagesScreenState
                 Text(
                   'كل الرسائل التي أرسلها Super Admin للأندية',
                   style: TextStyle(
-                      fontSize: 9.sp, color: Ax.muted),
+                      fontSize: 13.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -101,7 +101,7 @@ class _SuperAdminSentMessagesScreenState
                   Text(
                     'تحديث',
                     style: TextStyle(
-                        fontSize: 10.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                         color: Ax.danger),
                   ),
@@ -158,13 +158,13 @@ class _SuperAdminSentMessagesScreenState
               ),
               child: TextField(
                 style:
-                    TextStyle(color: Ax.ink, fontSize: 10.sp),
+                    TextStyle(color: Ax.ink, fontSize: 13.sp),
                 onChanged: (v) => setState(() => _search = v.trim()),
                 decoration: InputDecoration(
                   hintText: 'ابحث بالعنوان...',
                   hintStyle: TextStyle(
                       color: Ax.muted,
-                      fontSize: 10.sp),
+                      fontSize: 13.sp),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
                       horizontal: 3.w),
@@ -199,7 +199,7 @@ class _SuperAdminSentMessagesScreenState
           dropdownColor: Ax.surface,
           style: TextStyle(
               color: Ax.ink,
-              fontSize: 10.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w600),
           icon: Icon(Icons.keyboard_arrow_down_rounded,
               color: Ax.muted, size: 12.sp),
@@ -236,7 +236,7 @@ class _SuperAdminSentMessagesScreenState
       error: (e, _) => Center(
         child: Text(
           'خطأ: $e',
-          style: TextStyle(color: Ax.danger, fontSize: 11.sp),
+          style: TextStyle(color: Ax.danger, fontSize: 13.5.sp),
         ),
       ),
       data: (all) {
@@ -267,7 +267,7 @@ class _SuperAdminSentMessagesScreenState
                       child: Text(
                         'لا توجد رسائل',
                         style: TextStyle(
-                            color: Ax.muted, fontSize: 11.sp),
+                            color: Ax.muted, fontSize: 13.5.sp),
                       ),
                     )
                   : ListView.builder(
@@ -288,7 +288,7 @@ class _SuperAdminSentMessagesScreenState
         text,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 9.sp,
+          fontSize: 13.sp,
           fontWeight: FontWeight.w700,
           color: Ax.muted,
           letterSpacing: 0.3,
@@ -324,7 +324,7 @@ class _SuperAdminSentMessagesScreenState
             child: Text(
               m['title'] as String? ?? '—',
               style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: Ax.ink),
               maxLines: 2,
@@ -338,7 +338,7 @@ class _SuperAdminSentMessagesScreenState
               m['gymName'] as String? ?? '—',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 9.sp, color: Ax.muted),
+                  fontSize: 13.sp, color: Ax.muted),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -356,7 +356,7 @@ class _SuperAdminSentMessagesScreenState
                 child: Text(
                   type,
                   style: TextStyle(
-                      fontSize: 7.5.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                       color: typeColor),
                 ),
@@ -370,7 +370,7 @@ class _SuperAdminSentMessagesScreenState
               m['body'] as String? ?? '—',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 9.sp,
+                  fontSize: 13.sp,
                   color: Ax.muted),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -397,7 +397,7 @@ class _SuperAdminSentMessagesScreenState
               dateStr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 8.sp,
+                  fontSize: 13.sp,
                   color: Ax.muted),
             ),
           ),

@@ -311,11 +311,11 @@ Expanded(child: ListView(
     child: Row(children: [
       SizedBox(
           width: 22.w,
-          child: Text(k, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted))),
+          child: Text(k, style: TextStyle(fontSize: 14.sp, color: Ax.muted))),
       Expanded(
         child: Text(v,
             style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: 15.sp,
                 fontWeight: FontWeight.w800,
                 color: color ?? Ax.ink)),
       ),
@@ -332,11 +332,11 @@ Expanded(child: ListView(
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.ink)),
                 if (sub != null)
-                  Text(sub, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                  Text(sub, style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
               ],
             ),
           ),

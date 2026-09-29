@@ -154,8 +154,8 @@ class _SuperAdminFeedbackScreenState
               child: Text(
                 label,
                 style: TextStyle(
-                  color: on ? Ax.ink : Ax.inkSoft,
-                  fontSize: 12.sp,
+                  color: on ? Colors.white : Ax.inkSoft,
+                  fontSize: 13.5.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -227,7 +227,7 @@ class _SuperAdminFeedbackScreenState
               Text(
                 '🚩 ${_targetLabels[r.targetType] ?? r.targetType}',
                 style: TextStyle(
-                  fontSize: 11.sp,
+                  fontSize: 13.5.sp,
                   fontWeight: FontWeight.w800,
                   color: Ax.danger,
                 ),
@@ -236,7 +236,7 @@ class _SuperAdminFeedbackScreenState
               Text(
                 open ? 'مفتوح' : 'تمت المراجعة',
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 13.sp,
                   color: open ? Ax.warn : Ax.good,
                   fontWeight: FontWeight.w700,
                 ),
@@ -245,7 +245,7 @@ class _SuperAdminFeedbackScreenState
               if (r.createdAt != null)
                 Text(
                   timeago.format(r.createdAt!, locale: 'ar'),
-                  style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                 ),
             ],
           ),
@@ -253,12 +253,12 @@ class _SuperAdminFeedbackScreenState
           if (r.reportedUserName.isNotEmpty)
             Text(
               'المُبلَّغ عنه: ${r.reportedUserName}',
-              style: TextStyle(fontSize: 12.sp, color: Ax.ink),
+              style: TextStyle(fontSize: 13.5.sp, color: Ax.ink),
             ),
           if (r.reason.isNotEmpty)
             Text(
               'السبب: ${r.reason}',
-              style: TextStyle(fontSize: 12.sp, color: Ax.inkSoft),
+              style: TextStyle(fontSize: 13.5.sp, color: Ax.inkSoft),
             ),
           if (r.snapshot.isNotEmpty) ...[
             SizedBox(height: 0.6.h),
@@ -272,7 +272,7 @@ class _SuperAdminFeedbackScreenState
               child: Text(
                 r.snapshot,
                 style: TextStyle(
-                    fontSize: 12.sp, color: Ax.inkSoft, height: 1.4),
+                    fontSize: 13.5.sp, color: Ax.inkSoft, height: 1.4),
               ),
             ),
           ],
@@ -328,9 +328,9 @@ class _SuperAdminFeedbackScreenState
                 child: Text(
                   e.value,
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: sel ? Ax.ink : Ax.inkSoft,
+                    color: sel ? Colors.white : Ax.inkSoft,
                   ),
                 ),
               ),
@@ -365,7 +365,7 @@ class _SuperAdminFeedbackScreenState
                 child: Text(
                   _catLabels[f.category] ?? f.category,
                   style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     color: _catColor(f.category),
                   ),
@@ -382,7 +382,7 @@ class _SuperAdminFeedbackScreenState
                 child: Text(
                   _statusLabels[f.status] ?? f.status,
                   style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     color: _statusColor(f.status),
                   ),
@@ -393,7 +393,7 @@ class _SuperAdminFeedbackScreenState
                 Text(
                   timeago.format(f.createdAt!, locale: 'ar'),
                   style: TextStyle(
-                      fontSize: 9.sp, color: Ax.muted),
+                      fontSize: 13.sp, color: Ax.muted),
                 ),
             ],
           ),
@@ -401,12 +401,12 @@ class _SuperAdminFeedbackScreenState
           Text(
             f.message,
             style: TextStyle(
-                fontSize: 13.sp, color: Ax.ink, height: 1.4),
+                fontSize: 14.5.sp, color: Ax.ink, height: 1.4),
           ),
           SizedBox(height: 1.h),
           Text(
             '${f.name} · ${f.role} · ${f.platform} · ${f.appVersion}',
-            style: TextStyle(fontSize: 10.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
           ),
           SizedBox(height: 1.h),
           Row(
@@ -449,7 +449,7 @@ class _SuperAdminFeedbackScreenState
           child: Text(
             label,
             style: TextStyle(
-                fontSize: 10.5.sp, fontWeight: FontWeight.w800, color: color),
+                fontSize: 13.sp, fontWeight: FontWeight.w800, color: color),
           ),
         ),
       ),

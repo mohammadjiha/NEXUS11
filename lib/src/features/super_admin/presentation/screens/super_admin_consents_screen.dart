@@ -16,7 +16,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
   const SuperAdminConsentsScreen({super.key});
 
   static const _bg = Ax.ground;
-  static const _card = Ax.ink;
+  static const _card = Colors.white;
   static const _ink = Ax.ink;
   static const _ink2 = Ax.muted;
   static const _line = Ax.line;
@@ -71,7 +71,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
             return Center(
               child: Text(
                 L.t('No consents recorded yet', 'لا موافقات مسجّلة بعد'),
-                style: TextStyle(color: _ink2, fontSize: 13.sp),
+                style: TextStyle(color: _ink2, fontSize: 14.5.sp),
               ),
             );
           }
@@ -99,7 +99,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
                           'وافق ${docs.length} مستخدم'),
                       style: TextStyle(
                           color: _ink,
-                          fontSize: 15.sp,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w800),
                     ),
                   ],
@@ -151,14 +151,14 @@ class SuperAdminConsentsScreen extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: _ink,
-                        fontSize: 14.sp,
+                        fontSize: 15.sp,
                         fontWeight: FontWeight.w700)),
                 SizedBox(height: 0.3.h),
                 Text(
                   '${role.isNotEmpty ? '$role · ' : ''}$when · v$version',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: _ink2, fontSize: 11.sp),
+                  style: TextStyle(color: _ink2, fontSize: 13.5.sp),
                 ),
               ],
             ),

@@ -21,7 +21,7 @@ class ShopProductsScreen extends StatelessWidget {
         title: Text(
           'منتجات متجر Nexus',
           style: TextStyle(
-            fontSize: 15.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             color: Colors.white,
           ),
@@ -36,7 +36,7 @@ class ShopProductsScreen extends StatelessWidget {
           'منتج جديد',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 11.sp,
+            fontSize: 13.5.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -52,7 +52,7 @@ class ShopProductsScreen extends StatelessWidget {
             return Center(
               child: Text(
                 'لا توجد منتجات — اضغط "منتج جديد" للبدء',
-                style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                style: TextStyle(color: Ax.muted, fontSize: 13.5.sp),
               ),
             );
           }
@@ -111,7 +111,7 @@ class _ProductRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 14.5.sp,
                       fontWeight: FontWeight.w700,
                       color: Ax.ink,
                     ),
@@ -122,7 +122,7 @@ class _ProductRow extends StatelessWidget {
                       Text(
                         '${product.effectivePrice.toStringAsFixed(2)} د.أ',
                         style: TextStyle(
-                          fontSize: 11.5.sp,
+                          fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
                           color: Ax.warn,
                         ),
@@ -131,13 +131,13 @@ class _ProductRow extends StatelessWidget {
                         SizedBox(width: 1.5.w),
                         Text(
                           '(-${product.discountPercent.toStringAsFixed(0)}%)',
-                          style: TextStyle(fontSize: 10.sp, color: Ax.muted),
+                          style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                         ),
                       ],
                       SizedBox(width: 2.w),
                       Text(
                         '·  مخزون: ${product.stock}',
-                        style: TextStyle(fontSize: 10.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                       ),
                     ],
                   ),
@@ -312,7 +312,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                   keyboardType: TextInputType.number),
               if (_error != null) ...[
                 SizedBox(height: 1.5.h),
-                Text(_error!, style: const TextStyle(color: Ax.danger, fontSize: 12)),
+                Text(_error!, style: const TextStyle(color: Ax.danger, fontSize: 15)),
               ],
               SizedBox(height: 3.h),
               SizedBox(
@@ -330,7 +330,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : Text('حفظ',
                           style: TextStyle(
-                              fontSize: 14.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+                              fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
             ],
@@ -431,13 +431,13 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
+                fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
         SizedBox(height: 0.7.h),
         TextField(
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: const TextStyle(color: Ax.ink, fontSize: 13),
+          style: const TextStyle(color: Ax.ink, fontSize: 15),
           decoration: InputDecoration(
             filled: true,
             fillColor: Ax.fill,

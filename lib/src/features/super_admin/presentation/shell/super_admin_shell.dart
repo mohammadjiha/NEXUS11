@@ -110,7 +110,7 @@ class _NavBar extends ConsumerWidget {
                         Text(
                           items[i].$2,
                           style: TextStyle(
-                            fontSize: 11.sp,
+                            fontSize: 13.5.sp,
                             fontWeight:
                                 i == index ? FontWeight.w900 : FontWeight.w600,
                             color: i == index ? Ax.ink : Ax.muted,
@@ -217,7 +217,7 @@ Expanded(child: ListView(
                   decoration: Ax.card,
                   child: Text(
                     'ما في ملاحظات أو بلاغات أو طلبات بتستنى.',
-                    style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                    style: TextStyle(fontSize: 14.5.sp, color: Ax.muted),
                   ),
                 )
               else
@@ -311,7 +311,7 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
         onPressed: () => _push(context, const CreateGymScreen()),
         icon: const Icon(Icons.add_rounded),
         label: Text('نادي جديد',
-            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w900)),
+            style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900)),
       ),
       body: Column(children: [
 SaHero(
@@ -457,7 +457,7 @@ Expanded(child: CustomScrollView(
                         child: Text(
                           e.value,
                           style: TextStyle(
-                            fontSize: 12.5.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
                             color: _role == e.key ? Colors.white : Ax.ink,
                           ),
@@ -473,7 +473,7 @@ Expanded(child: CustomScrollView(
           child: Padding(
             padding: EdgeInsets.fromLTRB(5.w, 1.4.h, 5.w, 0.6.h),
             child: Text('${list.length} نتيجة',
-                style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
           ),
         ),
         if (async.isLoading)
@@ -697,12 +697,6 @@ Expanded(child: ListView(
               ]),
               const SaSectionTitle('النظام'),
               SaCard(children: [
-                SaTile(
-                  icon: Icons.history_rounded,
-                  title: 'اللوحة القديمة',
-                  subtitle: 'لحد ما تكمل كل الأقسام الجديدة',
-                  onTap: () => _push(context, const SuperAdminDashboardScreen()),
-                ),
                 SaTile(
                   icon: Icons.logout_rounded,
                   title: 'تسجيل الخروج',

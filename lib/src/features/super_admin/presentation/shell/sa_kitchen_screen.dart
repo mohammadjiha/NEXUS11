@@ -183,7 +183,7 @@ Expanded(child: CustomScrollView(
               style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
-                  fontSize: 12.5.sp)),
+                  fontSize: 14.sp)),
         ),
       ),
     );
@@ -210,7 +210,7 @@ Expanded(child: CustomScrollView(
               Expanded(
                 child: Text('المطبخ ظاهر ويستقبل طلبات',
                     style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.ink)),
               ),
@@ -317,13 +317,13 @@ Expanded(child: CustomScrollView(
                           children: [
                             Text(p.name,
                                 style: TextStyle(
-                                    fontSize: 14.sp,
+                                    fontSize: 15.sp,
                                     fontWeight: FontWeight.w800,
                                     color: Ax.ink)),
                             Text(
                               '${_money(p.price)} د.أ · ${p.kind.labelFor(true)}'
                               '${p.calories > 0 ? ' · ${p.calories} سعرة' : ''}',
-                              style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                              style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
                             ),
                           ],
                         ),
@@ -491,7 +491,7 @@ class SaOrderCard extends StatelessWidget {
                 child: Text(
                   kitchenName ?? o.playerName,
                   style: TextStyle(
-                      fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                      fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink),
                 ),
               ),
               SaPill(
@@ -506,20 +506,20 @@ class SaOrderCard extends StatelessWidget {
                 o.summaryFor(true),
                 '${_money(o.totalAmount)} د.أ',
               ].join(' · '),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft),
+              style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft),
             ),
             Text(
               [
                 _when(o.createdAt),
                 if (o.address.isNotEmpty) o.address,
               ].join(' · '),
-              style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
             ),
             if (o.allergies.isNotEmpty)
               Padding(
                 padding: EdgeInsets.only(top: 0.4.h),
                 child: Text('حساسية: ${o.allergies}',
-                    style: TextStyle(fontSize: 12.sp, color: Ax.danger)),
+                    style: TextStyle(fontSize: 13.5.sp, color: Ax.danger)),
               ),
             if (disputed && o.disputeNote.isNotEmpty)
               Container(
@@ -531,14 +531,14 @@ class SaOrderCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(2.5.w),
                 ),
                 child: Text('«${o.disputeNote}»',
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.ink)),
+                    style: TextStyle(fontSize: 14.sp, color: Ax.ink)),
               ),
             if (o.rating > 0)
               Padding(
                 padding: EdgeInsets.only(top: 0.4.h),
                 child: Text(
                   '${'★' * o.rating}${o.ratingComment.isNotEmpty ? ' — ${o.ratingComment}' : ''}',
-                  style: TextStyle(fontSize: 12.sp, color: Ax.orangeText),
+                  style: TextStyle(fontSize: 13.5.sp, color: Ax.orangeText),
                 ),
               ),
             if (o.phone.isNotEmpty || disputed) ...[
@@ -791,7 +791,7 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
                   big: true),
               SizedBox(height: 1.h),
               Text('انسخ كلمة السر هلأ — ما رح تظهر مرة تانية.',
-                  style: TextStyle(color: Ax.orangeText, fontSize: 12.5.sp)),
+                  style: TextStyle(color: Ax.orangeText, fontSize: 14.sp)),
               SizedBox(height: 2.h),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Ax.orange),
@@ -821,7 +821,7 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
   Widget _line(String k, String v, {bool big = false}) => Padding(
     padding: EdgeInsets.only(bottom: 1.h),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(k, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+      Text(k, style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
       SelectableText(v,
           style: TextStyle(
             fontSize: big ? 20.sp : 14.sp,

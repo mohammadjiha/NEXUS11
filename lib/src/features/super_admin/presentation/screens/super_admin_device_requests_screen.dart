@@ -86,19 +86,19 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
           Text(
             name.isEmpty ? (email.isEmpty ? uid : email) : name,
             style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 15.sp,
                 fontWeight: FontWeight.w800,
                 color: Ax.ink),
           ),
           if (email.isNotEmpty)
             Text(email,
-                style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
           SizedBox(height: 1.h),
           Text('الجهاز الحالي: ${short(bound)}',
-              style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+              style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
           Text('الجهاز الجديد المطلوب: ${short(pending)}',
               style: TextStyle(
-                  fontSize: 11.sp, color: Ax.blue)),
+                  fontSize: 13.5.sp, color: Ax.blue)),
           SizedBox(height: 1.5.h),
           Row(
             children: [
@@ -137,7 +137,7 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
         child: Text(
           label,
           style: TextStyle(
-              fontSize: 11.sp, fontWeight: FontWeight.w800, color: color),
+              fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: color),
         ),
       ),
     );

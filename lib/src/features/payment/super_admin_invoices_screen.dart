@@ -81,9 +81,10 @@ class _SuperAdminInvoicesScreenState
       appBar: AppBar(
         backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Text('all_gym_invoices'.tr(context),
             style: TextStyle(
-                fontSize: 15.sp, fontWeight: FontWeight.bold)),
+                color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(44),
           child: _buildFilterChips(),
@@ -129,7 +130,7 @@ class _SuperAdminInvoicesScreenState
                         child: Text('No invoices found',
                             style: TextStyle(
                                 color: Ax.muted,
-                                fontSize: 13.sp)))
+                                fontSize: 14.5.sp)))
                     : _selectedGymId == 'all'
                         ? _buildGroupedList(filtered)
                         : _buildFlatList(filtered),
@@ -171,7 +172,7 @@ class _SuperAdminInvoicesScreenState
             style: TextStyle(
               color: sel ? Colors.white : Ax.onHeroMuted,
               fontWeight: sel ? FontWeight.bold : FontWeight.normal,
-              fontSize: 11.sp,
+              fontSize: 13.5.sp,
             )),
       ),
     );
@@ -204,7 +205,7 @@ class _SuperAdminInvoicesScreenState
           value: e.key,
           child: Text(e.value,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12)),
+              style: const TextStyle(fontSize: 15)),
         ),
       ),
     ];
@@ -218,7 +219,7 @@ class _SuperAdminInvoicesScreenState
         child: DropdownButton<String>(
           value: _selectedGymId,
           dropdownColor: _card,
-          style: const TextStyle(color: Ax.ink, fontSize: 12),
+          style: const TextStyle(color: Ax.ink, fontSize: 15),
           items: items,
           onChanged: (v) =>
               setState(() => _selectedGymId = v ?? 'all'),
@@ -244,11 +245,11 @@ class _SuperAdminInvoicesScreenState
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text('${filtered.length} invoices · $gymCount gyms',
-              style: TextStyle(color: Ax.muted, fontSize: 11.sp)),
+              style: TextStyle(color: Ax.muted, fontSize: 13.5.sp)),
           Text('${totalJod.toStringAsFixed(3)} JOD',
               style: TextStyle(
                   color: _cyan,
-                  fontSize: 13.sp,
+                  fontSize: 14.5.sp,
                   fontWeight: FontWeight.bold)),
         ],
       ),
@@ -298,12 +299,12 @@ class _SuperAdminInvoicesScreenState
                     Text(gName,
                         style: TextStyle(
                             color: Ax.ink,
-                            fontSize: 12.sp,
+                            fontSize: 13.5.sp,
                             fontWeight: FontWeight.bold)),
                   ]),
                   Text('${gTotal.toStringAsFixed(3)} JOD',
                       style: TextStyle(
-                          color: _cyan, fontSize: 12.sp)),
+                          color: _cyan, fontSize: 13.5.sp)),
                 ],
               ),
             ),
@@ -346,7 +347,7 @@ class _SuperAdminInvoicesScreenState
                 inv.operationLabel,
                 style: TextStyle(
                     color: Ax.ink,
-                    fontSize: 12.sp,
+                    fontSize: 13.5.sp,
                     fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -354,7 +355,7 @@ class _SuperAdminInvoicesScreenState
             Text('${inv.commissionJod.toStringAsFixed(3)} JOD',
                 style: TextStyle(
                     color: _cyan,
-                    fontSize: 13.sp,
+                    fontSize: 14.5.sp,
                     fontWeight: FontWeight.bold)),
           ],
         ),
@@ -365,7 +366,7 @@ class _SuperAdminInvoicesScreenState
             if (inv.playerName.isNotEmpty)
               Text(inv.playerName,
                   style: TextStyle(
-                      color: Ax.muted, fontSize: 10.sp)),
+                      color: Ax.muted, fontSize: 13.sp)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -373,17 +374,17 @@ class _SuperAdminInvoicesScreenState
                     ? inv.paidByName
                     : inv.paidByRole,
                     style: TextStyle(
-                        color: Ax.muted, fontSize: 9.5.sp)),
+                        color: Ax.muted, fontSize: 13.sp)),
                 Text(dateStr,
                     style: TextStyle(
-                        color: Ax.muted, fontSize: 9.sp)),
+                        color: Ax.muted, fontSize: 13.sp)),
               ],
             ),
             const SizedBox(height: 2),
             Text(inv.invoiceNumber,
                 style: TextStyle(
                     color: Ax.faint,
-                    fontSize: 8.5.sp,
+                    fontSize: 13.sp,
                     fontFamily: 'monospace')),
           ],
         ),

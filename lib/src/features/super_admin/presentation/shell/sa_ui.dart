@@ -51,7 +51,7 @@ class SaHero extends StatelessWidget {
                       'SUPER ADMIN',
                       style: TextStyle(
                         color: Ax.orange,
-                        fontSize: 10.5.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
                       ),
@@ -70,7 +70,7 @@ class SaHero extends StatelessWidget {
                         subtitle!,
                         style: TextStyle(
                           color: Ax.onHeroMuted,
-                          fontSize: 12.5.sp,
+                          fontSize: 14.sp,
                         ),
                       ),
                   ],
@@ -117,7 +117,7 @@ class SaHeroStat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Ax.onHeroMuted, fontSize: 11.sp),
+            style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.5.sp),
           ),
         ],
       ),
@@ -139,7 +139,7 @@ class SaSectionTitle extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 16.sp,
               fontWeight: FontWeight.w900,
               color: Ax.ink,
             ),
@@ -201,7 +201,7 @@ class SaTile extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.ink,
                     ),
@@ -211,7 +211,7 @@ class SaTile extends StatelessWidget {
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
                     ),
                 ],
               ),
@@ -228,7 +228,7 @@ class SaTile extends StatelessWidget {
                   '${badge!}',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 11.5.sp,
+                    fontSize: 13.5.sp,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -274,11 +274,11 @@ class SaSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
     onChanged: onChanged,
-    style: TextStyle(color: Colors.white, fontSize: 14.sp),
+    style: TextStyle(color: Colors.white, fontSize: 15.sp),
     cursorColor: Ax.orange,
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: Ax.onHeroMuted, fontSize: 13.sp),
+      hintStyle: TextStyle(color: Ax.onHeroMuted, fontSize: 14.5.sp),
       prefixIcon: const Icon(Icons.search_rounded, color: Ax.onHeroMuted),
       filled: true,
       fillColor: Ax.heroRaised,
@@ -307,7 +307,7 @@ class SaPill extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 11.sp,
+        fontSize: 13.5.sp,
         fontWeight: FontWeight.w800,
         color: color,
       ),

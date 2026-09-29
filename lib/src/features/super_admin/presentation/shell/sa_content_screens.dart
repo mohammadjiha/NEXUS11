@@ -103,7 +103,7 @@ Expanded(child: CustomScrollView(slivers: [
                   ? 'ما في قوالب إدارة لسا.\nمن تبويب المدربين بتقدر تنشر قالب مدرب لكل الأندية.'
                   : 'ما في قوالب مدربين',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+                  style: TextStyle(color: Ax.muted, fontSize: 14.5.sp)),
             ),
           )
         else
@@ -131,7 +131,7 @@ Expanded(child: CustomScrollView(slivers: [
         ),
         child: Text(t,
             style: TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5.sp)),
+                color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.sp)),
       ),
     ),
   );
@@ -161,7 +161,7 @@ Expanded(child: CustomScrollView(slivers: [
               Expanded(
                 child: Text('${t['name'] ?? '—'}',
                     style: TextStyle(
-                        fontSize: 14.5.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                        fontSize: 15.5.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
               ),
               SaPill(_visibility(t, gymName),
                   color: isStaff ? Ax.blueText : Ax.muted),
@@ -172,7 +172,7 @@ Expanded(child: CustomScrollView(slivers: [
                   if (coach.isNotEmpty) coach,
                   if ((gymName[t['gymId']] ?? '').isNotEmpty) gymName[t['gymId']]!,
                 ].join(' · '),
-                style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
               ),
             SizedBox(height: 0.8.h),
             for (final s in slots)
@@ -184,7 +184,7 @@ Expanded(child: CustomScrollView(slivers: [
                   padding: EdgeInsets.only(bottom: 0.3.h),
                   child: Text(
                     '${_slotAr[s]}: ${m['routineName'] ?? ''} ($n تمرين)',
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft),
+                    style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft),
                   ),
                 );
               }),
@@ -367,7 +367,7 @@ Expanded(child: CustomScrollView(slivers: [
             child: Center(
               child: Text('المكتبة مش مرفوعة على Firebase —\nالتطبيق شغّال من الملف المدمج.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+                  style: TextStyle(color: Ax.muted, fontSize: 14.5.sp)),
             ),
           )
         else

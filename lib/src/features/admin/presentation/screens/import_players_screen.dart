@@ -979,7 +979,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
 
   Widget _buildEmpty() {
     return Center(
-      child: Column(
+      // Scrolls instead of overflowing on short screens.
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('📂', style: TextStyle(fontSize: 60.sp)),
@@ -1014,6 +1016,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

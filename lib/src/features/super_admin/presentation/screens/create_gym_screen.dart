@@ -101,7 +101,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               'تم إنشاء النادي ✅',
               style: TextStyle(
                 color: Ax.ink,
-                fontSize: 14.sp,
+                fontSize: 15.sp,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -119,7 +119,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             Text(
               '⚠️ احفظ كلمة المرور الآن — لن تظهر مجدداً',
               style: TextStyle(
-                fontSize: 9.sp,
+                fontSize: 13.sp,
                 color: Ax.warn,
                 fontWeight: FontWeight.w600,
               ),
@@ -143,7 +143,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               'نسخ البيانات',
               style: TextStyle(
                 color: Ax.blue,
-                fontSize: 11.sp,
+                fontSize: 13.5.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -163,7 +163,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               'تم',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 11.sp,
+                fontSize: 13.5.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -182,7 +182,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 8.sp,
+              fontSize: 13.sp,
               color: Ax.muted,
               fontWeight: FontWeight.w600,
             ),
@@ -190,7 +190,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           Text(
             value,
             style: TextStyle(
-              fontSize: 11.sp,
+              fontSize: 13.5.sp,
               color: Ax.ink,
               fontWeight: FontWeight.w700,
               fontFamily: 'monospace',
@@ -227,7 +227,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           'إنشاء نادي جديد',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 13.sp,
+            fontSize: 14.5.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -363,7 +363,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                     child: Text(
                       'كلمة المرور ستُنشأ تلقائياً وتظهر لك بعد الإنشاء',
                       style: TextStyle(
-                        fontSize: 9.sp,
+                        fontSize: 13.sp,
                         color: Ax.good,
                         fontWeight: FontWeight.w600,
                       ),
@@ -384,7 +384,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                 child: Text(
                   _error!,
                   style: TextStyle(
-                    fontSize: 9.sp,
+                    fontSize: 13.sp,
                     color: Ax.danger,
                   ),
                 ),
@@ -416,7 +416,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                     : Text(
                         'إنشاء النادي',
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -434,7 +434,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
   Widget _sectionLabel(String text) => Text(
         text,
         style: TextStyle(
-          fontSize: 10.sp,
+          fontSize: 13.sp,
           fontWeight: FontWeight.w800,
           color: Ax.inkSoft,
           letterSpacing: 0.3,
@@ -454,7 +454,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 8.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w600,
             color: Ax.muted,
             letterSpacing: 0.3,
@@ -466,7 +466,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           keyboardType: keyboardType,
           validator: validator,
           style: TextStyle(
-            fontSize: 11.sp,
+            fontSize: 13.5.sp,
             color: Ax.ink,
             fontWeight: FontWeight.w600,
           ),
@@ -474,7 +474,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             hintText: hint,
             hintStyle: TextStyle(
               color: Ax.faint,
-              fontSize: 11.sp,
+              fontSize: 13.5.sp,
             ),
             filled: true,
             fillColor: Ax.fill,
@@ -503,7 +503,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             contentPadding:
                 EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
             errorStyle: TextStyle(
-              fontSize: 8.sp,
+              fontSize: 13.sp,
               color: Ax.danger,
             ),
           ),

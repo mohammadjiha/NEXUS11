@@ -268,9 +268,9 @@ Expanded(child: CustomScrollView(
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                        fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
                 if (sub != null)
-                  Text(sub, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                  Text(sub, style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
               ],
             ),
           ),
