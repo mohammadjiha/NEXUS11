@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/pinned_header.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart'
     show localizeMuscleGroup;
@@ -30,11 +31,12 @@ class FavoritesScreen extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: Ax.ground,
-        body: Column(
-          children: [
-            _header(context, saved.length),
-            Expanded(child: _buildFavoritesTab(context, ref, saved)),
-          ],
+        // The header is pinned; the list scrolls beneath it, under its
+        // rounded corners.
+        body: PinnedHeader(
+          overlap: 7.w,
+          header: _header(context, saved.length),
+          body: _buildFavoritesTab(context, ref, saved),
         ),
       ),
     );
@@ -187,7 +189,7 @@ class FavoritesScreen extends ConsumerWidget {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(4.8.w, 2.4.h, 4.8.w, 4.h),
+      padding: EdgeInsets.fromLTRB(4.8.w, 7.w + 2.4.h, 4.8.w, 4.h),
       itemCount: grouped.keys.length,
       itemBuilder: (context, index) {
         final muscleGroup = grouped.keys.elementAt(index);
