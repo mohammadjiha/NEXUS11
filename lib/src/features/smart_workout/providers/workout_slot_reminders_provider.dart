@@ -28,10 +28,11 @@ class WorkoutSlotRemindersNotifier extends Notifier<Map<String, DateTime>> {
       final decoded = (jsonDecode(raw) as Map).map(
         (k, v) => MapEntry(k as String, DateTime.parse(v as String)),
       );
-      // A reminder whose moment has passed is spent: drop it, so the row
-      // goes back to offering "set a time" instead of showing a stale one.
-      final now = DateTime.now();
-      decoded.removeWhere((_, at) => at.isBefore(now));
+      // A reminder is kept until the END of its day, not its minute: a
+      // missed one stays visible ("missed") for the rest of that day, and
+      // only the next day does the row go back to "set a time".
+      final today = _dateOnly(DateTime.now());
+      decoded.removeWhere((_, at) => _dateOnly(at).isBefore(today));
       state = decoded;
       await _save();
     } catch (_) {
@@ -74,6 +75,47 @@ class WorkoutSlotRemindersNotifier extends Notifier<Map<String, DateTime>> {
       dateTime: at,
     );
     state = {...state, routineId: at};
+    await _save();
+  }
+
+  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// The routine that already has a reminder on [day], other than [except].
+  String? routineOnDay(DateTime day, {String? except}) {
+    for (final e in state.entries) {
+      if (e.key != except && _sameDay(e.value, day)) return e.key;
+    }
+    return null;
+  }
+
+  /// Which reminders are no longer worth ringing, given the week as it is.
+  ///
+  ///  * a workout that has left "Left this week" (it was done) — its
+  ///    reminder is for a session that already happened;
+  ///  * any reminder on a day that already has a session logged — the app
+  ///    allows one workout a day, so nothing else can be trained that day.
+  Set<String> staleIds({
+    required Set<String> remainingIds,
+    required List<DateTime> trainedDays,
+  }) {
+    return {
+      for (final e in state.entries)
+        if (!remainingIds.contains(e.key) ||
+            trainedDays.any((d) => _sameDay(d, e.value)))
+          e.key,
+    };
+  }
+
+  /// Cancels and forgets every reminder in [ids].
+  Future<void> clearAll(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    for (final id in ids) {
+      await AlarmService().cancelAlarm(alarmIdFor(id));
+    }
+    state = {...state}..removeWhere((k, _) => ids.contains(k));
     await _save();
   }
 

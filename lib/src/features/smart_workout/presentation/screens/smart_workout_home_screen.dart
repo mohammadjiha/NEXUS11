@@ -1650,6 +1650,28 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
     final reminders = ref.watch(workoutSlotRemindersProvider);
 
+    // Retire reminders the week has overtaken: a workout already done, or
+    // any reminder on a day that already has its one session. Checked
+    // synchronously so the post-frame clean-up only runs when there is
+    // something to clean — it changes state, and the rebuild then finds
+    // nothing left and stops.
+    final trainedDays = [
+      for (final d in week.days)
+        if (d.outcome == DayOutcome.done ||
+            (d.outcome == DayOutcome.today && week.trainedToday))
+          d.date,
+    ];
+    final remindersNotifier = ref.read(workoutSlotRemindersProvider.notifier);
+    final stale = remindersNotifier.staleIds(
+      remainingIds: {for (final r in remaining) r.id},
+      trainedDays: trainedDays,
+    );
+    if (stale.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => remindersNotifier.clearAll(stale),
+      );
+    }
+
     if (remaining.isEmpty) return const SizedBox.shrink();
 
     // Days still available to train in, today included when it is unused.
@@ -1700,8 +1722,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               context: context,
               // The reminder the player set for this workout — the day and
               // the hour — or a prompt to set one.
+              // Missed (time passed, day not trained) stays on the row for
+              // the rest of that day, then the row resets to "set a time".
               time: at == null
                   ? L.t('Set time', 'حدّد موعد')
+                  : at.isBefore(DateTime.now())
+                  ? '${L.t('Missed', 'فاتك')}\n${_hhmm(at)}'
                   : '${_dayShort(at, isAr)}\n${_hhmm(at)}',
               subLabel: '',
               onTimeTap: openDays.isEmpty
@@ -1814,6 +1840,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             day.year, day.month, day.day, time.hour, time.minute,
           );
           final inPast = !at.isAfter(DateTime.now());
+          // One workout a day: another workout already booked on this day?
+          final notifier = ref.read(workoutSlotRemindersProvider.notifier);
+          final clashId = notifier.routineOnDay(day, except: routine.id);
+          String? clashName;
+          if (clashId != null) {
+            for (final r in ref.read(remainingRoutinesProvider)) {
+              if (r.id == clashId) clashName = r.routineName;
+            }
+          }
           return Container(
             decoration: BoxDecoration(
               color: Ax.ground,
@@ -1991,6 +2026,40 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (clashId != null) ...[
+                  SizedBox(height: 1.h),
+                  Container(
+                    padding: EdgeInsets.all(3.w),
+                    decoration: BoxDecoration(
+                      color: Ax.warnBg,
+                      borderRadius: BorderRadius.circular(3.5.w),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 15.sp,
+                          color: Ax.warn,
+                        ),
+                        SizedBox(width: 2.w),
+                        Expanded(
+                          child: Text(
+                            L.t(
+                              'This day already has a reminder for ${clashName ?? 'another workout'} — saving moves the day to this workout.',
+                              'هاد اليوم عليه موعد لـ ${clashName ?? 'تمرين تاني'} — إذا حفظت، بينتقل اليوم لهاد التمرين.',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Ax.warn,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (inPast) ...[
                   SizedBox(height: 1.h),
                   Text(
@@ -2012,6 +2081,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   onTap: inPast
                       ? null
                       : () async {
+                          // The other workout on this day gives it up.
+                          if (clashId != null) await notifier.clear(clashId);
                           await ref
                               .read(workoutSlotRemindersProvider.notifier)
                               .set(
