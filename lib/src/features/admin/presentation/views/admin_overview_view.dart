@@ -7,6 +7,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
+import '../screens/renewals_board_screen.dart';
 
 class AdminOverviewView extends ConsumerWidget {
   const AdminOverviewView({super.key});
@@ -182,6 +183,8 @@ class AdminOverviewView extends ConsumerWidget {
                   _buildRevenueChartCard(context, ref, monthlyRevenue, now),
                   SizedBox(height: 1.5.h),
                   _buildLiveActivityCard(context, ref, livePlayers, players),
+                  SizedBox(height: 1.5.h),
+                  _buildRenewalsEntry(context, expiringSoon),
                   SizedBox(height: 1.5.h),
                   _buildAlerts(
                       context, expiringSoon, suspended, unassigned, ref),
@@ -534,7 +537,13 @@ class AdminOverviewView extends ConsumerWidget {
                 ? const Color(0xFFFF3B30)
                 : const Color(0xFF34C759),
             expiringSoon > 0 ? const Color(0xFFFF9500) : null,
-            () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
+            // Opens the renewals board: who is about to lapse, who just
+            // did, and a WhatsApp button beside each.
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RenewalsBoardScreen(),
+              ),
+            ),
           ),
           _buildStatCard(
             '🚫',
@@ -1270,6 +1279,79 @@ class AdminOverviewView extends ConsumerWidget {
   }
 
   // ── Alerts — real conditions ──────────────────────────────────────────────
+
+  /// The way into the renewals board, always visible — renewals are the
+  /// gym's income, not an alert that only shows up when something is wrong.
+  Widget _buildRenewalsEntry(BuildContext context, int expiringSoon) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const RenewalsBoardScreen()),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: Border.all(
+              color: const Color(0xFF34C759).withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF34C759).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.autorenew_rounded,
+                  color: const Color(0xFF34C759),
+                  size: 18.sp,
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('Renewals', 'متابعة التجديد'),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      expiringSoon > 0
+                          ? L.t('$expiringSoon ending this week · renewal rate',
+                              '$expiringSoon بينتهوا هالأسبوع · نسبة التجديد')
+                          : L.t('Renewal rate and who to contact',
+                              'نسبة التجديد ومين لازم تتواصل معه'),
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white38,
+                size: 18.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildAlerts(BuildContext context, int expiringSoon, int suspended,
       int unassigned, WidgetRef ref) {

@@ -1604,6 +1604,26 @@ exports.onWorkoutSessionCreated = functions.firestore
     if (newPRExercises.length > 0) {
       updates.strengthPoints = FieldValue.increment(newPRExercises.length * 25);
     }
+
+    // Did an inactivity nudge bring them back? A session within 7 days of
+    // the nudge counts as a return; later than that, the nudge simply lapses.
+    // Either way the pending marker is cleared, so one nudge is scored once.
+    const pendingNudge = userData.pendingInactivityNudgeId || null;
+    if (pendingNudge) {
+      const sentAt = userData.lastInactivityNudgeAt?.toDate?.() || null;
+      const withinWindow =
+        sentAt && Date.now() - sentAt.getTime() <= 7 * 24 * 60 * 60 * 1000;
+      if (withinWindow) {
+        await db.collection("inactivityNudges").doc(pendingNudge).set({
+          returnedAt: FieldValue.serverTimestamp(),
+          daysToReturn: Math.max(
+            0,
+            Math.round((Date.now() - sentAt.getTime()) / 86400000),
+          ),
+        }, { merge: true }).catch(() => {});
+      }
+      updates.pendingInactivityNudgeId = FieldValue.delete();
+    }
     await userRef.update(updates);
 
     // ── 6. PR push notification ───────────────────────────────────────────────
@@ -3742,7 +3762,10 @@ exports.sendDailyNudges = functions
       }
 
       // ── Workout nudge ────────────────────────────────────────────────────
-      if (poolSize > 0) {
+      // Not on a day the player already had the inactivity nudge (18:00):
+      // two "go train" messages two hours apart is nagging, not help.
+      const inactivityToday = data.lastInactivityNudgeDay === todayKey;
+      if (poolSize > 0 && !inactivityToday) {
         // This week's sessions, Saturday onwards. Capped at 7 because one
         // workout a day means a week cannot hold more, so a long history
         // still costs at most seven reads.
@@ -3832,6 +3855,183 @@ exports.sendDailyNudges = functions
       `[sendDailyNudges] ${snap.size} players · workout=${trained} · meals=${meals} · day=${todayKey}`,
     );
   });
+
+// ─── sendInactivityNudges ─────────────────────────────────────────────────────
+//
+// One personal message to a player who has stopped training, before the gap
+// turns into a cancelled membership.
+//
+// WHO GETS IT
+//  • a player, active, not frozen, not deleted, reminders not switched off;
+//  • whose subscription has not already run out (renewal is its own flow);
+//  • who has not trained for INACTIVITY_DAYS or more — counted from their last
+//    logged session, or from the day they joined if they never trained;
+//  • and who has not had one of these in the last 7 days.
+//
+// HOW IT IS MEASURED
+// Every nudge is recorded in inactivityNudges/{id} (no gymId field on
+// purpose: the gym-wide catch-all rule keys on gymId, so without it only the
+// server and super admins can read these). onWorkoutSessionCreated stamps
+// `returnedAt` if a session follows within 7 days, which is the one number
+// this feature exists to move: did they come back?
+const INACTIVITY_DAYS = 4;
+
+function _daysBetweenKeys(fromKey, toKey) {
+  const a = Date.UTC(+fromKey.slice(0, 4), +fromKey.slice(5, 7) - 1, +fromKey.slice(8, 10));
+  const b = Date.UTC(+toKey.slice(0, 4), +toKey.slice(5, 7) - 1, +toKey.slice(8, 10));
+  return Math.round((b - a) / 86400000);
+}
+
+function _inactivityMessage(days, firstName) {
+  const hi = firstName ? `${firstName}، ` : "";
+  if (days >= 14) {
+    return {
+      title: "👋 الرجعة أسهل مما بتتخيّل",
+      body: `${hi}صار لك ${days} يوم بعيد. خطتك جاهزة — افتح وابدأ بتمرين خفيف اليوم.`,
+    };
+  }
+  if (days >= 7) {
+    return {
+      title: "🔥 اشتقنالك بالنادي",
+      body: `${hi}صار لك ${days} أيام بدون تمرين. 30 دقيقة اليوم بترجّعك عالخط.`,
+    };
+  }
+  return {
+    title: "💪 لا تخلّي الاستراحة تطوّل",
+    body: `${hi}صار لك ${days} أيام بدون تمرين. تمرين واحد اليوم بيحافظ على تقدّمك.`,
+  };
+}
+
+exports.sendInactivityNudges = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .pubsub.schedule("0 18 * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const now = new Date();
+    const todayKey = _dayKey(now);
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+
+    const snap = await db.collection("users").where("role", "==", "player").get();
+    let sent = 0;
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data.isDeleted === true || data.isActive === false) continue;
+      if (data.isFrozen === true) continue;
+      if (data.nudgesEnabled === false) continue;
+
+      const subEnd = data.subscriptionEnd?.toDate?.() || null;
+      if (subEnd && subEnd < now) continue;
+
+      const lastNudge = data.lastInactivityNudgeAt?.toDate?.() || null;
+      if (lastNudge && now - lastNudge < weekMs) continue;
+
+      // Last activity: the last logged session, or joining day if none.
+      let fromKey = typeof data.lastWorkoutDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(data.lastWorkoutDate)
+        ? data.lastWorkoutDate
+        : null;
+      if (!fromKey) {
+        const created = data.createdAt?.toDate?.() || null;
+        if (!created) continue;
+        fromKey = _dayKey(created);
+      }
+      const days = _daysBetweenKeys(fromKey, todayKey);
+      if (days < INACTIVITY_DAYS) continue;
+
+      const uid = doc.id;
+      const msg = _inactivityMessage(days, (data.firstName || "").trim());
+      const nudgeRef = db.collection("inactivityNudges").doc(`${uid}_${todayKey}`);
+
+      const batch = db.batch();
+      // The in-app notification — onNotificationCreated turns it into a push.
+      batch.set(
+        db.collection("users").doc(uid).collection("notifications")
+          .doc(`inactivity_${todayKey}`),
+        {
+          title: msg.title,
+          body: msg.body,
+          type: "inactivity_nudge",
+          route: "/dashboard",
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        },
+      );
+      batch.set(nudgeRef, {
+        uid,
+        gymKey: data.gymId || null,
+        coachUid: data.assignedCoachUid || null,
+        daysInactive: days,
+        sentAt: FieldValue.serverTimestamp(),
+        returnedAt: null,
+      });
+      batch.update(doc.ref, {
+        lastInactivityNudgeAt: FieldValue.serverTimestamp(),
+        lastInactivityNudgeDay: todayKey,
+        pendingInactivityNudgeId: nudgeRef.id,
+      });
+      await batch.commit();
+      sent++;
+    }
+
+    console.log(`[sendInactivityNudges] ${snap.size} players · sent=${sent} · day=${todayKey}`);
+  });
+
+/// How many inactivity nudges went out in the last [days] days for a gym, and
+/// how many of those players logged a session within 7 days of theirs.
+///
+/// For the gym's admin/owner/coach and super admins. Read on the server
+/// because inactivityNudges is not readable by clients (see above).
+exports.inactivityNudgeStats = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+  }
+  const db = getFirestore();
+  const gymId = String((data && data.gymId) || "").trim();
+  const days = Math.min(90, Math.max(7, Number(data && data.days) || 30));
+  if (!gymId) {
+    throw new functions.https.HttpsError("invalid-argument", "gymId required.");
+  }
+
+  const caller = (await db.collection("users").doc(context.auth.uid).get()).data() || {};
+  const role = (caller.role || "").toLowerCase();
+  const allowed = _isSuperAdminRole(caller.role) ||
+    (["owner", "admin", "gym_admin", "coach"].includes(role) && caller.gymId === gymId);
+  if (!allowed) {
+    throw new functions.https.HttpsError("permission-denied", "Not your gym.");
+  }
+
+  const since = Date.now() - days * 86400000;
+  // Only the 7-day window can be judged: a nudge sent yesterday has not had
+  // its week yet, so it is counted as "waiting", not as a failure.
+  const judgeBefore = Date.now() - 7 * 86400000;
+  const snap = await db.collection("inactivityNudges").where("gymKey", "==", gymId).get();
+
+  let sent = 0, returned = 0, judged = 0, returnedJudged = 0, waiting = 0;
+  for (const d of snap.docs) {
+    const n = d.data();
+    const at = n.sentAt?.toDate?.()?.getTime?.() || 0;
+    if (at < since) continue;
+    sent++;
+    const came = !!n.returnedAt;
+    if (came) returned++;
+    if (at <= judgeBefore) {
+      judged++;
+      if (came) returnedJudged++;
+    } else if (!came) {
+      waiting++;
+    }
+  }
+  return {
+    days,
+    sent,
+    returned,
+    waiting,
+    // The rate over nudges that have had their full week.
+    returnRate: judged > 0 ? returnedJudged / judged : null,
+  };
+});
 
 exports.sendSubscriptionReminders = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
