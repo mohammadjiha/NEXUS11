@@ -652,6 +652,18 @@ Expanded(child: ListView(
               const SaSectionTitle('الحسابات'),
               SaCard(children: [
                 SaTile(
+                  icon: Icons.lock_rounded,
+                  title: 'قفل الحساب على جهاز واحد',
+                  subtitle: (ref.watch(saDeviceLockProvider).asData?.value ?? false)
+                      ? 'شغّال لكل التطبيق'
+                      : 'مطفّى — ما في ربط بالأجهزة',
+                  color: Ax.blueText,
+                  trailing: SaSwitch(
+                    value: ref.watch(saDeviceLockProvider).asData?.value ?? false,
+                    onChanged: (v) => saSetDeviceLock(v),
+                  ),
+                ),
+                SaTile(
                   icon: Icons.phonelink_lock_rounded,
                   title: 'طلبات تغيير الجهاز',
                   color: Ax.warn,

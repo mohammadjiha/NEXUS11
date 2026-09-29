@@ -274,8 +274,8 @@ Expanded(child: CustomScrollView(
               ],
             ),
           ),
-          Switch.adaptive(
-              value: value, activeTrackColor: Ax.orange, onChanged: onChanged),
+          SaSwitch(
+              value: value, onChanged: onChanged),
         ]),
       );
 

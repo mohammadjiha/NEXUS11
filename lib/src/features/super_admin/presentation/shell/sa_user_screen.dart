@@ -252,6 +252,13 @@ Expanded(child: ListView(
               // ── Device ─────────────────────────────────────────────────
               const SaSectionTitle('الجهاز'),
               SaCard(children: [
+                if (ref.watch(saDeviceLockProvider).asData?.value == false)
+                  SaTile(
+                    icon: Icons.lock_open_rounded,
+                    color: Ax.warn,
+                    title: 'قفل الجهاز مطفّى لكل التطبيق',
+                    subtitle: 'ما حدا بينربط ولا بينقفل لحد ما تشغّله من المزيد',
+                  ),
                 if (u['deviceChangeRequested'] == true) ...[
                   SaTile(
                     icon: Icons.check_circle_rounded,
@@ -270,8 +277,8 @@ Expanded(child: ListView(
                   icon: Icons.phonelink_erase_rounded,
                   title: 'فك ربط الجهاز',
                   subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty == true
-                      ? 'أول جهاز بيدخل منه بعدين بينربط'
-                      : 'مش مربوط بجهاز',
+                      ? 'مربوط بجهاز · لو فكّيته أول جهاز بيدخل بينربط'
+                      : 'مش مربوط بجهاز لسا',
                   onTap: () async {
                     if (await _confirm(context, 'فك ربط الجهاز؟',
                         'أول جهاز بيسجّل دخول بهالحساب بعدين رح ينربط فيه.')) {
@@ -340,9 +347,8 @@ Expanded(child: ListView(
               ],
             ),
           ),
-          Switch.adaptive(
+          SaSwitch(
             value: value,
-            activeTrackColor: Ax.orange,
             onChanged: onChanged,
           ),
         ]),

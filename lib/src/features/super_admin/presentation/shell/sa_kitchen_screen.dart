@@ -214,9 +214,8 @@ Expanded(child: CustomScrollView(
                         fontWeight: FontWeight.w800,
                         color: Ax.ink)),
               ),
-              Switch.adaptive(
+              SaSwitch(
                 value: v.isActive,
-                activeTrackColor: Ax.orange,
                 onChanged: (x) => _run(() => _doc.update({'isActive': x})),
               ),
             ]),
@@ -328,9 +327,8 @@ Expanded(child: CustomScrollView(
                           ],
                         ),
                       ),
-                      Switch.adaptive(
+                      SaSwitch(
                         value: p.isActive,
-                        activeTrackColor: Ax.orange,
                         onChanged: (x) => _run(() => FirebaseFirestore.instance
                             .collection('vendorProducts')
                             .doc(p.id)

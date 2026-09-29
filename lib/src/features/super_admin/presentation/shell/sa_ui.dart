@@ -315,7 +315,44 @@ class SaPill extends StatelessWidget {
   );
 }
 
+/// On/off switch in the player theme (the platform default rendered as a
+/// black outline with a black thumb here).
+class SaSwitch extends StatelessWidget {
+  const SaSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Switch(
+    value: value,
+    onChanged: onChanged,
+    thumbColor: const WidgetStatePropertyAll(Colors.white),
+    trackColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? Ax.orange : Ax.faint,
+    ),
+    trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+  );
+}
+
 // ── Data ─────────────────────────────────────────────────────────────────────
+
+/// config/security.deviceLockEnabled — the one switch AuthRepository reads
+/// before binding or blocking any device. Missing = off.
+final saDeviceLockProvider = StreamProvider.autoDispose<bool>((ref) {
+  return FirebaseFirestore.instance
+      .collection('config')
+      .doc('security')
+      .snapshots()
+      .map((d) => d.data()?['deviceLockEnabled'] == true);
+});
+
+Future<void> saSetDeviceLock(bool on) => FirebaseFirestore.instance
+    .collection('config')
+    .doc('security')
+    .set({
+      'deviceLockEnabled': on,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
 
 /// Every user, lightly: the Super Admin's people list and the home numbers
 /// both read this one stream.
