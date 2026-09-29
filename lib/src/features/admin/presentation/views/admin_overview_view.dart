@@ -8,6 +8,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../../../journey/journey_board_screen.dart';
+import '../screens/club360_screen.dart';
 import '../screens/renewals_board_screen.dart';
 
 class AdminOverviewView extends ConsumerWidget {
@@ -184,6 +185,8 @@ class AdminOverviewView extends ConsumerWidget {
                   _buildRevenueChartCard(context, ref, monthlyRevenue, now),
                   SizedBox(height: 1.5.h),
                   _buildLiveActivityCard(context, ref, livePlayers, players),
+                  SizedBox(height: 1.5.h),
+                  _buildClub360Entry(context),
                   SizedBox(height: 1.5.h),
                   _buildRenewalsEntry(context, expiringSoon),
                   SizedBox(height: 1.5.h),
@@ -1403,6 +1406,74 @@ class AdminOverviewView extends ConsumerWidget {
                     Text(
                       L.t('Who is new, regular, slipping or gone — and why',
                           'مين جديد، منتظم، بيغيب أو انقطع — وليش'),
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white38,
+                size: 18.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClub360Entry(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const Club360Screen()),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: Border.all(
+              color: const Color(0xFFF97316).withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF97316).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.insights_rounded,
+                  color: const Color(0xFFF97316),
+                  size: 18.sp,
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Club 360',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      L.t('Money, members, renewals, plans, coaches and sales — vs last period',
+                          'الفلوس، الأعضاء، التجديد، الخطط، المدربين والمبيعات — مقارنة بالفترة الماضية'),
                       style: TextStyle(
                         color: Colors.white54,
                         fontSize: 12.5.sp,
