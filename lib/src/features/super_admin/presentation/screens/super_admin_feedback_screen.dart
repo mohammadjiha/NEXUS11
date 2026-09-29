@@ -6,6 +6,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../core/widgets/skeleton.dart';
 import '../../../feedback/data/feedback_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Super Admin inbox for every feedback / support request submitted from any
 /// gym (players, coaches, admins). Filter by category & status; mark entries
@@ -45,28 +46,28 @@ class _SuperAdminFeedbackScreenState
   Color _catColor(String c) {
     switch (c) {
       case 'bug':
-        return const Color(0xFFFF3B30);
+        return Ax.danger;
       case 'idea':
-        return const Color(0xFFFFB300);
+        return Ax.orange;
       case 'support':
-        return const Color(0xFF007AFF);
+        return Ax.blue;
       case 'app_issue':
-        return const Color(0xFFFF9500);
+        return Ax.warn;
       case 'sponsor':
-        return const Color(0xFF34C759);
+        return Ax.good;
       default:
-        return const Color(0xFF8E8E93);
+        return Ax.muted;
     }
   }
 
   Color _statusColor(String s) {
     switch (s) {
       case 'resolved':
-        return const Color(0xFF34C759);
+        return Ax.good;
       case 'in_progress':
-        return const Color(0xFFFF9500);
+        return Ax.warn;
       default:
-        return const Color(0xFF5BA8FF);
+        return Ax.blue;
     }
   }
 
@@ -75,9 +76,9 @@ class _SuperAdminFeedbackScreenState
     final feedbackAsync = ref.watch(allFeedbackProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E0E10),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E0E10),
+        backgroundColor: Ax.hero,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text('الملاحظات والدعم',
@@ -100,7 +101,7 @@ class _SuperAdminFeedbackScreenState
               loading: () => const SkeletonListPage(count: 6),
               error: (e, _) => Center(
                 child: Text('خطأ: $e',
-                    style: const TextStyle(color: Colors.white70)),
+                    style: const TextStyle(color: Ax.inkSoft)),
               ),
               data: (items) {
                 final filtered = items.where((f) {
@@ -117,7 +118,7 @@ class _SuperAdminFeedbackScreenState
                 if (filtered.isEmpty) {
                   return const Center(
                     child: Text('لا توجد ملاحظات',
-                        style: TextStyle(color: Colors.white54)),
+                        style: TextStyle(color: Ax.muted)),
                   );
                 }
 
@@ -146,14 +147,14 @@ class _SuperAdminFeedbackScreenState
             child: Container(
               padding: EdgeInsets.symmetric(vertical: 1.h),
               decoration: BoxDecoration(
-                color: on ? const Color(0xFFAF52DE) : Colors.white10,
+                color: on ? Ax.ink : Ax.surface,
                 borderRadius: BorderRadius.circular(2.w),
               ),
               alignment: Alignment.center,
               child: Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: on ? Ax.ink : Ax.inkSoft,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -186,13 +187,13 @@ class _SuperAdminFeedbackScreenState
           loading: () => const SkeletonListPage(count: 6),
           error: (e, _) => Center(
             child: Text('خطأ: $e',
-                style: const TextStyle(color: Colors.white70)),
+                style: const TextStyle(color: Ax.inkSoft)),
           ),
           data: (items) {
             if (items.isEmpty) {
               return const Center(
                 child: Text('لا توجد بلاغات',
-                    style: TextStyle(color: Colors.white54)),
+                    style: TextStyle(color: Ax.muted)),
               );
             }
             return ListView.builder(
@@ -210,12 +211,12 @@ class _SuperAdminFeedbackScreenState
       margin: EdgeInsets.only(bottom: 1.4.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Ax.surface,
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
           color: open
-              ? const Color(0xFFFF3B30).withValues(alpha: 0.4)
-              : Colors.white10,
+              ? Ax.danger.withValues(alpha: 0.4)
+              : Ax.fill,
         ),
       ),
       child: Column(
@@ -228,7 +229,7 @@ class _SuperAdminFeedbackScreenState
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFFFF3B30),
+                  color: Ax.danger,
                 ),
               ),
               SizedBox(width: 2.w),
@@ -236,7 +237,7 @@ class _SuperAdminFeedbackScreenState
                 open ? 'مفتوح' : 'تمت المراجعة',
                 style: TextStyle(
                   fontSize: 10.sp,
-                  color: open ? const Color(0xFFFF9500) : const Color(0xFF34C759),
+                  color: open ? Ax.warn : Ax.good,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -244,7 +245,7 @@ class _SuperAdminFeedbackScreenState
               if (r.createdAt != null)
                 Text(
                   timeago.format(r.createdAt!, locale: 'ar'),
-                  style: TextStyle(fontSize: 9.sp, color: Colors.white38),
+                  style: TextStyle(fontSize: 9.sp, color: Ax.muted),
                 ),
             ],
           ),
@@ -252,12 +253,12 @@ class _SuperAdminFeedbackScreenState
           if (r.reportedUserName.isNotEmpty)
             Text(
               'المُبلَّغ عنه: ${r.reportedUserName}',
-              style: TextStyle(fontSize: 12.sp, color: Colors.white),
+              style: TextStyle(fontSize: 12.sp, color: Ax.ink),
             ),
           if (r.reason.isNotEmpty)
             Text(
               'السبب: ${r.reason}',
-              style: TextStyle(fontSize: 12.sp, color: Colors.white70),
+              style: TextStyle(fontSize: 12.sp, color: Ax.inkSoft),
             ),
           if (r.snapshot.isNotEmpty) ...[
             SizedBox(height: 0.6.h),
@@ -265,13 +266,13 @@ class _SuperAdminFeedbackScreenState
               width: double.infinity,
               padding: EdgeInsets.all(2.5.w),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: Ax.fill,
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Text(
                 r.snapshot,
                 style: TextStyle(
-                    fontSize: 12.sp, color: Colors.white70, height: 1.4),
+                    fontSize: 12.sp, color: Ax.inkSoft, height: 1.4),
               ),
             ),
           ],
@@ -279,7 +280,7 @@ class _SuperAdminFeedbackScreenState
           Row(
             children: [
               if (open)
-                _actionBtn('تمت المراجعة', const Color(0xFF34C759), () {
+                _actionBtn('تمت المراجعة', Ax.good, () {
                   FirebaseFirestore.instance
                       .collection('contentReports')
                       .doc(r.id)
@@ -292,7 +293,7 @@ class _SuperAdminFeedbackScreenState
                     .doc(r.id)
                     .delete(),
                 child: Icon(Icons.delete_outline_rounded,
-                    color: const Color(0xFFFF3B30), size: 18.sp),
+                    color: Ax.danger, size: 18.sp),
               ),
             ],
           ),
@@ -321,9 +322,7 @@ class _SuperAdminFeedbackScreenState
                 alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: 3.5.w),
                 decoration: BoxDecoration(
-                  color: sel
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: 0.08),
+                  color: sel ? Ax.ink : Ax.surface,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -331,7 +330,7 @@ class _SuperAdminFeedbackScreenState
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w700,
-                    color: sel ? const Color(0xFF0E0E10) : Colors.white70,
+                    color: sel ? Ax.ink : Ax.inkSoft,
                   ),
                 ),
               ),
@@ -347,9 +346,9 @@ class _SuperAdminFeedbackScreenState
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: Ax.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,7 +393,7 @@ class _SuperAdminFeedbackScreenState
                 Text(
                   timeago.format(f.createdAt!, locale: 'ar'),
                   style: TextStyle(
-                      fontSize: 9.sp, color: Colors.white38),
+                      fontSize: 9.sp, color: Ax.muted),
                 ),
             ],
           ),
@@ -402,23 +401,23 @@ class _SuperAdminFeedbackScreenState
           Text(
             f.message,
             style: TextStyle(
-                fontSize: 13.sp, color: Colors.white, height: 1.4),
+                fontSize: 13.sp, color: Ax.ink, height: 1.4),
           ),
           SizedBox(height: 1.h),
           Text(
             '${f.name} · ${f.role} · ${f.platform} · ${f.appVersion}',
-            style: TextStyle(fontSize: 10.sp, color: Colors.white54),
+            style: TextStyle(fontSize: 10.sp, color: Ax.muted),
           ),
           SizedBox(height: 1.h),
           Row(
             children: [
               if (f.status != 'in_progress')
-                _actionBtn('قيد المعالجة', const Color(0xFFFF9500),
+                _actionBtn('قيد المعالجة', Ax.warn,
                     () => ref
                         .read(feedbackRepositoryProvider)
                         .setStatus(f.id, 'in_progress')),
               if (f.status != 'resolved')
-                _actionBtn('تم الحل', const Color(0xFF34C759),
+                _actionBtn('تم الحل', Ax.good,
                     () => ref
                         .read(feedbackRepositoryProvider)
                         .setStatus(f.id, 'resolved')),
@@ -427,7 +426,7 @@ class _SuperAdminFeedbackScreenState
                 onTap: () =>
                     ref.read(feedbackRepositoryProvider).delete(f.id),
                 child: Icon(Icons.delete_outline_rounded,
-                    color: const Color(0xFFFF3B30), size: 18.sp),
+                    color: Ax.danger, size: 18.sp),
               ),
             ],
           ),

@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../auth/data/auth_repository.dart';
 import '../../data/super_admin_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class CreateGymScreen extends ConsumerStatefulWidget {
   const CreateGymScreen({super.key});
@@ -90,16 +91,16 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: Ax.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.check_circle, color: Color(0xFF34C759), size: 24),
+            const Icon(Icons.check_circle, color: Ax.good, size: 24),
             SizedBox(width: 2.w),
             Text(
               'تم إنشاء النادي ✅',
               style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
               ),
@@ -119,7 +120,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               '⚠️ احفظ كلمة المرور الآن — لن تظهر مجدداً',
               style: TextStyle(
                 fontSize: 9.sp,
-                color: const Color(0xFFFF9500),
+                color: Ax.warn,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -134,14 +135,14 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('تم النسخ ✅'),
-                  backgroundColor: Color(0xFF34C759),
+                  backgroundColor: Ax.good,
                 ),
               );
             },
             child: Text(
               'نسخ البيانات',
               style: TextStyle(
-                color: const Color(0xFF5BA8FF),
+                color: Ax.blue,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w700,
               ),
@@ -149,7 +150,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF34C759),
+              backgroundColor: Ax.good,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -182,7 +183,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             label,
             style: TextStyle(
               fontSize: 8.sp,
-              color: Colors.white38,
+              color: Ax.muted,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -190,7 +191,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             value,
             style: TextStyle(
               fontSize: 11.sp,
-              color: Colors.white,
+              color: Ax.ink,
               fontWeight: FontWeight.w700,
               fontFamily: 'monospace',
             ),
@@ -203,9 +204,9 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0F),
+        backgroundColor: Ax.hero,
         surfaceTintColor: Colors.transparent,
         leading: GestureDetector(
           onTap: () => Navigator.of(context).pop(),
@@ -277,12 +278,12 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                     margin: EdgeInsets.only(top: 2.h),
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: Ax.fill,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.refresh_rounded,
-                      color: Colors.white54,
+                      color: Ax.muted,
                       size: 14.sp,
                     ),
                   ),
@@ -344,17 +345,17 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: const Color(0xFF34C759).withValues(alpha: 0.1),
+                color: Ax.good.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: const Color(0xFF34C759).withValues(alpha: 0.2),
+                  color: Ax.good.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.auto_awesome_rounded,
-                    color: const Color(0xFF34C759),
+                    color: Ax.good,
                     size: 13.sp,
                   ),
                   SizedBox(width: 2.w),
@@ -363,7 +364,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                       'كلمة المرور ستُنشأ تلقائياً وتظهر لك بعد الإنشاء',
                       style: TextStyle(
                         fontSize: 9.sp,
-                        color: const Color(0xFF34C759),
+                        color: Ax.good,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -377,14 +378,14 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               Container(
                 padding: EdgeInsets.all(3.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
+                  color: Ax.danger.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   _error!,
                   style: TextStyle(
                     fontSize: 9.sp,
-                    color: const Color(0xFFFF3B30),
+                    color: Ax.danger,
                   ),
                 ),
               ),
@@ -398,7 +399,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
+                    colors: [Ax.orange, Ax.orangeText],
                   ),
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -435,7 +436,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
         style: TextStyle(
           fontSize: 10.sp,
           fontWeight: FontWeight.w800,
-          color: Colors.white70,
+          color: Ax.inkSoft,
           letterSpacing: 0.3,
         ),
       );
@@ -455,7 +456,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           style: TextStyle(
             fontSize: 8.sp,
             fontWeight: FontWeight.w600,
-            color: Colors.white38,
+            color: Ax.muted,
             letterSpacing: 0.3,
           ),
         ),
@@ -466,44 +467,44 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           validator: validator,
           style: TextStyle(
             fontSize: 11.sp,
-            color: Colors.white,
+            color: Ax.ink,
             fontWeight: FontWeight.w600,
           ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-              color: Colors.white24,
+              color: Ax.faint,
               fontSize: 11.sp,
             ),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.06),
+            fillColor: Ax.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(color: Ax.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(color: Ax.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFFF3B30), width: 1.5),
+              borderSide: const BorderSide(color: Ax.orange, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide:
-                  const BorderSide(color: Color(0xFFFF3B30), width: 1.5),
+                  const BorderSide(color: Ax.orange, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide:
-                  const BorderSide(color: Color(0xFFFF3B30), width: 1.5),
+                  const BorderSide(color: Ax.orange, width: 1.5),
             ),
             contentPadding:
                 EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
             errorStyle: TextStyle(
               fontSize: 8.sp,
-              color: const Color(0xFFFF3B30),
+              color: Ax.danger,
             ),
           ),
         ),

@@ -13,7 +13,9 @@ import '../screens/super_admin_dashboard_screen.dart';
 import '../screens/super_admin_device_requests_screen.dart';
 import '../screens/super_admin_feedback_screen.dart';
 import '../screens/super_admin_sent_messages_screen.dart';
+import 'sa_content_screens.dart';
 import 'sa_gym_screen.dart';
+import 'sa_kitchen_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -527,9 +529,34 @@ class _KitchensTab extends ConsumerWidget {
         SliverToBoxAdapter(
           child: SaHero(
             title: 'المطابخ',
-            subtitle: disputes > 0
-                ? '${list.length} مطبخ · $disputes بلاغ على طلبات'
-                : '${list.length} مطبخ',
+            subtitle: '${list.length} مطبخ',
+            trailing: IconButton.filled(
+              style: IconButton.styleFrom(backgroundColor: Ax.orange),
+              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              tooltip: 'مطبخ جديد',
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                useSafeArea: true,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => const SaNewKitchenSheet(),
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0),
+          sliver: SliverToBoxAdapter(
+            child: SaCard(children: [
+              SaTile(
+                icon: Icons.report_rounded,
+                color: Ax.danger,
+                title: 'بلاغات الطلبات',
+                subtitle: 'طلبات اللاعب بيقول ما وصلت',
+                badge: disputes,
+                onTap: () => _push(context, const SaDisputesScreen()),
+              ),
+            ]),
           ),
         ),
         if (async.isLoading)
@@ -554,6 +581,8 @@ class _KitchensTab extends ConsumerWidget {
                     child: SaTile(
                       icon: Icons.restaurant_menu_rounded,
                       color: active ? Ax.goodText : Ax.danger,
+                      onTap: () => _push(
+                          context, SaKitchenScreen(vendorId: v['id'] as String)),
                       title: v['name'] as String? ?? '—',
                       subtitle: [
                         active ? 'مفعّل' : 'موقوف',
@@ -630,6 +659,23 @@ class _MoreTab extends ConsumerWidget {
                   icon: Icons.fact_check_rounded,
                   title: 'الموافقات',
                   onTap: () => _push(context, const SuperAdminConsentsScreen()),
+                ),
+              ]),
+              const SaSectionTitle('المحتوى'),
+              SaCard(children: [
+                SaTile(
+                  icon: Icons.view_week_rounded,
+                  title: 'قوالب التمارين',
+                  subtitle: 'انشر قالب لكل الأندية أو لنادي واحد',
+                  color: Ax.blueText,
+                  onTap: () => _push(context, const SaTemplatesScreen()),
+                ),
+                SaTile(
+                  icon: Icons.fitness_center_rounded,
+                  title: 'مكتبة التمارين',
+                  subtitle: 'الأسماء بالعربي، الفيديوهات، أسماء البحث',
+                  color: Ax.orangeText,
+                  onTap: () => _push(context, const SaLibraryScreen()),
                 ),
               ]),
               const SaSectionTitle('المال والمتجر'),

@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Super Admin panel for one-device-lock change requests. When a user tries to
 /// sign in on a device other than their bound one, they're blocked and a
@@ -17,9 +18,9 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
     final requestsAsync = ref.watch(deviceChangeRequestsProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E0E10),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E0E10),
+        backgroundColor: Ax.hero,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text('طلبات تغيير الجهاز',
@@ -30,13 +31,13 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
         loading: () => const SkeletonListPage(count: 6),
         error: (e, _) => Center(
           child: Text('خطأ: $e',
-              style: const TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: Ax.inkSoft)),
         ),
         data: (items) {
           if (items.isEmpty) {
             return const Center(
               child: Text('لا توجد طلبات حالياً',
-                  style: TextStyle(color: Colors.white54)),
+                  style: TextStyle(color: Ax.muted)),
             );
           }
           return ListView.builder(
@@ -75,9 +76,9 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: Ax.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,32 +88,32 @@ class SuperAdminDeviceRequestsScreen extends ConsumerWidget {
             style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: Colors.white),
+                color: Ax.ink),
           ),
           if (email.isNotEmpty)
             Text(email,
-                style: TextStyle(fontSize: 11.sp, color: Colors.white54)),
+                style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
           SizedBox(height: 1.h),
           Text('الجهاز الحالي: ${short(bound)}',
-              style: TextStyle(fontSize: 11.sp, color: Colors.white60)),
+              style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
           Text('الجهاز الجديد المطلوب: ${short(pending)}',
               style: TextStyle(
-                  fontSize: 11.sp, color: const Color(0xFF5BA8FF))),
+                  fontSize: 11.sp, color: Ax.blue)),
           SizedBox(height: 1.5.h),
           Row(
             children: [
               Expanded(
-                child: _btn('موافقة', const Color(0xFF34C759),
+                child: _btn('موافقة', Ax.good,
                     () => run(() => approveDeviceChange(uid), 'تمت الموافقة')),
               ),
               SizedBox(width: 2.w),
               Expanded(
-                child: _btn('رفض', const Color(0xFFFF9500),
+                child: _btn('رفض', Ax.warn,
                     () => run(() => rejectDeviceChange(uid), 'تم الرفض')),
               ),
               SizedBox(width: 2.w),
               Expanded(
-                child: _btn('فك الربط', const Color(0xFFFF3B30),
+                child: _btn('فك الربط', Ax.danger,
                     () => run(() => resetDeviceBinding(uid), 'تم فك الربط')),
               ),
             ],

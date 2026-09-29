@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
+import '../../core/design/nexus_athletic.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 /// Super Admin view — reads global `commissionInvoices` collection,
@@ -22,9 +23,9 @@ class SuperAdminInvoicesScreen extends StatefulWidget {
 
 class _SuperAdminInvoicesScreenState
     extends State<SuperAdminInvoicesScreen> {
-  static const _bg   = Color(0xFF1C1C1E);
-  static const _card = Color(0xFF2C2C2E);
-  static const _cyan = Color(0xFF00E5FF);
+  static const _bg   = Ax.ground;
+  static const _card = Ax.surface;
+  static const _cyan = Ax.blueText;
 
   String _selectedGymId = 'all';
   String _search = '';
@@ -78,7 +79,7 @@ class _SuperAdminInvoicesScreenState
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
         title: Text('all_gym_invoices'.tr(context),
             style: TextStyle(
@@ -97,7 +98,7 @@ class _SuperAdminInvoicesScreenState
           if (snap.hasError) {
             return Center(
                 child: Text('error_with_detail'.trP(context, {'e': snap.error}),
-                    style: const TextStyle(color: Colors.red)));
+                    style: const TextStyle(color: Ax.danger)));
           }
 
           final all = snap.data ?? [];
@@ -127,7 +128,7 @@ class _SuperAdminInvoicesScreenState
                     ? Center(
                         child: Text('No invoices found',
                             style: TextStyle(
-                                color: Colors.white38,
+                                color: Ax.muted,
                                 fontSize: 13.sp)))
                     : _selectedGymId == 'all'
                         ? _buildGroupedList(filtered)
@@ -163,12 +164,12 @@ class _SuperAdminInvoicesScreenState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: sel ? _cyan : _card,
+          color: sel ? Ax.orange : Ax.heroRaised,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(label,
             style: TextStyle(
-              color: sel ? Colors.black : Colors.white70,
+              color: sel ? Colors.white : Ax.onHeroMuted,
               fontWeight: sel ? FontWeight.bold : FontWeight.normal,
               fontSize: 11.sp,
             )),
@@ -178,11 +179,11 @@ class _SuperAdminInvoicesScreenState
 
   Widget _buildSearch() {
     return TextField(
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Ax.ink),
       decoration: InputDecoration(
         hintText: 'Search…',
-        hintStyle: const TextStyle(color: Colors.white38),
-        prefixIcon: const Icon(Icons.search, color: Colors.white38),
+        hintStyle: const TextStyle(color: Ax.muted),
+        prefixIcon: const Icon(Icons.search, color: Ax.muted),
         filled: true,
         fillColor: _card,
         border: OutlineInputBorder(
@@ -217,7 +218,7 @@ class _SuperAdminInvoicesScreenState
         child: DropdownButton<String>(
           value: _selectedGymId,
           dropdownColor: _card,
-          style: const TextStyle(color: Colors.white, fontSize: 12),
+          style: const TextStyle(color: Ax.ink, fontSize: 12),
           items: items,
           onChanged: (v) =>
               setState(() => _selectedGymId = v ?? 'all'),
@@ -243,7 +244,7 @@ class _SuperAdminInvoicesScreenState
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text('${filtered.length} invoices · $gymCount gyms',
-              style: TextStyle(color: Colors.white54, fontSize: 11.sp)),
+              style: TextStyle(color: Ax.muted, fontSize: 11.sp)),
           Text('${totalJod.toStringAsFixed(3)} JOD',
               style: TextStyle(
                   color: _cyan,
@@ -284,7 +285,7 @@ class _SuperAdminInvoicesScreenState
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF2A2A4A),
+                color: Ax.blueBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -296,7 +297,7 @@ class _SuperAdminInvoicesScreenState
                     const SizedBox(width: 8),
                     Text(gName,
                         style: TextStyle(
-                            color: Colors.white,
+                            color: Ax.ink,
                             fontSize: 12.sp,
                             fontWeight: FontWeight.bold)),
                   ]),
@@ -325,7 +326,7 @@ class _SuperAdminInvoicesScreenState
     final byCredit = inv.paidByCredit;
     final dateStr =
         DateFormat('dd MMM yyyy  HH:mm').format(inv.createdAt);
-    final statusColor = byCredit ? Colors.green : Colors.blue;
+    final statusColor = byCredit ? Ax.good : Ax.blue;
 
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -344,7 +345,7 @@ class _SuperAdminInvoicesScreenState
               child: Text(
                 inv.operationLabel,
                 style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 12.sp,
                     fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
@@ -364,7 +365,7 @@ class _SuperAdminInvoicesScreenState
             if (inv.playerName.isNotEmpty)
               Text(inv.playerName,
                   style: TextStyle(
-                      color: Colors.white60, fontSize: 10.sp)),
+                      color: Ax.muted, fontSize: 10.sp)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -372,16 +373,16 @@ class _SuperAdminInvoicesScreenState
                     ? inv.paidByName
                     : inv.paidByRole,
                     style: TextStyle(
-                        color: Colors.white38, fontSize: 9.5.sp)),
+                        color: Ax.muted, fontSize: 9.5.sp)),
                 Text(dateStr,
                     style: TextStyle(
-                        color: Colors.white38, fontSize: 9.sp)),
+                        color: Ax.muted, fontSize: 9.sp)),
               ],
             ),
             const SizedBox(height: 2),
             Text(inv.invoiceNumber,
                 style: TextStyle(
-                    color: Colors.white24,
+                    color: Ax.faint,
                     fontSize: 8.5.sp,
                     fontFamily: 'monospace')),
           ],

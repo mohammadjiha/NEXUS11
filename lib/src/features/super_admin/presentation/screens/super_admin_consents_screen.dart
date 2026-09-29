@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Super-admin view of the legal-consent log: everyone who accepted the Terms
 /// & Privacy policy, with when and which version. Reads users where
@@ -14,12 +15,12 @@ import '../../../../core/widgets/skeleton.dart';
 class SuperAdminConsentsScreen extends StatelessWidget {
   const SuperAdminConsentsScreen({super.key});
 
-  static const _bg = Color(0xFFF5F5F7);
-  static const _card = Colors.white;
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _line = Color(0xFFE5E5EA);
-  static const _green = Color(0xFF34C759);
+  static const _bg = Ax.ground;
+  static const _card = Ax.ink;
+  static const _ink = Ax.ink;
+  static const _ink2 = Ax.muted;
+  static const _line = Ax.line;
+  static const _green = Ax.good;
 
   @override
   Widget build(BuildContext context) {

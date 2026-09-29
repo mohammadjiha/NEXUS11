@@ -350,7 +350,14 @@ final saCountProvider =
         'disputes' => db.collection('mealOrders').where('receipt', isEqualTo: 'disputed'),
         _ => db.collection('feedback').limit(0),
       };
-      return q.snapshots().map((s) => s.size).handleError((_) => 0);
+      // A disputed order the super admin cancelled is settled; it keeps
+      // receipt == disputed, so it is dropped here rather than in the query.
+      return q
+          .snapshots()
+          .map((s) => key == 'disputes'
+              ? s.docs.where((d) => d.data()['status'] != 'cancelled').length
+              : s.size)
+          .handleError((_) => 0);
     });
 
 String saUserName(Map<String, dynamic> u) {

@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class SuperAdminSentMessagesScreen extends ConsumerStatefulWidget {
   const SuperAdminSentMessagesScreen({super.key});
@@ -28,7 +29,7 @@ class _SuperAdminSentMessagesScreenState
     final sentAsync = ref.watch(superAdminSentMessagesProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       body: SafeArea(
         child: Column(
           children: [
@@ -54,11 +55,11 @@ class _SuperAdminSentMessagesScreenState
               width: 9.w,
               height: 9.w,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 12.sp),
+                  color: Ax.ink, size: 12.sp),
             ),
           ),
           SizedBox(width: 3.w),
@@ -71,14 +72,14 @@ class _SuperAdminSentMessagesScreenState
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: Ax.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
                 Text(
                   'كل الرسائل التي أرسلها Super Admin للأندية',
                   style: TextStyle(
-                      fontSize: 9.sp, color: Colors.white.withValues(alpha: 0.4)),
+                      fontSize: 9.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -89,20 +90,20 @@ class _SuperAdminSentMessagesScreenState
               padding:
                   EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
+                color: Ax.danger.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Row(
                 children: [
                   Icon(Icons.refresh_rounded,
-                      color: const Color(0xFFFF3B30), size: 12.sp),
+                      color: Ax.danger, size: 12.sp),
                   SizedBox(width: 1.w),
                   Text(
                     'تحديث',
                     style: TextStyle(
                         fontSize: 10.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFFFF3B30)),
+                        color: Ax.danger),
                   ),
                 ],
               ),
@@ -150,25 +151,25 @@ class _SuperAdminSentMessagesScreenState
             child: Container(
               height: 5.h,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
+                color: Ax.fill,
                 borderRadius: BorderRadius.circular(2.w),
                 border:
-                    Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                    Border.all(color: Ax.line),
               ),
               child: TextField(
                 style:
-                    TextStyle(color: Colors.white, fontSize: 10.sp),
+                    TextStyle(color: Ax.ink, fontSize: 10.sp),
                 onChanged: (v) => setState(() => _search = v.trim()),
                 decoration: InputDecoration(
                   hintText: 'ابحث بالعنوان...',
                   hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.3),
+                      color: Ax.muted,
                       fontSize: 10.sp),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
                       horizontal: 3.w),
                   prefixIcon: Icon(Icons.search_rounded,
-                      color: Colors.white38, size: 12.sp),
+                      color: Ax.muted, size: 12.sp),
                 ),
               ),
             ),
@@ -188,20 +189,20 @@ class _SuperAdminSentMessagesScreenState
       height: 5.h,
       padding: EdgeInsets.symmetric(horizontal: 2.w),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(2.w),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: Ax.line),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: items.contains(value) ? value : items.first,
-          dropdownColor: const Color(0xFF1C1C1E),
+          dropdownColor: Ax.surface,
           style: TextStyle(
-              color: Colors.white,
+              color: Ax.ink,
               fontSize: 10.sp,
               fontWeight: FontWeight.w600),
           icon: Icon(Icons.keyboard_arrow_down_rounded,
-              color: Colors.white54, size: 12.sp),
+              color: Ax.muted, size: 12.sp),
           items: items
               .map((e) => DropdownMenuItem(
                     value: e,
@@ -235,7 +236,7 @@ class _SuperAdminSentMessagesScreenState
       error: (e, _) => Center(
         child: Text(
           'خطأ: $e',
-          style: TextStyle(color: const Color(0xFFFF3B30), fontSize: 11.sp),
+          style: TextStyle(color: Ax.danger, fontSize: 11.sp),
         ),
       ),
       data: (all) {
@@ -245,7 +246,7 @@ class _SuperAdminSentMessagesScreenState
           children: [
             // Header row
             Container(
-              color: Colors.white.withValues(alpha: 0.04),
+              color: Ax.fill,
               padding: EdgeInsets.symmetric(
                   horizontal: 4.w, vertical: 1.h),
               child: Row(
@@ -266,7 +267,7 @@ class _SuperAdminSentMessagesScreenState
                       child: Text(
                         'لا توجد رسائل',
                         style: TextStyle(
-                            color: Colors.white38, fontSize: 11.sp),
+                            color: Ax.muted, fontSize: 11.sp),
                       ),
                     )
                   : ListView.builder(
@@ -289,7 +290,7 @@ class _SuperAdminSentMessagesScreenState
         style: TextStyle(
           fontSize: 9.sp,
           fontWeight: FontWeight.w700,
-          color: Colors.white.withValues(alpha: 0.4),
+          color: Ax.muted,
           letterSpacing: 0.3,
         ),
       ),
@@ -309,9 +310,9 @@ class _SuperAdminSentMessagesScreenState
       decoration: BoxDecoration(
         color: index.isEven
             ? Colors.transparent
-            : Colors.white.withValues(alpha: 0.02),
+            : Ax.fill,
         border: Border(
-            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+            bottom: BorderSide(color: Ax.line)),
       ),
       padding:
           EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
@@ -325,7 +326,7 @@ class _SuperAdminSentMessagesScreenState
               style: TextStyle(
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white),
+                  color: Ax.ink),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -337,7 +338,7 @@ class _SuperAdminSentMessagesScreenState
               m['gymName'] as String? ?? '—',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 9.sp, color: Colors.white.withValues(alpha: 0.6)),
+                  fontSize: 9.sp, color: Ax.muted),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -370,7 +371,7 @@ class _SuperAdminSentMessagesScreenState
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 9.sp,
-                  color: Colors.white.withValues(alpha: 0.45)),
+                  color: Ax.muted),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -383,8 +384,8 @@ class _SuperAdminSentMessagesScreenState
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
                 color: isRead
-                    ? const Color(0xFF34C759)
-                    : Colors.white24,
+                    ? Ax.good
+                    : Ax.faint,
                 size: 14.sp,
               ),
             ),
@@ -397,7 +398,7 @@ class _SuperAdminSentMessagesScreenState
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 8.sp,
-                  color: Colors.white.withValues(alpha: 0.3)),
+                  color: Ax.muted),
             ),
           ),
         ],
@@ -408,14 +409,14 @@ class _SuperAdminSentMessagesScreenState
   Color _typeColor(String type) {
     switch (type) {
       case 'warning':
-        return const Color(0xFFFF9500);
+        return Ax.warn;
       case 'alert':
-        return const Color(0xFFFF3B30);
+        return Ax.danger;
       case 'update':
-        return const Color(0xFF5BA8FF);
+        return Ax.blue;
       case 'info':
       default:
-        return const Color(0xFF34C759);
+        return Ax.good;
     }
   }
 }

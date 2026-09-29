@@ -6,6 +6,7 @@ import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class ShopProductsScreen extends StatelessWidget {
   const ShopProductsScreen({super.key});
@@ -13,9 +14,9 @@ class ShopProductsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0F),
+        backgroundColor: Ax.hero,
         elevation: 0,
         title: Text(
           'منتجات متجر Nexus',
@@ -28,13 +29,13 @@ class ShopProductsScreen extends StatelessWidget {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFFFF9500),
+        backgroundColor: Ax.warn,
         onPressed: () => _showProductEditor(context),
-        icon: const Icon(Icons.add_rounded, color: Colors.black),
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
           'منتج جديد',
           style: TextStyle(
-            color: Colors.black,
+            color: Colors.white,
             fontSize: 11.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -51,7 +52,7 @@ class ShopProductsScreen extends StatelessWidget {
             return Center(
               child: Text(
                 'لا توجد منتجات — اضغط "منتج جديد" للبدء',
-                style: TextStyle(color: Colors.white38, fontSize: 11.sp),
+                style: TextStyle(color: Ax.muted, fontSize: 11.sp),
               ),
             );
           }
@@ -79,9 +80,9 @@ class _ProductRow extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color: const Color(0xFF15151C),
+          color: Ax.surface,
           borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          border: Border.all(color: Ax.line),
         ),
         child: Row(
           children: [
@@ -90,14 +91,14 @@ class _ProductRow extends StatelessWidget {
               child: Container(
                 width: 15.w,
                 height: 15.w,
-                color: Colors.white.withValues(alpha: 0.05),
+                color: Ax.fill,
                 child: product.primaryImage.isNotEmpty
                     ? Image(
                         image: netImage(product.primaryImage, cacheWidth: 400),
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
-                            const Icon(Icons.image_not_supported_rounded, color: Colors.white24))
-                    : const Icon(Icons.shopping_bag_rounded, color: Colors.white24),
+                            const Icon(Icons.image_not_supported_rounded, color: Ax.faint))
+                    : const Icon(Icons.shopping_bag_rounded, color: Ax.faint),
               ),
             ),
             SizedBox(width: 3.w),
@@ -112,7 +113,7 @@ class _ProductRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: Ax.ink,
                     ),
                   ),
                   SizedBox(height: 0.5.h),
@@ -123,20 +124,20 @@ class _ProductRow extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11.5.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFF9500),
+                          color: Ax.warn,
                         ),
                       ),
                       if (product.hasDiscount) ...[
                         SizedBox(width: 1.5.w),
                         Text(
                           '(-${product.discountPercent.toStringAsFixed(0)}%)',
-                          style: TextStyle(fontSize: 10.sp, color: Colors.white38),
+                          style: TextStyle(fontSize: 10.sp, color: Ax.muted),
                         ),
                       ],
                       SizedBox(width: 2.w),
                       Text(
                         '·  مخزون: ${product.stock}',
-                        style: TextStyle(fontSize: 10.sp, color: Colors.white38),
+                        style: TextStyle(fontSize: 10.sp, color: Ax.muted),
                       ),
                     ],
                   ),
@@ -145,7 +146,7 @@ class _ProductRow extends StatelessWidget {
             ),
             Switch(
               value: product.isActive,
-              activeThumbColor: const Color(0xFF34C759),
+              activeThumbColor: Ax.good,
               onChanged: (v) => ShopService.setProductActive(product.id, v),
             ),
             GestureDetector(
@@ -153,7 +154,7 @@ class _ProductRow extends StatelessWidget {
               child: const Padding(
                 padding: EdgeInsets.only(left: 4),
                 child: Icon(Icons.delete_outline_rounded,
-                    color: Color(0xFFFF3B30), size: 20),
+                    color: Ax.danger, size: 20),
               ),
             ),
           ],
@@ -166,22 +167,22 @@ class _ProductRow extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: Ax.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('حذف المنتج؟', style: TextStyle(color: Colors.white)),
+        title: const Text('حذف المنتج؟', style: TextStyle(color: Ax.ink)),
         content: Text('سيتم حذف "${product.name}" نهائياً.',
-            style: const TextStyle(color: Colors.white60)),
+            style: const TextStyle(color: Ax.muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء', style: TextStyle(color: Colors.white60)),
+            child: const Text('إلغاء', style: TextStyle(color: Ax.muted)),
           ),
           TextButton(
             onPressed: () {
               ShopService.deleteProduct(product.id);
               Navigator.pop(ctx);
             },
-            child: const Text('حذف', style: TextStyle(color: Color(0xFFFF3B30))),
+            child: const Text('حذف', style: TextStyle(color: Ax.danger)),
           ),
         ],
       ),
@@ -252,7 +253,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
       expand: false,
       builder: (context, scrollController) => Container(
         decoration: const BoxDecoration(
-          color: Color(0xFF15151C),
+          color: Ax.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SingleChildScrollView(
@@ -272,7 +273,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                   width: 10.w,
                   height: 0.5.h,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Ax.faint,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -283,7 +284,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                 style: TextStyle(
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: Ax.ink,
                 ),
               ),
               SizedBox(height: 2.5.h),
@@ -311,7 +312,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                   keyboardType: TextInputType.number),
               if (_error != null) ...[
                 SizedBox(height: 1.5.h),
-                Text(_error!, style: const TextStyle(color: Color(0xFFFF3B30), fontSize: 12)),
+                Text(_error!, style: const TextStyle(color: Ax.danger, fontSize: 12)),
               ],
               SizedBox(height: 3.h),
               SizedBox(
@@ -319,17 +320,17 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF9500),
+                    backgroundColor: Ax.warn,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
                   ),
                   child: _saving
                       ? const SizedBox(
                           width: 18, height: 18,
-                          child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : Text('حفظ',
                           style: TextStyle(
-                              fontSize: 14.sp, fontWeight: FontWeight.w800, color: Colors.black)),
+                              fontSize: 14.sp, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
             ],
@@ -355,8 +356,8 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                           image: netImage(url, cacheWidth: 300),
                           width: 22.w, height: 22.w, fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
-                              width: 22.w, height: 22.w, color: Colors.white10,
-                              child: const Icon(Icons.broken_image, color: Colors.white24))),
+                              width: 22.w, height: 22.w, color: Ax.fill,
+                              child: const Icon(Icons.broken_image, color: Ax.faint))),
                     ),
                     PositionedDirectional(
                       top: 2,
@@ -380,16 +381,16 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
               width: 22.w,
               height: 22.w,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
-                border: Border.all(color: Colors.white24),
+                border: Border.all(color: Ax.faint),
               ),
               child: _uploadingImage
                   ? const Center(
                       child: SizedBox(
                           width: 18, height: 18,
-                          child: CircularProgressIndicator(color: Color(0xFFFF9500), strokeWidth: 2)))
-                  : const Icon(Icons.add_photo_alternate_rounded, color: Colors.white38),
+                          child: CircularProgressIndicator(color: Ax.warn, strokeWidth: 2)))
+                  : const Icon(Icons.add_photo_alternate_rounded, color: Ax.muted),
             ),
           ),
         ],
@@ -430,16 +431,16 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: Colors.white54)),
+                fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
         SizedBox(height: 0.7.h),
         TextField(
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: const TextStyle(color: Ax.ink, fontSize: 13),
           decoration: InputDecoration(
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.05),
+            fillColor: Ax.fill,
             contentPadding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3.w), borderSide: BorderSide.none),
