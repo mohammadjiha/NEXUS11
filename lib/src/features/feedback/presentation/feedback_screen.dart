@@ -1,11 +1,13 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/nexus_athletic.dart';
 import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/feedback_repository.dart';
@@ -21,11 +23,6 @@ class FeedbackScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
-  static const _bg = Color(0xFFF5F5F7);
-  static const _ink = Color(0xFF1C1C1E);
-  static const _gray = Color(0xFF8E8E93);
-  static const _accent = Color(0xFFFA4D5E);
-
   final _messageCtrl = TextEditingController();
   String _category = 'bug';
   bool _sending = false;
@@ -115,154 +112,229 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: _ink),
-        title: Text(
-          'fb_title'.tr(context),
-          style: TextStyle(
-              color: _ink, fontWeight: FontWeight.w800, fontSize: 18.sp),
-        ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The navy header runs under the status bar: light icons.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(5.w),
+      child: Scaffold(
+        backgroundColor: Ax.ground,
+        body: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: 4.h + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'fb_category'.tr(context),
-                style: TextStyle(
-                    fontSize: 13.sp, fontWeight: FontWeight.w800, color: _gray),
-              ),
-              SizedBox(height: 1.5.h),
-              Wrap(
-                spacing: 2.w,
-                runSpacing: 1.h,
-                children: _categories.map((c) {
-                  final selected = _category == c.$1;
-                  return GestureDetector(
-                    onTap: () => setState(() => _category = c.$1),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 3.5.w, vertical: 1.h),
-                      decoration: BoxDecoration(
-                        color: selected ? _accent : Colors.white,
-                        borderRadius: BorderRadius.circular(3.w),
-                        border: Border.all(
-                          color: selected
-                              ? _accent
-                              : const Color(0xFFE5E5EA),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(c.$2,
-                              size: 16.sp,
-                              color: selected ? Colors.white : _accent),
-                          SizedBox(width: 1.5.w),
-                          Text(
-                            _catLabel(context, c.$1),
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w700,
-                              color: selected ? Colors.white : _ink,
+              _header(context),
+              Padding(
+                padding: EdgeInsets.fromLTRB(4.8.w, 2.6.h, 4.8.w, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── What is it about ───────────────────────────────────
+                    _sectionLabel('fb_category'.tr(context)),
+                    SizedBox(height: 1.2.h),
+                    Wrap(
+                      spacing: 2.w,
+                      runSpacing: 1.h,
+                      children: _categories.map((c) {
+                        final selected = _category == c.$1;
+                        return GestureDetector(
+                          onTap: () => setState(() => _category = c.$1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 3.6.w,
+                              vertical: 1.2.h,
+                            ),
+                            decoration: BoxDecoration(
+                              // Selected: the navy hero colour, like every
+                              // chosen option in the player's app. The old
+                              // coral-red read as an error state on a form
+                              // whose first option is literally "problem".
+                              color: selected ? Ax.ink : Colors.white,
+                              borderRadius: BorderRadius.circular(99),
+                              boxShadow: selected ? null : Ax.cardShadow,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  c.$2,
+                                  size: 16.sp,
+                                  color: selected ? Ax.orange : Ax.orangeText,
+                                ),
+                                SizedBox(width: 1.6.w),
+                                Text(
+                                  _catLabel(context, c.$1),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: selected ? Colors.white : Ax.ink,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: 3.h),
+
+                    // ── Message ───────────────────────────────────────────
+                    _sectionLabel('fb_message'.tr(context)),
+                    SizedBox(height: 1.2.h),
+                    Container(
+                      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0.4.h),
+                      decoration: Ax.card,
+                      child: TextField(
+                        controller: _messageCtrl,
+                        maxLines: 6,
+                        maxLength: 3000,
+                        cursorColor: Ax.orange,
+                        style: TextStyle(
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: Ax.ink,
+                          height: 1.5,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'fb_message_hint'.tr(context),
+                          hintStyle: TextStyle(
+                            fontSize: 13.5.sp,
+                            color: Ax.faint,
+                          ),
+                          counterStyle: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Ax.muted,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
                       ),
                     ),
-                  );
-                }).toList(),
-              ),
-              SizedBox(height: 3.h),
-              Text(
-                'fb_message'.tr(context),
-                style: TextStyle(
-                    fontSize: 13.sp, fontWeight: FontWeight.w800, color: _gray),
-              ),
-              SizedBox(height: 1.5.h),
-              TextField(
-                controller: _messageCtrl,
-                maxLines: 6,
-                maxLength: 3000,
-                style: TextStyle(fontSize: 14.sp, color: _ink),
-                decoration: InputDecoration(
-                  hintText: 'fb_message_hint'.tr(context),
-                  hintStyle: TextStyle(fontSize: 13.sp, color: _gray),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(3.w),
-                    borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(3.w),
-                    borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
-                  ),
-                ),
-              ),
-              SizedBox(height: 1.h),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _sending ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _accent,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: EdgeInsets.symmetric(vertical: 1.7.h),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(3.w)),
-                  ),
-                  child: _sending
-                      ? SizedBox(
-                          width: 5.w,
-                          height: 5.w,
-                          child: const CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : Text(
-                          'fb_submit'.tr(context),
-                          style: TextStyle(
-                              fontSize: 15.sp, fontWeight: FontWeight.w800),
+                    SizedBox(height: 2.2.h),
+
+                    // ── Send ──────────────────────────────────────────────
+                    GestureDetector(
+                      onTap: _sending ? null : _submit,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: double.infinity,
+                        height: 7.h,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _sending ? Ax.fill : Ax.orange,
+                          borderRadius: BorderRadius.circular(99),
+                          boxShadow: _sending ? null : Ax.orangeShadow,
                         ),
+                        child: _sending
+                            ? SizedBox(
+                                width: 5.w,
+                                height: 5.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: Ax.ink,
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.send_rounded,
+                                    size: 16.sp,
+                                    color: Ax.onOrange,
+                                  ),
+                                  SizedBox(width: 2.2.w),
+                                  Text(
+                                    'fb_submit'.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w900,
+                                      // Navy: white on this orange is 2.8:1.
+                                      color: Ax.onOrange,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                    SizedBox(height: 3.2.h),
+
+                    // ── Rate the app ──────────────────────────────────────
+                    // A card of its own, not a list row under a grey rule.
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: StoreReviewService.openStoreListing,
+                      child: Container(
+                        padding: EdgeInsets.all(4.w),
+                        decoration: Ax.card,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 12.w,
+                              height: 12.w,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF4D6),
+                                borderRadius: BorderRadius.circular(3.8.w),
+                              ),
+                              child: Icon(
+                                Icons.star_rounded,
+                                size: 20.sp,
+                                color: const Color(0xFFF5A524),
+                              ),
+                            ),
+                            SizedBox(width: 3.8.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'fb_rate_app'.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: Ax.ink,
+                                    ),
+                                  ),
+                                  SizedBox(height: 0.2.h),
+                                  Text(
+                                    'fb_rate_app_desc'.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.w500,
+                                      color: Ax.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              width: 8.w,
+                              height: 8.w,
+                              decoration: const BoxDecoration(
+                                color: Ax.fill,
+                                shape: BoxShape.circle,
+                              ),
+                              // Mirrors itself under RTL.
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                color: Ax.inkSoft,
+                                size: 16.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(height: 3.h),
-              const Divider(),
-              SizedBox(height: 1.h),
-              // Explicit "rate the app on the store" action.
-              ListTile(
-                onTap: StoreReviewService.openStoreListing,
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 11.w,
-                  height: 11.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD60A).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(2.5.w),
-                  ),
-                  child: const Icon(Icons.star_rounded,
-                      color: Color(0xFFFFB300)),
-                ),
-                title: Text(
-                  'fb_rate_app'.tr(context),
-                  style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _ink),
-                ),
-                subtitle: Text(
-                  'fb_rate_app_desc'.tr(context),
-                  style: TextStyle(fontSize: 12.sp, color: _gray),
-                ),
-                trailing:
-                    const Icon(Icons.chevron_right_rounded, color: _gray),
               ),
             ],
           ),
@@ -270,4 +342,93 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       ),
     );
   }
+
+  /// The navy panel under the status bar, like the other player screens:
+  /// back, title, and one line on what this page is for.
+  Widget _header(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Ax.hero,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
+        boxShadow: Ax.heroShadow,
+      ),
+      padding: EdgeInsets.fromLTRB(
+        4.8.w,
+        MediaQuery.paddingOf(context).top + 1.5.h,
+        4.8.w,
+        2.8.h,
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: const BoxDecoration(
+                color: Ax.heroRaised,
+                shape: BoxShape.circle,
+              ),
+              // Mirrors itself under RTL.
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 16.sp,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'fb_title'.tr(context),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 19.sp,
+                  ),
+                ),
+                Text(
+                  L.t(
+                    'We read every message.',
+                    'بنقرأ كل رسالة بتوصلنا.',
+                  ),
+                  style: TextStyle(
+                    color: Ax.onHeroMuted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12.5.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 11.w,
+            height: 11.w,
+            decoration: BoxDecoration(
+              color: Ax.orange,
+              borderRadius: BorderRadius.circular(3.5.w),
+            ),
+            child: Icon(
+              Icons.forum_rounded,
+              size: 17.sp,
+              color: Ax.onOrange,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 15.sp,
+      fontWeight: FontWeight.w900,
+      color: Ax.ink,
+    ),
+  );
 }
