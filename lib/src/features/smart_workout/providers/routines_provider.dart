@@ -109,19 +109,9 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
         'category': routine.category,
         'routineName': routine.routineName,
         'description': routine.description,
-        'exercises': routine.exercises
-            .map(
-              (e) => {
-                'name': e.name,
-                'sets': e.sets,
-                'reps': e.reps,
-                'weight': e.weight,
-                'restTime': e.restTime,
-                'note': e.note,
-                'muscleGroup': e.muscleGroup,
-              },
-            )
-            .toList(),
+        // toJson, so every field the model carries (the coach's display
+        // name included) survives a save.
+        'exercises': routine.exercises.map((e) => e.toJson()).toList(),
       };
 
       await FirebaseFirestore.instance

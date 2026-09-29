@@ -21,7 +21,11 @@ import '../../providers/exercise_history_provider.dart';
 import '../../providers/exercise_media_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../utils/workout_labels.dart';
+import '../widgets/exercise_swap_sheet.dart';
 import '../widgets/exercise_video_sheet.dart';
+import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../../providers/routines_provider.dart';
+import '../../providers/split_setup_provider.dart';
 import '../widgets/plate_calculator_sheet.dart';
 import '../../../../core/design/nexus_athletic.dart';
 
@@ -50,6 +54,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   bool _sessionFinished = false;
   // Map exercise index to a list of sets. Each set is a Map of data.
   late Map<int, List<Map<String, dynamic>>> _exerciseSets;
+
+  /// This session's exercises. Starts as the routine's, and changes when the
+  /// player swaps one mid-session — the log, the history and the post-session
+  /// rating all follow what was actually done.
+  late List<RoutineExercise> _exercises;
 
   bool _isResting = false;
   int _restSeconds = 90;
@@ -84,6 +93,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   @override
   void initState() {
     super.initState();
+    _exercises = List.of(widget.routine.exercises);
     WidgetsBinding.instance.addObserver(this);
     // Never interrupt an active workout with a fullscreen ad.
     if (!widget.isViewOnly) {
@@ -102,36 +112,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     Future.microtask(() {
       ref.listenManual(exerciseHistoryProvider, (_, historyAsync) {
         historyAsync.whenData((history) {
-          for (int i = 0; i < widget.routine.exercises.length; i++) {
-            final ex = widget.routine.exercises[i];
-            final rec = history[ex.name];
-            final lastWeight = rec?.lastWeight ?? 0.0;
-            final lastReps = rec?.lastReps ?? 0;
-            // Progressive overload: bump only when last time was fully done.
-            final suggestedWeight = (rec?.lastReachedTarget ?? false)
-                ? lastWeight + 2.5
-                : lastWeight;
-            final prevStr = lastWeight == 0.0
-                ? '-'
-                : lastWeight.toString().replaceAll(RegExp(r'\.0$'), '');
-            for (var set in _exerciseSets[i]!) {
-              if (set['prevLoaded'] != true) {
-                set['prevLoaded'] = true;
-                // "prev" shows last session's actual weight × reps.
-                set['prev'] = lastReps > 0 && lastWeight > 0
-                    ? '$prevStr×$lastReps'
-                    : prevStr;
-                if ((set['kgCtrl'] as TextEditingController).text == '0' &&
-                    suggestedWeight > 0) {
-                  (set['kgCtrl'] as TextEditingController).text = suggestedWeight
-                      .toString()
-                      .replaceAll(RegExp(r'\.0$'), '');
-                }
-                if (lastReps > 0) {
-                  (set['repsCtrl'] as TextEditingController).text = '$lastReps';
-                }
-              }
-            }
+          for (int i = 0; i < _exercises.length; i++) {
+            _prefillFromHistory(i, history);
           }
           if (mounted) setState(() {});
         });
@@ -140,30 +122,283 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
     // Initialize per-exercise rest durations to 90 s
     _restDurations = {
-      for (int i = 0; i < widget.routine.exercises.length; i++) i: 90,
+      for (int i = 0; i < _exercises.length; i++) i: 90,
     };
 
     // Initialize sets
     _exerciseSets = {};
-    for (int i = 0; i < widget.routine.exercises.length; i++) {
-      final ex = widget.routine.exercises[i];
-      _exerciseSets[i] = List.generate(
-        ex.sets,
-        (index) => {
-          'repsCtrl': TextEditingController(
-            text: ex.reps.contains('-') ? ex.reps.split('-')[1] : ex.reps,
-          ),
-          'kgCtrl': TextEditingController(text: '0'),
-          // Reps-in-reserve, not RPE: how many reps the lifter could still
-          // have done. 2 is the hypertrophy sweet spot (the old RPE-8 default
-          // expressed the same intensity, just less concretely).
-          'rpeCtrl': TextEditingController(text: '2'),
-          'done': false,
-          'skipped': false,
-          'prevLoaded': false,
-          'prev': '-',
-        },
+    for (int i = 0; i < _exercises.length; i++) {
+      _exerciseSets[i] = _newSets(_exercises[i]);
+    }
+  }
+
+  List<Map<String, dynamic>> _newSets(RoutineExercise ex) {
+    return List.generate(
+      ex.sets,
+      (index) => {
+        'repsCtrl': TextEditingController(
+          text: ex.reps.contains('-') ? ex.reps.split('-')[1] : ex.reps,
+        ),
+        'kgCtrl': TextEditingController(text: '0'),
+        // Reps-in-reserve, not RPE: how many reps the lifter could still
+        // have done. 2 is the hypertrophy sweet spot (the old RPE-8 default
+        // expressed the same intensity, just less concretely).
+        'rpeCtrl': TextEditingController(text: '2'),
+        'done': false,
+        'skipped': false,
+        'prevLoaded': false,
+        'prev': '-',
+      },
+    );
+  }
+
+  bool get _isCoachSession =>
+      widget.source == 'coach' || widget.routine.id.startsWith('coach_');
+
+  /// Replace the current exercise with another one, from inside the session.
+  ///
+  /// The player picks an alternative (same muscle, same movement first) or
+  /// searches the library. Their own plan: they choose "today only" or
+  /// "always in my plan". A coach's plan: today only, and the coach is told.
+  Future<void> _swapCurrentExercise() async {
+    if (widget.isViewOnly) return;
+    final i = _currentExerciseIndex;
+    final old = _exercises[i];
+    final picked = await ExerciseSwapSheet.show(context, old.name);
+    if (picked == null || !mounted) return;
+    if (picked.name == old.name) return;
+
+    // Sets already logged on the old exercise belong to it — say so before
+    // they go.
+    final logged = _exerciseSets[i]!.any((s) => s['done'] == true);
+    if (logged) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(L.t('Swap anyway?', 'تبدّل التمرين؟')),
+          content: Text(L.t(
+            'The sets you logged for this exercise will be cleared.',
+            'الجولات اللي سجّلتها لهاد التمرين رح تنمسح.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L.t('Cancel', 'إلغاء')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(L.t('Swap', 'بدّل')),
+            ),
+          ],
+        ),
       );
+      if (ok != true || !mounted) return;
+    }
+
+    // Where the swap lives.
+    var always = false;
+    if (!_isCoachSession) {
+      final choice = await showModalBottomSheet<bool>(
+        context: context,
+        useSafeArea: true,
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        ),
+        builder: (ctx) => Padding(
+          padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                L.t('Keep this swap?', 'التبديل لوين؟'),
+                style: TextStyle(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.ink,
+                ),
+              ),
+              SizedBox(height: 0.6.h),
+              Text(
+                '${old.shownName}  ←  ${picked.localizedName(Localizations.localeOf(ctx).languageCode)}',
+                style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+              ),
+              SizedBox(height: 2.h),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Ax.fill,
+                  foregroundColor: Ax.ink,
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                ),
+                child: Text(
+                  L.t('Today only', 'بس اليوم'),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
+                ),
+              ),
+              SizedBox(height: 1.h),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Ax.orange,
+                  foregroundColor: Ax.onOrange,
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(3.w),
+                  ),
+                ),
+                child: Text(
+                  L.t('Always, in my plan', 'دايماً بخطتي'),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null || !mounted) return;
+      always = choice;
+    }
+
+    final replacement = RoutineExercise(
+      name: picked.name,
+      sets: old.sets,
+      reps: old.reps,
+      weight: 0,
+      restTime: old.restTime,
+      note: old.note,
+      muscleGroup: picked.targetMuscleGroup,
+    );
+
+    // Swap in place: fresh sets for the new exercise, then last time's
+    // numbers for it, if it has any.
+    final oldSets = _exerciseSets[i]!;
+    setState(() {
+      _exercises[i] = replacement;
+      _exerciseSets[i] = _newSets(replacement);
+      _coachSkipNotified.remove(i);
+      if (_pendingExerciseIndex == i) {
+        _pendingExerciseIndex = null;
+        _pendingSetIndex = null;
+      }
+    });
+    for (final s in oldSets) {
+      (s['repsCtrl'] as TextEditingController).dispose();
+      (s['kgCtrl'] as TextEditingController).dispose();
+      (s['rpeCtrl'] as TextEditingController).dispose();
+    }
+    final history = ref.read(exerciseHistoryProvider).value;
+    if (history != null) {
+      _prefillFromHistory(i, history);
+      if (mounted) setState(() {});
+    }
+
+    if (always) {
+      _saveSwapToPlan(old.name, replacement);
+    } else if (_isCoachSession) {
+      _notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name));
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            always
+                ? L.t('Swapped — saved in your plan', 'تبدّل وانحفظ بخطتك ✅')
+                : L.t('Swapped for today', 'تبدّل لليوم ✅'),
+          ),
+        ),
+      );
+    }
+  }
+
+  /// "Always": the same swap in the player's own saved routine, keeping its
+  /// id so it stays the same workout in the week.
+  void _saveSwapToPlan(String oldName, RoutineExercise replacement) {
+    final id = widget.routine.id;
+    final generated = ref.read(generatedRoutinesProvider)[id];
+    RoutineModel? base = generated;
+    if (base == null) {
+      for (final r in ref.read(msRoutinesProvider).value ?? const <RoutineModel>[]) {
+        if (r.id == id) {
+          base = r;
+          break;
+        }
+      }
+    }
+    base ??= widget.routine;
+    final list = [...base.exercises];
+    final at = list.indexWhere((e) => e.name == oldName);
+    if (at < 0) return;
+    list[at] = replacement;
+    ref.read(msRoutinesProvider.notifier).updateRoutine(
+          id,
+          base.copyWith(exercises: list),
+        );
+  }
+
+  Future<void> _notifyCoachOfSwap(String from, String to) async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final coachUid = me?.assignedCoachUid;
+    if (me == null || coachUid == null || coachUid.isEmpty) return;
+    final playerName = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
+    final who = playerName.isEmpty ? 'أحد لاعبيك' : playerName;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(coachUid)
+          .collection('notifications')
+          .add({
+            'title': '🔁 بدّل تمريناً',
+            'body': '$who بدّل "$from" بـ "$to" بجلسة اليوم.',
+            'type': 'workout_skip',
+            'route': '/coach_monitoring',
+            'read': false,
+            'senderId': me.uid,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+    } catch (_) {
+      // Best-effort, like the skip ping.
+    }
+  }
+
+  /// Pre-fills one exercise's sets from its last session: weight × reps as
+  /// "previous", and a +2.5 kg suggestion when last time hit the target.
+  void _prefillFromHistory(int i, Map<String, PersonalRecord> history) {
+    final ex = _exercises[i];
+    final rec = history[ex.name];
+    final lastWeight = rec?.lastWeight ?? 0.0;
+    final lastReps = rec?.lastReps ?? 0;
+    // Progressive overload: bump only when last time was fully done.
+    final suggestedWeight = (rec?.lastReachedTarget ?? false)
+        ? lastWeight + 2.5
+        : lastWeight;
+    final prevStr = lastWeight == 0.0
+        ? '-'
+        : lastWeight.toString().replaceAll(RegExp(r'\.0$'), '');
+    for (var set in _exerciseSets[i]!) {
+      if (set['prevLoaded'] != true) {
+        set['prevLoaded'] = true;
+        // "prev" shows last session's actual weight × reps.
+        set['prev'] = lastReps > 0 && lastWeight > 0
+            ? '$prevStr×$lastReps'
+            : prevStr;
+        if ((set['kgCtrl'] as TextEditingController).text == '0' &&
+            suggestedWeight > 0) {
+          (set['kgCtrl'] as TextEditingController).text = suggestedWeight
+              .toString()
+              .replaceAll(RegExp(r'\.0$'), '');
+        }
+        if (lastReps > 0) {
+          (set['repsCtrl'] as TextEditingController).text = '$lastReps';
+        }
+      }
     }
   }
 
@@ -186,7 +421,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
   void _nextExercise() {
-    if (_currentExerciseIndex < widget.routine.exercises.length - 1) {
+    if (_currentExerciseIndex < _exercises.length - 1) {
       setState(() => _currentExerciseIndex++);
       _triggerTransitionAd();
     }
@@ -323,7 +558,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     });
     if (!asDone) {
       unawaited(
-        _notifyCoachOfSkip(exIdx, widget.routine.exercises[exIdx].name),
+        _notifyCoachOfSkip(exIdx, _exercises[exIdx].name),
       );
     }
   }
@@ -429,7 +664,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       _beginSetRest(setIndex);
     } else {
       // If all done in this exercise, go to next
-      if (_currentExerciseIndex < widget.routine.exercises.length - 1) {
+      if (_currentExerciseIndex < _exercises.length - 1) {
         _nextExercise();
       } else {
         _confirmFinish(context);
@@ -500,8 +735,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
     // Build exercises log — always include all exercises & all sets (skipped or done)
     final List<Map<String, dynamic>> exercisesLog = [];
-    for (int i = 0; i < widget.routine.exercises.length; i++) {
-      final ex = widget.routine.exercises[i];
+    for (int i = 0; i < _exercises.length; i++) {
+      final ex = _exercises[i];
       final sets = _exerciseSets[i]!;
       final logSets = [];
       for (int s = 0; s < sets.length; s++) {
@@ -569,8 +804,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     // week's session pre-fills from it and can progress. reachedTarget = every
     // set completed → next week suggests a small bump.
     final exerciseHistory = ref.read(exerciseHistoryProvider.notifier);
-    for (int i = 0; i < widget.routine.exercises.length; i++) {
-      final ex = widget.routine.exercises[i];
+    for (int i = 0; i < _exercises.length; i++) {
+      final ex = _exercises[i];
       final sets = _exerciseSets[i]!;
       double workWeight = 0.0; // heaviest completed set's weight
       int workReps = 0; // reps of that heaviest completed set
@@ -930,7 +1165,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   spacing: 1.6.w,
                   runSpacing: 0.8.h,
                   children: [
-                    for (final ex in widget.routine.exercises)
+                    for (final ex in _exercises)
                       GestureDetector(
                         onTap: () => setDialog(() {
                           if (!pain.remove(ex.name)) pain.add(ex.name);
@@ -1020,7 +1255,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Widget build(BuildContext context) {
     // exerciseHistoryProvider is now watched via listenManual in initState —
     // mutations happen outside build() to avoid side-effects during rendering.
-    final currentEx = widget.routine.exercises[_currentExerciseIndex];
+    final currentEx = _exercises[_currentExerciseIndex];
     final currentSets = _exerciseSets[_currentExerciseIndex]!;
 
     return Scaffold(
@@ -1324,9 +1559,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// The image comes from exerciseHeroProvider: the local muscle-group
   /// picture first, YouTube's thumbnail only if that asset is missing.
   Widget _buildSessionHeader(BuildContext context) {
-    final current = widget.routine.exercises[_currentExerciseIndex];
+    final current = _exercises[_currentExerciseIndex];
     final currentName = current.name;
-    final count = widget.routine.exercises.length;
+    final count = _exercises.length;
 
     return Consumer(
       builder: (context, ref, _) {
@@ -1398,6 +1633,44 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           '${'exercise_of_1'.tr(context)}${_currentExerciseIndex + 1}${'exercise_of_2'.tr(context)}$count',
                         ),
                         const Spacer(),
+                        if (!widget.isViewOnly) ...[
+                          GestureDetector(
+                            onTap: _swapCurrentExercise,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 3.w,
+                                vertical: 0.85.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.swap_horiz_rounded,
+                                    color: Colors.white,
+                                    size: 16.sp,
+                                  ),
+                                  SizedBox(width: 1.2.w),
+                                  Text(
+                                    L.t('Swap', 'بدّل'),
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                        ],
                         // Always offered: the sheet works from the exercise
                         // name, not from whichever image happened to render.
                         GestureDetector(
@@ -2113,11 +2386,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final next = _currentExerciseIndex + 1;
     if (widget.isViewOnly ||
         _isResting ||
-        next >= widget.routine.exercises.length) {
+        next >= _exercises.length) {
       return const SizedBox.shrink();
     }
 
-    final ex = widget.routine.exercises[next];
+    final ex = _exercises[next];
     return Padding(
       padding: EdgeInsets.only(bottom: 1.4.h),
       child: GestureDetector(
@@ -2429,13 +2702,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       final ns = currentSets[nextIdx];
       final reps = (ns['repsCtrl'] as TextEditingController).text;
       final kg = (ns['kgCtrl'] as TextEditingController).text;
-      nextTitle = widget.routine.exercises[_currentExerciseIndex].shownName;
+      nextTitle = _exercises[_currentExerciseIndex].shownName;
       // The "reps × kg" run is isolated: Latin digits and "×" inside an
       // Arabic line are otherwise reordered by bidi.
       nextBadge =
           '${L.t('Set ', 'جولة ')}${nextIdx + 1} · \u2066$reps × $kg\u2069 ${'kg_upper'.tr(context).toLowerCase()}';
-    } else if (_currentExerciseIndex < widget.routine.exercises.length - 1) {
-      nextTitle = widget.routine.exercises[_currentExerciseIndex + 1].shownName;
+    } else if (_currentExerciseIndex < _exercises.length - 1) {
+      nextTitle = _exercises[_currentExerciseIndex + 1].shownName;
       nextBadge = L.t('Next exercise', 'التمرين التالي');
     } else {
       nextTitle = 'workout_complete_exclamation'.tr(context);

@@ -1,0 +1,247 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../gym/data/exercises_repository.dart';
+import '../../../gym/models/exercise_model.dart';
+import '../../providers/exercise_media_provider.dart';
+import '../../services/workout_plan_engine.dart';
+import 'exercise_video_sheet.dart';
+
+/// "Swap this exercise" — picked from inside a running session.
+///
+/// Opens on alternatives for the same muscle, the same movement first (a
+/// press for a press, a row for a row), then anything else for that muscle.
+/// Typing searches the whole library with the same search the coach uses.
+///
+/// Returns the chosen library exercise, or null.
+class ExerciseSwapSheet extends ConsumerStatefulWidget {
+  const ExerciseSwapSheet({super.key, required this.currentName});
+
+  /// The library name of the exercise being replaced.
+  final String currentName;
+
+  static Future<ExerciseModel?> show(BuildContext context, String currentName) {
+    return showModalBottomSheet<ExerciseModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (_) => ExerciseSwapSheet(currentName: currentName),
+    );
+  }
+
+  @override
+  ConsumerState<ExerciseSwapSheet> createState() => _ExerciseSwapSheetState();
+}
+
+class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
+  String _query = '';
+
+  static const _loadable = {
+    'barbell', 'dumbbell', 'machine', 'cable', 'ez bar', 'trap bar',
+  };
+
+  /// Same muscle; same movement pattern first, then loadable equipment,
+  /// then shorter (usually more standard) names.
+  List<ExerciseModel> _alternatives(
+      List<ExerciseModel> all, ExerciseModel? current) {
+    final muscle = (current?.targetMuscleGroup ?? '').toLowerCase().trim();
+    if (muscle.isEmpty) return const [];
+    final pattern = WorkoutPlanEngine.movementPatternOf(
+        current?.name ?? widget.currentName);
+    final same = all
+        .where((e) =>
+            e.name != current?.name &&
+            e.targetMuscleGroup.toLowerCase().trim() == muscle)
+        .toList();
+    int rank(ExerciseModel e) {
+      var r = 0;
+      if (WorkoutPlanEngine.movementPatternOf(e.name) == pattern) r -= 100;
+      if (_loadable.contains(e.equipmentRequired.toLowerCase().trim())) r -= 10;
+      return r + cleanExerciseName(e.name).length ~/ 6;
+    }
+    same.sort((a, b) => rank(a).compareTo(rank(b)));
+    return same.take(20).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = ref.watch(allExercisesProvider).asData?.value;
+    final current = ref.watch(exerciseByNameProvider(widget.currentName));
+    final lang = Localizations.localeOf(context).languageCode;
+
+    final all = [
+      if (groups != null)
+        for (final g in groups) ...g.exercises,
+    ];
+    final searching = _query.trim().isNotEmpty;
+    final List<ExerciseModel> list;
+    if (searching) {
+      final scored = <(int, ExerciseModel)>[
+        for (final e in all)
+          if (e.name != current?.name)
+            if (e.searchScore(_query) case final s when s > 0) (s, e),
+      ]..sort((a, b) => b.$1.compareTo(a.$1));
+      list = [for (final r in scored.take(40)) r.$2];
+    } else {
+      list = _alternatives(all, current);
+    }
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (ctx, scroll) => Padding(
+        padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 12.w,
+                height: 0.6.h,
+                decoration: BoxDecoration(
+                  color: Ax.line,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            SizedBox(height: 1.6.h),
+            Text(
+              L.t('Swap exercise', 'بدّل التمرين'),
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+            SizedBox(height: 0.3.h),
+            Text(
+              current?.localizedName(lang) ?? cleanExerciseName(widget.currentName),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            ),
+            SizedBox(height: 1.4.h),
+            TextField(
+              onChanged: (v) => setState(() => _query = v),
+              style: TextStyle(fontSize: 14.sp, color: Ax.ink),
+              decoration: InputDecoration(
+                hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),
+                hintStyle: TextStyle(fontSize: 13.sp, color: Ax.faint),
+                prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
+                filled: true,
+                fillColor: Ax.fill,
+                contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(3.w),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            SizedBox(height: 1.2.h),
+            Text(
+              searching
+                  ? (list.isEmpty
+                      ? L.t('Nothing found — try another word',
+                          'ما لقينا شي — جرّب كلمة ثانية')
+                      : L.t('Results', 'النتائج'))
+                  : L.t('Same muscle — same movement first',
+                      'لنفس العضلة — الحركة الأقرب أول'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w800,
+                color: Ax.muted,
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Expanded(
+              child: groups == null
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Ax.orange),
+                    )
+                  : ListView.separated(
+                      controller: scroll,
+                      padding: EdgeInsets.only(bottom: 4.h),
+                      itemCount: list.length,
+                      separatorBuilder: (_, __) =>
+                          const Divider(height: 1, color: Ax.line),
+                      itemBuilder: (c, i) {
+                        final e = list[i];
+                        return InkWell(
+                          onTap: () => Navigator.pop(context, e),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        e.localizedName(lang),
+                                        style: TextStyle(
+                                          fontSize: 14.5.sp,
+                                          fontWeight: FontWeight.w800,
+                                          color: Ax.ink,
+                                        ),
+                                      ),
+                                      SizedBox(height: 0.2.h),
+                                      Text(
+                                        '${e.localizedTargetMuscleGroup(lang)} · ${e.localizedEquipmentRequired(lang)}',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: Ax.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: L.t('Watch', 'شوف التمرين'),
+                                  icon: Icon(
+                                    Icons.play_circle_outline_rounded,
+                                    size: 22.sp,
+                                    color: Ax.muted,
+                                  ),
+                                  onPressed: () =>
+                                      ExerciseVideoSheet.show(context, e.name),
+                                ),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 3.w,
+                                    vertical: 0.7.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Ax.orange,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    L.t('Use', 'اختار'),
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: Ax.onOrange,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
