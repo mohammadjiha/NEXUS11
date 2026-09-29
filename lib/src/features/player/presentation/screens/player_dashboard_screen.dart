@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -46,6 +47,7 @@ import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
 import '../../../journey/journey_widgets.dart';
+import '../../../spotter/auto_attendance.dart';
 
 // ── Dashboard palette — "clean athletic" ─────────────────────────────────────
 // The player's own identity, distinct from the kitchen's warm cream: an ice
@@ -240,7 +242,11 @@ class PlayerDashboardScreen extends ConsumerStatefulWidget {
       _PlayerDashboardScreenState();
 }
 
-class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
+class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
+    with WidgetsBindingObserver {
+  /// Automatic attendance: a sighting every few minutes while the app is open.
+  Timer? _attendanceTimer;
+
   /// Number of bottom-nav destinations. Must match _buildNavBarContent.
   static const int _tabCount = 5;
 
@@ -249,9 +255,35 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
   /// player who never opens Community never pays for building it.
   final Set<int> _visitedTabs = {0};
 
+  void _attendanceSighting() {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    if (me == null) return;
+    AutoAttendance.sighting(uid: me.uid, gymId: me.gymId, role: me.role);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _attendanceSighting();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _attendanceTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _attendanceTimer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) => _attendanceSighting(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _attendanceSighting();
+    });
     // AI Tracking daily auto-analysis: runs at most once per day (no-op if
     // today's analysis already exists) and fires a local alert notification
     // if the AI found problems. Fire-and-forget — never blocks the dashboard.
@@ -446,6 +478,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen> {
                     ),
 
                     SizedBox(height: NxSpace.xs),
+
+                    // One-time invitation to automatic attendance (location).
+                    const AutoAttendanceCard(),
 
                     // One encouraging line for where the player is in their
                     // membership (member journey, computed nightly).

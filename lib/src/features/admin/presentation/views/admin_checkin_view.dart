@@ -71,6 +71,14 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
       data: (list) => list.map((c) => c['playerUid'] as String).toSet(),
       orElse: () => <String>{},
     );
+    // Recorded by the player's phone after 30 minutes inside the gym.
+    final autoUids = checkinsAsync.maybeWhen(
+      data: (list) => list
+          .where((c) => c['auto'] == true)
+          .map((c) => c['playerUid'] as String)
+          .toSet(),
+      orElse: () => <String>{},
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0F),
@@ -247,6 +255,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                     return _PlayerCheckinTile(
                       player: p,
                       isCheckedIn: isCheckedIn,
+                      isAuto: autoUids.contains(p.uid),
                       onCheckIn: () => _checkIn(p),
                       onTap: () => Navigator.push(
                         context,
@@ -297,12 +306,14 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
 class _PlayerCheckinTile extends StatelessWidget {
   final UserModel player;
   final bool isCheckedIn;
+  final bool isAuto;
   final VoidCallback onCheckIn;
   final VoidCallback onTap;
 
   const _PlayerCheckinTile({
     required this.player,
     required this.isCheckedIn,
+    this.isAuto = false,
     required this.onCheckIn,
     required this.onTap,
   });
@@ -363,6 +374,26 @@ class _PlayerCheckinTile extends StatelessWidget {
                   Text(player.subscriptionPlan!,
                       style: TextStyle(
                           color: Colors.white38, fontSize: 13.sp)),
+                if (isCheckedIn && isAuto)
+                  Padding(
+                    padding: EdgeInsets.only(top: 0.4.h),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.location_on_rounded,
+                            size: 12.sp, color: const Color(0xFF64A0FF)),
+                        SizedBox(width: 1.w),
+                        Text(
+                          L.t('Automatic (location)', 'تلقائي من الموقع'),
+                          style: TextStyle(
+                            color: const Color(0xFF64A0FF),
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

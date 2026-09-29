@@ -5230,6 +5230,63 @@ exports.onSpotRequestRated = functions.firestore
     return null;
   });
 
+// ─── Automatic attendance from location ───────────────────────────────────────
+//
+// The player's phone, while the app is open inside the gym's circle, records
+// "seen here now" on gyms/{gymId}/visits/{uid}_{yyyy-MM-dd}: firstSeenAt when
+// the visit starts, lastSeenAt on every later sighting — both SERVER
+// timestamps (the rules insist), so the 30 minutes cannot be typed in.
+//
+// Once lastSeenAt − firstSeenAt reaches 30 minutes, this writes the same
+// check-in document the reception's check-in button writes — so it appears
+// everywhere check-ins already appear (admin check-in list, the coach's
+// "checked in today" card, attendance reports) — marked auto: true.
+const AUTO_CHECKIN_MS = 30 * 60 * 1000;
+
+exports.onGymVisitWritten = functions.firestore
+  .document("gyms/{gymId}/visits/{visitId}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return null;
+    const v = change.after.data() || {};
+    if (v.checkedIn === true) return null;
+    const first = v.firstSeenAt?.toMillis?.() || 0;
+    const last = v.lastSeenAt?.toMillis?.() || 0;
+    if (!first || !last || last - first < AUTO_CHECKIN_MS) return null;
+
+    const { gymId } = context.params;
+    const uid = String(v.uid || "");
+    const dateKey = String(v.dateKey || "");
+    if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+
+    const db = getFirestore();
+    const user = (await db.collection("users").doc(uid).get()).data() || {};
+    if (user.gymId !== gymId) return null;
+
+    const checkins = db.collection("gyms").doc(gymId).collection("checkins");
+    const existing = await checkins.where("playerUid", "==", uid)
+      .where("dateKey", "==", dateKey).limit(1).get();
+
+    const batch = db.batch();
+    if (existing.empty) {
+      const name = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email || "";
+      batch.set(checkins.doc(), {
+        playerUid: uid,
+        playerName: name,
+        timestamp: FieldValue.serverTimestamp(),
+        checkedInAt: new Date(first).toISOString(),
+        dateKey,
+        addedBy: "auto_location",
+        auto: true,
+      });
+    }
+    batch.set(change.after.ref, {
+      checkedIn: true,
+      checkedInAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    await batch.commit();
+    return null;
+  });
+
 exports.sendSubscriptionReminders = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
   .pubsub.schedule("0 8 * * *")

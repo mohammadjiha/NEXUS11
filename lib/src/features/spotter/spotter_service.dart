@@ -70,13 +70,13 @@ class SpotterService {
   static const _prefAccepting = 'spot_accepting';
 
   /// The phone's own position, with the permission dance.
-  static Future<(LocResult, Position?)> _position() async {
+  static Future<(LocResult, Position?)> _position({bool prompt = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return (LocResult.serviceOff, null);
       }
       var p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) {
+      if (p == LocationPermission.denied && prompt) {
         p = await Geolocator.requestPermission();
       }
       if (p == LocationPermission.deniedForever) {
@@ -101,10 +101,10 @@ class SpotterService {
   }
 
   /// Is this phone inside the gym's area right now?
-  static Future<LocCheck> checkInsideGym(String gymId) async {
+  static Future<LocCheck> checkInsideGym(String gymId, {bool prompt = true}) async {
     final geo = await gymGeo(gymId);
     if (geo == null) return const LocCheck(LocResult.noGymLocation);
-    final (r, pos) = await _position();
+    final (r, pos) = await _position(prompt: prompt);
     if (pos == null) return LocCheck(r);
     final d = Geolocator.distanceBetween(pos.latitude, pos.longitude, geo.lat, geo.lng);
     // GPS indoors drifts; the reported accuracy is added as slack, capped.
