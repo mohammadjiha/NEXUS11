@@ -744,7 +744,8 @@ class ProfileScreen extends ConsumerWidget {
   /// Entry to the monthly Progress Report (Progress Passport).
   Widget _buildProgressReportEntry(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: NxSpace.md),
+      // Same side inset as the cards around it, so it doesn't touch the edges.
+      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
       child: Pressable(
         onTap: () => context.push('/progress_report'),
         child: Container(
