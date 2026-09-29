@@ -12,7 +12,11 @@ import '../../../auth/data/auth_repository.dart';
 /// Every figure comes from the club360Stats callable for the chosen period,
 /// next to the period before it of the same length.
 class Club360Screen extends ConsumerStatefulWidget {
-  const Club360Screen({super.key});
+  const Club360Screen({super.key, this.gymId});
+
+  /// Set when the Super Admin opens another gym's numbers; otherwise the
+  /// signed-in admin's own gym.
+  final String? gymId;
 
   @override
   ConsumerState<Club360Screen> createState() => _Club360ScreenState();
@@ -60,7 +64,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final gymId = ref.watch(currentGymIdProvider);
+    final gymId = widget.gymId ?? ref.watch(currentGymIdProvider);
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(

@@ -12,9 +12,10 @@ import '../screens/super_admin_consents_screen.dart';
 import '../screens/super_admin_dashboard_screen.dart';
 import '../screens/super_admin_device_requests_screen.dart';
 import '../screens/super_admin_feedback_screen.dart';
-import '../screens/super_admin_gym_detail_screen.dart';
 import '../screens/super_admin_sent_messages_screen.dart';
+import 'sa_gym_screen.dart';
 import 'sa_ui.dart';
+import 'sa_user_screen.dart';
 
 /// The Super Admin's home inside the app — the same reach as the web panel,
 /// in the player's look. Five tabs: home, gyms, people, kitchens, more.
@@ -348,7 +349,7 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
                           if (!active) 'موقوف',
                         ].join(' · '),
                         onTap: () =>
-                            _push(context, SuperAdminGymDetailScreen(gym: g)),
+                            _push(context, SaGymScreen(gymId: id)),
                       ),
                     ),
                   );
@@ -499,7 +500,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                         if (u['isFrozen'] == true) 'مجمّد',
                         if (u['isActive'] == false) 'موقوف',
                       ].join(' · '),
-                      onTap: () => _showUser(context, u, gym),
+                      onTap: () => _push(context, SaUserScreen(uid: u['uid'] as String)),
                     ),
                   ),
                 );
@@ -507,64 +508,6 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
             ),
           ),
       ],
-    );
-  }
-
-  /// Phase 1: who they are. Full control (edit, freeze, PRO, device…) comes
-  /// in the user page of phase 2.
-  void _showUser(BuildContext context, Map<String, dynamic> u, String gym) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      builder: (_) => Padding(
-        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 4.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(saUserName(u),
-                style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Ax.ink)),
-            SizedBox(height: 0.8.h),
-            Wrap(spacing: 2.w, runSpacing: 0.6.h, children: [
-              SaPill(saRoleLabel(u['role'] as String?),
-                  color: saRoleColor(u['role'] as String?)),
-              if (gym.isNotEmpty) SaPill(gym, color: Ax.inkSoft),
-              if (u['isFrozen'] == true) const SaPill('مجمّد', color: Ax.blueText),
-              if (u['proFoodScan'] == true || u['proFormCheck'] == true)
-                const SaPill('PRO', color: Ax.orangeText),
-            ]),
-            SizedBox(height: 1.6.h),
-            for (final (k, v) in [
-              ('الإيميل', u['email']),
-              ('الهاتف', u['phone']),
-              ('الاشتراك', u['subscriptionPlan']),
-              ('المتبقّي', u['amountRemaining']),
-            ])
-              if (v != null && '$v'.isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 0.6.h),
-                  child: Row(children: [
-                    SizedBox(
-                      width: 22.w,
-                      child: Text(k,
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
-                    ),
-                    Expanded(
-                      child: Text('⁦$v⁩',
-                          style: TextStyle(fontSize: 13.5.sp, color: Ax.ink)),
-                    ),
-                  ]),
-                ),
-          ],
-        ),
-      ),
     );
   }
 }

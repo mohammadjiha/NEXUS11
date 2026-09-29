@@ -1,0 +1,632 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../admin/data/admin_repository.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../data/super_admin_service.dart';
+import 'sa_actions.dart';
+import 'sa_ui.dart';
+
+/// One person, with everything the Super Admin can do to them.
+final saUserDocProvider = StreamProvider.autoDispose
+    .family<Map<String, dynamic>?, String>((ref, uid) {
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .snapshots()
+          .map((d) => d.exists ? {...?d.data(), 'uid': d.id} : null);
+    });
+
+final _saPaymentsProvider = StreamProvider.autoDispose
+    .family<List<Map<String, dynamic>>, String>((ref, uid) {
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('payments')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .snapshots()
+          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+    });
+
+class SaUserScreen extends ConsumerWidget {
+  const SaUserScreen({super.key, required this.uid});
+  final String uid;
+
+  static DateTime? _date(Object? v) => v is Timestamp ? v.toDate() : null;
+  static String _d(DateTime? d) => d == null
+      ? '—'
+      : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  static String _money(Object? v) {
+    final x = (v as num?)?.toDouble() ?? 0;
+    return x % 1 == 0 ? x.toInt().toString() : x.toStringAsFixed(2);
+  }
+
+  Future<void> _run(BuildContext context, Future<void> Function() f,
+      {String ok = 'تم ✅'}) async {
+    try {
+      await f();
+      if (context.mounted) AppSnackbar.auto(context, ok);
+    } catch (e) {
+      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+    }
+  }
+
+  Future<bool> _confirm(BuildContext context, String title, String body,
+      {String yes = 'تأكيد', bool danger = false}) async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(yes,
+                style: TextStyle(color: danger ? Ax.danger : Ax.orangeText)),
+          ),
+        ],
+      ),
+    );
+    return r == true;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(saUserDocProvider(uid));
+    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    return Scaffold(
+      backgroundColor: Ax.ground,
+      body: async.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: Ax.orange)),
+        error: (e, _) => Center(child: Text('$e')),
+        data: (u) {
+          if (u == null) {
+            return const Center(child: Text('الحساب مش موجود'));
+          }
+          final gymId = u['gymId'] as String?;
+          final gym = gyms.firstWhere((g) => g['id'] == gymId,
+              orElse: () => const <String, dynamic>{});
+          return _body(context, ref, u, gymId, gym['name'] as String? ?? '');
+        },
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, WidgetRef ref, Map<String, dynamic> u,
+      String? gymId, String gymName) {
+    final role = (u['role'] as String?) ?? 'player';
+    final isPlayer = role == 'player';
+    final active = u['isActive'] as bool? ?? true;
+    final frozen = u['isFrozen'] == true;
+    final end = _date(u['subscriptionEnd']);
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        SaHero(
+          title: saUserName(u),
+          subtitle: [saRoleLabel(role), if (gymName.isNotEmpty) gymName].join(' · '),
+          trailing: IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          child: Wrap(spacing: 2.w, runSpacing: 0.8.h, children: [
+            if (!active) const SaPill('موقوف', color: Colors.white),
+            if (frozen) const SaPill('مجمّد', color: Colors.white),
+            if (u['proFoodScan'] == true || u['proFormCheck'] == true)
+              const SaPill('PRO', color: Ax.orange),
+            if ((u['email'] as String? ?? '').isNotEmpty)
+              SaPill('⁦${u['email']}⁩', color: Ax.onHeroMuted),
+            if ((u['phone'] as String? ?? '').isNotEmpty)
+              SaPill('⁦${u['phone']}⁩', color: Ax.onHeroMuted),
+          ]),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 6.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ── Quick actions ──────────────────────────────────────────
+              const SaSectionTitle('إجراءات سريعة'),
+              SaCard(children: [
+                SaTile(
+                  icon: Icons.notifications_active_rounded,
+                  title: 'ابعتله إشعار',
+                  color: Ax.orangeText,
+                  onTap: () => _notify(context, u, me?.uid ?? ''),
+                ),
+                SaTile(
+                  icon: Icons.password_rounded,
+                  title: 'كلمة سر مؤقتة جديدة',
+                  subtitle: 'بيغيّرها هو أول ما يدخل',
+                  onTap: () => _resetPassword(context, u),
+                ),
+                SaTile(
+                  icon: Icons.edit_rounded,
+                  title: 'تعديل الاسم والرقم',
+                  onTap: () => _editProfile(context, u, gymId),
+                ),
+              ]),
+
+              // ── Status ─────────────────────────────────────────────────
+              const SaSectionTitle('الحالة'),
+              SaCard(children: [
+                _switch('الحساب فعّال', 'لو طفّيته ما بيقدر يستعمل التطبيق', active,
+                    (v) => _run(context, () => SaActions.setActive(uid, gymId, v))),
+                if (isPlayer)
+                  SaTile(
+                    icon: Icons.ac_unit_rounded,
+                    color: Ax.blueText,
+                    title: frozen ? 'فك التجميد' : 'تجميد الاشتراك',
+                    subtitle: frozen
+                        ? '${u['freezeDays'] ?? ''} يوم · ${u['freezeReason'] ?? ''}'
+                        : 'بيوقف العدّ وبيمدّد نهاية الاشتراك',
+                    onTap: () => frozen
+                        ? _run(context, () => SaActions.unfreeze(uid, gymId))
+                        : _freeze(context, gymId, end),
+                  ),
+              ]),
+
+              // ── Subscription ───────────────────────────────────────────
+              if (isPlayer) ...[
+                const SaSectionTitle('الاشتراك والمدفوعات'),
+                Container(
+                  padding: EdgeInsets.all(4.w),
+                  decoration: Ax.card,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _kv('الخطة', u['subscriptionPlan'] as String? ?? '—'),
+                      _kv('من', _d(_date(u['subscriptionStart']))),
+                      _kv('لحد', _d(end)),
+                      _kv('المجموع', '${_money(u['totalAmount'])} د.أ'),
+                      _kv('المدفوع', '${_money(u['amountPaid'])} د.أ'),
+                      _kv('المتبقّي', '${_money(u['amountRemaining'])} د.أ',
+                          color: ((u['amountRemaining'] as num?) ?? 0) > 0
+                              ? Ax.danger
+                              : null),
+                      SizedBox(height: 1.h),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              _editSubscription(context, ref, u, gymId, me?.uid ?? ''),
+                          child: const Text('تعديل الاشتراك / تسجيل دفعة'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                _payments(ref),
+              ],
+
+              // ── Features ───────────────────────────────────────────────
+              const SaSectionTitle('الميزات'),
+              SaCard(children: [
+                _switch('ماسح الطعام (PRO)', null, u['proFoodScan'] == true,
+                    (v) => _run(context, () => SaActions.setFlag(uid, 'proFoodScan', v))),
+                _switch('فاحص الأداء (PRO)', null, u['proFormCheck'] == true,
+                    (v) => _run(context, () => SaActions.setFlag(uid, 'proFormCheck', v))),
+                _switch('إيقاف الإعلانات', null, u['adsDisabled'] == true,
+                    (v) => _run(context, () => SaActions.setFlag(uid, 'adsDisabled', v))),
+              ]),
+
+              // ── Role, coach ────────────────────────────────────────────
+              const SaSectionTitle('الدور والمدرب'),
+              SaCard(children: [
+                SaTile(
+                  icon: Icons.badge_rounded,
+                  title: 'الدور',
+                  subtitle: saRoleLabel(role),
+                  onTap: () => _changeRole(context, gymId, role),
+                ),
+                if (isPlayer)
+                  SaTile(
+                    icon: Icons.sports_rounded,
+                    title: 'المدرب',
+                    subtitle: (u['assignedCoachName'] as String?)?.isNotEmpty == true
+                        ? u['assignedCoachName'] as String
+                        : 'بدون مدرب',
+                    onTap: gymId == null
+                        ? null
+                        : () => _pickCoach(context, ref, gymId),
+                  ),
+              ]),
+
+              // ── Device ─────────────────────────────────────────────────
+              const SaSectionTitle('الجهاز'),
+              SaCard(children: [
+                if (u['deviceChangeRequested'] == true) ...[
+                  SaTile(
+                    icon: Icons.check_circle_rounded,
+                    color: Ax.goodText,
+                    title: 'وافق على الجهاز الجديد',
+                    onTap: () => _run(context, () => approveDeviceChange(uid)),
+                  ),
+                  SaTile(
+                    icon: Icons.cancel_rounded,
+                    color: Ax.danger,
+                    title: 'ارفض الجهاز الجديد',
+                    onTap: () => _run(context, () => rejectDeviceChange(uid)),
+                  ),
+                ],
+                SaTile(
+                  icon: Icons.phonelink_erase_rounded,
+                  title: 'فك ربط الجهاز',
+                  subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty == true
+                      ? 'أول جهاز بيدخل منه بعدين بينربط'
+                      : 'مش مربوط بجهاز',
+                  onTap: () async {
+                    if (await _confirm(context, 'فك ربط الجهاز؟',
+                        'أول جهاز بيسجّل دخول بهالحساب بعدين رح ينربط فيه.')) {
+                      if (context.mounted) {
+                        await _run(context, () => resetDeviceBinding(uid));
+                      }
+                    }
+                  },
+                ),
+              ]),
+
+              // ── Danger ─────────────────────────────────────────────────
+              const SaSectionTitle('منطقة الخطر'),
+              SaCard(children: [
+                SaTile(
+                  icon: Icons.delete_forever_rounded,
+                  color: Ax.danger,
+                  title: 'حذف الحساب',
+                  subtitle: 'بيوقف دخوله وبيحرّر إيميله ورقمه — المدفوعات بتضل',
+                  onTap: gymId == null
+                      ? null
+                      : () => _delete(context, gymId, u),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Pieces ──────────────────────────────────────────────────────────────
+
+  Widget _kv(String k, String v, {Color? color}) => Padding(
+    padding: EdgeInsets.only(bottom: 0.6.h),
+    child: Row(children: [
+      SizedBox(
+          width: 22.w,
+          child: Text(k, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted))),
+      Expanded(
+        child: Text(v,
+            style: TextStyle(
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w800,
+                color: color ?? Ax.ink)),
+      ),
+    ]),
+  );
+
+  Widget _switch(String title, String? sub, bool value, ValueChanged<bool> onChanged) =>
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.6.h),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink)),
+                if (sub != null)
+                  Text(sub, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeTrackColor: Ax.orange,
+            onChanged: onChanged,
+          ),
+        ]),
+      );
+
+  Widget _payments(WidgetRef ref) {
+    final list = ref.watch(_saPaymentsProvider(uid)).asData?.value ?? const [];
+    if (list.isEmpty) return const SizedBox.shrink();
+    return SaCard(children: [
+      for (final p in list)
+        SaTile(
+          icon: Icons.payments_rounded,
+          color: Ax.goodText,
+          title: '${_money(p['amount'])} د.أ · ${p['planName'] ?? ''}',
+          subtitle:
+              '${_d(_date(p['paymentDate']) ?? _date(p['createdAt']))} · ${p['paymentMethod'] ?? ''}',
+        ),
+    ]);
+  }
+
+  // ── Dialogs ─────────────────────────────────────────────────────────────
+
+  Future<void> _notify(
+      BuildContext context, Map<String, dynamic> u, String me) async {
+    final t = TextEditingController();
+    final b = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('إشعار لـ ${saUserName(u)}'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: t, decoration: const InputDecoration(labelText: 'العنوان')),
+          TextField(
+              controller: b,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'النص')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت')),
+        ],
+      ),
+    );
+    if (ok == true && t.text.trim().isNotEmpty && context.mounted) {
+      await _run(context, () => SaActions.notify(uid, t.text, b.text, senderUid: me),
+          ok: 'انبعت ✅');
+    }
+  }
+
+  Future<void> _resetPassword(BuildContext context, Map<String, dynamic> u) async {
+    if (!await _confirm(context, 'كلمة سر جديدة؟',
+        'رح تنعمل كلمة سر مؤقتة، والحالية بتوقف تشتغل.')) {
+      return;
+    }
+    try {
+      final (pw, email) = await SaActions.resetPassword(uid);
+      await Clipboard.setData(ClipboardData(text: pw));
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('كلمة السر الجديدة'),
+          content: SelectableText(
+              'الإيميل: ${email.isEmpty ? (u['email'] ?? '') : email}\nكلمة السر: $pw\n\n(انسخت كلمة السر)'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('تمام')),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+    }
+  }
+
+  Future<void> _editProfile(
+      BuildContext context, Map<String, dynamic> u, String? gymId) async {
+    final f = TextEditingController(text: u['firstName'] as String? ?? '');
+    final l = TextEditingController(text: u['lastName'] as String? ?? '');
+    final p = TextEditingController(text: u['phone'] as String? ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تعديل'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: f, decoration: const InputDecoration(labelText: 'الاسم الأول')),
+          TextField(controller: l, decoration: const InputDecoration(labelText: 'اسم العائلة')),
+          TextField(
+              controller: p,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await _run(context,
+          () => SaActions.editProfile(uid, gymId,
+              firstName: f.text, lastName: l.text, phone: p.text));
+    }
+  }
+
+  Future<void> _freeze(BuildContext context, String? gymId, DateTime? end) async {
+    final days = TextEditingController(text: '7');
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تجميد الاشتراك'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              controller: days,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'كم يوم')),
+          TextField(controller: reason, decoration: const InputDecoration(labelText: 'السبب')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('جمّد')),
+        ],
+      ),
+    );
+    final n = int.tryParse(days.text.trim()) ?? 0;
+    if (ok == true && n > 0 && context.mounted) {
+      await _run(context,
+          () => SaActions.freeze(uid, gymId, days: n, reason: reason.text, currentEnd: end));
+    }
+  }
+
+  Future<void> _editSubscription(BuildContext context, WidgetRef ref,
+      Map<String, dynamic> u, String? gymId, String me) async {
+    final plan = TextEditingController(text: u['subscriptionPlan'] as String? ?? '');
+    final total = TextEditingController(text: _money(u['totalAmount']));
+    final paid = TextEditingController(text: _money(u['amountPaid']));
+    var start = _date(u['subscriptionStart']) ?? DateTime.now();
+    var end = _date(u['subscriptionEnd']) ?? DateTime.now().add(const Duration(days: 30));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('الاشتراك'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: plan, decoration: const InputDecoration(labelText: 'اسم الخطة')),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('من'),
+                trailing: Text(_d(start)),
+                onTap: () async {
+                  final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: start,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035));
+                  if (d != null) setD(() => start = d);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('لحد'),
+                trailing: Text(_d(end)),
+                onTap: () async {
+                  final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: end,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035));
+                  if (d != null) setD(() => end = d);
+                },
+              ),
+              TextField(
+                  controller: total,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'المجموع (د.أ)')),
+              TextField(
+                  controller: paid,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                      labelText: 'المدفوع لحد هلأ (د.أ)',
+                      helperText: 'إذا زاد عن قبل بتنسجّل دفعة بالفرق')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _run(context, () => ref.read(adminRepositoryProvider).updatePlayerSubscription(
+          playerUid: uid,
+          plan: plan.text.trim(),
+          startDate: start,
+          endDate: end,
+          totalAmount: double.tryParse(total.text.trim()) ?? 0,
+          amountPaid: double.tryParse(paid.text.trim()) ?? 0,
+          paymentMethod: 'cash',
+          gymId: gymId ?? '',
+          playerName: saUserName(u),
+          registeredByUid: me,
+        ));
+  }
+
+  Future<void> _changeRole(BuildContext context, String? gymId, String current) async {
+    const roles = {
+      'player': 'لاعب',
+      'coach': 'مدرب',
+      'admin': 'أدمن نادي',
+      'owner': 'صاحب نادي',
+    };
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final e in roles.entries)
+            ListTile(
+              title: Text(e.value),
+              trailing: e.key == current
+                  ? const Icon(Icons.check_rounded, color: Ax.orangeText)
+                  : null,
+              onTap: () => Navigator.pop(ctx, e.key),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    if (await _confirm(context, 'تغيير الدور؟',
+        'من ${roles[current] ?? current} إلى ${roles[picked]}. الصلاحيات بتتغيّر فوراً.')) {
+      if (context.mounted) {
+        await _run(context, () => SaActions.setRole(uid, gymId, picked));
+      }
+    }
+  }
+
+  Future<void> _pickCoach(BuildContext context, WidgetRef ref, String gymId) async {
+    final coaches = await ref.read(gymCoachesStreamProvider(gymId).future);
+    if (!context.mounted) return;
+    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(
+            title: const Text('بدون مدرب'),
+            onTap: () => Navigator.pop(ctx, const <String, dynamic>{'uid': ''}),
+          ),
+          for (final c in coaches)
+            ListTile(
+              title: Text(saUserName(c)),
+              onTap: () => Navigator.pop(ctx, c),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    final coachUid = picked['uid'] as String? ?? '';
+    await _run(context, () => SaActions.assignCoach(uid, gymId,
+        coachUid: coachUid, coachName: coachUid.isEmpty ? '' : saUserName(picked)));
+  }
+
+  Future<void> _delete(BuildContext context, String gymId, Map<String, dynamic> u) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف الحساب'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${saUserName(u)} ما رح يقدر يدخل أبداً، وإيميله ورقمه بيتحرّروا. '
+              'اكتب «حذف» للتأكيد.'),
+          TextField(controller: ctrl),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim() == 'حذف'),
+            child: const Text('احذف', style: TextStyle(color: Ax.danger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _run(context,
+        () => SaActions.deleteAccount(
+            gymId: gymId, uid: uid, email: u['email'] as String? ?? ''),
+        ok: 'انحذف الحساب');
+    if (context.mounted) Navigator.of(context).maybePop();
+  }
+}
