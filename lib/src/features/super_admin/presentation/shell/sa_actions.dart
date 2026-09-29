@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
@@ -104,9 +106,8 @@ class SaActions {
   /// Returns (password, the email they sign in with).
   static Future<(String, String)> resetPassword(String uid) async {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-    final r = DateTime.now().microsecondsSinceEpoch;
-    final pw = List.generate(
-        10, (i) => chars[(r ~/ (i + 1) * 7919 + i * 131) % chars.length]).join();
+    final r = Random.secure();
+    final pw = List.generate(10, (_) => chars[r.nextInt(chars.length)]).join();
     final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
         .httpsCallable('updatePlayerPassword')
         .call({'targetUid': uid, 'newPassword': pw, 'temporary': true});
