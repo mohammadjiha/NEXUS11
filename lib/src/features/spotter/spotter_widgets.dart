@@ -10,6 +10,7 @@ import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
 import '../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../user/models/user_model.dart';
+import 'gym_location_picker_screen.dart';
 import 'spotter_service.dart';
 
 bool _isStaff(UserModel? u) =>
@@ -784,73 +785,10 @@ class SpotRequestScreen extends ConsumerWidget {
   }
 }
 
-/// For the gym owner: set the gym's location for Spotter by standing inside.
-class GymLocationTile extends ConsumerStatefulWidget {
+/// For the gym owner: place the gym on a map and draw its circle.
+class GymLocationTile extends StatelessWidget {
   const GymLocationTile({super.key, required this.gymId});
   final String gymId;
-
-  @override
-  ConsumerState<GymLocationTile> createState() => _GymLocationTileState();
-}
-
-class _GymLocationTileState extends ConsumerState<GymLocationTile> {
-  bool _busy = false;
-  double _radius = 150;
-
-  Future<void> _set() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(L.t('Set gym location', 'تحديد موقع النادي')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(L.t(
-                'Stand inside the gym (in the middle if you can). Your '
-                    'current position becomes the gym\'s location for spot '
-                    'requests.',
-                'اوقف جوّا النادي (بالنص إذا بتقدر). موقعك الحالي رح يصير موقع '
-                    'النادي لطلبات المساندة.',
-              )),
-              SizedBox(height: 1.6.h),
-              Text(L.t('Radius: ${_radius.round()} m',
-                  'نصف القطر: ${_radius.round()} متر')),
-              Slider(
-                value: _radius,
-                min: 50,
-                max: 400,
-                divisions: 14,
-                onChanged: (v) => setD(() => _radius = v),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L.t('Cancel', 'إلغاء')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L.t('Use my location', 'استخدم موقعي')),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    final c = await SpotterService.setGymLocationHere(widget.gymId, _radius);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    AppSnackbar.auto(
-      context,
-      c.inside
-          ? L.t('Gym location saved ✅', 'انحفظ موقع النادي ✅')
-          : c.message,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -865,18 +803,16 @@ class _GymLocationTileState extends ConsumerState<GymLocationTile> {
         ),
       ),
       subtitle: Text(
-        L.t('Members must be inside it to ask or help',
-            'اللاعب لازم يكون جوّاه ليطلب أو يساعد'),
+        L.t('Set it on the map — members must be inside the circle',
+            'حدّده على الخريطة — اللاعب لازم يكون جوّا الدائرة'),
         style: TextStyle(color: Colors.white54, fontSize: 12.sp),
       ),
-      trailing: _busy
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.chevron_right_rounded, color: Colors.white38),
-      onTap: _busy ? null : _set,
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => GymLocationPickerScreen(gymId: gymId),
+        ),
+      ),
     );
   }
 }
