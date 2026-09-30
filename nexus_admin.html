@@ -3457,6 +3457,10 @@ window.doCreateVendor = async function doCreateVendor() {
         body: JSON.stringify({ data: {
           name, email,
           phone: val('vd-phone'),
+          // The kitchen's phone is also its SMS sign-in («دخول المطبخ»).
+          // Must not already belong to another account (a player's, or your
+          // own) — the function refuses it with a clear message.
+          loginPhone: val('vd-phone'),
           description: val('vd-desc'),
           areas: val('vd-areas').split(',').map(a=>a.trim()).filter(Boolean),
           commissionPercent: Number(val('vd-comm')||0),
@@ -3504,8 +3508,11 @@ window.doCreateVendor = async function doCreateVendor() {
         '<b>كيف يدخل المطبخ:</b><br>' +
         '1. ينزّل تطبيق NEXUS<br>' +
         '2. في خانة <b>كود النادي</b> يكتب: <code style="background:#0006;padding:2px 8px;border-radius:5px;font-weight:800;user-select:all">' + esc(r.joinCode || '111111') + '</code><br>' +
-        '3. يدخل بالبريد وكلمة المرور أعلاه<br>' +
-        '4. سيُطلب منه تغيير كلمة المرور فوراً' +
+        (r.loginPhone
+          ? '3. يكتب رقمه <b>' + esc(r.loginPhone) + '</b> وبيوصله رمز SMS — أو يدخل بالبريد وكلمة المرور أعلاه<br>' +
+            '4. بيعبّي بيانات المطبخ والقائمة ويبعتها للمراجعة، وبتفعّله من صفحة المطابخ'
+          : '3. يدخل بالبريد وكلمة المرور أعلاه<br>' +
+            '4. سيُطلب منه تغيير كلمة المرور فوراً') +
       '</div>' +
       '<button onclick="copyVendorHandover(this)" data-email="' + esc(r.email) + '" data-pass="' + esc(r.password) + '" data-code="' + esc(r.joinCode || '111111') + '" ' +
         'style="margin-top:12px;width:100%;padding:11px;background:var(--orange);border:none;border-radius:9px;color:#111;font-size:14px;font-weight:800;cursor:pointer">' +

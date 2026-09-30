@@ -27,7 +27,7 @@ class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   ConsumerState<ExerciseDetailsScreen> createState() =>
       _ExerciseDetailsScreenState();
 }
-
+//+962796598748
 class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   // ── Type scale ────────────────────────────────────────────────────────────
   //

@@ -316,8 +316,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               : FirebaseAuthErrorMapper.toMessage(context, error);
         } else if (error is DeviceLockedException) {
           message = 'device_locked_message'.tr(context);
+        } else if (error is FirebaseAuthException && error.code == 'wrong-gym') {
+          message = L.t(
+            'This account does not belong to the gym code you entered. Go back and enter the right code.',
+            'هالحساب مش تابع لكود النادي يلي كتبته. ارجع واكتب الكود الصح.',
+          );
+        } else if (error is FirebaseAuthException &&
+            error.code == 'email-not-verified') {
+          message = L.t(
+            'Please verify your email first — check your inbox.',
+            'أكّد بريدك الإلكتروني أول — شوف رسائلك.',
+          );
         } else {
-          message = FirebaseAuthErrorMapper.toMessage(context, error);
+          final key = FirebaseAuthErrorMapper.toKey(error);
+          // An unknown failure says what it was, so it can be traced
+          // instead of guessed.
+          message = key == 'auth_unexpected_error'
+              ? '${key.tr(context)} (${error is FirebaseException ? error.code : error.runtimeType})'
+              : key.tr(context);
         }
 
         ScaffoldMessenger.of(context).showSnackBar(

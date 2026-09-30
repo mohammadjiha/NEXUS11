@@ -171,6 +171,10 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
       // pushed route is popped, which is not something this handler waits for.
       // Saying so explicitly is what tells the analyzer — and the next reader
       // — that the Future is dropped deliberately.
+      // A gym code typed earlier in this session must not follow a kitchen
+      // to its sign-in: login would demand that gym and sign it back out.
+      ref.read(pendingGymIdProvider.notifier).set(null);
+      ref.read(pendingGymCodeProvider.notifier).set(null);
       // go, not push: nothing from the sign-in pages may sit underneath
       // the kitchen's phone sign-in. /onboarding_gym is an auth path, and
       // a refresh that re-ran the redirect for it sent the freshly
@@ -204,7 +208,11 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
           // attaching a kitchen to a club is what this design exists to stop.
           // Kitchens sign in with their phone + SMS code; the screen links to
           // email login for kitchens created with an email.
-          // go, not push: nothing from the sign-in pages may sit underneath
+          // A gym code typed earlier in this session must not follow a kitchen
+      // to its sign-in: login would demand that gym and sign it back out.
+      ref.read(pendingGymIdProvider.notifier).set(null);
+      ref.read(pendingGymCodeProvider.notifier).set(null);
+      // go, not push: nothing from the sign-in pages may sit underneath
       // the kitchen's phone sign-in. /onboarding_gym is an auth path, and
       // a refresh that re-ran the redirect for it sent the freshly
       // signed-in account to its own home for a moment.
