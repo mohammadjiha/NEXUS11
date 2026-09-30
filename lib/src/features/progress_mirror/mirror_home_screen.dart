@@ -54,16 +54,6 @@ class MirrorHomeScreen extends ConsumerWidget {
                       : _body(context, ref, owner, photos),
         ),
       ]),
-      floatingActionButton: coachView
-          ? null
-          : FloatingActionButton.extended(
-              backgroundColor: Ax.orange,
-              foregroundColor: Colors.white,
-              onPressed: () => _capture(context, photos),
-              icon: const Icon(Icons.photo_camera_rounded),
-              label: Text('صورة الأسبوع',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900)),
-            ),
     );
   }
 
@@ -105,6 +95,22 @@ class MirrorHomeScreen extends ConsumerWidget {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14.5.sp, color: Ax.muted, height: 1.6),
         ),
+        if (!coachView) ...[
+          SizedBox(height: 3.h),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Ax.orange,
+                padding: EdgeInsets.symmetric(vertical: 1.8.h),
+              ),
+              onPressed: () => _capture(context, const []),
+              icon: const Icon(Icons.photo_camera_rounded),
+              label: Text('صوّر أول صورة',
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
+            ),
+          ),
+        ],
       ]),
     ),
   );
@@ -121,6 +127,29 @@ class MirrorHomeScreen extends ConsumerWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
       children: [
+        if (!coachView) ...[
+          GestureDetector(
+            onTap: () => _capture(context, photos),
+            child: Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                color: Ax.orange,
+                borderRadius: BorderRadius.circular(4.w),
+                boxShadow: Ax.orangeShadow,
+              ),
+              child: Row(children: [
+                Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 22.sp),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Text('أضف صورة هالأسبوع',
+                      style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
+                ),
+                Icon(Icons.chevron_left_rounded, color: Colors.white, size: 20.sp),
+              ]),
+            ),
+          ),
+          SizedBox(height: 1.6.h),
+        ],
         if (photos.length >= 2)
           GestureDetector(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
