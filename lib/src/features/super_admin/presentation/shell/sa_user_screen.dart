@@ -10,6 +10,7 @@ import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
+import 'sa_attendance.dart';
 import 'sa_ui.dart';
 
 /// One person, with everything the Super Admin can do to them.
@@ -217,6 +218,9 @@ Expanded(child: ListView(
               ],
 
               // ── Features ───────────────────────────────────────────────
+              if (isPlayer && (gymId ?? '').isNotEmpty)
+                SaPlayerAttendance(gymId: gymId!, uid: uid),
+
               const SaSectionTitle('الميزات'),
               SaCard(children: [
                 _switch('ماسح الطعام (PRO)', null, u['proFoodScan'] == true,

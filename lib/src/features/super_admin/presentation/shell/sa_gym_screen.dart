@@ -11,6 +11,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../spotter/gym_location_picker_screen.dart';
 import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
+import 'sa_attendance.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -176,6 +177,8 @@ Expanded(child: CustomScrollView(
                 onTap: () => _edit(g),
               ),
             ]),
+
+            SaGymAttendanceToday(gymId: _id),
 
             SaSectionTitle('الأشخاص (${people.length})'),
             TextField(
