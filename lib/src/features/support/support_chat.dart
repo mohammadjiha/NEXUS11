@@ -445,7 +445,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       ),
       child: Row(children: [
         IconButton(
-          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+          // arrow_back mirrors itself in Arabic (points right = back).
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         SizedBox(width: 1.w),
