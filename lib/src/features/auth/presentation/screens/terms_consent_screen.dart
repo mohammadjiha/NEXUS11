@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 
@@ -25,13 +26,6 @@ class TermsConsentScreen extends StatefulWidget {
 
 class _TermsConsentScreenState extends State<TermsConsentScreen> {
   static const String _termsVersion = '1.0';
-
-  static const _bg = Color(0xFFF5F5F7);
-  static const _card = Colors.white;
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _line = Color(0xFFE5E5EA);
-  static const _blue = Color(0xFF007AFF);
 
   bool _agreed = false;
   bool _saving = false;
@@ -87,88 +81,138 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: _bg,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(6.w, 4.h, 6.w, 2.h),
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 20.w,
-                        height: 20.w,
+        backgroundColor: Ax.ground,
+        body: Column(
+          children: [
+            // ── Pinned navy header ────────────────────────────────────────
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Ax.hero,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(6.w, 3.h, 6.w, 3.4.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 15.w,
+                        height: 15.w,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF007AFF), Color(0xFF0A84FF)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(6.w),
+                          color: Ax.orange,
+                          borderRadius: BorderRadius.circular(4.5.w),
+                          boxShadow: Ax.orangeShadow,
                         ),
                         child: Icon(Icons.verified_user_rounded,
-                            color: Colors.white, size: 11.w),
+                            color: Colors.white, size: 8.w),
+                      ),
+                      SizedBox(height: 2.2.h),
+                      Text(
+                        L.t('Welcome to NEXUS', 'مرحباً بك في NEXUS'),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24.sp,
+                          fontWeight: FontWeight.w900,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      Text(
+                        L.t(
+                            'Before you continue, please review and accept the following. You only need to do this once.',
+                            'قبل المتابعة، الرجاء الاطّلاع والموافقة على التالي. تحتاج تعملها مرة واحدة فقط.'),
+                        style: TextStyle(
+                          color: Ax.onHeroMuted,
+                          fontSize: 14.5.sp,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Documents + consent ───────────────────────────────────────
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(5.w, 2.6.h, 5.w, 2.h),
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 1.2.h, right: 1.w, left: 1.w),
+                    child: Text(
+                      L.t('Read before agreeing', 'اقرأ قبل الموافقة'),
+                      style: TextStyle(
+                        color: Ax.inkSoft,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 2.5.h),
-                    Text(
-                      L.t('Welcome to NEXUS', 'مرحباً بك في NEXUS'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: _ink,
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w900),
+                  ),
+                  Container(
+                    decoration: Ax.card,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        _linkRow(
+                          icon: Icons.description_rounded,
+                          label: L.t('Terms of Use', 'شروط الاستخدام'),
+                          hint: L.t('How NEXUS may be used', 'قواعد استخدام التطبيق'),
+                          onTap: () => _openUrl('https://nexusjo.fit/terms'),
+                        ),
+                        const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
+                        _linkRow(
+                          icon: Icons.privacy_tip_rounded,
+                          label: L.t('Privacy Policy', 'سياسة الخصوصية'),
+                          hint: L.t('What we keep and why', 'شو منحفظ من بياناتك وليش'),
+                          onTap: () => _openUrl('https://nexusjo.fit/privacy'),
+                        ),
+                        const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
+                        _linkRow(
+                          icon: Icons.copyright_rounded,
+                          label: L.t('Copyright', 'حقوق النشر'),
+                          hint: L.t('Content ownership', 'ملكية المحتوى'),
+                          onTap: () => _openUrl('https://nexusjo.fit'),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 1.h),
-                    Text(
-                      L.t(
-                          'Before you continue, please review and accept the following. You only need to do this once.',
-                          'قبل المتابعة، الرجاء الاطّلاع والموافقة على التالي. تحتاج تعملها مرة واحدة فقط.'),
-                      textAlign: TextAlign.center,
-                      style:
-                          TextStyle(color: _ink2, fontSize: 13.sp, height: 1.5),
-                    ),
-                    SizedBox(height: 3.h),
-                    _linkRow(
-                      icon: Icons.description_rounded,
-                      color: const Color(0xFF5B3FBF),
-                      label: L.t('Terms of Use', 'شروط الاستخدام'),
-                      onTap: () => _openUrl('https://nexusjo.fit/terms'),
-                    ),
-                    _linkRow(
-                      icon: Icons.privacy_tip_rounded,
-                      color: const Color(0xFF34C759),
-                      label: L.t('Privacy Policy', 'سياسة الخصوصية'),
-                      onTap: () => _openUrl('https://nexusjo.fit/privacy'),
-                    ),
-                    _linkRow(
-                      icon: Icons.copyright_rounded,
-                      color: const Color(0xFFFF9500),
-                      label: L.t('Copyright', 'حقوق النشر'),
-                      onTap: () => _openUrl('https://nexusjo.fit'),
-                    ),
-                    SizedBox(height: 2.h),
-                    // Agree checkbox
-                    GestureDetector(
-                      onTap: () => setState(() => _agreed = !_agreed),
-                      behavior: HitTestBehavior.opaque,
+                  ),
+                  SizedBox(height: 2.2.h),
+
+                  // Agree checkbox — the whole card is the tap target.
+                  GestureDetector(
+                    onTap: () => setState(() => _agreed = !_agreed),
+                    behavior: HitTestBehavior.opaque,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: EdgeInsets.all(4.w),
+                      decoration: BoxDecoration(
+                        color: _agreed ? Ax.orangeBg : Ax.surface,
+                        borderRadius: BorderRadius.circular(4.w),
+                        border: Border.all(
+                          color: _agreed ? Ax.orange : Ax.line,
+                          width: _agreed ? 1.6 : 1,
+                        ),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 6.w,
-                            height: 6.w,
-                            margin: EdgeInsets.only(top: 0.4.h),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 7.w,
+                            height: 7.w,
                             decoration: BoxDecoration(
-                              color: _agreed ? _blue : _card,
-                              borderRadius: BorderRadius.circular(1.5.w),
+                              color: _agreed ? Ax.orange : Ax.surface,
+                              borderRadius: BorderRadius.circular(2.w),
                               border: Border.all(
-                                  color: _agreed ? _blue : _line, width: 1.5),
+                                  color: _agreed ? Ax.orange : Ax.faint, width: 1.8),
                             ),
                             child: _agreed
-                                ? const Icon(Icons.check_rounded,
-                                    color: Colors.white, size: 18)
+                                ? Icon(Icons.check_rounded,
+                                    color: Colors.white, size: 5.w)
                                 : null,
                           ),
                           SizedBox(width: 3.w),
@@ -178,62 +222,72 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                                   'I have read and agree to the Terms of Use, Privacy Policy and Copyright.',
                                   'قرأت وأوافق على شروط الاستخدام وسياسة الخصوصية وحقوق النشر.'),
                               style: TextStyle(
-                                  color: _ink,
-                                  fontSize: 13.sp,
-                                  height: 1.5,
-                                  fontWeight: FontWeight.w600),
+                                color: Ax.ink,
+                                fontSize: 14.5.sp,
+                                height: 1.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              // Actions
-              Padding(
-                padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 2.h),
+            ),
+
+            // ── Actions ───────────────────────────────────────────────────
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 1.5.h),
                 child: Column(
                   children: [
                     SizedBox(
                       width: double.infinity,
+                      height: 6.8.h,
                       child: ElevatedButton(
                         onPressed: (!_agreed || _saving) ? null : _accept,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _blue,
-                          disabledBackgroundColor:
-                              _blue.withValues(alpha: 0.4),
+                          backgroundColor: Ax.orange,
+                          disabledBackgroundColor: Ax.fill,
                           foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 1.9.h),
+                          disabledForegroundColor: Ax.faint,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(3.w)),
+                              borderRadius: BorderRadius.circular(4.w)),
                         ),
                         child: _saving
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
                                 child: CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 2))
+                                    color: Colors.white, strokeWidth: 2.5))
                             : Text(
                                 L.t('Agree & Continue', 'موافق ومتابعة'),
                                 style: TextStyle(
-                                    fontSize: 15.sp,
-                                    fontWeight: FontWeight.w800)),
+                                    fontSize: 16.5.sp,
+                                    fontWeight: FontWeight.w900)),
                       ),
                     ),
-                    SizedBox(height: 1.h),
+                    SizedBox(height: 0.6.h),
                     TextButton(
                       onPressed: _saving ? null : _declineAndSignOut,
                       child: Text(
                         L.t('Decline and sign out', 'رفض وتسجيل الخروج'),
-                        style: TextStyle(color: _ink2, fontSize: 13.sp),
+                        style: TextStyle(
+                          color: Ax.muted,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -241,46 +295,45 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
 
   Widget _linkRow({
     required IconData icon,
-    required Color color,
     required String label,
+    required String hint,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 1.5.h),
-      child: Material(
-        color: _card,
-        borderRadius: BorderRadius.circular(3.w),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(3.w),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(3.w),
-              border: Border.all(color: _line),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 10.w,
-                  height: 10.w,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(2.5.w),
-                  ),
-                  child: Icon(icon, color: color, size: 19.sp),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(
+                  color: Ax.orangeBg,
+                  borderRadius: BorderRadius.circular(3.w),
                 ),
-                SizedBox(width: 4.w),
-                Expanded(
-                  child: Text(label,
-                      style: TextStyle(
-                          color: _ink,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w700)),
+                child: Icon(icon, color: Ax.orangeText, size: 6.w),
+              ),
+              SizedBox(width: 3.5.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: TextStyle(
+                            color: Ax.ink,
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.w800)),
+                    SizedBox(height: 0.2.h),
+                    Text(hint,
+                        style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+                  ],
                 ),
-                Icon(Icons.open_in_new_rounded, color: _ink2, size: 16.sp),
-              ],
-            ),
+              ),
+              Icon(Icons.open_in_new_rounded, color: Ax.muted, size: 5.w),
+            ],
           ),
         ),
       ),
