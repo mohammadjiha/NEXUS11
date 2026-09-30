@@ -346,8 +346,10 @@ Expanded(child: CustomScrollView(
                     child: Container(
                       decoration: Ax.card,
                       child: SaTile(
-                        icon: Icons.fitness_center_rounded,
-                        color: active ? Ax.ink : Ax.danger,
+                        // The diagonal dumbbell read as two arrows at this
+                        // size; a building matches the الأندية tab icon.
+                        icon: Icons.apartment_rounded,
+                        color: active ? Ax.orangeText : Ax.danger,
                         title: g['name'] as String? ?? id,
                         subtitle: [
                           if ((g['city'] as String? ?? '').isNotEmpty) g['city'],
@@ -706,7 +708,7 @@ Expanded(child: ListView(
                   onTap: () => _push(context, const SaTemplatesScreen()),
                 ),
                 SaTile(
-                  icon: Icons.fitness_center_rounded,
+                  icon: Icons.menu_book_rounded,
                   title: 'مكتبة التمارين',
                   subtitle: 'الأسماء بالعربي، الفيديوهات، أسماء البحث',
                   color: Ax.orangeText,
