@@ -76,8 +76,23 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
         return L.t('The code expired — send a new one', 'الرمز انتهى، ابعت واحد جديد');
       case 'network-request-failed':
         return L.t('No connection', 'ما في إنترنت');
+      case 'invalid-app-credential':
+      case 'app-not-authorized':
+      case 'missing-client-identifier':
+      case 'missing-recaptcha-token':
+      case 'captcha-check-failed':
+      case 'web-context-cancelled':
+        return L.t(
+          'The app could not be verified to send the SMS on this device (${e.code}).',
+          'التطبيق ما قدر يتحقق من الجهاز عشان يبعت الرسالة (${e.code}).',
+        );
+      case 'operation-not-allowed':
+        return L.t('Phone sign-in is turned off in Firebase (${e.code}).',
+            'الدخول بالهاتف مش مفعّل بـ Firebase (${e.code}).');
       default:
-        return L.t('Something went wrong, try again', 'صار خطأ، جرّب كمان مرة');
+        // The code is shown so a failure can be traced instead of guessed.
+        return L.t('Something went wrong (${e.code}) — try again',
+            'صار خطأ (${e.code})، جرّب كمان مرة');
     }
   }
 
@@ -116,6 +131,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
       timeout: const Duration(seconds: 60),
       verificationCompleted: _signIn,
       verificationFailed: (e) {
+        debugPrint('[VendorLogin] verificationFailed: ${e.code} ${e.message}');
         if (!mounted) return;
         setState(() {
           _busy = false;
@@ -207,7 +223,8 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
         _busy = false;
         _error = _authError(e);
       });
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[VendorLogin] sign-in failed: $e');
       if (!mounted) return;
       setState(() {
         _busy = false;
