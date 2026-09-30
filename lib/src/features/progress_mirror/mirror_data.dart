@@ -4,8 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/data/auth_repository.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../auth/data/auth_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // مرآة التقدّم — weekly progress photos tied to the progress log.
@@ -155,11 +155,11 @@ class MirrorApi {
       'pose': pose.id,
       'takenAt': FieldValue.serverTimestamp(),
       'storagePath': path,
-      if (weight != null) 'weight': weight,
-      if (waist != null) 'waist': waist,
-      if (chest != null) 'chest': chest,
-      if (arm != null) 'arm': arm,
-      if (hips != null) 'hips': hips,
+      'weight': ?weight,
+      'waist': ?waist,
+      'chest': ?chest,
+      'arm': ?arm,
+      'hips': ?hips,
       'note': note.trim(),
       'sharedWithCoach': share,
     });
@@ -173,7 +173,7 @@ class MirrorApi {
       // The document is gone, so the image is unreachable from the app; a
       // missing file (already deleted) is not an error worth surfacing.
     }
-    _urlCache.remove(p.storagePath);
+    _urlCache.remove(p.storagePath)?.ignore();
   }
 
   static Future<void> deleteAll(String uid, List<MirrorPhoto> all) async {

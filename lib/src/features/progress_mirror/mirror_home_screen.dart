@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -9,7 +10,6 @@ import 'mirror_camera_screen.dart';
 import 'mirror_compare_screen.dart';
 import 'mirror_data.dart';
 import 'mirror_save_screen.dart';
-import '../../../core/localization/app_localizations.dart';
 
 /// مرآة التقدّم. With no [uid] it is the signed-in player's own mirror;
 /// with a [uid] and [coachView] it is a coach's read-only view of what that
@@ -266,7 +266,7 @@ class MirrorHomeScreen extends ConsumerWidget {
                   style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
               subtitle: Text(
                 (coach?.assignedCoachName ?? '').isNotEmpty
-                    ? L.t('Your coach: ${coach!.assignedCoachName}', 'مدربك: ${coach!.assignedCoachName}')
+                    ? L.t('Your coach: ${coach!.assignedCoachName}', 'مدربك: ${coach.assignedCoachName}')
                     : L.t('You have no assigned coach', 'ما عندك مدرب معيّن'),
                 style: TextStyle(fontSize: 13.sp),
               ),
@@ -292,13 +292,13 @@ class MirrorHomeScreen extends ConsumerWidget {
                       final ok = await showDialog<bool>(
                         context: ctx,
                         builder: (d) => AlertDialog(
-                          title: Text(L.t('Delete all photos?', L.t('Delete all photos?', 'تحذف كل الصور؟'))),
+                          title: Text(L.t('Delete all photos?', 'تحذف كل الصور؟')),
                           content: Text(L.t('${photos.length} photos will be deleted for good. Your measurements stay in your log.', '${photos.length} صورة رح تنحذف نهائياً. القياسات بسجلّك بتضل.')),
                           actions: [
-                            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', L.t('No', 'لا')))),
+                            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', 'لا'))),
                             TextButton(
                               onPressed: () => Navigator.pop(d, true),
-                              child: Text(L.t('Delete', L.t('Delete', 'احذف')), style: TextStyle(color: Ax.danger)),
+                              child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Ax.danger)),
                             ),
                           ],
                         ),
@@ -412,12 +412,12 @@ class _PhotoScreen extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (d) => AlertDialog(
-                    title: Text(L.t('Delete this photo?', L.t('Delete this photo?', 'تحذف الصورة؟'))),
+                    title: Text(L.t('Delete this photo?', 'تحذف الصورة؟')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', L.t('No', 'لا')))),
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', 'لا'))),
                       TextButton(
                         onPressed: () => Navigator.pop(d, true),
-                        child: Text(L.t('Delete', L.t('Delete', 'احذف')), style: TextStyle(color: Ax.danger)),
+                        child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Ax.danger)),
                       ),
                     ],
                   ),

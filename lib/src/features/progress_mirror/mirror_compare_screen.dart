@@ -2,9 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
-import '../../../core/localization/app_localizations.dart';
 
 String mirrorDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -29,8 +29,8 @@ class MirrorImage extends StatelessWidget {
       return CachedNetworkImage(
         imageUrl: s.data!,
         fit: fit,
-        placeholder: (_, __) => Container(color: Ax.fill),
-        errorWidget: (_, __, ___) => Container(
+        placeholder: (_, _) => Container(color: Ax.fill),
+        errorWidget: (_, _, _) => Container(
           color: Ax.fill,
           alignment: Alignment.center,
           child: const Icon(Icons.broken_image_rounded, color: Ax.faint),
@@ -101,7 +101,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: widget.photos.length,
-              separatorBuilder: (_, __) => SizedBox(width: 2.w),
+              separatorBuilder: (_, _) => SizedBox(width: 2.w),
               itemBuilder: (_, i) {
                 final p = widget.photos[i];
                 return GestureDetector(
@@ -344,7 +344,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
       decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(99)),
-      child: Text('⁦$s$v⁩ $unit', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+      child: Text('\u2066$s$v\u2069 $unit', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
     );
   }
 

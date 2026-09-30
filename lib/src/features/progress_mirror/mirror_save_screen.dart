@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
 import '../profile/providers/body_metrics_provider.dart';
 import 'mirror_camera_screen.dart';
 import 'mirror_data.dart';
-import '../../../core/localization/app_localizations.dart';
 
 /// After the shot: the numbers and a line that go with it. Weight and waist
 /// also update the body metrics the rest of the app already tracks, so the

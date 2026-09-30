@@ -1,15 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:camera/camera.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
-import '../../../core/localization/app_localizations.dart';
 
 /// What the camera hands back.
 typedef MirrorShot = ({File file, MirrorPose pose});
@@ -187,7 +187,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                 _round(
                   _timer == 0 ? Icons.timer_off_rounded : Icons.timer_rounded,
                   () => setState(() => _timer = _timer == 0 ? 3 : (_timer == 3 ? 10 : 0)),
-                  label: _timer == 0 ? null : L.t('${_timer}s', '${_timer}ث'),
+                  label: _timer == 0 ? null : L.t('${_timer}s', '$_timerث'),
                 ),
                 SizedBox(width: 2.w),
                 if (last != null)
