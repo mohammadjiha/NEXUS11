@@ -321,7 +321,30 @@ class VendorProduct {
     this.category = '',
     this.dailyLimit = 0,
     this.soldOutDates = const [],
+    this.isDraft = false,
+    this.needsReview = false,
+    this.bundleMeals = 0,
+    this.bundleChoices = const [],
   });
+
+  /// Came from a menu import (photo / PDF / text) and has not been completed
+  /// by the kitchen yet: name and price only, no macros or allergens. Always
+  /// hidden (isActive false) until the kitchen fills it in and saves.
+  final bool isDraft;
+
+  /// The recipe (ingredients) changed and the kitchen has not re-confirmed
+  /// calories, macros and allergens since. Hidden from players until it does.
+  final bool needsReview;
+
+  /// A weekly bundle: how many meals per week the player picks (e.g. 5
+  /// lunches). 0 = not a bundle.
+  final int bundleMeals;
+
+  /// The dishes a bundle day may be filled with (vendorProducts ids).
+  /// Empty = any visible single meal of this kitchen.
+  final List<String> bundleChoices;
+
+  bool get isBundle => bundleMeals > 0;
 
   final String id;
   final String vendorId;
@@ -411,6 +434,11 @@ class VendorProduct {
         category: (m['category'] ?? '') as String,
         dailyLimit: (m['dailyLimit'] as num?)?.toInt() ?? 0,
         soldOutDates: ((m['soldOutDates'] as List?) ?? const []).map((e) => '$e').toList(),
+        isDraft: m['isDraft'] == true,
+        needsReview: m['needsReview'] == true,
+        bundleMeals: (m['bundleMeals'] as num?)?.toInt() ?? 0,
+        bundleChoices:
+            ((m['bundleChoices'] as List?) ?? const []).map((e) => '$e').toList(),
       );
 
   Map<String, dynamic> toMap() => {
@@ -433,6 +461,10 @@ class VendorProduct {
     'portion': portion,
     'category': category,
     'dailyLimit': dailyLimit,
+    'isDraft': isDraft,
+    'needsReview': needsReview,
+    'bundleMeals': bundleMeals,
+    'bundleChoices': bundleChoices,
     'createdAt': createdAt == null
         ? FieldValue.serverTimestamp()
         : Timestamp.fromDate(createdAt!),
@@ -690,7 +722,48 @@ class MealOrder {
     this.paymentMethod = 'cash',
     this.allergyAck = false,
     this.cancelReason = '',
+    this.allergyMatches = const [],
+    this.offerId = '',
+    this.schedule = const [],
+    this.daysDone = const [],
   });
+
+  /// Words from the player's allergies that matched this order's dishes at
+  /// checkout — the player saw them in red and confirmed anyway. The kitchen
+  /// sees the same list on the ticket.
+  final List<String> allergyMatches;
+
+  /// Set when the order is a limited end-of-day offer (vendorOffers/{id}).
+  final String offerId;
+
+  /// A weekly bundle's days: one dish per date, which the player may swap or
+  /// skip until that day's last-order time. Empty for a normal order.
+  final List<MealBundleDay> schedule;
+
+  /// Bundle days the kitchen has handed over (dateKeys).
+  final List<String> daysDone;
+
+  bool get isBundle => schedule.isNotEmpty;
+
+  /// [cancelReason] in words. The server writes a short code
+  /// (onMealOrderCreated); anything else is shown as written.
+  String cancelReasonText(bool isAr) => switch (cancelReason) {
+        'closed' => isAr ? 'المطبخ مش مستقبل طلبات هلأ' : 'The kitchen is not taking orders',
+        'closed_today' => isAr ? 'المطبخ مسكّر اليوم' : 'The kitchen is closed today',
+        'after_cutoff' => isAr ? 'انتهى وقت الطلب لليوم' : 'Too late to order today',
+        'full' => isAr ? 'المطبخ وصل حدّه من الطلبات اليوم' : 'The kitchen is fully booked today',
+        'sold_out' => isAr ? 'صنف بطلبك خلص لليوم' : 'A dish in your order sold out today',
+        'offer_over' => isAr ? 'العرض خلص أو انتهى وقته' : 'The offer ran out or ended',
+        _ => cancelReason,
+      };
+
+  /// The bundle day for [dateKey], if it is on and not skipped.
+  MealBundleDay? dayFor(String dateKey) {
+    for (final d in schedule) {
+      if (d.date == dateKey && !d.skipped) return d;
+    }
+    return null;
+  }
 
   /// 'delivery' or 'pickup' (collected from the kitchen).
   final String fulfillment;
@@ -857,6 +930,14 @@ class MealOrder {
     paymentMethod: (m['paymentMethod'] ?? 'cash') as String,
     allergyAck: m['allergyAck'] == true,
     cancelReason: (m['cancelReason'] ?? '') as String,
+    allergyMatches:
+        ((m['allergyMatches'] as List?) ?? const []).map((e) => '$e').toList(),
+    offerId: (m['offerId'] ?? '') as String,
+    schedule: ((m['schedule'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => MealBundleDay.fromMap(Map<String, dynamic>.from(e)))
+        .toList(),
+    daysDone: ((m['daysDone'] as List?) ?? const []).map((e) => '$e').toList(),
   );
 
   Map<String, dynamic> toMap() => {
@@ -883,6 +964,9 @@ class MealOrder {
     'rating': rating,
     'fulfillment': fulfillment,
     'paymentMethod': paymentMethod,
+    if (allergyMatches.isNotEmpty) 'allergyMatches': allergyMatches,
+    if (offerId.isNotEmpty) 'offerId': offerId,
+    if (schedule.isNotEmpty) 'schedule': schedule.map((d) => d.toMap()).toList(),
     if (deliveredAt != null) 'deliveredAt': Timestamp.fromDate(deliveredAt!),
     if (receiptAt != null) 'receiptAt': Timestamp.fromDate(receiptAt!),
     if (disputeNote.isNotEmpty) 'disputeNote': disputeNote,
@@ -914,4 +998,120 @@ int? mealVendorMinutes(String hhmm) {
   final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm.trim());
   if (m == null) return null;
   return int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+}
+
+
+/// One day of a weekly bundle.
+class MealBundleDay {
+  const MealBundleDay({
+    required this.date,
+    required this.productId,
+    required this.productName,
+    this.skipped = false,
+  });
+
+  /// 'yyyy-MM-dd'.
+  final String date;
+  final String productId;
+  final String productName;
+  final bool skipped;
+
+  MealBundleDay copyWith({String? productId, String? productName, bool? skipped}) =>
+      MealBundleDay(
+        date: date,
+        productId: productId ?? this.productId,
+        productName: productName ?? this.productName,
+        skipped: skipped ?? this.skipped,
+      );
+
+  factory MealBundleDay.fromMap(Map<String, dynamic> m) => MealBundleDay(
+        date: '${m['date'] ?? ''}',
+        productId: '${m['productId'] ?? ''}',
+        productName: '${m['productName'] ?? ''}',
+        skipped: m['skipped'] == true,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'date': date,
+        'productId': productId,
+        'productName': productName,
+        'skipped': skipped,
+      };
+}
+
+/// A limited, time-boxed offer: N fresh portions at a special price until a
+/// set time. vendorOffers/{id}. `remaining` is kept by the server
+/// (onMealOrderCreated) — the offer stops by itself at 0 or at [endsAt].
+class VendorOffer {
+  const VendorOffer({
+    required this.id,
+    required this.vendorId,
+    required this.productId,
+    required this.productName,
+    required this.price,
+    required this.originalPrice,
+    required this.quantity,
+    required this.remaining,
+    required this.endsAt,
+    this.productImage = '',
+    this.active = true,
+    this.deliveryEnabled = true,
+    this.pickupEnabled = false,
+  });
+
+  final String id;
+  final String vendorId;
+  final String productId;
+  final String productName;
+  final String productImage;
+  final double price;
+  final double originalPrice;
+  final int quantity;
+  final int remaining;
+  final DateTime? endsAt;
+  final bool active;
+  final bool deliveryEnabled;
+  final bool pickupEnabled;
+
+  bool liveAt(DateTime now) =>
+      active && remaining > 0 && endsAt != null && now.isBefore(endsAt!);
+
+  factory VendorOffer.fromMap(String id, Map<String, dynamic> m) => VendorOffer(
+        id: id,
+        vendorId: '${m['vendorId'] ?? ''}',
+        productId: '${m['productId'] ?? ''}',
+        productName: '${m['productName'] ?? ''}',
+        productImage: '${m['productImage'] ?? ''}',
+        price: _d(m['price']),
+        originalPrice: _d(m['originalPrice']),
+        quantity: (m['quantity'] as num?)?.toInt() ?? 0,
+        remaining: (m['remaining'] as num?)?.toInt() ?? 0,
+        endsAt: _dt(m['endsAt']),
+        active: m['active'] != false,
+        deliveryEnabled: m['deliveryEnabled'] != false,
+        pickupEnabled: m['pickupEnabled'] == true,
+      );
+}
+
+/// Which of a player's allergy words appear in a dish (its allergens or its
+/// ingredients). Arabic-normalised, so «فول سوداني» matches «الفول السوداني»
+/// and «حليب» matches «الحليب». Pure — used at checkout and on the ticket.
+List<String> mealAllergyMatches(String playerAllergies, Iterable<VendorProduct> dishes) {
+  String norm(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي')
+      .replaceAll(RegExp(r'[ً-ْ]'), '')
+      .trim();
+  final words = playerAllergies
+      .split(RegExp(r'[,،;\n/|]+|\s+و\s+'))
+      .map((w) => norm(w).replaceFirst(RegExp(r'^ال'), ''))
+      .where((w) => w.length >= 2)
+      .toSet();
+  if (words.isEmpty) return const [];
+  final hay = dishes
+      .map((p) => norm('${p.allergens.join(' ')} ${p.ingredients} ${p.name}'))
+      .join(' ');
+  return [for (final w in words) if (hay.contains(w)) w];
 }

@@ -9,6 +9,7 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import 'vendor_storefront_screen.dart' show vendorMenuProvider;
 
 /// Everything this player has ordered, and the one screen where they answer
 /// for it.
@@ -163,11 +164,15 @@ class _OrderCard extends StatelessWidget {
               Icons.info_outline_rounded,
               NexusPalette.bad,
               isAr ? 'سبب الإلغاء' : 'Why it was cancelled',
-              order.cancelReason,
+              order.cancelReasonText(isAr),
             ),
 
           // The delivery hand-off, in whichever of its three states this
           // order happens to be.
+          if (order.isBundle &&
+              order.status != MealOrderStatus.cancelled &&
+              order.status != MealOrderStatus.delivered)
+            _BundleBlock(order: order),
           if (order.playerCanConfirm) _ConfirmBlock(order: order),
           if (order.receipt == MealReceipt.disputed) _disputeBlock(isAr),
           if (order.playerCanRate) _RateBlock(order: order),
@@ -784,3 +789,141 @@ final myMealOrdersProvider = StreamProvider.autoDispose<List<MealOrder>>((ref) {
         (s) => s.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
       );
 });
+
+
+// ── Weekly bundle: the days, with swap and skip ─────────────────────────────
+
+final _bundleVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
+  return FirebaseFirestore.instance
+      .collection('vendors')
+      .doc(vid)
+      .snapshots()
+      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+});
+
+/// Each day of the bundle: its dish, handed over / skipped / coming. A coming
+/// day can be swapped for another dish or skipped (and un-skipped) until that
+/// day's last-order time. The rules allow the player exactly this: the same
+/// days, only `schedule` changed.
+class _BundleBlock extends ConsumerStatefulWidget {
+  const _BundleBlock({required this.order});
+  final MealOrder order;
+
+  @override
+  ConsumerState<_BundleBlock> createState() => _BundleBlockState();
+}
+
+class _BundleBlockState extends ConsumerState<_BundleBlock> {
+  bool _busy = false;
+
+  bool _editable(MealBundleDay d, MealVendor? v) {
+    if (widget.order.daysDone.contains(d.date)) return false;
+    final today = mealVendorDayKey(DateTime.now());
+    if (d.date.compareTo(today) > 0) return true;
+    if (d.date != today) return false;
+    final last = v == null
+        ? null
+        : mealVendorMinutes(v.cutoffTime.isNotEmpty ? v.cutoffTime : v.closeTime);
+    final now = DateTime.now();
+    return last == null || now.hour * 60 + now.minute < last;
+  }
+
+  Future<void> _write(List<MealBundleDay> days) async {
+    setState(() => _busy = true);
+    try {
+      await FirebaseFirestore.instance.collection('mealOrders').doc(widget.order.id).update({
+        'schedule': days.map((d) => d.toMap()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, L.isAr ? 'ما انحفظ التعديل' : 'Could not save');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _swap(int i, List<VendorProduct> choices) async {
+    final picked = await showModalBottomSheet<VendorProduct>(
+      context: context,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          for (final c in choices)
+            ListTile(
+              title: Text(c.name, style: TextStyle(fontSize: 15.sp)),
+              subtitle: Text('${c.calories} ${L.isAr ? 'سعرة' : 'kcal'}'),
+              onTap: () => Navigator.pop(ctx, c),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null) return;
+    final days = [...widget.order.schedule];
+    days[i] = days[i].copyWith(productId: picked.id, productName: picked.name, skipped: false);
+    await _write(days);
+  }
+
+  Future<void> _toggleSkip(int i) async {
+    final days = [...widget.order.schedule];
+    days[i] = days[i].copyWith(skipped: !days[i].skipped);
+    await _write(days);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = L.isAr;
+    final v = ref.watch(_bundleVendorProvider(widget.order.vendorId)).asData?.value;
+    final menu = ref.watch(vendorMenuProvider(widget.order.vendorId)).asData?.value ?? const [];
+    final choices = menu.where((p) => !p.isBundle && p.durationDays <= 1).toList();
+    return Container(
+      margin: EdgeInsets.only(top: 1.4.h),
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: NexusPalette.fill,
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(isAr ? 'أيام الباقة' : 'Bundle days',
+            style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900, color: NexusPalette.ink)),
+        SizedBox(height: 0.6.h),
+        for (final (i, d) in widget.order.schedule.indexed)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 0.4.h),
+            child: Row(children: [
+              SizedBox(
+                width: 20.w,
+                child: Text(d.date.substring(5),
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: NexusPalette.ink)),
+              ),
+              Expanded(
+                child: Text(
+                  widget.order.daysDone.contains(d.date)
+                      ? '✓ ${d.productName}'
+                      : (d.skipped ? (isAr ? 'موقوف' : 'Skipped') : d.productName),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    color: d.skipped ? NexusPalette.muted : NexusPalette.ink,
+                    decoration: d.skipped ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+              if (_editable(d, v)) ...[
+                if (!d.skipped)
+                  TextButton(
+                    onPressed: _busy || choices.isEmpty ? null : () => _swap(i, choices),
+                    child: Text(isAr ? 'بدّل' : 'Swap', style: TextStyle(fontSize: 13.sp)),
+                  ),
+                TextButton(
+                  onPressed: _busy ? null : () => _toggleSkip(i),
+                  child: Text(
+                    d.skipped ? (isAr ? 'رجّعه' : 'Resume') : (isAr ? 'أوقف' : 'Skip'),
+                    style: TextStyle(fontSize: 13.sp, color: d.skipped ? NexusPalette.good : NexusPalette.bad),
+                  ),
+                ),
+              ],
+            ]),
+          ),
+      ]),
+    );
+  }
+}

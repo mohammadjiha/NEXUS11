@@ -1923,6 +1923,79 @@ exports.geminiGenerate = functions
     return { text };
   });
 
+// ─── extractMenuDraft ─────────────────────────────────────────────────────────
+// Kitchen menu import: a photo, a PDF, or text pasted from WhatsApp → a DRAFT
+// list of { name, price, category, description }. Names and prices only, on
+// purpose: the model is told NOT to guess calories, macros, ingredients or
+// allergens — those must come from the kitchen. Nothing is written here; the
+// app shows the draft for editing and saves it hidden (isDraft) until each
+// dish is completed and confirmed.
+exports.extractMenuDraft = functions
+  .runWith({ timeoutSeconds: 120, memory: "1GB", secrets: ["GEMINI_API_KEY"] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const db = getFirestore();
+    const me = await db.collection("users").doc(context.auth.uid).get();
+    const role = String((me.exists && me.data().role) || "").toLowerCase();
+    if (!["vendor", "super_admin", "superadmin", "dev"].includes(role)) {
+      throw new functions.https.HttpsError("permission-denied", "Kitchens only.");
+    }
+    await _enforceGeminiRateLimit(context.auth.uid);
+
+    const text = String((data && data.text) || "").slice(0, 20000);
+    const fileBase64 = String((data && data.fileBase64) || "");
+    const mimeType = String((data && data.mimeType) || "");
+    const okMime = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
+    if (!text && !(fileBase64 && okMime.includes(mimeType))) {
+      throw new functions.https.HttpsError("invalid-argument", "Send a photo, a PDF or text.");
+    }
+    if (fileBase64.length > 14 * 1024 * 1024) {
+      throw new functions.https.HttpsError("invalid-argument", "FILE_TOO_BIG");
+    }
+
+    const prompt =
+      "You read a restaurant / meal-prep kitchen menu (Arabic and/or English). " +
+      "Return ONLY JSON: {\"items\":[{\"name\":string,\"price\":number|null," +
+      "\"category\":string,\"description\":string}]}. " +
+      "Rules: copy dish names exactly as written (keep Arabic as Arabic). " +
+      "price = the number in JD/دينار if shown, else null; convert Arabic digits; " +
+      "if several sizes, make one item per size with the size in the name. " +
+      "category = the menu section heading if any, else \"\". " +
+      "description = the short text printed under the dish if any, else \"\". " +
+      "Do NOT invent or estimate calories, macros, ingredients or allergens. " +
+      "Skip phone numbers, addresses, slogans and delivery fees. Max 150 items.";
+
+    const parts = [{ text: prompt }];
+    if (text) parts.push({ text: "MENU TEXT:\n" + text });
+    if (fileBase64 && mimeType) parts.push({ inline_data: { mime_type: mimeType, data: fileBase64 } });
+
+    const raw = await _callGemini(GEMINI_DEFAULT_MODEL, {
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0 },
+    });
+
+    let items = [];
+    try {
+      const j = JSON.parse(raw);
+      items = Array.isArray(j) ? j : (Array.isArray(j.items) ? j.items : []);
+    } catch (_) {
+      items = [];
+    }
+    const clean = items
+      .map((it) => ({
+        name: String((it && it.name) || "").trim().slice(0, 80),
+        price: typeof (it && it.price) === "number" && it.price > 0 && it.price < 10000
+          ? Math.round(it.price * 100) / 100 : null,
+        category: String((it && it.category) || "").trim().slice(0, 40),
+        description: String((it && it.description) || "").trim().slice(0, 200),
+      }))
+      .filter((it) => it.name.length > 0)
+      .slice(0, 150);
+    return { items: clean };
+  });
+
 // ─── geminiChat ───────────────────────────────────────────────────────────────
 // Multi-turn chat. Input: { model?, systemInstruction?, history?: [{role,text}], message }
 // role must be "user" or "model".
@@ -5782,10 +5855,57 @@ async function _admitMealOrder(db, orderRef, o) {
   const lines = Array.isArray(o.lines) ? o.lines : [];
   const productIds = [...new Set(lines.map((l) => String(l.productId || "")).filter(Boolean))];
 
+  const isBundle = Array.isArray(o.schedule) && o.schedule.length > 0;
+  const offerId = String(o.offerId || "");
+  const offerRef = offerId ? db.collection("vendorOffers").doc(offerId) : null;
+
   return db.runTransaction(async (tx) => {
     const vSnap = await tx.get(vendorRef);
     if (!vSnap.exists) return { ok: false, reason: "closed" };
     const v = vSnap.data() || {};
+    const liveNow = v.isActive !== false && (!v.status || v.status === "active");
+
+    // ── A limited offer: its own quantity and deadline, not the day's cap.
+    if (offerRef) {
+      const of = (await tx.get(offerRef)).data();
+      const qty = lines.reduce((s, l) => s + Math.max(1, Number(l.quantity || 1)), 0);
+      const ends = of && of.endsAt && of.endsAt.toMillis ? of.endsAt.toMillis() : 0;
+      const priceOk = lines.length === 1 &&
+        Math.abs(Number(lines[0].unitPrice || 0) - Number((of && of.price) || 0)) < 0.001;
+      const ok = liveNow && of && of.active !== false && String(of.vendorId) === String(o.vendorId) &&
+        ends > Date.now() && Number(of.remaining || 0) >= qty && priceOk;
+      if (!ok) {
+        tx.update(orderRef, {
+          status: "cancelled",
+          cancelReason: liveNow ? "offer_over" : "closed",
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return { ok: false, reason: liveNow ? "offer_over" : "closed" };
+      }
+      const left = Number(of.remaining || 0) - qty;
+      tx.update(offerRef, {
+        remaining: left,
+        ...(left <= 0 ? { active: false, soldOut: true } : {}),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.update(orderRef, { offerTaken: qty });
+      return { ok: true };
+    }
+
+    // ── A weekly bundle is placed ahead for later days: only "is the kitchen
+    // live" applies now; each day's dish is cooked from the prep board.
+    if (isBundle) {
+      if (!liveNow) {
+        tx.update(orderRef, {
+          status: "cancelled",
+          cancelReason: "closed",
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return { ok: false, reason: "closed" };
+      }
+      return { ok: true };
+    }
+
     const stats = (await tx.get(statsRef)).data() || {};
     const pSnaps = await Promise.all(productIds.map((id) =>
       tx.get(db.collection("vendorProducts").doc(id))));
@@ -5867,6 +5987,7 @@ const _REFUSE_AR = {
   after_cutoff: "انتهى وقت الطلب لليوم",
   full: "المطبخ وصل حدّه من الطلبات اليوم",
   sold_out: "صنف بطلبك خلص لليوم",
+  offer_over: "العرض خلص أو انتهى وقته",
 };
 
 exports.onMealOrderCreated = functions.firestore
@@ -5927,8 +6048,27 @@ exports.onMealOrderCancelled = functions.firestore
   .onUpdate(async (change) => {
     const b = change.before.data() || {};
     const a = change.after.data() || {};
-    if (b.status === "cancelled" || a.status !== "cancelled" || !a.counted) return null;
+    if (b.status === "cancelled" || a.status !== "cancelled") return null;
     const db = getFirestore();
+
+    // An offer order gives its portions back while the offer still runs.
+    if (a.offerId && Number(a.offerTaken || 0) > 0) {
+      const ref = db.collection("vendorOffers").doc(String(a.offerId));
+      await db.runTransaction(async (tx) => {
+        const of = (await tx.get(ref)).data();
+        if (!of) return;
+        const ends = of.endsAt && of.endsAt.toMillis ? of.endsAt.toMillis() : 0;
+        if (ends <= Date.now()) return;
+        tx.update(ref, {
+          remaining: Number(of.remaining || 0) + Number(a.offerTaken),
+          // Re-open only what the system closed, never a kitchen's own stop.
+          ...(of.soldOut ? { active: true, soldOut: false } : {}),
+        });
+        tx.update(change.after.ref, { offerTaken: 0 });
+      }).catch((e) => console.error("[onMealOrderCancelled] offer", e));
+      return null;
+    }
+    if (!a.counted) return null;
     const vendorRef = db.collection("vendors").doc(String(a.vendorId));
     const statsRef = vendorRef.collection("stats").doc("daily");
     const day = String(a.countedDate || "");

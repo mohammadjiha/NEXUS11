@@ -878,6 +878,12 @@ service cloud.firestore {
     // login form, where Firebase Auth still requires an email and a password.
     // Private daily counters (orders, units per dish) kept by
     // onMealOrderCreated. The kitchen reads its own; players never do.
+    // What each dish costs the kitchen — private to the kitchen (and the
+    // super admin). Never on the public product.
+    match /vendors/{vid}/costs/{pid} {
+      allow read, write: if isSuperAdmin() || isVendor(vid);
+    }
+
     match /vendors/{vid}/stats/{docId} {
       allow read: if isSuperAdmin() || isVendor(vid);
       allow write: if false;
@@ -903,10 +909,50 @@ service cloud.firestore {
     match /vendorProducts/{productId} {
       allow read: if signedIn();
       allow write: if isSuperAdmin();
-      allow create: if isVendor(request.resource.data.vendorId);
-      allow update, delete: if isVendor(resource.data.vendorId) &&
+      // A draft (menu import) or a dish whose recipe changed can never be
+      // made visible until the kitchen confirms it — the app clears
+      // isDraft / needsReview in the same write that turns it on.
+      allow create: if isVendor(request.resource.data.vendorId) &&
+        !(request.resource.data.get('isActive', false) == true &&
+          (request.resource.data.get('isDraft', false) == true ||
+           request.resource.data.get('needsReview', false) == true));
+      allow update: if isVendor(resource.data.vendorId) &&
         (!('vendorId' in request.resource.data) ||
-          request.resource.data.vendorId == resource.data.vendorId);
+          request.resource.data.vendorId == resource.data.vendorId) &&
+        !(request.resource.data.get('isActive', false) == true &&
+          (request.resource.data.get('isDraft', false) == true ||
+           request.resource.data.get('needsReview', false) == true));
+      allow delete: if isVendor(resource.data.vendorId);
+
+      // Recipe log: what changed in ingredients / allergens / nutrition and
+      // whether it was confirmed. Append-only; the kitchen reads its own.
+      match /history/{hid} {
+        allow read: if isSuperAdmin() || isVendor(resource.data.vendorId);
+        allow create: if isVendor(request.resource.data.vendorId) &&
+          get(/databases/$(database)/documents/vendorProducts/$(productId)).data.vendorId ==
+            request.resource.data.vendorId;
+        allow update, delete: if false;
+      }
+    }
+
+    // Limited end-of-day offers. The kitchen creates one (remaining ==
+    // quantity) and may stop or shorten it; `remaining` is only ever lowered
+    // by the server as orders are admitted.
+    match /vendorOffers/{oid} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+      allow create: if isVendor(request.resource.data.vendorId) &&
+        request.resource.data.quantity is int &&
+        request.resource.data.quantity > 0 &&
+        request.resource.data.quantity <= 500 &&
+        request.resource.data.remaining == request.resource.data.quantity &&
+        request.resource.data.price is number &&
+        request.resource.data.price > 0 &&
+        request.resource.data.endsAt is timestamp;
+      allow update: if isVendor(resource.data.vendorId) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['active', 'endsAt', 'updatedAt']);
+      allow delete: if isVendor(resource.data.vendorId);
     }
 
     // The order. This is the sensitive one: it carries a real person's name,
@@ -936,6 +982,8 @@ service cloud.firestore {
         request.resource.data.get('paymentMethod', 'cash') == 'cash' &&
         !('counted' in request.resource.data) &&
         !('allergyAck' in request.resource.data) &&
+        !('offerTaken' in request.resource.data) &&
+        !('daysDone' in request.resource.data) &&
         // An order is born unanswered and unrated. Without these a player
         // could create an order already 'confirmed' with a rating on it,
         // skipping the kitchen's delivery claim the hand-off is built on.
@@ -958,7 +1006,18 @@ service cloud.firestore {
       allow update: if isVendor(resource.data.vendorId) &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'deliveredAt', 'updatedAt',
-                    'allergyAck', 'allergyAckAt']);
+                    'allergyAck', 'allergyAckAt', 'daysDone']);
+
+      // A weekly bundle: the player may swap a day's dish or skip a day while
+      // the bundle is running. Same number of days, nothing else touched.
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        resource.data.status in ['placed', 'accepted', 'preparing'] &&
+        resource.data.get('schedule', []).size() > 0 &&
+        request.resource.data.schedule is list &&
+        request.resource.data.schedule.size() == resource.data.schedule.size() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['schedule', 'updatedAt']);
 
       // ── The player cancels ──────────────────────────────────────────────
       //
@@ -1997,7 +2056,8 @@ service cloud.firestore {
                          // member's address — rules combine with OR, so this
                          // block can only ever WIDEN what the specific rules
                          // above decided.
-                         'vendors', 'vendorProducts', 'mealOrders']) &&
+                         'vendors', 'vendorProducts', 'mealOrders',
+                         'vendorOffers', 'vendorSettlements']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2009,7 +2069,8 @@ service cloud.firestore {
                          // member's address — rules combine with OR, so this
                          // block can only ever WIDEN what the specific rules
                          // above decided.
-                         'vendors', 'vendorProducts', 'mealOrders']) &&
+                         'vendors', 'vendorProducts', 'mealOrders',
+                         'vendorOffers', 'vendorSettlements']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2025,12 +2086,14 @@ service cloud.firestore {
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
-                         'vendors', 'vendorProducts', 'mealOrders']) &&
+                         'vendors', 'vendorProducts', 'mealOrders',
+                         'vendorOffers', 'vendorSettlements']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
-                         'vendors', 'vendorProducts', 'mealOrders']) &&
+                         'vendors', 'vendorProducts', 'mealOrders',
+                         'vendorOffers', 'vendorSettlements']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

@@ -12,6 +12,8 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_image_guide.dart';
+import 'vendor_menu_ai_import_screen.dart';
+import 'vendor_profit_screen.dart';
 
 /// The kitchen's menu — what it sells, and the numbers a player will judge it
 /// on.
@@ -82,7 +84,7 @@ class VendorMenuScreen extends ConsumerWidget {
                       VendorProductEditor.show(context, vendorId: vendorId),
                 ),
               ),
-            );
+            ).withImportLink(context, vendorId);
           }
           final live = items.where((p) => p.isActive).length;
           return ListView(
@@ -93,6 +95,19 @@ class VendorMenuScreen extends ConsumerWidget {
               NxSpace.xxl * 3,
             ),
             children: [
+              _tools(context),
+              SizedBox(height: NxSpace.md),
+              if (items.any((p) => p.isDraft || p.needsReview)) ...[
+                NxNotice(
+                  color: NxColor.brandInk,
+                  icon: Icons.pending_actions_rounded,
+                  text: L.t(
+                    '${items.where((p) => p.isDraft || p.needsReview).length} dishes are hidden until you confirm their calories, macros and allergens — tap each one',
+                    '${items.where((p) => p.isDraft || p.needsReview).length} صنف مخفي لحد ما تأكد سعراته وماكروزه وحساسيته — اضغط على كل واحد',
+                  ),
+                ),
+                SizedBox(height: NxSpace.md),
+              ],
               NxSectionHeader(L.t('Your menu', 'قائمتك'), count: items.length),
               if (live < items.length) ...[
                 SizedBox(height: NxSpace.xxs),
@@ -115,6 +130,43 @@ class VendorMenuScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+
+  /// Import from a photo / PDF / WhatsApp, and the profit calculator.
+  Widget _tools(BuildContext context) {
+    Widget tool(IconData icon, String label, Widget screen) => Expanded(
+      child: NxCard(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => screen),
+        ),
+        padding: EdgeInsets.symmetric(vertical: NxSpace.sm, horizontal: NxSpace.sm),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
+            SizedBox(width: NxSpace.xs),
+            Flexible(
+              child: Text(label, style: NxType.body.copyWith(fontWeight: NxType.strong)),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        tool(
+          Icons.document_scanner_rounded,
+          L.t('Import menu', 'استورد منيو'),
+          VendorMenuAiImportScreen(vendorId: vendorId),
+        ),
+        SizedBox(width: NxSpace.sm),
+        tool(
+          Icons.calculate_rounded,
+          L.t('Profit per dish', 'ربح كل وجبة'),
+          VendorProfitScreen(vendorId: vendorId),
+        ),
+      ],
     );
   }
 
@@ -176,7 +228,11 @@ class VendorMenuScreen extends ConsumerWidget {
                       ),
                     ),
                     SizedBox(width: NxSpace.xs),
-                    if (!p.isActive)
+                    if (p.isDraft)
+                      NxChip(L.t('Draft', 'مسودة'), color: NxColor.brandInk)
+                    else if (p.needsReview)
+                      NxChip(L.t('Confirm recipe', 'أكّد الوصفة'), color: NxColor.bad)
+                    else if (!p.isActive)
                       NxChip(L.t('Hidden', 'مخفي'), color: NxColor.muted)
                     else if (p.soldOutOn(mealVendorDayKey(DateTime.now())))
                       NxChip(L.t('Sold out today', 'خلص اليوم'), color: NxColor.bad)
@@ -341,6 +397,11 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   late MealPlanKind _kind;
   late bool _active;
   bool _saving = false;
+
+  /// "I checked calories, macros and allergens" — required to publish a draft,
+  /// a dish waiting for review, or any dish whose ingredients just changed.
+  bool _recipeConfirmed = false;
+  late final TextEditingController _bundleMeals;
   String? _error;
 
   /// The dish photo: an already-uploaded URL, or bytes waiting to go up.
@@ -376,7 +437,12 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       text: (e?.dailyLimit ?? 0) > 0 ? '${e!.dailyLimit}' : '',
     );
     _kind = e?.kind ?? MealPlanKind.singleMeal;
-    _active = e?.isActive ?? true;
+    _bundleMeals = TextEditingController(
+      text: (e?.bundleMeals ?? 0) > 0 ? '${e!.bundleMeals}' : '',
+    );
+    // A draft or a dish hidden for review was hidden by the system, not by
+    // choice — once confirmed it should go live, so the switch starts on.
+    _active = (e?.isActive ?? true) || e?.isDraft == true || e?.needsReview == true;
     _photoUrl = (e?.images.isNotEmpty ?? false) ? e!.images.first : '';
   }
 
@@ -406,6 +472,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       _portion,
       _category,
       _dailyLimit,
+      _bundleMeals,
     ]) {
       c.dispose();
     }
@@ -532,6 +599,41 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     ),
                   ),
 
+                  if (_kind == MealPlanKind.weekly) ...[
+                    _label(L.t('Weekly bundle', 'باقة أسبوعية')),
+                    _field(
+                      _bundleMeals,
+                      L.t('Meals the player picks per week (e.g. 5) — empty = not a bundle',
+                          'كم وجبة بيختار اللاعب بالأسبوع (مثلاً ٥) — فاضي = مش باقة'),
+                      number: true,
+                    ),
+                  ],
+
+                  if (_needsConfirm) ...[
+                    NxNotice(
+                      color: NxColor.bad,
+                      icon: Icons.fact_check_rounded,
+                      text: widget.existing?.isDraft == true
+                          ? L.t('Imported draft — fill in calories, macros and allergens, then confirm.',
+                              'مسودة مستوردة — عبّي السعرات والماكروز والحساسية وبعدين أكّد.')
+                          : L.t('The recipe changed — update calories, macros and allergens, then confirm. Until then the dish stays hidden.',
+                              'الوصفة تغيّرت — حدّث السعرات والماكروز والحساسية وأكّد. لحد هيك الصنف بضل مخفي.'),
+                    ),
+                    SizedBox(height: NxSpace.xs),
+                    CheckboxListTile(
+                      value: _recipeConfirmed,
+                      onChanged: (v) => setState(() => _recipeConfirmed = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: NxColor.brand,
+                      title: Text(
+                        L.t('I checked the calories, macros and allergens',
+                            'راجعت السعرات والماكروز ومسبّبات الحساسية'),
+                        style: NxType.body.copyWith(fontWeight: NxType.strong),
+                      ),
+                    ),
+                  ],
+
                   NxSwitchRow(
                     label: L.t('Visible to players', 'ظاهر للاعبين'),
                     hint: _active
@@ -647,7 +749,14 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           .map((a) => a.trim())
           .where((a) => a.isNotEmpty)
           .toList(),
-      isActive: _active,
+      // Hidden while the recipe is unconfirmed — see _needsConfirm.
+      isActive: _active && !(_needsConfirm && !_recipeConfirmed),
+      isDraft: widget.existing?.isDraft == true && !_recipeConfirmed,
+      needsReview: _needsConfirm && !_recipeConfirmed && widget.existing?.isDraft != true,
+      bundleMeals: _kind == MealPlanKind.weekly
+          ? (int.tryParse(_bundleMeals.text.trim()) ?? 0).clamp(0, 14)
+          : 0,
+      bundleChoices: widget.existing?.bundleChoices ?? const [],
       createdAt: widget.existing?.createdAt,
       portion: _portion.text.trim(),
       category: _category.text.trim(),
@@ -672,6 +781,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           : widget.existing!.id;
       if (widget.existing != null) {
         await col.doc(id).update(product.toMap());
+        await _logRecipeChange(id, widget.existing!, product);
       }
 
       final pending = _pendingPhoto;
@@ -708,7 +818,15 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 
       if (mounted) {
         Navigator.pop(context);
-        AppSnackbar.success(context, L.t('Saved', 'تم الحفظ'));
+        if (_needsConfirm && !_recipeConfirmed) {
+          AppSnackbar.success(
+            context,
+            L.t('Saved — hidden until you confirm the recipe',
+                'انحفظ — مخفي لحد ما تأكد الوصفة'),
+          );
+        } else {
+          AppSnackbar.success(context, L.t('Saved', 'تم الحفظ'));
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -717,6 +835,51 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           _error = L.t('Could not save', 'تعذّر الحفظ');
         });
       }
+    }
+  }
+
+  /// A draft, a dish already waiting for review, or a dish whose ingredients
+  /// were just edited must be re-confirmed before players see it again.
+  bool get _needsConfirm {
+    final e = widget.existing;
+    if (e == null) return false;
+    if (e.isDraft || e.needsReview) return true;
+    return _ingredients.text.trim() != e.ingredients.trim();
+  }
+
+  /// Recipe log: vendorProducts/{id}/history — what changed in ingredients,
+  /// allergens or nutrition, when, and whether the kitchen confirmed it.
+  Future<void> _logRecipeChange(String id, VendorProduct before, VendorProduct after) async {
+    Map<String, dynamic> snap(VendorProduct p) => {
+      'ingredients': p.ingredients,
+      'allergens': p.allergens,
+      'calories': p.calories,
+      'protein': p.protein,
+      'carbs': p.carbs,
+      'fat': p.fat,
+    };
+    final b = snap(before), a = snap(after);
+    final changed = [
+      for (final k in a.keys)
+        if ('${a[k]}' != '${b[k]}') k,
+    ];
+    if (changed.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('vendorProducts')
+          .doc(id)
+          .collection('history')
+          .add({
+        'vendorId': widget.vendorId,
+        'changed': changed,
+        'before': b,
+        'after': a,
+        'confirmed': !_needsConfirm || _recipeConfirmed,
+        'at': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // The dish itself is saved; a missing log line is not worth failing
+      // the save over.
     }
   }
 
@@ -943,3 +1106,27 @@ final vendorMenuProvider = StreamProvider.autoDispose
                   ..sort((a, b) => a.name.compareTo(b.name)),
           );
     });
+
+
+extension on Widget {
+  /// Under the empty menu: the shortcut to import an existing menu instead of
+  /// typing every dish.
+  Widget withImportLink(BuildContext context, String vendorId) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Flexible(child: this),
+      TextButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => VendorMenuAiImportScreen(vendorId: vendorId),
+          ),
+        ),
+        icon: const Icon(Icons.document_scanner_rounded),
+        label: Text(
+          L.t('Or import it from a photo, PDF or WhatsApp',
+              'أو استورده من صورة أو PDF أو واتساب'),
+        ),
+      ),
+    ],
+  );
+}

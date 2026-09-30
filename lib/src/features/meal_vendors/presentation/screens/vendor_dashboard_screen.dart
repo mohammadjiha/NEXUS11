@@ -18,6 +18,8 @@ import '../widgets/vendor_image_guide.dart';
 import '../widgets/vendor_finance.dart';
 import '../widgets/vendor_settings_sheet.dart';
 import 'vendor_menu_screen.dart';
+import 'vendor_offers_screen.dart';
+import 'vendor_prep_screen.dart';
 import 'vendor_setup_wizard.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
@@ -630,6 +632,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
             NxSpace.xl,
           ),
           children: [
+            _tools(vendorId),
+            SizedBox(height: NxSpace.md),
             _listTitle(list.length),
             SizedBox(height: NxSpace.sm),
             if (list.isEmpty)
@@ -647,6 +651,53 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           ],
         );
       },
+    );
+  }
+
+  /// The two kitchen tools that sit above the orders: the prep board (cook
+  /// from totals, print tickets) and today's limited offers.
+  Widget _tools(String vendorId) {
+    Widget tool(IconData icon, String label, VoidCallback onTap) => Expanded(
+      child: NxCard(
+        onTap: onTap,
+        padding: EdgeInsets.symmetric(vertical: NxSpace.sm, horizontal: NxSpace.sm),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: NxIconSize.md, color: NxColor.brandInk),
+            SizedBox(width: NxSpace.xs),
+            Flexible(
+              child: Text(
+                label,
+                style: NxType.body.copyWith(fontWeight: NxType.strong),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        tool(
+          Icons.soup_kitchen_rounded,
+          L.t('Prep board', 'شاشة التحضير'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => VendorPrepScreen(vendorId: vendorId),
+            ),
+          ),
+        ),
+        SizedBox(width: NxSpace.sm),
+        tool(
+          Icons.local_offer_rounded,
+          L.t('Closing offers', 'عروض قبل الإغلاق'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => VendorOffersScreen(vendorId: vendorId),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -834,7 +885,34 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                   icon: Icons.warning_amber_rounded,
                   title: L.t('Allergy', 'حساسية'),
                   text: o.allergies,
+                  detail: o.allergyMatches.isEmpty
+                      ? null
+                      : L.t(
+                          'The player was warned this order contains: ${o.allergyMatches.join('، ')} — and confirmed.',
+                          'اللاعب انبّه إنه الطلب فيه: ${o.allergyMatches.join('، ')} — وأكّد.',
+                        ),
                   urgent: true,
+                ),
+              ],
+              if (o.isBundle) ...[
+                SizedBox(height: NxSpace.sm),
+                NxInset(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        L.t('Weekly bundle — cook each day from the prep board',
+                            'باقة أسبوعية — حضّر كل يوم من شاشة التحضير'),
+                        style: NxType.body.copyWith(fontWeight: NxType.strong),
+                      ),
+                      for (final d in o.schedule)
+                        Text(
+                          '${d.date.substring(5)} · ${d.skipped ? L.t('skipped', 'موقوف') : d.productName}'
+                          '${o.daysDone.contains(d.date) ? ' ✓' : ''}',
+                          style: NxType.caption,
+                        ),
+                    ],
+                  ),
                 ),
               ],
               SizedBox(height: NxSpace.sm),
