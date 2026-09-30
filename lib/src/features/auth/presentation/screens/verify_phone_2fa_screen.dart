@@ -304,7 +304,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       }
     }
 
-    if (AppRole.isSuperAdmin(role)) {
+    if (AppRole.isVendor(role)) {
+      context.go('/vendor');
+    } else if (AppRole.isSuperAdmin(role)) {
       context.go('/super_admin');
     } else if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
       context.go('/admin');

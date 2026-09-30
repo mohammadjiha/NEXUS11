@@ -171,7 +171,11 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
       // pushed route is popped, which is not something this handler waits for.
       // Saying so explicitly is what tells the analyzer — and the next reader
       // — that the Future is dropped deliberately.
-      unawaited(context.push('/vendor_login'));
+      // go, not push: nothing from the sign-in pages may sit underneath
+      // the kitchen's phone sign-in. /onboarding_gym is an auth path, and
+      // a refresh that re-ran the redirect for it sent the freshly
+      // signed-in account to its own home for a moment.
+      context.go('/vendor_login');
       return;
     }
 
@@ -200,7 +204,11 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
           // attaching a kitchen to a club is what this design exists to stop.
           // Kitchens sign in with their phone + SMS code; the screen links to
           // email login for kitchens created with an email.
-          unawaited(context.push('/vendor_login'));
+          // go, not push: nothing from the sign-in pages may sit underneath
+      // the kitchen's phone sign-in. /onboarding_gym is an auth path, and
+      // a refresh that re-ran the redirect for it sent the freshly
+      // signed-in account to its own home for a moment.
+      context.go('/vendor_login');
           return;
         }
         ScaffoldMessenger.of(context).showSnackBar(

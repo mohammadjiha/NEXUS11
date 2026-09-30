@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -120,11 +121,46 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
       setState(() => _error = L.t('Try again in $mins min', 'جرّب بعد $mins دقيقة'));
       return;
     }
-    PendingPhoneVerification.expectHop();
     setState(() {
       _busy = true;
       _error = null;
     });
+
+    // Ask first, sign in second. A number that belongs to a player or coach
+    // must never be signed in here — even for a moment, the router would
+    // take that account to its own home before we could sign it out.
+    if (!resend) {
+      String status = 'vendor';
+      try {
+        final r = await FirebaseFunctions.instanceFor(region: 'us-central1')
+            .httpsCallable('checkVendorLoginPhone')
+            .call({'phone': phone});
+        status = '${(r.data as Map?)?['status'] ?? 'vendor'}';
+      } catch (_) {
+        // Server unreachable / not deployed yet: fall back to the check
+        // after sign-in below rather than blocking every kitchen.
+      }
+      if (!mounted) return;
+      if (status != 'vendor') {
+        setState(() {
+          _busy = false;
+          _error = switch (status) {
+            'other' => L.t(
+                'This number belongs to a player or coach account, not a kitchen. Use the kitchen\'s own number, or sign in with email.',
+                'هالرقم مربوط بحساب لاعب أو مدرب، مش مطبخ. استعمل رقم المطبخ نفسه، أو ادخل بالإيميل.',
+              ),
+            'invalid' => L.t('That number is not valid', 'الرقم مش صحيح'),
+            _ => L.t(
+                'This number is not registered as a kitchen. Ask NEXUS to link it, or sign in with email.',
+                'هالرقم مش مسجّل كمطبخ. اطلب من NEXUS يربطه، أو ادخل بالإيميل.',
+              ),
+          };
+        });
+        return;
+      }
+    }
+
+    PendingPhoneVerification.expectHop();
     await FirebaseAuth.instance.verifyPhoneNumber(
       phoneNumber: phone,
       forceResendingToken: resend ? _resendToken : null,

@@ -3466,6 +3466,29 @@ exports.broadcastToAllUsers = functions
 // The password is generated here and returned ONCE, in the response. It is
 // never stored in Firestore: a readable password on a document is a password
 // that leaks with the document.
+// ─── checkVendorLoginPhone ────────────────────────────────────────────────────
+// Asked by «دخول المطبخ» BEFORE an SMS is sent: is this number a kitchen's
+// sign-in phone? Without it the app had to sign in first and look second —
+// and a number that belongs to a player or a coach signed that person in for
+// a moment (their home screen flashed) before being signed out again.
+// Answers only kitchen / not-kitchen / taken, nothing about who.
+exports.checkVendorLoginPhone = functions
+  .runWith({ timeoutSeconds: 15, memory: "256MB" })
+  .https.onCall(async (data) => {
+    const phone = normalizePhone(String((data && data.phone) || ""));
+    if (!/^\+\d{10,15}$/.test(phone)) return { status: "invalid" };
+    let user;
+    try {
+      user = await admin.auth().getUserByPhoneNumber(phone);
+    } catch (e) {
+      if (e && e.code === "auth/user-not-found") return { status: "none" };
+      throw new functions.https.HttpsError("internal", "lookup failed");
+    }
+    const doc = await getFirestore().collection("users").doc(user.uid).get();
+    const role = String((doc.exists && doc.data().role) || "").toLowerCase();
+    return { status: role === "vendor" ? "vendor" : "other" };
+  });
+
 // ─── setVendorLoginPhone ─────────────────────────────────────────────────────
 // Links a sign-in phone to an EXISTING kitchen account, so a kitchen created
 // before phone login (email + password) can use «دخول المطبخ» with an SMS
