@@ -102,7 +102,12 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
     }
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.6.h),
+      // On the player's workout page it sits between cards inset 4.4.w
+      // (PlanSourceBanner, the today card) — same inset, same edges. The
+      // coach home wraps it in its own padding.
+      margin: widget.dark
+          ? EdgeInsets.only(bottom: 1.6.h)
+          : EdgeInsets.fromLTRB(4.4.w, 0.6.h, 4.4.w, 1.6.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
       decoration: widget.dark
           ? BoxDecoration(
@@ -183,10 +188,16 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
                     color: Ax.orange,
                   ),
                 )
-              : Switch.adaptive(
+              : Switch(
                   value: on,
-                  activeTrackColor: Ax.orange,
                   onChanged: (v) => _toggle(me, v),
+                  // The platform default drew a black outline and thumb here.
+                  thumbColor: const WidgetStatePropertyAll(Colors.white),
+                  trackColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.selected) ? Ax.orange : Ax.faint,
+                  ),
+                  trackOutlineColor:
+                      const WidgetStatePropertyAll(Colors.transparent),
                 ),
         ],
       ),
