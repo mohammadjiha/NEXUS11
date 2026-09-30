@@ -559,6 +559,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     const cooking = {
       MealOrderStatus.accepted,
       MealOrderStatus.preparing,
+      MealOrderStatus.ready,
       MealOrderStatus.outForDelivery,
     };
     final list = all
@@ -828,7 +829,13 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 child: Column(
                   children: [
                     _line(Icons.person_outline_rounded, o.playerName),
-                    _line(Icons.location_on_outlined, o.address),
+                    o.isPickup
+                        ? _line(Icons.storefront_outlined,
+                            L.t('Pickup from the kitchen', 'استلام من المطبخ'))
+                        : _line(Icons.location_on_outlined, o.address),
+                    _line(Icons.payments_outlined,
+                        L.t('Cash on ${o.isPickup ? 'pickup' : 'delivery'}',
+                            'نقداً عند ${o.isPickup ? 'الاستلام' : 'التوصيل'}')),
                     if (o.note.trim().isNotEmpty)
                       _line(Icons.sticky_note_2_outlined, o.note),
                     if (o.startDate != null)
@@ -898,7 +905,10 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final next = switch (o.status) {
       MealOrderStatus.placed => MealOrderStatus.accepted,
       MealOrderStatus.accepted => MealOrderStatus.preparing,
-      MealOrderStatus.preparing => MealOrderStatus.outForDelivery,
+      MealOrderStatus.preparing => MealOrderStatus.ready,
+      // Pickup: the player collects it — no delivery leg.
+      MealOrderStatus.ready =>
+        o.isPickup ? MealOrderStatus.delivered : MealOrderStatus.outForDelivery,
       MealOrderStatus.outForDelivery => MealOrderStatus.delivered,
       _ => null,
     };
@@ -907,8 +917,11 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     final label = switch (next) {
       MealOrderStatus.accepted => L.t('Accept', 'اقبل الطلب'),
       MealOrderStatus.preparing => L.t('Start cooking', 'بدأ التحضير'),
+      MealOrderStatus.ready => L.t('Ready', 'جاهز'),
       MealOrderStatus.outForDelivery => L.t('Out for delivery', 'طلع للتوصيل'),
-      MealOrderStatus.delivered => L.t('Delivered', 'تم التسليم'),
+      MealOrderStatus.delivered => o.isPickup
+          ? L.t('Collected', 'استلمها الزبون')
+          : L.t('Delivered', 'تم التسليم'),
       _ => '',
     };
 
@@ -917,14 +930,73 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       kind: NxButtonKind.brand,
       icon: Icons.arrow_forward_rounded,
       haptic: false,
-      onPressed: () {
+      onPressed: () async {
         HapticFeedback.mediumImpact();
-        _setStatus(o, next);
+        // Allergies: the kitchen confirms it can cook around them BEFORE
+        // it accepts — not after the food is made.
+        if (next == MealOrderStatus.accepted &&
+            o.allergies.trim().isNotEmpty &&
+            !o.allergyAck) {
+          final ok = await _confirmAllergy(o);
+          if (!ok) return;
+          await _setStatus(o, next, allergyAck: true);
+          return;
+        }
+        await _setStatus(o, next);
       },
     );
   }
 
-  Future<void> _setStatus(MealOrder o, MealOrderStatus next) async {
+  Future<bool> _confirmAllergy(MealOrder o) async {
+    var checked = false;
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(L.t('Allergy on this order', 'في حساسية على هالطلب')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: NxColor.bad.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text('⚠️ ${o.allergies}',
+                    style: NxType.body.copyWith(fontWeight: FontWeight.w800, color: NxColor.bad)),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: checked,
+                onChanged: (v) => setD(() => checked = v ?? false),
+                title: Text(L.t(
+                    'I can prepare this order safely without these ingredients',
+                    'بقدر أحضّر هالطلب بأمان بدون هالمكوّنات')),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L.t('Cancel', 'إلغاء')),
+            ),
+            TextButton(
+              onPressed: checked ? () => Navigator.pop(ctx, true) : null,
+              child: Text(L.t('Accept order', 'اقبل الطلب')),
+            ),
+          ],
+        ),
+      ),
+    );
+    return r == true;
+  }
+
+  Future<void> _setStatus(MealOrder o, MealOrderStatus next,
+      {bool allergyAck = false}) async {
     final isDelivery = next == MealOrderStatus.delivered;
     try {
       // status, updatedAt, and on the last step deliveredAt. The rules hold
@@ -938,6 +1010,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           // on every write and would let any later edit quietly restart the
           // player's window to object.
           if (isDelivery) 'deliveredAt': FieldValue.serverTimestamp(),
+          if (allergyAck) 'allergyAck': true,
+          if (allergyAck) 'allergyAckAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         },
       );

@@ -815,10 +815,29 @@ service cloud.firestore {
       // Each editable field is also shape-checked, because a rule that lets a
       // field change without saying what it may become lets a kitchen store a
       // 2 MB description or a negative minimum order.
+      // The kitchen edits its own storefront and operations — never its
+      // commission, contract, activation or published counters. `status`
+      // only ever moves pending_setup → pending_review (its «أرسل للمراجعة»);
+      // activation is the super admin's. The name is fixed once live.
       allow update: if isVendor(vid) &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['logoUrl', 'coverUrl',
-                    'description', 'phone', 'areas', 'minOrderAmount']) &&
+                    'description', 'phone', 'areas', 'minOrderAmount',
+                    'name', 'address',
+                    'openDays', 'openTime', 'closeTime', 'cutoffTime',
+                    'prepMinutes', 'maxOrdersPerDay',
+                    'deliveryEnabled', 'pickupEnabled', 'pickupAddress',
+                    'contractAcceptedAt', 'status', 'setupStep', 'updatedAt']) &&
+        (!('status' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          (resource.data.get('status', '') in ['pending_setup', 'rejected'] &&
+           request.resource.data.status == 'pending_review')) &&
+        (!('name' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          resource.data.get('status', '') != 'active') &&
+        request.resource.data.get('name', '') is string &&
+        request.resource.data.get('name', '').size() <= 60 &&
+        request.resource.data.get('maxOrdersPerDay', 0) is int &&
+        request.resource.data.get('prepMinutes', 0) is int &&
+        request.resource.data.get('openDays', []) is list &&
         request.resource.data.get('description', '') is string &&
         request.resource.data.get('description', '').size() <= 300 &&
         request.resource.data.get('phone', '') is string &&
@@ -857,6 +876,20 @@ service cloud.firestore {
     //
     // Knowing a code grants nothing on its own: it routes to the ordinary
     // login form, where Firebase Auth still requires an email and a password.
+    // Private daily counters (orders, units per dish) kept by
+    // onMealOrderCreated. The kitchen reads its own; players never do.
+    match /vendors/{vid}/stats/{docId} {
+      allow read: if isSuperAdmin() || isVendor(vid);
+      allow write: if false;
+    }
+
+    // Settlements: what NEXUS and a kitchen squared up, per period. The super
+    // admin records them; the kitchen reads its own.
+    match /vendorSettlements/{sid} {
+      allow read, write: if isSuperAdmin();
+      allow read: if signedIn() && isVendor(resource.data.vendorId);
+    }
+
     match /vendorCodes/{code} {
       allow get: if true;
       allow list: if isSuperAdmin();
@@ -899,6 +932,10 @@ service cloud.firestore {
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.vendorId is string &&
         request.resource.data.status == 'placed' &&
+        request.resource.data.get('fulfillment', 'delivery') in ['delivery', 'pickup'] &&
+        request.resource.data.get('paymentMethod', 'cash') == 'cash' &&
+        !('counted' in request.resource.data) &&
+        !('allergyAck' in request.resource.data) &&
         // An order is born unanswered and unrated. Without these a player
         // could create an order already 'confirmed' with a rating on it,
         // skipping the kitchen's delivery claim the hand-off is built on.
@@ -920,7 +957,8 @@ service cloud.firestore {
       // next year is refused until somebody deliberately lists it here.
       allow update: if isVendor(resource.data.vendorId) &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'deliveredAt', 'updatedAt']);
+          .hasOnly(['status', 'deliveredAt', 'updatedAt',
+                    'allergyAck', 'allergyAckAt']);
 
       // ── The player cancels ──────────────────────────────────────────────
       //

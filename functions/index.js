@@ -3413,9 +3413,20 @@ exports.createMealVendor = functions
     const areas = Array.isArray(data && data.areas) ? data.areas.map(String) : [];
     const commissionPercent = Number((data && data.commissionPercent) || 0);
     const minOrderAmount = Number((data && data.minOrderAmount) || 0);
+    // Partnership flow: the kitchen signs in with its phone + SMS code.
+    // Email stays supported (the web panel still sends it).
+    const loginPhone = (data && data.loginPhone) ? normalizePhone(String(data.loginPhone)) : "";
+    const settlementCycle = ["weekly", "biweekly", "monthly"].includes(data && data.settlementCycle)
+      ? data.settlementCycle : "weekly";
+    const settlementMethod = ["cash", "bank", "cliq"].includes(data && data.settlementMethod)
+      ? data.settlementMethod : "cash";
+    const cancellationPolicy = String((data && data.cancellationPolicy) || "").trim().slice(0, 1000);
 
-    if (!name || !email) {
-      throw new functions.https.HttpsError("invalid-argument", "name and email required.");
+    if (!name || (!email && !loginPhone)) {
+      throw new functions.https.HttpsError("invalid-argument", "name and a phone or email required.");
+    }
+    if (loginPhone && !/^\+\d{10,15}$/.test(loginPhone)) {
+      throw new functions.https.HttpsError("invalid-argument", "رقم الهاتف غير صحيح.");
     }
     if (!(commissionPercent >= 0 && commissionPercent <= 100)) {
       throw new functions.https.HttpsError("invalid-argument", "commissionPercent must be 0..100.");
@@ -3425,16 +3436,34 @@ exports.createMealVendor = functions
     // on this address — a player, a coach — would grant it the vendor read
     // scope, which is the one privilege escalation this whole design exists
     // to prevent.
-    try {
-      await admin.auth().getUserByEmail(email);
-      throw new functions.https.HttpsError(
-        "already-exists",
-        "هذا البريد مستخدم بالفعل — استخدم بريداً آخر للمطبخ.",
-      );
-    } catch (e) {
-      if (e instanceof functions.https.HttpsError) throw e;
-      if (e.code !== "auth/user-not-found") {
-        throw new functions.https.HttpsError("internal", e.message || String(e));
+    if (email) {
+      try {
+        await admin.auth().getUserByEmail(email);
+        throw new functions.https.HttpsError(
+          "already-exists",
+          "هذا البريد مستخدم بالفعل — استخدم بريداً آخر للمطبخ.",
+        );
+      } catch (e) {
+        if (e instanceof functions.https.HttpsError) throw e;
+        if (e.code !== "auth/user-not-found") {
+          throw new functions.https.HttpsError("internal", e.message || String(e));
+        }
+      }
+    }
+    // Same for the phone: never adopt an existing account (a player who owns
+    // this number) into a kitchen.
+    if (loginPhone) {
+      try {
+        await admin.auth().getUserByPhoneNumber(loginPhone);
+        throw new functions.https.HttpsError(
+          "already-exists",
+          "هذا الرقم مستخدم بحساب آخر — استخدم رقماً آخر للمطبخ.",
+        );
+      } catch (e) {
+        if (e instanceof functions.https.HttpsError) throw e;
+        if (e.code !== "auth/user-not-found") {
+          throw new functions.https.HttpsError("internal", e.message || String(e));
+        }
       }
     }
 
@@ -3531,10 +3560,9 @@ exports.createMealVendor = functions
     }
 
     const authUser = await admin.auth().createUser({
-      email,
-      password,
       displayName: name,
-      emailVerified: true,
+      ...(email ? { email, password, emailVerified: true } : {}),
+      ...(loginPhone ? { phoneNumber: loginPhone } : {}),
     });
     const uid = authUser.uid;
     const vendorId = `VENDOR-${uid.slice(0, 8).toUpperCase()}`;
@@ -3565,7 +3593,16 @@ exports.createMealVendor = functions
         // the row months later without a second lookup. vendorCodes is the
         // authority; this is a copy for display.
         joinCode,
-        isActive: true,
+        // Hidden from players until the kitchen finishes its setup and the
+        // super admin presses «تفعيل» (status → active, isActive → true).
+        isActive: false,
+        status: "pending_setup",
+        ownerPhone: loginPhone,
+        settlementCycle,
+        settlementMethod,
+        cancellationPolicy,
+        deliveryEnabled: true,
+        pickupEnabled: false,
         commissionPercent,
         minOrderAmount,
         ownerUid: uid,
@@ -3574,12 +3611,12 @@ exports.createMealVendor = functions
       });
       batch.set(db.collection("users").doc(uid), {
         uid,
-        email,
+        email: email || "",
         role: "vendor",
         vendorId,
         firstName: name,
         lastName: "",
-        phone,
+        phone: loginPhone || phone,
         // No gymId ON PURPOSE. A kitchen is not a member of any club, and
         // isSameGym() must never return true for it.
         isActive: true,
@@ -3594,7 +3631,9 @@ exports.createMealVendor = functions
         // Without it the string printed once in the super-admin panel stays
         // the account's real password forever, held by whoever read that
         // screen or photographed it.
-        temporaryPasswordSet: true,
+        // A phone-only kitchen has no password to change — the SMS code is
+        // its sign-in — so it must not be sent to /change_password.
+        temporaryPasswordSet: !!email && !loginPhone,
         // TRUE, not false.
         //
         // The consent screen presents gym membership terms written for
@@ -3621,7 +3660,10 @@ exports.createMealVendor = functions
     console.log(`[createMealVendor] ${vendorId} (${joinCode}) by ${context.auth.uid}`);
     // password travels back exactly once and is never persisted.
     // joinCode is safe to return again later — it is stored on the vendor.
-    return { success: true, vendorId, uid, email, password, joinCode };
+    return {
+      success: true, vendorId, uid, email, joinCode, loginPhone,
+      ...(email ? { password } : {}),
+    };
   });
 
 // ─── sendSubscriptionReminders ────────────────────────────────────────────────
@@ -5611,6 +5653,131 @@ exports.onMealDelivered = functions.firestore
 //
 // Written server-side for the same reason onMealDelivered is: no rule lets a
 // player write into a kitchen owner's notifications, and none should.
+// Asia/Amman calendar parts for "now": day key, ISO weekday (1 = Monday) and
+// minutes after midnight — what a kitchen's hours are written in.
+function _ammanNow(d = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Amman", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false,
+  }).formatToParts(d).map((p) => [p.type, p.value]));
+  const wd = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[parts.weekday] || 1;
+  const hour = Number(parts.hour) % 24;
+  return {
+    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: wd,
+    minutes: hour * 60 + Number(parts.minute),
+  };
+}
+
+function _hhmm(v) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "").trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function _dayKeyDaysAgo(dateKey, n) {
+  const d = new Date(`${dateKey}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
+// The server half of «منع الطلب برّا الدوام/فوق الطاقة». The app already
+// refuses; this catches what slips through (two phones at the cap at once,
+// an old app build). Counts live in the PRIVATE vendors/{id}/stats/daily
+// doc; only "full today" / "sold out today" are published.
+async function _admitMealOrder(db, orderRef, o) {
+  const vendorRef = db.collection("vendors").doc(String(o.vendorId));
+  const statsRef = vendorRef.collection("stats").doc("daily");
+  const now = _ammanNow();
+  const lines = Array.isArray(o.lines) ? o.lines : [];
+  const productIds = [...new Set(lines.map((l) => String(l.productId || "")).filter(Boolean))];
+
+  return db.runTransaction(async (tx) => {
+    const vSnap = await tx.get(vendorRef);
+    if (!vSnap.exists) return { ok: false, reason: "closed" };
+    const v = vSnap.data() || {};
+    const stats = (await tx.get(statsRef)).data() || {};
+    const pSnaps = await Promise.all(productIds.map((id) =>
+      tx.get(db.collection("vendorProducts").doc(id))));
+
+    const live = v.isActive !== false && (!v.status || v.status === "active");
+    let reason = "";
+    if (!live) reason = "closed";
+    const days = Array.isArray(v.openDays) ? v.openDays.map(Number) : [];
+    if (!reason && days.length && !days.includes(now.weekday)) reason = "closed_today";
+    const last = _hhmm(v.cutoffTime) ?? _hhmm(v.closeTime);
+    if (!reason && last !== null && now.minutes > last) reason = "after_cutoff";
+
+    const counts = (stats.counts && typeof stats.counts === "object") ? stats.counts : {};
+    const today = Number(counts[now.dateKey] || 0);
+    const cap = Number(v.maxOrdersPerDay || 0);
+    if (!reason && cap > 0 && today >= cap) reason = "full";
+
+    const pCounts = (stats.productCounts && typeof stats.productCounts === "object")
+      ? stats.productCounts : {};
+    const qtyBy = {};
+    for (const l of lines) {
+      const id = String(l.productId || "");
+      if (id) qtyBy[id] = (qtyBy[id] || 0) + Math.max(1, Number(l.quantity || 1));
+    }
+    let soldOut = false;
+    pSnaps.forEach((ps) => {
+      if (!ps.exists) return;
+      const lim = Number((ps.data() || {}).dailyLimit || 0);
+      if (lim <= 0) return;
+      const sold = Number(((pCounts[ps.id] || {})[now.dateKey]) || 0);
+      if (sold + (qtyBy[ps.id] || 0) > lim) soldOut = true;
+    });
+    if (!reason && soldOut) reason = "sold_out";
+
+    if (reason) {
+      tx.update(orderRef, {
+        status: "cancelled",
+        cancelReason: reason,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { ok: false, reason };
+    }
+
+    // Admit: count it, and keep only the last 14 days of keys.
+    const since = _dayKeyDaysAgo(now.dateKey, 14);
+    const keep = (m) => Object.fromEntries(Object.entries(m || {}).filter(([k]) => k >= since));
+    const newCounts = keep(counts);
+    newCounts[now.dateKey] = today + 1;
+    const newP = {};
+    for (const [pid, m] of Object.entries(pCounts)) newP[pid] = keep(m);
+    for (const [pid, q] of Object.entries(qtyBy)) {
+      newP[pid] = newP[pid] || {};
+      newP[pid][now.dateKey] = Number(newP[pid][now.dateKey] || 0) + q;
+    }
+    tx.set(statsRef, {
+      counts: newCounts,
+      productCounts: newP,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.update(orderRef, { counted: true, countedDate: now.dateKey });
+
+    if (cap > 0 && today + 1 >= cap) {
+      tx.update(vendorRef, { fullDates: [now.dateKey] });
+    }
+    pSnaps.forEach((ps) => {
+      if (!ps.exists) return;
+      const lim = Number((ps.data() || {}).dailyLimit || 0);
+      if (lim > 0 && Number((newP[ps.id] || {})[now.dateKey] || 0) >= lim) {
+        tx.update(ps.ref, { soldOutDates: [now.dateKey] });
+      }
+    });
+    return { ok: true };
+  });
+}
+
+const _REFUSE_AR = {
+  closed: "المطبخ مش مستقبل طلبات هلأ",
+  closed_today: "المطبخ مسكّر اليوم",
+  after_cutoff: "انتهى وقت الطلب لليوم",
+  full: "المطبخ وصل حدّه من الطلبات اليوم",
+  sold_out: "صنف بطلبك خلص لليوم",
+};
+
 exports.onMealOrderCreated = functions.firestore
   .document("mealOrders/{orderId}")
   .onCreate(async (snap, context) => {
@@ -5618,6 +5785,25 @@ exports.onMealOrderCreated = functions.firestore
     if (!o.vendorId || o.status !== "placed") return null;
 
     const db = getFirestore();
+    const admit = await _admitMealOrder(db, snap.ref, o).catch((e) => {
+      // Never lose a real order to a counting failure.
+      console.error("[onMealOrderCreated] admit failed — letting it through", e);
+      return { ok: true };
+    });
+    if (!admit.ok) {
+      if (o.uid) {
+        await db.collection("users").doc(String(o.uid)).collection("notifications").add({
+          title: "⚠️ ما انقبل طلبك",
+          body: _REFUSE_AR[admit.reason] || "المطبخ ما قدر يستقبل الطلب",
+          type: "meal_order_refused",
+          route: "/my_meal_orders",
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      return null;
+    }
+
     const v = await db.collection("vendors").doc(String(o.vendorId)).get();
     if (!v.exists) return null;
     const ownerUid = v.data().ownerUid;
@@ -5641,6 +5827,71 @@ exports.onMealOrderCreated = functions.firestore
       createdAt: FieldValue.serverTimestamp(),
     });
     console.log(`[onMealOrderCreated] ${o.vendorId} ← ${context.params.orderId}`);
+    return null;
+  });
+
+// A cancelled order that had been counted frees its slot (and its units).
+exports.onMealOrderCancelled = functions.firestore
+  .document("mealOrders/{orderId}")
+  .onUpdate(async (change) => {
+    const b = change.before.data() || {};
+    const a = change.after.data() || {};
+    if (b.status === "cancelled" || a.status !== "cancelled" || !a.counted) return null;
+    const db = getFirestore();
+    const vendorRef = db.collection("vendors").doc(String(a.vendorId));
+    const statsRef = vendorRef.collection("stats").doc("daily");
+    const day = String(a.countedDate || "");
+    if (!day) return null;
+    const lines = Array.isArray(a.lines) ? a.lines : [];
+    await db.runTransaction(async (tx) => {
+      const st = (await tx.get(statsRef)).data() || {};
+      const counts = st.counts || {};
+      const pc = st.productCounts || {};
+      counts[day] = Math.max(0, Number(counts[day] || 0) - 1);
+      for (const l of lines) {
+        const id = String(l.productId || "");
+        if (!id || !pc[id]) continue;
+        pc[id][day] = Math.max(0, Number(pc[id][day] || 0) - Math.max(1, Number(l.quantity || 1)));
+      }
+      tx.set(statsRef, { counts, productCounts: pc }, { merge: true });
+      tx.update(change.after.ref, { counted: false });
+      // Re-open the day; the next order recomputes it.
+      tx.update(vendorRef, { fullDates: FieldValue.arrayRemove(day) });
+      for (const id of [...new Set(lines.map((l) => String(l.productId || "")).filter(Boolean))]) {
+        tx.set(db.collection("vendorProducts").doc(id),
+          { soldOutDates: FieldValue.arrayRemove(day) }, { merge: true });
+      }
+    }).catch((e) => console.error("[onMealOrderCancelled]", e));
+    return null;
+  });
+
+// Kitchen onboarding: submitted → tell the super admins; activated → tell the
+// kitchen.
+exports.onVendorStatusChanged = functions.firestore
+  .document("vendors/{vendorId}")
+  .onUpdate(async (change, context) => {
+    const b = change.before.data() || {};
+    const a = change.after.data() || {};
+    if ((b.status || "") === (a.status || "")) return null;
+    const db = getFirestore();
+    if (a.status === "pending_review") {
+      await _notifySuperAdmins(`vendor_review_${context.params.vendorId}_${Date.now()}`, {
+        title: `🍱 مطبخ جاهز للمراجعة · ${a.name || ""}`,
+        body: "كمّل إعداد صفحته وبستنّى تفعيلك",
+        type: "sa_vendor_review",
+        route: "/super_admin",
+      });
+    }
+    if (a.status === "active" && a.ownerUid) {
+      await db.collection("users").doc(String(a.ownerUid)).collection("notifications").add({
+        title: "✅ تم تفعيل مطبخك",
+        body: "صفحتك صارت ظاهرة للاعبين وبتقدر تستقبل طلبات",
+        type: "vendor_activated",
+        route: "/vendor",
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
     return null;
   });
 

@@ -63,6 +63,7 @@ String _when(DateTime? d) => d == null
 Color _statusColor(MealOrderStatus s) => switch (s) {
   MealOrderStatus.placed => Ax.orangeText,
   MealOrderStatus.accepted || MealOrderStatus.preparing => Ax.blueText,
+  MealOrderStatus.ready => Ax.goodText,
   MealOrderStatus.outForDelivery => Ax.blueText,
   MealOrderStatus.delivered => Ax.goodText,
   MealOrderStatus.cancelled => Ax.muted,

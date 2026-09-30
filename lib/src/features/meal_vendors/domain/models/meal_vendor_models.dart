@@ -42,6 +42,21 @@ class MealVendor {
     this.createdAt,
     this.ratingSum = 0,
     this.ratingCount = 0,
+    this.status = '',
+    this.openDays = const [],
+    this.openTime = '',
+    this.closeTime = '',
+    this.cutoffTime = '',
+    this.prepMinutes = 0,
+    this.maxOrdersPerDay = 0,
+    this.deliveryEnabled = true,
+    this.pickupEnabled = false,
+    this.pickupAddress = '',
+    this.settlementCycle = '',
+    this.settlementMethod = '',
+    this.cancellationPolicy = '',
+    this.contractAcceptedAt,
+    this.fullDates = const [],
   });
 
   final String id;
@@ -103,6 +118,76 @@ class MealVendor {
   /// it forces the difference to be shown instead of averaged away.
   double? get ratingAvg => ratingCount == 0 ? null : ratingSum / ratingCount;
 
+  // ── Onboarding & operations (the partnership flow) ─────────────────────
+  //
+  // status: '' (kitchens made before the flow — treated as active),
+  // 'pending_setup' (contract signed, the kitchen is filling its wizard),
+  // 'pending_review' (submitted, waiting for the super admin), 'active'.
+  // Only an active kitchen is shown to players; see [isLive].
+  final String status;
+
+  /// Weekdays the kitchen takes orders, DateTime.weekday values (1 = Monday).
+  /// Empty = every day.
+  final List<int> openDays;
+
+  /// 'HH:mm'. Empty = not set.
+  final String openTime;
+  final String closeTime;
+
+  /// Last time of day an order is accepted. Empty = [closeTime], or no limit.
+  final String cutoffTime;
+
+  /// How long a normal order takes, shown to the player.
+  final int prepMinutes;
+
+  /// 0 = no daily cap.
+  final int maxOrdersPerDay;
+
+  final bool deliveryEnabled;
+  final bool pickupEnabled;
+  final String pickupAddress;
+
+  // Contract terms — set by the super admin, read-only for the kitchen.
+  final String settlementCycle; // weekly | biweekly | monthly
+  final String settlementMethod; // cash | bank | cliq
+  final String cancellationPolicy;
+  final DateTime? contractAcceptedAt;
+
+  /// Days the kitchen hit [maxOrdersPerDay], kept by onMealOrderCreated.
+  /// Only the fact is public — the counts themselves live in the private
+  /// vendors/{id}/stats/daily document, so other kitchens cannot read a
+  /// competitor's volume off its profile.
+  final List<String> fullDates;
+
+  bool get isLive =>
+      isActive && (status.isEmpty || status == 'active');
+
+
+  /// Whether a player may order right now, and if not, why — in both
+  /// languages. Mirrored on the server by onMealOrderCreated, which cancels
+  /// an order that slipped through (two phones at the cap at once).
+  ({bool ok, String en, String ar}) canOrderAt(DateTime now) {
+    if (!isLive) {
+      return (ok: false, en: 'This kitchen is not taking orders', ar: 'المطبخ مش مستقبل طلبات');
+    }
+    if (openDays.isNotEmpty && !openDays.contains(now.weekday)) {
+      return (ok: false, en: 'Closed today', ar: 'المطبخ مسكّر اليوم');
+    }
+    final last = cutoffTime.isNotEmpty ? cutoffTime : closeTime;
+    final lastMin = mealVendorMinutes(last);
+    if (lastMin != null && now.hour * 60 + now.minute > lastMin) {
+      return (
+        ok: false,
+        en: 'Orders closed for today (last order $last)',
+        ar: 'انتهى وقت الطلب لليوم (آخر طلب $last)',
+      );
+    }
+    if (maxOrdersPerDay > 0 && fullDates.contains(mealVendorDayKey(now))) {
+      return (ok: false, en: 'Fully booked today', ar: 'المطبخ وصل حدّه من الطلبات اليوم');
+    }
+    return (ok: true, en: '', ar: '');
+  }
+
   factory MealVendor.fromMap(String id, Map<String, dynamic> m) => MealVendor(
     id: id,
     name: (m['name'] ?? '') as String,
@@ -117,6 +202,24 @@ class MealVendor {
     createdAt: _dt(m['createdAt']),
     ratingSum: (m['ratingSum'] as num?)?.toInt() ?? 0,
     ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
+    status: (m['status'] ?? '') as String,
+    openDays: ((m['openDays'] as List?) ?? const [])
+        .whereType<num>()
+        .map((e) => e.toInt())
+        .toList(),
+    openTime: (m['openTime'] ?? '') as String,
+    closeTime: (m['closeTime'] ?? '') as String,
+    cutoffTime: (m['cutoffTime'] ?? '') as String,
+    prepMinutes: (m['prepMinutes'] as num?)?.toInt() ?? 0,
+    maxOrdersPerDay: (m['maxOrdersPerDay'] as num?)?.toInt() ?? 0,
+    deliveryEnabled: m['deliveryEnabled'] != false,
+    pickupEnabled: m['pickupEnabled'] == true,
+    pickupAddress: (m['pickupAddress'] ?? '') as String,
+    settlementCycle: (m['settlementCycle'] ?? '') as String,
+    settlementMethod: (m['settlementMethod'] ?? '') as String,
+    cancellationPolicy: (m['cancellationPolicy'] ?? '') as String,
+    contractAcceptedAt: _dt(m['contractAcceptedAt']),
+    fullDates: ((m['fullDates'] as List?) ?? const []).map((e) => '$e').toList(),
   );
 
   Map<String, dynamic> toMap() => {
@@ -208,6 +311,10 @@ class VendorProduct {
     this.options = const [],
     this.isActive = true,
     this.createdAt,
+    this.portion = '',
+    this.category = '',
+    this.dailyLimit = 0,
+    this.soldOutDates = const [],
   });
 
   final String id;
@@ -244,6 +351,21 @@ class VendorProduct {
   final bool isActive;
   final DateTime? createdAt;
 
+  /// Portion size as the kitchen writes it ("350 غ", "علبة وسط").
+  final String portion;
+
+  /// Menu section ("وجبات رئيسية", "سناك").
+  final String category;
+
+  /// How many can be sold per day. 0 = no limit.
+  final int dailyLimit;
+
+  /// Days this listing sold out, kept by onMealOrderCreated — never
+  /// written by the app.
+  final List<String> soldOutDates;
+
+  bool soldOutOn(String dateKey) => dailyLimit > 0 && soldOutDates.contains(dateKey);
+
   double get pricePerDay => durationDays <= 0 ? price : price / durationDays;
 
   /// How close this is to a daily calorie target, 0..1. Used to sort a menu
@@ -279,6 +401,10 @@ class VendorProduct {
             .toList(),
         isActive: m['isActive'] != false,
         createdAt: _dt(m['createdAt']),
+        portion: (m['portion'] ?? '') as String,
+        category: (m['category'] ?? '') as String,
+        dailyLimit: (m['dailyLimit'] as num?)?.toInt() ?? 0,
+        soldOutDates: ((m['soldOutDates'] as List?) ?? const []).map((e) => '$e').toList(),
       );
 
   Map<String, dynamic> toMap() => {
@@ -298,6 +424,9 @@ class VendorProduct {
     'allergens': allergens,
     'options': options.map((o) => o.toMap()).toList(),
     'isActive': isActive,
+    'portion': portion,
+    'category': category,
+    'dailyLimit': dailyLimit,
     'createdAt': createdAt == null
         ? FieldValue.serverTimestamp()
         : Timestamp.fromDate(createdAt!),
@@ -437,6 +566,9 @@ enum MealOrderStatus {
   placed,
   accepted,
   preparing,
+
+  /// Cooked and waiting — for the player to collect, or for the driver.
+  ready,
   outForDelivery,
   delivered,
   cancelled;
@@ -450,6 +582,7 @@ enum MealOrderStatus {
     MealOrderStatus.placed => 'placed',
     MealOrderStatus.accepted => 'accepted',
     MealOrderStatus.preparing => 'preparing',
+    MealOrderStatus.ready => 'ready',
     MealOrderStatus.outForDelivery => 'out_for_delivery',
     MealOrderStatus.delivered => 'delivered',
     MealOrderStatus.cancelled => 'cancelled',
@@ -459,6 +592,7 @@ enum MealOrderStatus {
     MealOrderStatus.placed => isAr ? 'بانتظار القبول' : 'Placed',
     MealOrderStatus.accepted => isAr ? 'مقبول' : 'Accepted',
     MealOrderStatus.preparing => isAr ? 'قيد التحضير' : 'Preparing',
+    MealOrderStatus.ready => isAr ? 'جاهز' : 'Ready',
     MealOrderStatus.outForDelivery => isAr ? 'بالطريق' : 'On the way',
     MealOrderStatus.delivered => isAr ? 'تم التسليم' : 'Delivered',
     MealOrderStatus.cancelled => isAr ? 'ملغى' : 'Cancelled',
@@ -546,7 +680,25 @@ class MealOrder {
     this.rating = 0,
     this.ratingComment = '',
     this.ratedAt,
+    this.fulfillment = 'delivery',
+    this.paymentMethod = 'cash',
+    this.allergyAck = false,
+    this.cancelReason = '',
   });
+
+  /// 'delivery' or 'pickup' (collected from the kitchen).
+  final String fulfillment;
+  bool get isPickup => fulfillment == 'pickup';
+
+  /// Only 'cash' (on delivery / on pickup) for now.
+  final String paymentMethod;
+
+  /// The kitchen confirmed it can cook around [allergies] before accepting.
+  final bool allergyAck;
+
+  /// Why it was cancelled when the SYSTEM cancelled it (closed / capacity /
+  /// sold out). Empty for a player or kitchen cancellation.
+  final String cancelReason;
 
   final String id;
   final String vendorId;
@@ -695,6 +847,10 @@ class MealOrder {
     rating: (m['rating'] as num?)?.toInt() ?? 0,
     ratingComment: (m['ratingComment'] ?? '') as String,
     ratedAt: _dt(m['ratedAt']),
+    fulfillment: (m['fulfillment'] ?? 'delivery') as String,
+    paymentMethod: (m['paymentMethod'] ?? 'cash') as String,
+    allergyAck: m['allergyAck'] == true,
+    cancelReason: (m['cancelReason'] ?? '') as String,
   );
 
   Map<String, dynamic> toMap() => {
@@ -719,6 +875,8 @@ class MealOrder {
     // branches, and the second one is the branch nobody tests.
     'receipt': receipt.id,
     'rating': rating,
+    'fulfillment': fulfillment,
+    'paymentMethod': paymentMethod,
     if (deliveredAt != null) 'deliveredAt': Timestamp.fromDate(deliveredAt!),
     if (receiptAt != null) 'receiptAt': Timestamp.fromDate(receiptAt!),
     if (disputeNote.isNotEmpty) 'disputeNote': disputeNote,
@@ -739,3 +897,15 @@ double _d(dynamic v) =>
 
 DateTime? _dt(dynamic v) =>
     v is Timestamp ? v.toDate() : (v is String ? DateTime.tryParse(v) : null);
+
+/// 'YYYY-MM-DD' in the device's local time — the key of fullDates and
+/// soldOutDates. The server writes the same key in Asia/Amman.
+String mealVendorDayKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// 'HH:mm' → minutes after midnight, or null.
+int? mealVendorMinutes(String hhmm) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm.trim());
+  if (m == null) return null;
+  return int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+}
