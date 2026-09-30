@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/data/auth_repository.dart';
+import '../../core/localization/app_localizations.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // مرآة التقدّم — weekly progress photos tied to the progress log.
@@ -22,13 +23,17 @@ import '../auth/data/auth_repository.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum MirrorPose {
-  front('front', 'أمامية'),
-  side('side', 'جانبية'),
-  back('back', 'خلفية');
+  front('front', 'Front', 'أمامية'),
+  side('side', 'Side', 'جانبية'),
+  back('back', 'Back', 'خلفية');
 
-  const MirrorPose(this.id, this.ar);
+  const MirrorPose(this.id, this.en, this.ar);
   final String id;
+  final String en;
   final String ar;
+
+  /// In the app's language.
+  String get label => L.t(en, ar);
 
   static MirrorPose from(String? v) =>
       MirrorPose.values.firstWhere((p) => p.id == v, orElse: () => MirrorPose.front);

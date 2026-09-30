@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
+import '../../core/localization/app_localizations.dart';
 
 /// What the camera hands back.
 typedef MirrorShot = ({File file, MirrorPose pose});
@@ -54,7 +55,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
     try {
       _cams = await availableCameras();
       if (_cams.isEmpty) {
-        setState(() => _error = 'ما في كاميرا على هالجهاز — اختار صورة من المعرض');
+        setState(() => _error = L.t('No camera on this device — pick a photo from your gallery', 'ما في كاميرا على هالجهاز — اختار صورة من المعرض'));
         return;
       }
       final desc = _cams.firstWhere((c) => c.lensDirection == _dir,
@@ -73,7 +74,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _error = 'ما قدرنا نفتح الكاميرا. تأكد إنك سامح للتطبيق يستعملها.');
+        setState(() => _error = L.t('Could not open the camera. Make sure the app is allowed to use it.', 'ما قدرنا نفتح الكاميرا. تأكد إنك سامح للتطبيق يستعملها.'));
       }
     }
   }
@@ -108,7 +109,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
       if (!mounted) return;
       Navigator.of(context).pop<MirrorShot>((file: File(x.path), pose: _pose));
     } catch (e) {
-      if (mounted) setState(() => _error = 'ما انأخذت الصورة، جرّب كمان مرة');
+      if (mounted) setState(() => _error = L.t('The photo was not taken — try again', 'ما انأخذت الصورة، جرّب كمان مرة'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -186,7 +187,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                 _round(
                   _timer == 0 ? Icons.timer_off_rounded : Icons.timer_rounded,
                   () => setState(() => _timer = _timer == 0 ? 3 : (_timer == 3 ? 10 : 0)),
-                  label: _timer == 0 ? null : '${_timer}ث',
+                  label: _timer == 0 ? null : L.t('${_timer}s', '${_timer}ث'),
                 ),
                 SizedBox(width: 2.w),
                 if (last != null)
@@ -207,8 +208,8 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                 ),
                 child: Text(
                   last != null && _ghost
-                      ? 'طابق جسمك مع صورتك الماضية · راسك عالخط الفوق ورجليك عالتحت'
-                      : 'راسك عالخط الفوق ورجليك عالخط التحت · نفس المكان والإضاءة كل أسبوع',
+                      ? L.t('Match your last photo · head on the top line, feet on the bottom', 'طابق جسمك مع صورتك الماضية · راسك عالخط الفوق ورجليك عالتحت')
+                      : L.t('Head on the top line, feet on the bottom · same spot and light every week', 'راسك عالخط الفوق ورجليك عالخط التحت · نفس المكان والإضاءة كل أسبوع'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: 13.sp),
                 ),
@@ -239,7 +240,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                               color: _pose == p ? Ax.orange : Colors.black54,
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: Text(p.ar,
+                            child: Text(p.label,
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 14.sp,

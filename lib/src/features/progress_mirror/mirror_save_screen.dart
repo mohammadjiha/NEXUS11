@@ -8,6 +8,7 @@ import '../auth/data/auth_repository.dart';
 import '../profile/providers/body_metrics_provider.dart';
 import 'mirror_camera_screen.dart';
 import 'mirror_data.dart';
+import '../../core/localization/app_localizations.dart';
 
 /// After the shot: the numbers and a line that go with it. Weight and waist
 /// also update the body metrics the rest of the app already tracks, so the
@@ -31,12 +32,12 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
   bool _busy = false;
   bool _prefilled = false;
 
-  static const _quickNotes = [
-    'زادت قوتي',
-    'صرت ألتزم بالأكل',
-    'نومي أحسن',
-    'طاقتي أعلى',
-    'أواعيي صارت أوسع',
+  static List<String> get _quickNotes => [
+    L.t('I got stronger', 'زادت قوتي'),
+    L.t('Sticking to my diet', 'صرت ألتزم بالأكل'),
+    L.t('Sleeping better', 'نومي أحسن'),
+    L.t('More energy', 'طاقتي أعلى'),
+    L.t('Clothes fit looser', 'أواعيي صارت أوسع'),
   ];
 
   @override
@@ -79,10 +80,10 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
         await ref.read(bodyMetricsProvider.notifier).updateMetrics(weight: w, waist: waist);
       }
       if (!mounted) return;
-      AppSnackbar.auto(context, 'انحفظت صورة الأسبوع ✅');
+      AppSnackbar.auto(context, L.t('This week\'s photo is saved ✅', 'انحفظت صورة الأسبوع ✅'));
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما انحفظت: $e');
+      if (mounted) AppSnackbar.auto(context, L.t('Not saved: $e', 'ما انحفظت: $e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -105,7 +106,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
       appBar: AppBar(
         backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
-        title: Text('صورة الأسبوع',
+        title: Text(L.t('This week\'s photo', 'صورة الأسبوع'),
             style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Colors.white)),
       ),
       body: ListView(
@@ -125,7 +126,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 1.w),
                   child: ChoiceChip(
-                    label: Text(p.ar, style: TextStyle(fontSize: 14.sp)),
+                    label: Text(p.label, style: TextStyle(fontSize: 14.sp)),
                     selected: _pose == p,
                     selectedColor: Ax.orangeBg,
                     onSelected: (_) => setState(() => _pose = p),
@@ -134,28 +135,28 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             ],
           ),
           SizedBox(height: 2.h),
-          _label('الوزن والقياسات (اختياري)'),
+          _label(L.t('Weight & measurements (optional)', 'الوزن والقياسات (اختياري)')),
           Container(
             padding: EdgeInsets.all(3.5.w),
             decoration: Ax.card,
             child: Column(children: [
               Row(children: [
-                Expanded(child: _field(_weight, 'الوزن', 'كغ')),
+                Expanded(child: _field(_weight, L.t('Weight', 'الوزن'), L.t('kg', 'كغ'))),
                 SizedBox(width: 3.w),
-                Expanded(child: _field(_waist, 'الخصر', 'سم')),
+                Expanded(child: _field(_waist, L.t('Waist', 'الخصر'), L.t('cm', 'سم'))),
               ]),
               SizedBox(height: 1.2.h),
               Row(children: [
-                Expanded(child: _field(_chest, 'الصدر', 'سم')),
+                Expanded(child: _field(_chest, L.t('Chest', 'الصدر'), L.t('cm', 'سم'))),
                 SizedBox(width: 3.w),
-                Expanded(child: _field(_arm, 'الذراع', 'سم')),
+                Expanded(child: _field(_arm, L.t('Arm', 'الذراع'), L.t('cm', 'سم'))),
                 SizedBox(width: 3.w),
-                Expanded(child: _field(_hips, 'الورك', 'سم')),
+                Expanded(child: _field(_hips, L.t('Hips', 'الورك'), L.t('cm', 'سم'))),
               ]),
             ]),
           ),
           SizedBox(height: 2.h),
-          _label('شو حاسس هالأسبوع؟'),
+          _label(L.t('How do you feel this week?', 'شو حاسس هالأسبوع؟')),
           Wrap(spacing: 2.w, runSpacing: 0.8.h, children: [
             for (final q in _quickNotes)
               ActionChip(
@@ -164,7 +165,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
                 side: const BorderSide(color: Ax.line),
                 onPressed: () {
                   final t = _note.text.trim();
-                  _note.text = t.isEmpty ? q : '$t، $q';
+                  _note.text = t.isEmpty ? q : L.t('$t, $q', '$t، $q');
                 },
               ),
           ]),
@@ -175,7 +176,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             maxLines: 2,
             style: TextStyle(fontSize: 15.sp),
             decoration: InputDecoration(
-              hintText: 'ملاحظة قصيرة…',
+              hintText: L.t('A short note…', 'ملاحظة قصيرة…'),
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
@@ -190,7 +191,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
-                share ? 'مدربك بيقدر يشوف هالصورة (غيّرها من الإعدادات)' : 'خاصة إلك بس — ما حدا بيشوفها',
+                share ? L.t('Your coach can see this photo (change it in privacy)', 'مدربك بيقدر يشوف هالصورة (غيّرها من الإعدادات)') : L.t('Private to you — nobody else sees it', 'خاصة إلك بس — ما حدا بيشوفها'),
                 style: TextStyle(fontSize: 13.sp, color: Ax.muted),
               ),
             ),
@@ -207,7 +208,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Text('احفظ',
+                : Text(L.t('Save', 'احفظ'),
                     style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
           ),
         ],

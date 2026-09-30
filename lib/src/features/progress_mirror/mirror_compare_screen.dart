@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
+import '../../core/localization/app_localizations.dart';
 
 String mirrorDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -92,7 +93,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.all(4.w),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(before ? 'اختار صورة «قبل»' : 'اختار صورة «بعد»',
+          Text(before ? L.t('Pick the “before” photo', 'اختار صورة «قبل»') : L.t('Pick the “after” photo', 'اختار صورة «بعد»'),
               style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
           SizedBox(height: 1.5.h),
           SizedBox(
@@ -111,7 +112,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
                       child: SizedBox(width: 28.w, height: 20.h, child: MirrorImage(p)),
                     ),
                     SizedBox(height: 0.5.h),
-                    Text('${mirrorDate(p.takenAt)} · ${p.pose.ar}',
+                    Text('${mirrorDate(p.takenAt)} · ${p.pose.label}',
                         style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                   ]),
                 );
@@ -140,10 +141,10 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
       appBar: AppBar(
         backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
-        title: Text('قارن', style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Colors.white)),
+        title: Text(L.t('Compare', 'قارن'), style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Colors.white)),
         actions: [
           IconButton(
-            tooltip: _slider ? 'جنب بعض' : 'خط سحب',
+            tooltip: _slider ? L.t('Side by side', 'جنب بعض') : L.t('Slider', 'خط سحب'),
             icon: Icon(_slider ? Icons.view_column_rounded : Icons.compare_rounded),
             onPressed: () => setState(() => _slider = !_slider),
           ),
@@ -167,7 +168,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
           ),
           SizedBox(height: 1.h),
           Text(
-            days == 0 ? 'نفس اليوم' : 'الفرق: $days يوم',
+            days == 0 ? L.t('Same day', 'نفس اليوم') : L.t('$days days apart', 'الفرق: $days يوم'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14.sp, color: Ax.muted),
           ),
@@ -191,8 +192,8 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
                   Expanded(
                     child: Text(
                       n == 0
-                          ? 'ما في تمارين مسجّلة بين الصورتين'
-                          : 'بين الصورتين: $n تمرين',
+                          ? L.t('No workouts logged between the two photos', 'ما في تمارين مسجّلة بين الصورتين')
+                          : L.t('$n workouts between the two photos', 'بين الصورتين: $n تمرين'),
                       style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -202,8 +203,8 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
           ),
           if (_a.note.isNotEmpty || _b.note.isNotEmpty) ...[
             SizedBox(height: 1.5.h),
-            if (_a.note.isNotEmpty) _noteLine('قبل', _a.note),
-            if (_b.note.isNotEmpty) _noteLine('بعد', _b.note),
+            if (_a.note.isNotEmpty) _noteLine(L.t('Before', 'قبل'), _a.note),
+            if (_b.note.isNotEmpty) _noteLine(L.t('After', 'بعد'), _b.note),
           ],
         ],
       ),
@@ -216,11 +217,11 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
       padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
       decoration: Ax.card,
       child: Column(children: [
-        Text(before ? 'قبل' : 'بعد',
+        Text(before ? L.t('Before', 'قبل') : L.t('After', 'بعد'),
             style: TextStyle(fontSize: 13.sp, color: before ? Ax.muted : Ax.orangeText, fontWeight: FontWeight.w800)),
-        Text('${mirrorDate(p.takenAt)} · ${p.pose.ar}',
+        Text('${mirrorDate(p.takenAt)} · ${p.pose.label}',
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
-        Text('تغيير', style: TextStyle(fontSize: 12.5.sp, color: Ax.blueText)),
+        Text(L.t('Change', 'تغيير'), style: TextStyle(fontSize: 12.5.sp, color: Ax.blueText)),
       ]),
     ),
   );
@@ -256,8 +257,8 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
               child: Icon(Icons.code_rounded, color: Colors.white, size: 16.sp),
             ),
           ),
-          Positioned(left: 8, top: 8, child: _tag('قبل')),
-          Positioned(right: 8, top: 8, child: _tag('بعد')),
+          Positioned(left: 8, top: 8, child: _tag(L.t('Before', 'قبل'))),
+          Positioned(right: 8, top: 8, child: _tag(L.t('After', 'بعد'))),
         ]),
       ),
     );
@@ -268,12 +269,12 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
     child: Row(children: [
       Expanded(child: Stack(fit: StackFit.expand, children: [
         MirrorImage(_a),
-        Positioned(left: 8, top: 8, child: _tag('قبل')),
+        Positioned(left: 8, top: 8, child: _tag(L.t('Before', 'قبل'))),
       ])),
       const SizedBox(width: 2),
       Expanded(child: Stack(fit: StackFit.expand, children: [
         MirrorImage(_b),
-        Positioned(right: 8, top: 8, child: _tag('بعد')),
+        Positioned(right: 8, top: 8, child: _tag(L.t('After', 'بعد'))),
       ])),
     ]),
   );
@@ -286,14 +287,14 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
 
   Widget _numbers() {
     final rows = <(String, double?, double?, String)>[
-      ('الوزن', _a.weight, _b.weight, 'كغ'),
-      ('الخصر', _a.waist, _b.waist, 'سم'),
-      ('الصدر', _a.chest, _b.chest, 'سم'),
-      ('الذراع', _a.arm, _b.arm, 'سم'),
-      ('الورك', _a.hips, _b.hips, 'سم'),
+      (L.t('Weight', 'الوزن'), _a.weight, _b.weight, L.t('kg', 'كغ')),
+      (L.t('Waist', 'الخصر'), _a.waist, _b.waist, L.t('cm', 'سم')),
+      (L.t('Chest', 'الصدر'), _a.chest, _b.chest, L.t('cm', 'سم')),
+      (L.t('Arm', 'الذراع'), _a.arm, _b.arm, L.t('cm', 'سم')),
+      (L.t('Hips', 'الورك'), _a.hips, _b.hips, L.t('cm', 'سم')),
     ].where((r) => r.$2 != null || r.$3 != null).toList();
     if (rows.isEmpty) {
-      return Text('ما في قياسات مسجّلة مع هالصورتين.',
+      return Text(L.t('No measurements saved with these two photos.', 'ما في قياسات مسجّلة مع هالصورتين.'),
           textAlign: TextAlign.center, style: TextStyle(fontSize: 14.sp, color: Ax.muted));
     }
     String f(double? v) => v == null ? '—' : (v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1));
@@ -326,7 +327,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
           padding: EdgeInsets.all(3.5.w),
           decoration: BoxDecoration(color: Ax.goodBg, borderRadius: BorderRadius.circular(3.w)),
           child: Text(
-            'الميزان تقريباً ما تحرّك، بس خصرك نزل ${f(-dWaist)} سم. هاد تغيير حقيقي بالجسم.',
+            L.t('The scale barely moved, but your waist is down ${f(-dWaist)} cm. That is real change.', 'الميزان تقريباً ما تحرّك، بس خصرك نزل ${f(-dWaist)} سم. هاد تغيير حقيقي بالجسم.'),
             style: TextStyle(fontSize: 14.sp, color: Ax.goodText, fontWeight: FontWeight.w700),
           ),
         ),
@@ -349,7 +350,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
 
   Widget _noteLine(String who, String note) => Padding(
     padding: EdgeInsets.only(bottom: 0.8.h),
-    child: Text('$who: «$note»', style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
+    child: Text('$who: “$note”', style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
   );
 }
 
