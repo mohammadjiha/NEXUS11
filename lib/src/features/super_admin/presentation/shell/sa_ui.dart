@@ -367,6 +367,38 @@ final saAllUsersProvider =
               .toList());
     });
 
+/// Every gym, whatever shape its document has.
+///
+/// NOT the service's allGymsStreamProvider: that one orders by createdAt, and
+/// Firestore silently drops every document without the field from an ordered
+/// query — which is how a gym written by an import script (قاما, GYM-2847)
+/// went missing from the list. Older/imported gyms also use `gymName`/`code`
+/// where the app writes `name`/`gymCode`; both are read here.
+final saGymsProvider =
+    StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      return FirebaseFirestore.instance.collection('gyms').snapshots().map((s) {
+        final list = s.docs.map((d) => saNormalizeGym(d.id, d.data())).toList()
+          ..sort((a, b) {
+            final x = saDate(a['createdAt']), y = saDate(b['createdAt']);
+            if (x == null && y == null) return '${a['name']}'.compareTo('${b['name']}');
+            if (x == null) return 1;
+            if (y == null) return -1;
+            return y.compareTo(x);
+          });
+        return list;
+      });
+    });
+
+Map<String, dynamic> saNormalizeGym(String id, Map<String, dynamic> d) {
+  String? str(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
+  return {
+    ...d,
+    'id': id,
+    'name': str(d['name']) ?? str(d['gymName']) ?? id,
+    'gymCode': str(d['gymCode']) ?? str(d['code']) ?? '${d['gymCode'] ?? d['code'] ?? id}',
+  };
+}
+
 final saVendorsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
       return FirebaseFirestore.instance

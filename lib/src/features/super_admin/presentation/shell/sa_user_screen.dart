@@ -84,7 +84,7 @@ class SaUserScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(saUserDocProvider(uid));
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     return Scaffold(
       backgroundColor: Ax.ground,
       body: async.when(

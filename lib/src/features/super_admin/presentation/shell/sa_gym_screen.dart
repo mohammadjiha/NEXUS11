@@ -20,7 +20,7 @@ final _saGymDocProvider = StreamProvider.autoDispose
           .collection('gyms')
           .doc(gymId)
           .snapshots()
-          .map((d) => d.exists ? {...?d.data(), 'id': d.id} : null);
+          .map((d) => d.exists ? saNormalizeGym(d.id, d.data() ?? {}) : null);
     });
 
 /// Everyone whose account points at this gym (players, coaches, admins).

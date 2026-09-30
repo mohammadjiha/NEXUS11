@@ -5,7 +5,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -45,7 +44,7 @@ class SaProRequestsScreen extends ConsumerWidget {
     final list = async.asData?.value ?? const <Map<String, dynamic>>[];
     final users = ref.watch(saAllUsersProvider).asData?.value ?? const [];
     final byUid = {for (final u in users) u['uid'] as String: u};
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     final gymName = {
       for (final g in gyms) g['id'] as String: g['name'] as String? ?? ''
     };

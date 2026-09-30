@@ -6,7 +6,6 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../gym/models/exercise_search.dart';
-import '../../data/super_admin_service.dart';
 import 'sa_ui.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,7 +72,7 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
 
     final users = ref.watch(saAllUsersProvider).asData?.value ?? const [];
     final nameOf = {for (final u in users) u['uid'] as String: saUserName(u)};
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     final gymName = {for (final g in gyms) g['id'] as String: g['name'] as String? ?? ''};
 
     return Scaffold(

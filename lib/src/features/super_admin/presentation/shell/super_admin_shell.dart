@@ -5,7 +5,6 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
-import '../../data/super_admin_service.dart';
 import '../screens/create_gym_screen.dart';
 import '../screens/shop_products_screen.dart';
 import '../screens/super_admin_consents_screen.dart';
@@ -143,7 +142,7 @@ class _HomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final users = ref.watch(saAllUsersProvider).asData?.value ?? const [];
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     final vendors = ref.watch(saVendorsProvider).asData?.value ?? const [];
 
     int role(String r) => users
@@ -288,7 +287,7 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final gymsAsync = ref.watch(allGymsStreamProvider);
+    final gymsAsync = ref.watch(saGymsProvider);
     final users = ref.watch(saAllUsersProvider).asData?.value ?? const [];
     final perGym = <String, int>{};
     for (final u in users) {
@@ -420,7 +419,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(saAllUsersProvider);
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     final gymName = {
       for (final g in gyms) g['id'] as String? ?? '': g['name'] as String? ?? '',
     };

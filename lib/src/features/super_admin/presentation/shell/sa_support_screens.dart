@@ -7,7 +7,6 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../support/support_chat.dart';
-import '../../data/super_admin_service.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -58,7 +57,7 @@ class _SaSupportInboxState extends ConsumerState<SaSupportInboxScreen> {
     final closed = all.where((t) => t['status'] != 'open').toList();
     final unread = open.where((t) => t['unreadForAdmin'] == true).length;
     final list = _open ? open : closed;
-    final gyms = ref.watch(allGymsStreamProvider).asData?.value ?? const [];
+    final gyms = ref.watch(saGymsProvider).asData?.value ?? const [];
     final gymName = {
       for (final g in gyms) g['id'] as String: g['name'] as String? ?? ''
     };
