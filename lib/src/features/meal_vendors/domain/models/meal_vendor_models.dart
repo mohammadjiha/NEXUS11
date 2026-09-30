@@ -57,6 +57,7 @@ class MealVendor {
     this.cancellationPolicy = '',
     this.contractAcceptedAt,
     this.fullDates = const [],
+    this.ownerPhone = '',
   });
 
   final String id;
@@ -159,6 +160,10 @@ class MealVendor {
   /// competitor's volume off its profile.
   final List<String> fullDates;
 
+  /// The phone the kitchen signs in with (SMS). Set by createMealVendor or
+  /// setVendorLoginPhone; empty for an email-only kitchen.
+  final String ownerPhone;
+
   bool get isLive =>
       isActive && (status.isEmpty || status == 'active');
 
@@ -220,6 +225,7 @@ class MealVendor {
     cancellationPolicy: (m['cancellationPolicy'] ?? '') as String,
     contractAcceptedAt: _dt(m['contractAcceptedAt']),
     fullDates: ((m['fullDates'] as List?) ?? const []).map((e) => '$e').toList(),
+    ownerPhone: (m['ownerPhone'] ?? '') as String,
   );
 
   Map<String, dynamic> toMap() => {

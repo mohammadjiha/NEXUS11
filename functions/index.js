@@ -3393,6 +3393,64 @@ exports.broadcastToAllUsers = functions
 // The password is generated here and returned ONCE, in the response. It is
 // never stored in Firestore: a readable password on a document is a password
 // that leaks with the document.
+// ─── setVendorLoginPhone ─────────────────────────────────────────────────────
+// Links a sign-in phone to an EXISTING kitchen account, so a kitchen created
+// before phone login (email + password) can use «دخول المطبخ» with an SMS
+// code. Super admin only. Refuses a number already on another Auth account —
+// the phone would otherwise sign someone else in as this kitchen, or this
+// kitchen in as them.
+exports.setVendorLoginPhone = functions
+  .runWith({ timeoutSeconds: 30, memory: "256MB" })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+    }
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    const callerRole = (callerSnap.exists ? (callerSnap.data().role || "") : "").toLowerCase();
+    if (callerRole !== "super_admin" && callerRole !== "superadmin" && callerRole !== "dev") {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+
+    const vendorId = String((data && data.vendorId) || "").trim();
+    const phone = normalizePhone(String((data && data.phone) || ""));
+    if (!vendorId) throw new functions.https.HttpsError("invalid-argument", "vendorId required.");
+    if (!/^\+\d{10,15}$/.test(phone)) {
+      throw new functions.https.HttpsError("invalid-argument", "رقم الهاتف غير صحيح.");
+    }
+
+    const vRef = db.collection("vendors").doc(vendorId);
+    const vSnap = await vRef.get();
+    if (!vSnap.exists) throw new functions.https.HttpsError("not-found", "المطبخ مش موجود.");
+
+    // The kitchen's account: ownerUid on the vendor, else the vendor user doc.
+    let uid = String(vSnap.data().ownerUid || "");
+    if (!uid) {
+      const q = await db.collection("users")
+        .where("vendorId", "==", vendorId).where("role", "==", "vendor").limit(1).get();
+      if (!q.empty) uid = q.docs[0].id;
+    }
+    if (!uid) throw new functions.https.HttpsError("failed-precondition", "ما لقينا حساب المطبخ.");
+
+    try {
+      const other = await admin.auth().getUserByPhoneNumber(phone);
+      if (other.uid !== uid) {
+        throw new functions.https.HttpsError("already-exists", "هالرقم مربوط بحساب ثاني.");
+      }
+    } catch (e) {
+      if (e instanceof functions.https.HttpsError) throw e;
+      if (!e || e.code !== "auth/user-not-found") {
+        throw new functions.https.HttpsError("internal", (e && e.message) || String(e));
+      }
+    }
+
+    await admin.auth().updateUser(uid, { phoneNumber: phone });
+    await vRef.set({ ownerPhone: phone, ownerUid: uid }, { merge: true });
+    await db.collection("users").doc(uid).set({ phone }, { merge: true });
+    console.log(`[setVendorLoginPhone] ${vendorId} → ${phone} by ${context.auth.uid}`);
+    return { ok: true, phone };
+  });
+
 exports.createMealVendor = functions
   .runWith({ timeoutSeconds: 60, memory: "256MB" })
   .https.onCall(async (data, context) => {

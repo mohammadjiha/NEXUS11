@@ -344,6 +344,15 @@ Expanded(child: CustomScrollView(
         _SaKitchenFinance(vendorId: _vid),
         const SaSectionTitle('تواصل'),
         SaCard(children: [
+          SaTile(
+            icon: Icons.phonelink_lock_rounded,
+            color: v.ownerPhone.isEmpty ? Ax.warn : Ax.goodText,
+            title: 'رقم الدخول (SMS)',
+            subtitle: v.ownerPhone.isEmpty
+                ? 'مش مربوط — المطبخ بيدخل بالإيميل بس'
+                : '\u2066${v.ownerPhone}\u2069',
+            onTap: () => _setLoginPhone(v),
+          ),
           if (v.phone.isNotEmpty)
             SaTile(
               icon: Icons.call_rounded,
@@ -478,6 +487,42 @@ Expanded(child: CustomScrollView(
     final n = double.tryParse(c.text.trim());
     if (ok != true || n == null || n < 0 || (max != null && n > max)) return;
     await _run(() => _doc.update({field: n}));
+  }
+
+  Future<void> _setLoginPhone(MealVendor v) async {
+    final c = TextEditingController(text: v.ownerPhone.isNotEmpty ? v.ownerPhone : v.phone);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('رقم دخول المطبخ'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: c,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(hintText: '07XXXXXXXX'),
+          ),
+          SizedBox(height: 1.h),
+          Text('المطبخ بيدخل فيه برمز SMS. لازم يكون مش مربوط بحساب ثاني.',
+              style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('اربط')),
+        ],
+      ),
+    );
+    if (ok != true || c.text.trim().isEmpty) return;
+    try {
+      await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('setVendorLoginPhone')
+          .call({'vendorId': v.id, 'phone': c.text.trim()});
+      if (mounted) AppSnackbar.auto(context, 'انربط الرقم ✅');
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) AppSnackbar.auto(context, e.message ?? e.code);
+    } catch (e) {
+      if (mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+    }
   }
 
   Future<void> _pick(String title, String field, String current, Map<String, String> options) async {
