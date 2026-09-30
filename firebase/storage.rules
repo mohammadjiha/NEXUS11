@@ -124,6 +124,20 @@ service firebase.storage {
     }
 
     // User uploads (profile pictures): owner only, max 5 MB, images only.
+    // مرآة التقدّم image files: users/{uid}/progress/{photoId}. The owner's
+    // read/write comes from the users/{userId}/** block below; this adds
+    // delete (that block's size check cannot pass for a delete) and a read
+    // for the assigned coach while the photo document is shared.
+    match /users/{userId}/progress/{photoId} {
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+      allow read: if isSignedIn() &&
+        firestore.get(
+          /databases/(default)/documents/users/$(userId)/progressPhotos/$(photoId)
+        ).data.get('sharedWithCoach', false) == true &&
+        firestore.get(
+          /databases/(default)/documents/users/$(userId)
+        ).data.get('assignedCoachUid', '') == request.auth.uid;
+    }
     match /users/{userId}/{allPaths=**} {
       allow read:  if isSignedIn() && request.auth.uid == userId;
       allow write: if isSignedIn()

@@ -32,6 +32,7 @@ import 'coach_workout_builder_screen.dart';
 import '../../../smart_workout/presentation/widgets/plan_suggestions_panel.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../progress_report/progress_report_screen.dart';
+import '../../../progress_mirror/mirror_home_screen.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -597,6 +598,20 @@ class _CoachPlayerDetailScreenState
               context,
               MaterialPageRoute(
                 builder: (_) => ProgressReportScreen(player: player),
+              ),
+            );
+          }),
+          SizedBox(width: 2.w),
+          // Only what the player chose to share — the rules enforce it.
+          _buildQaItem('🪞', L.t('Mirror', 'المرآة'), () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MirrorHomeScreen(
+                  uid: player.uid,
+                  coachView: true,
+                  playerName: player.firstName,
+                ),
               ),
             );
           }),

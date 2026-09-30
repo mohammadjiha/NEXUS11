@@ -1173,12 +1173,23 @@ service cloud.firestore {
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      // مرآة التقدّم — body photos. PRIVATE by default: only the owner reads
+      // or writes them. The assigned coach may READ a photo only while the
+      // player has it shared (sharedWithCoach). Gym admins/owners never see
+      // them, and the super admin may only delete (moderation) — not view.
+      // The owner can delete at any time, even while the account is frozen.
       match /progressPhotos/{photoId} {
-        allow read, write: if isSuperAdmin();
-        // See accountUsable() above — blocked while suspended/frozen/expired.
         allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
-        // Coach can view and manage player progress photos.
-        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow delete: if signedIn() && request.auth.uid == userId;
+        allow read: if signedIn() &&
+          resource.data.sharedWithCoach == true &&
+          get(/databases/$(database)/documents/users/$(userId)).data.assignedCoachUid == request.auth.uid;
+        allow delete: if isSuperAdmin();
+      }
+
+      // مرآة التقدّم settings (share-with-coach, reminder day). Owner only.
+      match /progressMirror/{docId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
       }
 
       match /workoutHistory/{sessionId} {

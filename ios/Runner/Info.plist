@@ -79,11 +79,11 @@
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>NSCameraUsageDescription</key>
-		<string>We need access to your camera to analyze your workout form and scan food items.</string>
+		<string>NEXUS uses the camera to analyze your workout form, scan food items, and take your private weekly progress photos.</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>We need access to your microphone to record video for workout analysis.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>We need access to your photo library so you can upload existing videos for analysis or photos of food.</string>
+		<string>NEXUS uses your photo library so you can upload videos for form analysis, photos of food, or an existing progress photo.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>نستخدم موقعك فقط لنتأكد إنك داخل النادي لما تطلب مساندة أو تستقبل طلبات مساندة. موقعك ما بينحفظ وما بيتشارك مع أي حدا.</string>
 		<key>NSMotionUsageDescription</key>

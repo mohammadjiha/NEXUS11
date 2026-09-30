@@ -648,6 +648,7 @@ class ProfileScreen extends ConsumerWidget {
     return Column(
       children: [
         _buildProgressReportEntry(context),
+        _buildMirrorEntry(context),
         _buildSection(
           title: 'body_metrics'.tr(context),
           actionText: 'update'.tr(context),
@@ -738,6 +739,62 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Entry to مرآة التقدّم — weekly photos next to the numbers.
+  Widget _buildMirrorEntry(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
+      child: Pressable(
+        onTap: () => context.push('/progress_mirror'),
+        child: Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: Ax.card,
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: const BoxDecoration(
+                  color: Ax.orangeBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.photo_camera_front_rounded,
+                    color: Ax.orangeText, size: 17.sp),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('Progress mirror', 'مرآة التقدّم'),
+                      style: TextStyle(
+                        color: Ax.ink,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      L.t('A weekly photo next to your numbers',
+                          'صورة بالأسبوع جنب أرقامك — وقارن التغيير'),
+                      style: TextStyle(color: Ax.muted, fontSize: 13.sp),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                L.isAr
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                color: Ax.faint,
+                size: 20.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
