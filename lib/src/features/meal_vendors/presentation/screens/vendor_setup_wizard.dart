@@ -324,8 +324,12 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
                   Icons.info_rounded,
                   Ax.warn,
                   Ax.warnBg,
-                  L.t('NEXUS asked for some changes. Update your details and send again.',
-                      'NEXUS طلبت تعديلات. حدّث بياناتك وابعتها كمان مرة.'),
+                  [
+                    L.t('NEXUS asked for some changes. Update your details and send again.',
+                        'NEXUS طلبت تعديلات. حدّث بياناتك وابعتها كمان مرة.'),
+                    if (widget.vendor.reviewNote.trim().isNotEmpty)
+                      '«${widget.vendor.reviewNote.trim()}»',
+                  ].join('\n'),
                 ),
               ...switch (_step) {
                 0 => _profile(),

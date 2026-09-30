@@ -14,6 +14,7 @@ import '../../../meal_vendors/presentation/screens/vendor_menu_screen.dart'
 import '../../../meal_vendors/presentation/screens/vendor_setup_wizard.dart'
     show cycleLabel, methodLabel;
 import '../../../meal_vendors/presentation/widgets/vendor_finance.dart';
+import 'sa_kitchen_review_screen.dart';
 import 'sa_ui.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -218,6 +219,12 @@ Expanded(child: CustomScrollView(
               icon: Icons.fact_check_rounded,
               color: Ax.orangeText,
               title: 'المطبخ خلّص المعالج وبعته للمراجعة',
+              trailing: const Icon(Icons.chevron_left_rounded, color: Ax.muted),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SaKitchenReviewScreen(vendorId: v.id),
+                ),
+              ),
               subtitle: [
                 if (v.openTime.isNotEmpty) 'الدوام ${v.openTime}–${v.closeTime}',
                 if (v.prepMinutes > 0) 'تحضير ${v.prepMinutes} د',

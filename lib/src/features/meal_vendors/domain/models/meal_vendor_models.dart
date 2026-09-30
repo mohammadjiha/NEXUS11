@@ -58,6 +58,7 @@ class MealVendor {
     this.contractAcceptedAt,
     this.fullDates = const [],
     this.ownerPhone = '',
+    this.reviewNote = '',
   });
 
   final String id;
@@ -164,6 +165,10 @@ class MealVendor {
   /// setVendorLoginPhone; empty for an email-only kitchen.
   final String ownerPhone;
 
+  /// What the super admin asked the kitchen to change when it sent the
+  /// activation request back (status 'rejected').
+  final String reviewNote;
+
   bool get isLive =>
       isActive && (status.isEmpty || status == 'active');
 
@@ -226,6 +231,7 @@ class MealVendor {
     contractAcceptedAt: _dt(m['contractAcceptedAt']),
     fullDates: ((m['fullDates'] as List?) ?? const []).map((e) => '$e').toList(),
     ownerPhone: (m['ownerPhone'] ?? '') as String,
+    reviewNote: (m['reviewNote'] ?? '') as String,
   );
 
   Map<String, dynamic> toMap() => {

@@ -16,6 +16,7 @@ import 'sa_content_screens.dart';
 import 'sa_gym_screen.dart';
 import 'sa_pro_requests_screen.dart';
 import 'sa_support_screens.dart';
+import 'sa_kitchen_review_screen.dart';
 import 'sa_kitchen_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -174,7 +175,7 @@ class _HomeTab extends ConsumerWidget {
       ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
           () => _push(context, const SaProRequestsScreen())),
       ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
-          Ax.orangeText, () => onGo(3)),
+          Ax.orangeText, () => _push(context, const SaKitchenReviewListScreen())),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
           Ax.danger, () => onGo(3)),
     ];
@@ -532,6 +533,7 @@ class _KitchensTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(saVendorsProvider);
     final disputes = ref.watch(saCountProvider('disputes')).asData?.value ?? 0;
+    final reviews = ref.watch(saCountProvider('kitchenReview')).asData?.value ?? 0;
     final list = async.asData?.value ?? const <Map<String, dynamic>>[];
     return Column(children: [
 SaHero(
@@ -556,6 +558,14 @@ Expanded(child: CustomScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0),
           sliver: SliverToBoxAdapter(
             child: SaCard(children: [
+              SaTile(
+                icon: Icons.fact_check_rounded,
+                color: Ax.orangeText,
+                title: 'طلبات تفعيل المطابخ',
+                subtitle: 'بياناتهم، دوامهم، قائمتهم وموافقتهم — وقرار التفعيل',
+                badge: reviews,
+                onTap: () => _push(context, const SaKitchenReviewListScreen()),
+              ),
               SaTile(
                 icon: Icons.report_rounded,
                 color: Ax.danger,

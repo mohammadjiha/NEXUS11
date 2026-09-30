@@ -552,6 +552,8 @@ tbody td{padding:10px 14px;vertical-align:middle;text-align:right}
         <div class="section-title" id="vd-count">0 مطبخ</div>
         <button class="btn-add" onclick="openVendorCreate()">➕ مطبخ جديد</button>
       </div>
+      <!-- Kitchens that finished their activation wizard and wait for us. -->
+      <div id="vendor-reviews"></div>
       <div id="vendors-list"></div>
 
       <!--
@@ -3638,7 +3640,7 @@ async function loadVendorsPage() {
       <div class="gym-card" style="margin-bottom:12px;display:block">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <div style="font-size:17px;font-weight:800">${esc(r.v.name||'—')}</div>
-          <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:${r.v.isActive===false?'rgba(255,59,48,.15)':'rgba(52,199,89,.15)'};color:${r.v.isActive===false?'#ff6b6b':'#34c759'}">${r.v.isActive===false?'موقوف':'نشط'}</span>
+          <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:${vdStatusBg(r.v)};color:${vdStatusFg(r.v)}">${vdStatusLabel(r.v)}</span>
           <span style="font-size:12px;color:var(--muted)">${esc(r.v.id)}</span>
           <!--
             The join code, on the row and not only in the creation modal.
@@ -3685,6 +3687,7 @@ async function loadVendorsPage() {
         </div>
       </div>`).join('');
     loadVendorDisputes(vendors);
+    loadVendorReviews(vendors);
   } catch (e) {
     box.innerHTML = '<div style="padding:30px;text-align:center;color:#ff6b6b">خطأ: '+esc(e.message||String(e))+'</div>';
   }
@@ -3748,9 +3751,142 @@ function vdStat(label, value) {
          '</div><div style="font-size:16px;font-weight:800;margin-top:2px">'+value+'</div></div>';
 }
 
+function vdStatusLabel(v) {
+  return ({ pending_setup: 'بيعبّي بياناته', pending_review: 'بانتظار التفعيل', rejected: 'رجع للتعديل' })[v.status]
+    || (v.isActive === false ? 'موقوف' : 'نشط');
+}
+function vdStatusBg(v) {
+  if (v.status === 'pending_review') return 'rgba(249,115,22,.18)';
+  if (v.status === 'pending_setup' || v.status === 'rejected') return 'rgba(255,255,255,.08)';
+  return v.isActive === false ? 'rgba(255,59,48,.15)' : 'rgba(52,199,89,.15)';
+}
+function vdStatusFg(v) {
+  if (v.status === 'pending_review') return 'var(--orange)';
+  if (v.status === 'pending_setup' || v.status === 'rejected') return 'var(--muted)';
+  return v.isActive === false ? '#ff6b6b' : '#34c759';
+}
+
+// ── Activation requests ─────────────────────────────────────────────────────
+//
+// A kitchen created here is hidden (status pending_setup) until it finishes
+// the 5-step wizard in the app and presses «أرسل للمراجعة» (pending_review).
+// This shows everything it submitted — profile, delivery, hours, capacity,
+// the whole menu with macros and allergens, and whether it accepted the
+// terms — with the two decisions: activate, or send back with a note the
+// kitchen sees in its wizard. Same writes as the app's super-admin page.
+async function loadVendorReviews(vendors) {
+  const box = document.getElementById('vendor-reviews');
+  const pending = (vendors || []).filter(v => v.status === 'pending_review');
+  const setup = (vendors || []).filter(v => v.status === 'pending_setup' || v.status === 'rejected');
+  if (!pending.length && !setup.length) { box.innerHTML = ''; return; }
+  const days = { 1:'الاثنين', 2:'الثلاثاء', 3:'الأربعاء', 4:'الخميس', 5:'الجمعة', 6:'السبت', 7:'الأحد' };
+  const cycle = { weekly:'أسبوعي', biweekly:'كل أسبوعين', monthly:'شهري' };
+  const method = { cash:'نقداً', bank:'تحويل بنكي', cliq:'CliQ' };
+  const cards = await Promise.all(pending.map(async v => {
+    const ps = await getDocs(query(collection(db, 'vendorProducts'), where('vendorId','==',v.id)));
+    const dishes = ps.docs.map(d => ({ id: d.id, ...d.data() }));
+    const visible = dishes.filter(d => d.isActive !== false).length;
+    const accepted = v.contractAcceptedAt ? new Date(v.contractAcceptedAt.seconds * 1000).toLocaleDateString('ar') : '';
+    const canActivate = !!accepted && visible > 0;
+    const line = (k, val) => '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)"><div style="min-width:130px;color:var(--muted);font-size:13px">' + k + '</div><div style="font-size:14px;font-weight:700">' + val + '</div></div>';
+    return `
+      <div class="gym-card" style="margin-bottom:14px;display:block;border-right:3px solid var(--orange)">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          ${v.logoUrl ? '<img src="' + esc(v.logoUrl) + '" style="width:54px;height:54px;border-radius:12px;object-fit:cover">' : ''}
+          <div>
+            <div style="font-size:18px;font-weight:800">${esc(v.name || '—')}</div>
+            <div style="font-size:12px;color:var(--muted)">${esc(v.id)} · كود ${esc(v.joinCode || '')}${v.ownerPhone ? ' · دخول ' + esc(v.ownerPhone) : ''}</div>
+          </div>
+          <div style="flex:1"></div>
+          <button data-id="${esc(v.id)}" onclick="activateVendor(this.dataset.id)" ${canActivate ? '' : 'disabled title="لازم يوافق على الشروط ويكون عنده صنف ظاهر"'}
+            style="padding:9px 18px;border-radius:9px;border:none;background:${canActivate ? '#34c759' : 'rgba(255,255,255,.1)'};color:#111;font-weight:900;cursor:${canActivate ? 'pointer' : 'not-allowed'}">✅ تفعيل</button>
+          <button data-id="${esc(v.id)}" onclick="rejectVendor(this.dataset.id)"
+            style="padding:9px 14px;border-radius:9px;border:1px solid rgba(255,59,48,.4);background:transparent;color:#ff6b6b;font-weight:800;cursor:pointer">↩️ رجّعه للتعديل</button>
+        </div>
+        ${v.coverUrl ? '<img src="' + esc(v.coverUrl) + '" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:12px">' : ''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:12px">
+          <div>
+            <div style="font-weight:800;margin-bottom:6px">المطبخ</div>
+            ${line('النبذة', esc(v.description || '—'))}
+            ${line('رقم اللاعبين', esc(v.phone || '—'))}
+            ${line('التوصيل', v.deliveryEnabled === false ? 'لا' : 'نعم · ' + esc((v.areas || []).join('، ') || '—'))}
+            ${line('الاستلام', v.pickupEnabled ? 'نعم · ' + esc(v.pickupAddress || '') : 'لا')}
+            ${line('أقل طلب', (v.minOrderAmount || 0) + ' د.أ')}
+          </div>
+          <div>
+            <div style="font-weight:800;margin-bottom:6px">الدوام والطاقة</div>
+            ${line('الأيام', (v.openDays || []).length ? v.openDays.map(d => days[d] || d).join('، ') : 'كل الأيام')}
+            ${line('الساعات', esc((v.openTime || '—') + ' – ' + (v.closeTime || '—')))}
+            ${line('آخر طلب', esc(v.cutoffTime || 'لحد السكّر'))}
+            ${line('التحضير', (v.prepMinutes || 0) + ' دقيقة')}
+            ${line('أقصى طلبات باليوم', v.maxOrdersPerDay || 'بلا حد')}
+          </div>
+          <div>
+            <div style="font-weight:800;margin-bottom:6px">العقد</div>
+            ${line('العمولة', (v.commissionPercent || 0) + '%')}
+            ${line('التسوية', (cycle[v.settlementCycle] || '—') + ' · ' + (method[v.settlementMethod] || '—'))}
+            ${line('الإلغاء', esc(v.cancellationPolicy || 'الافتراضية'))}
+            ${line('الموافقة', accepted ? '✅ ' + accepted : '<span style="color:#ff6b6b">ما وافق</span>')}
+          </div>
+        </div>
+        <div style="font-weight:800;margin:14px 0 6px">القائمة (${dishes.length} صنف · ${visible} ظاهر)</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <tr style="color:var(--muted);text-align:right">
+              <th style="padding:6px">الصنف</th><th>السعر</th><th>سعرات</th><th>بروتين/كارب/دهون</th><th>الحساسية</th><th>الحالة</th>
+            </tr>
+            ${dishes.map(d => `
+              <tr style="border-top:1px solid rgba(255,255,255,.06)">
+                <td style="padding:6px;font-weight:700">${esc(d.name || '')}${d.portion ? ' <span style="color:var(--muted)">(' + esc(d.portion) + ')</span>' : ''}</td>
+                <td>${Number(d.price || 0).toFixed(2)}</td>
+                <td>${d.calories || 0}</td>
+                <td>${d.protein || 0} / ${d.carbs || 0} / ${d.fat || 0}</td>
+                <td style="color:${(d.allergens || []).length ? '#ff9f43' : 'var(--muted)'}">${esc((d.allergens || []).join('، ') || '—')}</td>
+                <td>${d.isDraft ? 'مسودة' : d.needsReview ? 'بانتظار تأكيد' : d.isActive === false ? 'مخفي' : '✅ ظاهر'}</td>
+              </tr>`).join('')}
+          </table>
+        </div>
+      </div>`;
+  }));
+  box.innerHTML =
+    (pending.length ? '<div class="section-header"><div class="section-title">طلبات تفعيل (' + pending.length + ')</div></div>' + cards.join('') : '') +
+    (setup.length ? '<div style="margin:6px 0 18px;color:var(--muted);font-size:13px">لسا بيعبّوا بياناتهم: ' +
+      setup.map(v => esc(v.name || v.id) + (v.status === 'rejected' ? ' (رجع للتعديل)' : ' (الخطوة ' + (v.setupStep || 0) + ' من 5)')).join(' · ') + '</div>' : '');
+}
+
+window.activateVendor = async function activateVendor(vendorId) {
+  if (!confirm('تفعيل المطبخ؟ رح يصير ظاهر للاعبين ويستقبل طلبات.')) return;
+  try {
+    await updateDoc(doc(db, 'vendors', vendorId), {
+      status: 'active', isActive: true, activatedAt: serverTimestamp(), reviewNote: deleteField(),
+    });
+    showToast('✅ انفعّل المطبخ — صار ظاهر بالسوق', 'success');
+    loadVendorsPage();
+  } catch (e) { showToast('خطأ: ' + (e.message || e), 'error'); }
+};
+
+window.rejectVendor = async function rejectVendor(vendorId) {
+  const note = prompt('شو لازم المطبخ يعدّل؟ (بتظهرله بالتطبيق)');
+  if (note === null) return;
+  try {
+    await updateDoc(doc(db, 'vendors', vendorId), {
+      status: 'rejected', reviewNote: note.trim().slice(0, 500), reviewedAt: serverTimestamp(),
+    });
+    showToast('↩️ رجع للمطبخ للتعديل', 'success');
+    loadVendorsPage();
+  } catch (e) { showToast('خطأ: ' + (e.message || e), 'error'); }
+};
+
 window.toggleVendorActive = async function toggleVendorActive(vendorId, makeActive) {
   try {
-    await updateDoc(doc(db, 'vendors', vendorId), { isActive: !!makeActive });
+    // Activating a kitchen still in its onboarding also marks it active, or
+    // it would stay hidden (players only see status '' / 'active').
+    const v = (await getDoc(doc(db, 'vendors', vendorId))).data() || {};
+    const onboarding = ['pending_setup', 'pending_review', 'rejected'].includes(v.status);
+    await updateDoc(doc(db, 'vendors', vendorId), {
+      isActive: !!makeActive,
+      ...(makeActive && onboarding ? { status: 'active', activatedAt: serverTimestamp() } : {}),
+    });
     showToast(makeActive ? '✅ تم التفعيل' : '⏸️ تم الإيقاف', 'success');
     loadVendorsPage();
   } catch (e) { showToast('خطأ: '+(e.message||e), 'error'); }
