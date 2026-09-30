@@ -173,6 +173,8 @@ class _HomeTab extends ConsumerWidget {
           () => _push(context, const SaSupportInboxScreen())),
       ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
           () => _push(context, const SaProRequestsScreen())),
+      ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
+          Ax.orangeText, () => onGo(3)),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
           Ax.danger, () => onGo(3)),
     ];
@@ -577,6 +579,7 @@ Expanded(child: CustomScrollView(
               itemBuilder: (_, i) {
                 final v = list[i];
                 final active = v['isActive'] as bool? ?? true;
+                final status = v['status'] as String? ?? '';
                 final count = (v['ratingCount'] as num?)?.toInt() ?? 0;
                 final sum = (v['ratingSum'] as num?)?.toDouble() ?? 0;
                 final rating = count == 0 ? null : sum / count;
@@ -586,12 +589,20 @@ Expanded(child: CustomScrollView(
                     decoration: Ax.card,
                     child: SaTile(
                       icon: Icons.restaurant_menu_rounded,
-                      color: active ? Ax.goodText : Ax.danger,
+                      color: status == 'pending_review'
+                          ? Ax.orangeText
+                          : (active ? Ax.goodText : Ax.danger),
+                      badge: status == 'pending_review' ? 1 : null,
                       onTap: () => _push(
                           context, SaKitchenScreen(vendorId: v['id'] as String)),
                       title: v['name'] as String? ?? '—',
                       subtitle: [
-                        active ? 'مفعّل' : 'موقوف',
+                        switch (status) {
+                          'pending_setup' => 'بيعبّي بياناته',
+                          'pending_review' => 'بانتظار تفعيلك',
+                          'rejected' => 'رجع للتعديل',
+                          _ => active ? 'مفعّل' : 'موقوف',
+                        },
                         'عمولة ${(v['commissionPercent'] as num?) ?? 0}%',
                         if (rating != null) '⭐ ${rating.toStringAsFixed(1)} ($count)',
                       ].join(' · '),

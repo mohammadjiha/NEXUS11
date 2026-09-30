@@ -15,8 +15,10 @@ import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
 import '../widgets/vendor_image_guide.dart';
+import '../widgets/vendor_finance.dart';
 import '../widgets/vendor_settings_sheet.dart';
 import 'vendor_menu_screen.dart';
+import 'vendor_setup_wizard.dart';
 
 /// What a meal kitchen sees when it opens NEXUS.
 ///
@@ -55,7 +57,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   /// a kitchen opening this at 07:00 wants today's work, not an archive.
   _Filter? _filter;
 
-  /// 0 = orders, 1 = menu.
+  /// 0 = orders, 1 = menu, 2 = money.
   int _tab = 0;
 
   bool _logoUploading = false;
@@ -126,6 +128,19 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final vid = ref.watch(_myVendorIdProvider);
+    // A kitchen still in its activation journey (pending_setup,
+    // pending_review, rejected) gets the setup wizard instead of the orders
+    // board — whole screen, no bottom bar. Kitchens made before the flow have
+    // status '' and go straight to the board, as before.
+    final id = vid.asData?.value;
+    final setup = (id == null || id.isEmpty)
+        ? null
+        : ref.watch(_vendorProvider(id)).asData?.value;
+    if (setup != null &&
+        const {'pending_setup', 'pending_review', 'rejected'}
+            .contains(setup.status)) {
+      return VendorSetupWizard(vendor: setup);
+    }
     return Scaffold(
       backgroundColor: NxColor.ground,
       bottomNavigationBar: _bottomNav(),
@@ -161,15 +176,20 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: NxMotion.base,
-                    child: _tab == 0
-                        ? KeyedSubtree(
-                            key: const ValueKey('orders'),
-                            child: _orders(vendorId),
-                          )
-                        : KeyedSubtree(
-                            key: const ValueKey('menu'),
-                            child: VendorMenuScreen(vendorId: vendorId),
-                          ),
+                    child: switch (_tab) {
+                      0 => KeyedSubtree(
+                          key: const ValueKey('orders'),
+                          child: _orders(vendorId),
+                        ),
+                      1 => KeyedSubtree(
+                          key: const ValueKey('menu'),
+                          child: VendorMenuScreen(vendorId: vendorId),
+                        ),
+                      _ => KeyedSubtree(
+                          key: const ValueKey('finance'),
+                          child: VendorFinanceView(vendorId: vendorId),
+                        ),
+                    },
                   ),
                 ),
               ],
@@ -529,9 +549,9 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       top: false,
       child: Container(
         margin: EdgeInsets.fromLTRB(
-          NxSpace.xl,
+          NxSpace.md,
           NxSpace.xxs,
-          NxSpace.xl,
+          NxSpace.md,
           NxSpace.sm,
         ),
         padding: EdgeInsets.all(NxSpace.xxs * 1.5),
@@ -544,6 +564,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
           children: [
             item(0, Icons.receipt_long_rounded, L.t('Orders', 'الطلبات')),
             item(1, Icons.restaurant_menu_rounded, L.t('Menu', 'القائمة')),
+            item(2, Icons.payments_rounded, L.t('Money', 'المالية')),
           ],
         ),
       ),

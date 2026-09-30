@@ -11,6 +11,7 @@ import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
+import '../../features/meal_vendors/presentation/screens/vendor_phone_login_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_gym_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
@@ -813,6 +814,12 @@ final appRouter = GoRouter(
     if (loc == '/forgot_phone') {
       return null;
     }
+    // Same reason for the kitchen's phone sign-in: signInWithCredential makes
+    // the user authenticated before the screen has checked the number really
+    // belongs to a kitchen. The screen go()'s to /vendor itself once it has.
+    if (loc == '/vendor_login') {
+      return null;
+    }
 
     // NOTE on 0/0a/0b/0b2 below: these are UX-only — they make the blocked
     // state feel instant and give the player a dedicated screen instead of a
@@ -1051,6 +1058,11 @@ final appRouter = GoRouter(
       path: '/forgot_phone',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ForgotPhoneScreen()),
+    ),
+    GoRoute(
+      path: '/vendor_login',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const VendorPhoneLoginScreen()),
     ),
     GoRoute(
       path: '/phone_2fa',

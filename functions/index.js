@@ -5642,6 +5642,39 @@ exports.onMealDelivered = functions.firestore
     return null;
   });
 
+// ─── onMealOrderReady ────────────────────────────────────────────────────────
+// A pickup order marked «جاهز» by the kitchen: tell the player to come for it.
+// Server-side for the same reason as onMealDelivered — a kitchen cannot write
+// into a player's notifications. Delivery orders are not notified here; their
+// next step (on the way / delivered) already is.
+exports.onMealOrderReady = functions.firestore
+  .document("mealOrders/{orderId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    if (before.status === "ready" || after.status !== "ready") return null;
+    if (after.fulfillment !== "pickup" || !after.uid) return null;
+
+    const db = getFirestore();
+    let kitchen = "المطبخ";
+    try {
+      const v = await db.collection("vendors").doc(String(after.vendorId || "")).get();
+      if (v.exists && v.data().name) kitchen = v.data().name;
+    } catch (_) {
+      // Name is decoration.
+    }
+    await db.collection("users").doc(after.uid).collection("notifications").add({
+      title: "✅ طلبك جاهز",
+      body: `${kitchen} جهّز طلبك — تفضّل استلمه. الدفع نقداً عند الاستلام.`,
+      type: "meal_ready",
+      route: "/my_meal_orders",
+      orderId: context.params.orderId,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return null;
+  });
+
 // ─── onMealOrderCreated ──────────────────────────────────────────────────────
 // Tells the kitchen the moment a player orders from it.
 //

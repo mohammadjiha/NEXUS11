@@ -258,7 +258,29 @@ class VendorStorefrontScreen extends ConsumerWidget {
                   ),
                   iconColour: const Color(0xFFF5A524),
                 ),
-              if (vendor.areas.isNotEmpty)
+              // Open now, or why not — the same check the order sheet makes.
+              if (vendor.status == 'active' || vendor.status.isEmpty)
+                () {
+                  final g = vendor.canOrderAt(DateTime.now());
+                  return _fact(
+                    g.ok ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                    g.ok
+                        ? (vendor.openTime.isNotEmpty && vendor.closeTime.isNotEmpty
+                            ? L.t('Open · ${vendor.openTime}–${vendor.closeTime}',
+                                'مفتوح · ${vendor.openTime}–${vendor.closeTime}')
+                            : L.t('Taking orders', 'بستقبل طلبات'))
+                        : L.t(g.en, g.ar),
+                    iconColour: g.ok ? Ax.goodText : Ax.warn,
+                  );
+                }(),
+              if (vendor.prepMinutes > 0)
+                _fact(
+                  Icons.timer_outlined,
+                  L.t('~${vendor.prepMinutes} min', 'حوالي ${vendor.prepMinutes} د'),
+                ),
+              if (vendor.pickupEnabled)
+                _fact(Icons.storefront_rounded, L.t('Pickup available', 'في استلام')),
+              if (vendor.areas.isNotEmpty && vendor.deliveryEnabled)
                 _fact(Icons.place_outlined, vendor.areas.join('، ')),
               if (vendor.minOrderAmount > 0)
                 _fact(

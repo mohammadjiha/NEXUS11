@@ -11,6 +11,9 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../meal_vendors/domain/models/meal_vendor_models.dart';
 import '../../../meal_vendors/presentation/screens/vendor_menu_screen.dart'
     show vendorMenuProvider;
+import '../../../meal_vendors/presentation/screens/vendor_setup_wizard.dart'
+    show cycleLabel, methodLabel;
+import '../../../meal_vendors/presentation/widgets/vendor_finance.dart';
 import 'sa_ui.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -133,7 +136,12 @@ class _SaKitchenScreenState extends ConsumerState<SaKitchenScreen> {
 SaHero(
             title: v.name.isEmpty ? '—' : v.name,
             subtitle: [
-              v.isActive ? 'مفعّل' : 'موقوف',
+              switch (v.status) {
+                'pending_setup' => 'بيعبّي بياناته',
+                'pending_review' => 'بانتظار مراجعتك',
+                'rejected' => 'رجعناه للتعديل',
+                _ => v.isActive ? 'مفعّل' : 'موقوف',
+              },
               'عمولة ${_money(v.commissionPercent)}%',
               if (v.ratingAvg != null)
                 '⭐ ${v.ratingAvg!.toStringAsFixed(1)} (${v.ratingCount})',
@@ -203,6 +211,61 @@ Expanded(child: CustomScrollView(
     SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: 4.w),
       sliver: SliverList.list(children: [
+        if (v.status == 'pending_review') ...[
+          const SaSectionTitle('طلب تفعيل'),
+          SaCard(children: [
+            SaTile(
+              icon: Icons.fact_check_rounded,
+              color: Ax.orangeText,
+              title: 'المطبخ خلّص المعالج وبعته للمراجعة',
+              subtitle: [
+                if (v.openTime.isNotEmpty) 'الدوام ${v.openTime}–${v.closeTime}',
+                if (v.prepMinutes > 0) 'تحضير ${v.prepMinutes} د',
+                if (v.maxOrdersPerDay > 0) 'حد ${v.maxOrdersPerDay} طلب/يوم',
+                v.contractAcceptedAt != null ? 'وافق على الشروط ✓' : 'ما وافق على الشروط',
+              ].join(' · '),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(3.5.w, 0.6.h, 3.5.w, 1.4.h),
+              child: Row(children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Ax.good,
+                      padding: EdgeInsets.symmetric(vertical: 1.4.h),
+                    ),
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text('تفعيل',
+                        style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900)),
+                    onPressed: v.contractAcceptedAt == null
+                        ? null
+                        : () => _run(
+                              () => _doc.update({
+                                'status': 'active',
+                                'isActive': true,
+                                'activatedAt': FieldValue.serverTimestamp(),
+                              }),
+                              ok: 'انفعّل المطبخ ✅ — صار ظاهر بالسوق',
+                            ),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Ax.danger,
+                    padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 4.w),
+                  ),
+                  onPressed: () => _run(
+                    () => _doc.update({'status': 'rejected'}),
+                    ok: 'رجع للمطبخ للتعديل',
+                  ),
+                  child: Text('رجّعه للتعديل',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ]),
+        ],
         const SaSectionTitle('التحكم'),
         SaCard(children: [
           Padding(
@@ -217,7 +280,11 @@ Expanded(child: CustomScrollView(
               ),
               SaSwitch(
                 value: v.isActive,
-                onChanged: (x) => _run(() => _doc.update({'isActive': x})),
+                onChanged: (x) => _run(() => _doc.update({
+                      'isActive': x,
+                      if (x && v.status != 'active' && v.status.isNotEmpty)
+                        'status': 'active',
+                    })),
               ),
             ]),
           ),
@@ -243,6 +310,38 @@ Expanded(child: CustomScrollView(
             onTap: () => _editInfo(v),
           ),
         ]),
+        const SaSectionTitle('العقد'),
+        SaCard(children: [
+          SaTile(
+            icon: Icons.event_repeat_rounded,
+            title: 'دورة التسوية',
+            subtitle: cycleLabel(v.settlementCycle),
+            onTap: () => _pick('دورة التسوية', 'settlementCycle', v.settlementCycle,
+                const {'weekly': 'أسبوعي', 'biweekly': 'كل أسبوعين', 'monthly': 'شهري'}),
+          ),
+          SaTile(
+            icon: Icons.account_balance_rounded,
+            title: 'طريقة التسوية',
+            subtitle: methodLabel(v.settlementMethod),
+            onTap: () => _pick('طريقة التسوية', 'settlementMethod', v.settlementMethod,
+                const {'cash': 'نقداً', 'bank': 'تحويل بنكي', 'cliq': 'CliQ'}),
+          ),
+          SaTile(
+            icon: Icons.gavel_rounded,
+            title: 'سياسة الإلغاء',
+            subtitle: v.cancellationPolicy.isEmpty ? 'الافتراضية' : v.cancellationPolicy,
+            onTap: () => _editText('سياسة الإلغاء', 'cancellationPolicy', v.cancellationPolicy),
+          ),
+          SaTile(
+            icon: Icons.verified_rounded,
+            color: v.contractAcceptedAt != null ? Ax.goodText : Ax.muted,
+            title: v.contractAcceptedAt != null ? 'المطبخ وافق على الشروط' : 'لسا ما وافق',
+            subtitle: v.contractAcceptedAt == null
+                ? null
+                : '${v.contractAcceptedAt!.day}/${v.contractAcceptedAt!.month}/${v.contractAcceptedAt!.year}',
+          ),
+        ]),
+        _SaKitchenFinance(vendorId: _vid),
         const SaSectionTitle('تواصل'),
         SaCard(children: [
           if (v.phone.isNotEmpty)
@@ -379,6 +478,49 @@ Expanded(child: CustomScrollView(
     final n = double.tryParse(c.text.trim());
     if (ok != true || n == null || n < 0 || (max != null && n > max)) return;
     await _run(() => _doc.update({field: n}));
+  }
+
+  Future<void> _pick(String title, String field, String current, Map<String, String> options) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: EdgeInsets.all(4.w),
+            child: Text(title,
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+          ),
+          for (final e in options.entries)
+            ListTile(
+              title: Text(e.value, style: TextStyle(fontSize: 15.sp, color: Ax.ink)),
+              trailing: e.key == current
+                  ? const Icon(Icons.check_rounded, color: Ax.orange)
+                  : null,
+              onTap: () => Navigator.pop(ctx, e.key),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || picked == current) return;
+    await _run(() => _doc.update({field: picked}));
+  }
+
+  Future<void> _editText(String label, String field, String current) async {
+    final c = TextEditingController(text: current);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(label),
+        content: TextField(controller: c, maxLines: 5, maxLength: 1000),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => _doc.update({field: c.text.trim()}));
   }
 
   Future<void> _editInfo(MealVendor v) async {
@@ -669,7 +811,11 @@ class SaNewKitchenSheet extends StatefulWidget {
 class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _loginPhone = TextEditingController();
   final _phone = TextEditingController();
+  final _policy = TextEditingController();
+  String _cycle = 'weekly';
+  String _method = 'cash';
   final _desc = TextEditingController();
   final _areas = TextEditingController();
   final _comm = TextEditingController(text: '10');
@@ -679,8 +825,9 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
   Map<String, dynamic>? _result;
 
   Future<void> _create() async {
-    if (_name.text.trim().isEmpty || _email.text.trim().isEmpty) {
-      setState(() => _error = 'الاسم والإيميل مطلوبين');
+    if (_name.text.trim().isEmpty ||
+        (_loginPhone.text.trim().isEmpty && _email.text.trim().isEmpty)) {
+      setState(() => _error = 'الاسم ورقم الدخول مطلوبين');
       return;
     }
     setState(() {
@@ -692,7 +839,11 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
           .httpsCallable('createMealVendor')
           .call({
             'name': _name.text.trim(),
+            'loginPhone': _loginPhone.text.trim(),
             'email': _email.text.trim(),
+            'settlementCycle': _cycle,
+            'settlementMethod': _method,
+            'cancellationPolicy': _policy.text.trim(),
             'phone': _phone.text.trim(),
             'description': _desc.text.trim(),
             'areas': _areas.text
@@ -735,15 +886,21 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
             if (r == null) ...[
               TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم المطبخ *')),
               TextField(
+                  controller: _loginPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                      labelText: 'رقم دخول المطبخ *',
+                      helperText: 'بيدخل فيه برمز SMS — لازم يكون مش مستعمل بحساب تاني')),
+              TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                      labelText: 'إيميل الدخول *',
-                      helperText: 'لازم يكون مش مستعمل بأي حساب تاني')),
+                      labelText: 'إيميل (اختياري)',
+                      helperText: 'بس إذا بدك دخول بإيميل وكلمة سر كمان')),
               TextField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'الهاتف')),
+                  decoration: const InputDecoration(labelText: 'رقم المطبخ للاعبين')),
               TextField(controller: _desc, decoration: const InputDecoration(labelText: 'الوصف')),
               TextField(
                   controller: _areas,
@@ -763,6 +920,34 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
                       decoration: const InputDecoration(labelText: 'أقل طلب د.أ')),
                 ),
               ]),
+              SizedBox(height: 1.6.h),
+              Text('شروط العقد',
+                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+              SizedBox(height: 0.6.h),
+              Wrap(spacing: 2.w, children: [
+                for (final e in const {'weekly': 'أسبوعي', 'biweekly': 'كل أسبوعين', 'monthly': 'شهري'}.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: _cycle == e.key,
+                    selectedColor: Ax.orangeBg,
+                    onSelected: (_) => setState(() => _cycle = e.key),
+                  ),
+              ]),
+              Wrap(spacing: 2.w, children: [
+                for (final e in const {'cash': 'نقداً', 'bank': 'تحويل بنكي', 'cliq': 'CliQ'}.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: _method == e.key,
+                    selectedColor: Ax.orangeBg,
+                    onSelected: (_) => setState(() => _method = e.key),
+                  ),
+              ]),
+              TextField(
+                  controller: _policy,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                      labelText: 'سياسة الإلغاء (اختياري)',
+                      hintText: 'الطلب بينلغى قبل ما يقبله المطبخ…')),
               if (_error != null)
                 Padding(
                   padding: EdgeInsets.only(top: 1.h),
@@ -784,12 +969,15 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
                     : const Text('إنشاء'),
               ),
             ] else ...[
-              _line('الإيميل', '${r['email'] ?? ''}'),
-              _line('كلمة السر المؤقتة', '${r['password'] ?? ''}', big: true),
+              if ('${r['loginPhone'] ?? ''}'.isNotEmpty)
+                _line('رقم الدخول', '\u2066${r['loginPhone']}\u2069', big: true),
+              if ('${r['email'] ?? ''}'.isNotEmpty) _line('الإيميل', '${r['email']}'),
+              if ('${r['password'] ?? ''}'.isNotEmpty)
+                _line('كلمة السر المؤقتة', '${r['password']}', big: true),
               _line('كود المطبخ (بخانة كود النادي)', '${r['joinCode'] ?? '111111'}',
                   big: true),
               SizedBox(height: 1.h),
-              Text('انسخ كلمة السر هلأ — ما رح تظهر مرة تانية.',
+              Text('المطبخ مخفي عن اللاعبين لحد ما يخلّص المعالج وتفعّله إنت.',
                   style: TextStyle(color: Ax.orangeText, fontSize: 14.sp)),
               SizedBox(height: 2.h),
               FilledButton.icon(
@@ -798,12 +986,19 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
                 label: const Text('انسخ الرسالة للمطبخ'),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(
-                      text: 'أهلاً! حساب مطبخك على NEXUS جاهز:\n'
-                          '1) نزّل تطبيق NEXUS\n'
-                          '2) بخانة كود النادي اكتب: ${r['joinCode'] ?? '111111'}\n'
-                          '3) الإيميل: ${r['email'] ?? ''}\n'
-                          '4) كلمة السر المؤقتة: ${r['password'] ?? ''}\n'
-                          'رح يطلب منك تغيّرها أول ما تدخل.'));
+                      text: '${r['loginPhone'] ?? ''}'.isNotEmpty
+                          ? 'أهلاً! حساب مطبخك على NEXUS جاهز:\n'
+                              '1) نزّل تطبيق NEXUS\n'
+                              '2) بخانة كود النادي اكتب: ${r['joinCode'] ?? '111111'}\n'
+                              '3) اكتب رقمك ${r['loginPhone']} ورح يوصلك رمز SMS\n'
+                              '4) عبّي بيانات المطبخ والقائمة ووافق على الشروط وابعتها للمراجعة\n'
+                              'أول ما نفعّلها بتصير ظاهر للاعبين.'
+                          : 'أهلاً! حساب مطبخك على NEXUS جاهز:\n'
+                              '1) نزّل تطبيق NEXUS\n'
+                              '2) بخانة كود النادي اكتب: ${r['joinCode'] ?? '111111'}\n'
+                              '3) الإيميل: ${r['email'] ?? ''}\n'
+                              '4) كلمة السر المؤقتة: ${r['password'] ?? ''}\n'
+                              'رح يطلب منك تغيّرها أول ما تدخل.'));
                   if (context.mounted) AppSnackbar.auto(context, 'انسخت ✅');
                 },
               ),
@@ -830,4 +1025,116 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
           )),
     ]),
   );
+}
+
+// ── Money with one kitchen ───────────────────────────────────────────────────
+//
+// Players pay the kitchen in cash, so the kitchen owes NEXUS the commission
+// frozen on each delivered order. «سجّل تسوية» records what it paid; the
+// kitchen sees the same list in its own «المالية» tab (read-only there).
+
+class _SaKitchenFinance extends ConsumerWidget {
+  const _SaKitchenFinance({required this.vendorId});
+  final String vendorId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(vendorDeliveredOrdersProvider(vendorId)).asData?.value ?? const [];
+    final settlements = ref.watch(vendorSettlementsProvider(vendorId)).asData?.value ?? const [];
+    final month = vendorTotals(orders.where((o) => inFinancePeriod(o, FinancePeriod.month)));
+    final life = vendorTotals(orders);
+    final settled = settlements.fold<double>(0, (s, e) => s + e.amount);
+    final owed = life.commission - settled;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SaSectionTitle('المالية'),
+      SaCard(children: [
+        SaTile(
+          icon: Icons.calendar_month_rounded,
+          title: 'هالشهر: ${month.orders} طلب · ${vendorMoney(month.gross)} د.أ',
+          subtitle: 'عمولتنا ${vendorMoney(month.commission)} د.أ · صافي المطبخ ${vendorMoney(month.gross - month.commission)} د.أ',
+        ),
+        SaTile(
+          icon: Icons.account_balance_wallet_rounded,
+          color: owed > 0.004 ? Ax.orangeText : Ax.goodText,
+          title: owed >= 0
+              ? 'مستحق لـ NEXUS: ${vendorMoney(owed)} د.أ'
+              : 'مستحق للمطبخ: ${vendorMoney(-owed)} د.أ',
+          subtitle: 'عمولة كل الوقت ${vendorMoney(life.commission)} · انسوّى ${vendorMoney(settled)}',
+        ),
+        SaTile(
+          icon: Icons.add_card_rounded,
+          color: Ax.orangeText,
+          title: 'سجّل تسوية',
+          subtitle: 'مبلغ استلمناه من المطبخ',
+          onTap: () => _record(context, owed > 0 ? owed : 0),
+        ),
+        for (final s in settlements.take(6))
+          SaTile(
+            icon: Icons.receipt_rounded,
+            title: '${vendorMoney(s.amount)} د.أ · ${methodLabel(s.method)}',
+            subtitle: [
+              if (s.periodFrom.isNotEmpty) '${s.periodFrom} → ${s.periodTo}',
+              if (s.note.isNotEmpty) s.note,
+            ].join(' · '),
+          ),
+      ]),
+    ]);
+  }
+
+  Future<void> _record(BuildContext context, double suggested) async {
+    final amount = TextEditingController(text: suggested > 0 ? suggested.toStringAsFixed(2) : '');
+    final note = TextEditingController();
+    var method = 'cash';
+    final now = DateTime.now();
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('سجّل تسوية'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'المبلغ (د.أ)'),
+            ),
+            SizedBox(height: 1.h),
+            Wrap(spacing: 2.w, children: [
+              for (final e in const {'cash': 'نقداً', 'bank': 'بنك', 'cliq': 'CliQ'}.entries)
+                ChoiceChip(
+                  label: Text(e.value),
+                  selected: method == e.key,
+                  selectedColor: Ax.orangeBg,
+                  onSelected: (_) => setLocal(() => method = e.key),
+                ),
+            ]),
+            TextField(controller: note, decoration: const InputDecoration(labelText: 'ملاحظة')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          ],
+        ),
+      ),
+    );
+    final n = double.tryParse(amount.text.trim());
+    if (ok != true || n == null || n <= 0) return;
+    try {
+      await FirebaseFirestore.instance.collection('vendorSettlements').add({
+        'vendorId': vendorId,
+        'amount': n,
+        'method': method,
+        'note': note.text.trim(),
+        'periodFrom': key(DateTime(now.year, now.month)),
+        'periodTo': key(now),
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) AppSnackbar.auto(context, 'انسجّلت ✅');
+    } catch (e) {
+      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+    }
+  }
 }

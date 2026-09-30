@@ -178,6 +178,8 @@ class VendorMenuScreen extends ConsumerWidget {
                     SizedBox(width: NxSpace.xs),
                     if (!p.isActive)
                       NxChip(L.t('Hidden', 'مخفي'), color: NxColor.muted)
+                    else if (p.soldOutOn(mealVendorDayKey(DateTime.now())))
+                      NxChip(L.t('Sold out today', 'خلص اليوم'), color: NxColor.bad)
                     else
                       Text.rich(
                         TextSpan(
@@ -207,6 +209,8 @@ class VendorMenuScreen extends ConsumerWidget {
                       '${p.price.toStringAsFixed(0)} ${L.t('JD', 'د.أ')}',
                     if (p.durationDays > 1)
                       '${p.pricePerDay.toStringAsFixed(1)}/${L.t('day', 'يوم')}',
+                    if (p.dailyLimit > 0)
+                      L.t('${p.dailyLimit}/day', '${p.dailyLimit} باليوم'),
                   ].join('  ·  '),
                   style: NxType.caption,
                 ),
@@ -329,6 +333,9 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   late final TextEditingController _carbs;
   late final TextEditingController _fat;
   late final TextEditingController _ingredients;
+  late final TextEditingController _portion;
+  late final TextEditingController _category;
+  late final TextEditingController _dailyLimit;
   late final TextEditingController _allergens;
 
   late MealPlanKind _kind;
@@ -363,6 +370,11 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     _fat = TextEditingController(text: e == null ? '' : _num(e.fat));
     _ingredients = TextEditingController(text: e?.ingredients ?? '');
     _allergens = TextEditingController(text: e?.allergens.join('، ') ?? '');
+    _portion = TextEditingController(text: e?.portion ?? '');
+    _category = TextEditingController(text: e?.category ?? '');
+    _dailyLimit = TextEditingController(
+      text: (e?.dailyLimit ?? 0) > 0 ? '${e!.dailyLimit}' : '',
+    );
     _kind = e?.kind ?? MealPlanKind.singleMeal;
     _active = e?.isActive ?? true;
     _photoUrl = (e?.images.isNotEmpty ?? false) ? e!.images.first : '';
@@ -391,6 +403,9 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       _fat,
       _ingredients,
       _allergens,
+      _portion,
+      _category,
+      _dailyLimit,
     ]) {
       c.dispose();
     }
@@ -494,6 +509,16 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                   ),
 
                   _label(L.t('Details', 'تفاصيل')),
+                  pair(
+                    _field(_portion, L.t('Portion (e.g. 350 g)', 'الحجم (مثلاً ٣٥٠ غ)')),
+                    _field(_category, L.t('Category', 'التصنيف')),
+                  ),
+                  _field(
+                    _dailyLimit,
+                    L.t('Daily quantity (empty = no limit)',
+                        'الكمية اليومية (فاضي = بلا حد)'),
+                    number: true,
+                  ),
                   _field(
                     _ingredients,
                     L.t('Ingredients', 'المكوّنات'),
@@ -624,6 +649,9 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           .toList(),
       isActive: _active,
       createdAt: widget.existing?.createdAt,
+      portion: _portion.text.trim(),
+      category: _category.text.trim(),
+      dailyLimit: (int.tryParse(_dailyLimit.text.trim()) ?? 0).clamp(0, 9999),
     );
 
     try {

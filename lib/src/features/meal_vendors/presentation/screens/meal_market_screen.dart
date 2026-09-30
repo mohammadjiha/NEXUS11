@@ -993,6 +993,25 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
   bool _sending = false;
   String? _error;
 
+  /// 'delivery' or 'pickup' — whichever the kitchen offers; delivery first.
+  late String _fulfillment =
+      widget.vendor.deliveryEnabled || !widget.vendor.pickupEnabled
+          ? 'delivery'
+          : 'pickup';
+
+  /// Why this can't be ordered right now (closed, past cutoff, full, sold
+  /// out) — or null. The server makes the same checks in onMealOrderCreated
+  /// and cancels anything that slips past this (two phones at once).
+  String? _blocked() {
+    final now = DateTime.now();
+    final gate = widget.vendor.canOrderAt(now);
+    if (!gate.ok) return L.t(gate.en, gate.ar);
+    if (widget.product.soldOutOn(mealVendorDayKey(now))) {
+      return L.t('Sold out today', 'خلصت الكمية لليوم');
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     _address.dispose();
@@ -1112,11 +1131,102 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               SizedBox(height: 1.6.h),
             ],
 
-            _field(
-              _address,
-              L.t('Delivery address', 'عنوان التوصيل'),
-              lines: 2,
-            ),
+            if (widget.vendor.deliveryEnabled && widget.vendor.pickupEnabled) ...[
+              Row(
+                children: [
+                  for (final f in const ['delivery', 'pickup']) ...[
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _fulfillment = f),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: EdgeInsets.symmetric(vertical: 1.4.h),
+                          decoration: BoxDecoration(
+                            color: _fulfillment == f ? Ax.orangeBg : NexusPalette.fill,
+                            borderRadius: BorderRadius.circular(3.w),
+                            border: Border.all(
+                              color: _fulfillment == f ? Ax.orange : Colors.transparent,
+                              width: 1.6,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                f == 'delivery'
+                                    ? Icons.delivery_dining_rounded
+                                    : Icons.storefront_rounded,
+                                size: 16.sp,
+                                color: _fulfillment == f ? Ax.orangeText : NexusPalette.muted,
+                              ),
+                              SizedBox(width: 2.w),
+                              Text(
+                                f == 'delivery'
+                                    ? L.t('Delivery', 'توصيل')
+                                    : L.t('Pickup', 'استلام'),
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: _fulfillment == f ? Ax.orangeText : NexusPalette.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (f == 'delivery') SizedBox(width: 3.w),
+                  ],
+                ],
+              ),
+              SizedBox(height: 1.6.h),
+            ],
+            if (_fulfillment == 'delivery')
+              _field(
+                _address,
+                L.t('Delivery address', 'عنوان التوصيل'),
+                lines: 2,
+              )
+            else
+              Container(
+                margin: EdgeInsets.only(bottom: 1.4.h),
+                padding: EdgeInsets.all(3.5.w),
+                decoration: BoxDecoration(
+                  color: NexusPalette.fill,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.place_rounded, size: 16.sp, color: Ax.orangeText),
+                    SizedBox(width: 2.5.w),
+                    Expanded(
+                      child: Text(
+                        L.t('Pick up from: ${widget.vendor.pickupAddress}',
+                            'الاستلام من: ${widget.vendor.pickupAddress}'),
+                        style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink, height: 1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (widget.vendor.prepMinutes > 0)
+              Padding(
+                padding: EdgeInsets.only(bottom: 1.4.h),
+                child: Row(
+                  children: [
+                    Icon(Icons.timer_outlined, size: 15.sp, color: NexusPalette.muted),
+                    SizedBox(width: 2.w),
+                    Text(
+                      L.t('Ready in about ${widget.vendor.prepMinutes} min',
+                          'بيجهز خلال حوالي ${widget.vendor.prepMinutes} دقيقة'),
+                      style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+                    ),
+                  ],
+                ),
+              ),
             _field(
               _note,
               L.t('Note for the kitchen (optional)', 'ملاحظة للمطبخ (اختياري)'),
@@ -1158,6 +1268,29 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               ),
             ),
 
+            if (_blocked() case final why?) ...[
+              SizedBox(height: 1.2.h),
+              Container(
+                padding: EdgeInsets.all(3.5.w),
+                decoration: BoxDecoration(
+                  color: Ax.warnBg,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.schedule_rounded, size: 16.sp, color: Ax.warn),
+                    SizedBox(width: 2.5.w),
+                    Expanded(
+                      child: Text(
+                        why,
+                        style: TextStyle(fontSize: 14.sp, color: Ax.warn, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             if (_error != null) ...[
               SizedBox(height: 1.2.h),
               Text(
@@ -1169,7 +1302,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
             SizedBox(height: 2.h),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: _sending ? null : _place,
+              onTap: _sending || _blocked() != null ? null : _place,
               child: Container(
                 padding: EdgeInsets.symmetric(vertical: 1.9.h),
                 decoration: BoxDecoration(
@@ -1197,7 +1330,9 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
             ),
             SizedBox(height: 1.h),
             Text(
-              L.t('Payment on delivery', 'الدفع عند الاستلام'),
+              _fulfillment == 'pickup'
+                  ? L.t('Cash on pickup', 'نقداً عند الاستلام')
+                  : L.t('Cash on delivery', 'نقداً عند التوصيل'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
             ),
@@ -1230,7 +1365,12 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
       setState(() => _error = L.t('Please sign in again', 'سجّل دخولك مجدداً'));
       return;
     }
-    if (address.isEmpty) {
+    if (_blocked() case final why?) {
+      setState(() => _error = why);
+      return;
+    }
+    final pickup = _fulfillment == 'pickup';
+    if (!pickup && address.isEmpty) {
       setState(
         () =>
             _error = L.t('Delivery address is required', 'عنوان التوصيل مطلوب'),
@@ -1281,7 +1421,12 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
         me.lastName,
       ].where((s) => (s ?? '').trim().isNotEmpty).join(' ').trim(),
       phone: phone,
-      address: address,
+      address: pickup
+          ? L.t('Pickup: ${widget.vendor.pickupAddress}',
+              'استلام: ${widget.vendor.pickupAddress}')
+          : address,
+      fulfillment: _fulfillment,
+      paymentMethod: 'cash',
       note: _note.text.trim(),
       // Copied from the profile, not asked for again. An allergy re-typed per
       // order is an allergy that is right every time except the once somebody
@@ -1447,10 +1592,11 @@ class _KitchenRow {
 final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
   final db = FirebaseFirestore.instance;
   return db.collection('vendors').snapshots().asyncMap((vs) async {
+    // isLive, not just isActive: a kitchen still in its activation journey
+    // (pending_setup / pending_review) stays out of the market.
     final vendors = {
-      for (final d in vs.docs)
-        if (d.data()['isActive'] != false)
-          d.id: MealVendor.fromMap(d.id, d.data()),
+      for (final v in vs.docs.map((d) => MealVendor.fromMap(d.id, d.data())))
+        if (v.isLive) v.id: v,
     };
     if (vendors.isEmpty) return <_KitchenRow>[];
 
@@ -1489,10 +1635,11 @@ final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
 final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
   final db = FirebaseFirestore.instance;
   return db.collection('vendors').snapshots().asyncMap((vs) async {
+    // isLive, not just isActive: a kitchen still in its activation journey
+    // (pending_setup / pending_review) stays out of the market.
     final vendors = {
-      for (final d in vs.docs)
-        if (d.data()['isActive'] != false)
-          d.id: MealVendor.fromMap(d.id, d.data()),
+      for (final v in vs.docs.map((d) => MealVendor.fromMap(d.id, d.data())))
+        if (v.isLive) v.id: v,
     };
     if (vendors.isEmpty) return <_MarketRow>[];
 

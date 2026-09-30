@@ -137,6 +137,35 @@ class _OrderCard extends StatelessWidget {
             style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
           ),
 
+          // Ready for pickup — the one state the player has to act on.
+          if (order.isPickup && order.status == MealOrderStatus.ready)
+            _infoBlock(
+              Icons.storefront_rounded,
+              NexusPalette.good,
+              isAr ? 'طلبك جاهز — تفضّل استلمه من المطبخ' : 'Your order is ready — pick it up',
+              order.address,
+            )
+          else if (order.isPickup &&
+              order.status != MealOrderStatus.cancelled &&
+              order.status != MealOrderStatus.delivered)
+            _infoBlock(
+              Icons.storefront_rounded,
+              NexusPalette.muted,
+              isAr ? 'استلام من المطبخ · نقداً' : 'Pickup · cash',
+              order.address,
+            ),
+
+          // Refused by the system (closed, full, sold out) or cancelled by
+          // the kitchen with a reason — said, not left as a bare «ملغي».
+          if (order.status == MealOrderStatus.cancelled &&
+              order.cancelReason.trim().isNotEmpty)
+            _infoBlock(
+              Icons.info_outline_rounded,
+              NexusPalette.bad,
+              isAr ? 'سبب الإلغاء' : 'Why it was cancelled',
+              order.cancelReason,
+            ),
+
           // The delivery hand-off, in whichever of its three states this
           // order happens to be.
           if (order.playerCanConfirm) _ConfirmBlock(order: order),
@@ -217,8 +246,39 @@ class _OrderCard extends StatelessWidget {
     ),
   );
 
+  Widget _infoBlock(IconData icon, Color colour, String title, String detail) =>
+      Container(
+        margin: EdgeInsets.only(top: 1.4.h),
+        padding: EdgeInsets.all(3.w),
+        decoration: BoxDecoration(
+          color: colour.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(3.w),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 16.sp, color: colour),
+            SizedBox(width: 2.5.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: 14.sp, fontWeight: FontWeight.w900, color: NexusPalette.ink)),
+                  if (detail.trim().isNotEmpty)
+                    Text(detail,
+                        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted, height: 1.4)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
   static Color _statusColour(MealOrderStatus s) => switch (s) {
     MealOrderStatus.placed => NexusPalette.brand,
+    MealOrderStatus.ready => NexusPalette.good,
     MealOrderStatus.delivered => NexusPalette.good,
     MealOrderStatus.cancelled => NexusPalette.bad,
     _ => NexusPalette.muted,
