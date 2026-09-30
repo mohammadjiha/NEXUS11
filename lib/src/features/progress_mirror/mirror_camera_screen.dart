@@ -9,7 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
-import '../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// What the camera hands back.
 typedef MirrorShot = ({File file, MirrorPose pose});

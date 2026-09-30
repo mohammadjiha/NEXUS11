@@ -9,7 +9,7 @@ import 'mirror_camera_screen.dart';
 import 'mirror_compare_screen.dart';
 import 'mirror_data.dart';
 import 'mirror_save_screen.dart';
-import '../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// مرآة التقدّم. With no [uid] it is the signed-in player's own mirror;
 /// with a [uid] and [coachView] it is a coach's read-only view of what that

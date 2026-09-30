@@ -8,7 +8,7 @@ import '../auth/data/auth_repository.dart';
 import '../profile/providers/body_metrics_provider.dart';
 import 'mirror_camera_screen.dart';
 import 'mirror_data.dart';
-import '../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// After the shot: the numbers and a line that go with it. Weight and waist
 /// also update the body metrics the rest of the app already tracks, so the

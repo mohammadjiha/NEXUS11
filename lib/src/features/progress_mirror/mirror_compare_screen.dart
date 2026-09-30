@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/design/nexus_athletic.dart';
 import 'mirror_data.dart';
-import '../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_localizations.dart';
 
 String mirrorDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 

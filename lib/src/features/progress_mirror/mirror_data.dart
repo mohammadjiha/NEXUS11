@@ -5,7 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/data/auth_repository.dart';
-import '../../core/localization/app_localizations.dart';
+import '../../../core/localization/app_localizations.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // مرآة التقدّم — weekly progress photos tied to the progress log.
