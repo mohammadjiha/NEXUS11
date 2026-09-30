@@ -89,10 +89,14 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
 
     return Scaffold(
       backgroundColor: Ax.ground,
-      body: ListView(
-        padding: EdgeInsets.zero,
+      // The navy hero (name + month chips) is pinned; only the report scrolls.
+      body: Column(
         children: [
           _hero(context, player),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
           Padding(
             padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
             child: async.when(
@@ -122,6 +126,9 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   _shareButton(r, player, gymName),
                 ],
               ),
+            ),
+          ),
+              ],
             ),
           ),
         ],
