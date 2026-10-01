@@ -34,7 +34,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   // Raised as a set, keeping the steps between tiers. Bumping one size alone
   // flattens the very hierarchy this table exists to hold, so every tier moved.
   //
-  // The two that actually needed it:
+  // The two that actually needed it:20
   //
   //   _kSubtitle  13.5 → 14.5, and its weight w500 → w600. Against a 22 pt
   //   bold title it read as a caption rather than the second line of a

@@ -301,10 +301,11 @@ Expanded(child: ListView(
                   icon: Icons.delete_forever_rounded,
                   color: Ax.danger,
                   title: 'حذف الحساب',
-                  subtitle: 'بيوقف دخوله وبيحرّر إيميله ورقمه — المدفوعات بتضل',
-                  onTap: gymId == null
-                      ? null
-                      : () => _delete(context, gymId, u),
+                  subtitle: (u['role'] as String?)?.toLowerCase() == 'vendor'
+                      ? 'بيوقف دخوله، بيشيل المطبخ وقائمته من السوق — الطلبات القديمة بتضل'
+                      : 'بيوقف دخوله وبيحرّر إيميله ورقمه — المدفوعات بتضل',
+                  // Any account, with or without a gym — kitchens included.
+                  onTap: () => _delete(context, u),
                 ),
               ]),
             ],
@@ -617,7 +618,7 @@ Expanded(child: ListView(
         coachUid: coachUid, coachName: coachUid.isEmpty ? '' : saUserName(picked)));
   }
 
-  Future<void> _delete(BuildContext context, String gymId, Map<String, dynamic> u) async {
+  Future<void> _delete(BuildContext context, Map<String, dynamic> u) async {
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -638,10 +639,7 @@ Expanded(child: ListView(
       ),
     );
     if (ok != true || !context.mounted) return;
-    await _run(context,
-        () => SaActions.deleteAccount(
-            gymId: gymId, uid: uid, email: u['email'] as String? ?? ''),
-        ok: 'انحذف الحساب');
+    await _run(context, () => SaActions.deleteAccount(uid), ok: 'انحذف الحساب');
     if (context.mounted) Navigator.of(context).maybePop();
   }
 }

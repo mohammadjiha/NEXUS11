@@ -117,16 +117,17 @@ class SaActions {
 
   /// Soft delete through the same Cloud Function the gym admin uses: the
   /// sign-in, email and phone are released; the record stays marked deleted.
-  static Future<void> deleteAccount(
-      {required String gymId, required String uid, required String email}) {
+  /// Any account — player, coach, owner or kitchen, with or without a gym.
+  /// superAdminDeleteUser removes sign-in (email and phone freed), cleans the
+  /// gym lists and, for a kitchen, its storefront; the profile is kept as a
+  /// tombstone so payments and orders still resolve.
+  static Future<void> deleteAccount(String uid) {
     return FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable('deletePlayerAccount')
-        .call(<String, dynamic>{
-          'gymId': gymId,
-          'playerUid': uid,
-          'playerEmail': email,
-          'softDelete': true,
-        });
+        .httpsCallable(
+          'superAdminDeleteUser',
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
+        )
+        .call(<String, dynamic>{'uid': uid});
   }
 
   /// A notification straight to one person (push via onNotificationCreated).
