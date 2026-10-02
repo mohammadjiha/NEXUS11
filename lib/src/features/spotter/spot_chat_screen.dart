@@ -481,7 +481,9 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
   @override
   Widget build(BuildContext context) {
     final me = FirebaseAuth.instance.currentUser?.uid ?? '';
-    final all = ref.watch(mySpotRequestsProvider(me)).asData?.value ?? const [];
+    final async = ref.watch(mySpotRequestsProvider(me));
+    final all = async.asData?.value ?? const <SpotRequest>[];
+    final loadError = async.hasError && async.asData == null;
     final active = all.where((r) => r.status == 'accepted' || (r.status == 'open' && !r.expired)).toList();
     final iHelped = all.where((r) => r.acceptedBy == me && r.status == 'done').toList();
     final helpedMe = all.where((r) => r.requesterUid == me && r.status == 'done').toList();
@@ -527,12 +529,16 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
           child: list.isEmpty
               ? Center(
                   child: Text(
-                    switch (_tab) {
+                    loadError
+                        ? L.t('Could not load your chats. Check your connection and try again.',
+                            'ما قدرنا نحمّل محادثاتك. تأكد من النت وجرّب كمان مرة.')
+                        : switch (_tab) {
                       0 => L.t('No active requests', 'ما في طلبات نشطة'),
                       1 => L.t('You have not helped anyone yet', 'لسا ما ساعدت حدا'),
                       _ => L.t('Nobody has helped you yet', 'لسا ما حدا ساعدك'),
                     },
-                    style: TextStyle(fontSize: 14.sp, color: Ax.muted),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14.sp, color: loadError ? Ax.danger : Ax.muted),
                   ),
                 )
               : ListView(
