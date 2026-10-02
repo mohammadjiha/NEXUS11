@@ -161,22 +161,31 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
     final ctx2 = appRouter.routerDelegate.navigatorKey.currentContext;
     if (uid == null) return;
     // The helper must be in the gym — checked here, enforced by the server.
-    final c = await SpotterService.markPresent(gymId: r.gymId, uid: uid, accepting: true);
-    if (!c.inside) {
-      _toast(ctx2, c.message);
-      return;
+    // Every failure is shown; nothing may end silently after «أقبل».
+    _toast(ctx2, L.t('Checking you are in the gym…', 'عم نتأكد إنك بالنادي…'));
+    try {
+      final c = await SpotterService.markPresent(gymId: r.gymId, uid: uid, accepting: true);
+      if (!c.inside) {
+        _toast(appRouter.routerDelegate.navigatorKey.currentContext, c.message);
+        return;
+      }
+      final err = await SpotterService.accept(r.id);
+      if (err != null) {
+        _toast(appRouter.routerDelegate.navigatorKey.currentContext, err);
+        return;
+      }
+      appRouter.push('/spot_chat?id=${r.id}');
+    } catch (e) {
+      _toast(appRouter.routerDelegate.navigatorKey.currentContext,
+          L.t('Could not accept: $e', 'ما زبط القبول: $e'));
     }
-    final err = await SpotterService.accept(r.id);
-    if (err != null) {
-      _toast(appRouter.routerDelegate.navigatorKey.currentContext, err);
-      return;
-    }
-    appRouter.push('/spot_chat?id=${r.id}');
   }
 
   void _toast(BuildContext? ctx, String msg) {
     if (ctx == null) return;
-    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(msg)));
+    final m = ScaffoldMessenger.maybeOf(ctx);
+    m?.clearSnackBars();
+    m?.showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 5)));
   }
 
   @override

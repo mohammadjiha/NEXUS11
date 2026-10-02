@@ -62,11 +62,15 @@ async function create(who) {
   }, { merge: true });
 
   // You count as "in the gym" for the server's accept check (2 hours).
-  await db.collection('gyms').doc(gymId).collection('spotPresence').doc(uid).set({
+  // Only the fields the rules allow — the app rewrites this doc on «أقبل»,
+  // and any extra key (like a demo marker) makes that write fail.
+  const presRef = db.collection('gyms').doc(gymId).collection('spotPresence').doc(uid);
+  const presenceBefore = (await presRef.get()).exists;
+  await presRef.set({
     uid, accepting: true,
     until: Timestamp.fromDate(new Date(Date.now() + 2 * 3600 * 1000)),
     updatedAt: FieldValue.serverTimestamp(),
-    demo: true,
+    demo: FieldValue.delete(),
   }, { merge: true });
 
   const ref = db.collection('spotRequests').doc(`demo_spot_${Date.now()}`);
@@ -116,6 +120,7 @@ async function create(who) {
     helperUid: uid,
     gymId,
     statsBackup: stats.exists ? stats.data() : null,
+    presenceBefore,
     createdAt: FieldValue.serverTimestamp(),
   });
 
@@ -182,7 +187,7 @@ async function remove() {
     if (s.gymId) {
       const p = db.collection('gyms').doc(s.gymId).collection('spotPresence').doc(s.helperUid);
       const pd = (await p.get()).data();
-      if (pd && pd.demo) await p.delete();
+      if (pd && (pd.demo || s.presenceBefore === false)) await p.delete();
     }
   }
   await db.collection('spotterStats').doc(FAKE_UID).delete().catch(() => {});
