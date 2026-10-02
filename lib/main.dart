@@ -32,6 +32,7 @@ import 'src/core/widgets/app_error_boundary.dart';
 import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';
 import 'src/features/nutrition/services/alarm_service.dart';
+import 'src/features/spotter/spot_incoming_watcher.dart';
 
 late final SharedPreferences globalSharedPrefs;
 
@@ -300,7 +301,11 @@ class NexusApp extends ConsumerWidget {
                     : TextDirection.ltr,
                 child: AppErrorBoundary(
                   child: GlobalFeedbackOverlay(
-                    child: child ?? const SizedBox.shrink(),
+                    // Spot requests pop up as a centre box while the app is
+                    // open (push covers the background).
+                    child: SpotIncomingWatcher(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

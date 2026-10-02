@@ -5237,6 +5237,20 @@ function _spotEligible(requester, helper) {
   return { ok: true, staff: false };
 }
 
+const _SPOT_TYPE_AR = {
+  spot: "مساند بالتمرين",
+  form: "تصحيح الأداء",
+  machine: "مساعدة بجهاز",
+  weights: "تركيب أو فك أوزان",
+};
+const _SPOT_ZONE_AR = {
+  free_weights: "منطقة الأوزان",
+  machines: "منطقة الأجهزة",
+  cardio: "السير والكارديو",
+  stretch: "منطقة الإطالة",
+  other: "",
+};
+
 function _spotFirstName(u) {
   return String(u.firstName || "").trim() || "لاعب";
 }
@@ -5299,17 +5313,20 @@ exports.onSpotRequestCreated = functions
 
     const name = _spotFirstName(requester);
     const weight = Number(r.weight) || 0;
-    const body = [
+    const what = [
+      _SPOT_TYPE_AR[r.helpType] || _SPOT_TYPE_AR.spot,
       String(r.exercise || "").trim(),
       weight > 0 ? `${weight} كغ` : "",
-      String(r.place || "").trim(),
     ].filter(Boolean).join(" · ");
+    const where = [_SPOT_ZONE_AR[r.zone] || "", String(r.place || "").trim()]
+      .filter(Boolean).join(" — ");
+    const body = [what, where].filter(Boolean).join(" — ");
 
     const send = async (list) => {
       const batch = db.batch();
       for (const h of list) {
         batch.set(db.collection("users").doc(h.uid).collection("notifications").doc(`spot_${snap.id}`), {
-          title: `🙋 ${name} بدّه مساندة`,
+          title: `🙋 ${name} بحاجة لمساندة`,
           body,
           type: "spot_request",
           route: `/spot_request?id=${snap.id}`,
@@ -5389,9 +5406,9 @@ exports.acceptSpotRequest = functions.https.onCall(async (data, context) => {
   await db.collection("users").doc(requesterUid).collection("notifications")
     .doc(`spot_ok_${id}`).set({
       title: `💪 ${helperName} جاي يسنّدك`,
-      body: exercise ? `على ${exercise} — بتقدر تحكي معه من التطبيق.` : "بتقدر تحكي معه من التطبيق.",
+      body: exercise ? `على ${exercise} — افتح المحادثة.` : "افتح المحادثة واتفقوا وين تلتقوا.",
       type: "spot_accepted",
-      route: `/spot_request?id=${id}`,
+      route: `/spot_chat?id=${id}`,
       read: false,
       senderId: me,
       createdAt: FieldValue.serverTimestamp(),
@@ -5399,29 +5416,121 @@ exports.acceptSpotRequest = functions.https.onCall(async (data, context) => {
   return { ok: true };
 });
 
-// The requester's verdict builds the helper's record.
+// The record behind «المساندات الموثّقة»:
+//   • completed — counted ONLY when both sides confirmed «تمت المساعدة»;
+//   • ratingSum / ratingCount / tagCounts — the requester's optional rating
+//     of the helper (stars + tags like سريع، متعاون، شرحه واضح);
+//   • asRequesterSum / asRequesterCount — the helper's rating of the requester;
+//   • helped / notHelped / trusted / blocked — the wave-1 trust score, now fed
+//     by stars (3+ = helped). The legacy one-tap rating (1.5.0) still counts.
 exports.onSpotRequestRated = functions.firestore
   .document("spotRequests/{id}")
   .onUpdate(async (change) => {
     const before = change.before.data() || {};
     const after = change.after.data() || {};
-    if (before.rating || !after.rating || !after.acceptedBy) return null;
-    if (!["helped", "not_helped"].includes(after.rating)) return null;
+    const helper = String(after.acceptedBy || "");
+    if (!helper) return null;
     const db = getFirestore();
-    const ref = db.collection("spotterStats").doc(after.acceptedBy);
-    await db.runTransaction(async (tx) => {
-      const s = await tx.get(ref);
-      const st = s.exists ? s.data() : {};
-      const helped = (Number(st.helped) || 0) + (after.rating === "helped" ? 1 : 0);
-      const notHelped = (Number(st.notHelped) || 0) + (after.rating === "not_helped" ? 1 : 0);
-      const total = helped + notHelped;
-      const score = total > 0 ? helped / total : 0;
-      tx.set(ref, {
-        helped, notHelped, score,
-        trusted: helped >= 3 && score >= 0.8,
-        blocked: notHelped >= 3 && score < 0.4,
-        updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+
+    const bump = async (uid, fn) => {
+      const ref = db.collection("spotterStats").doc(uid);
+      await db.runTransaction(async (tx) => {
+        const s = await tx.get(ref);
+        const st = s.exists ? s.data() : {};
+        const patch = fn(st);
+        const helped = patch.helped ?? (Number(st.helped) || 0);
+        const notHelped = patch.notHelped ?? (Number(st.notHelped) || 0);
+        const total = helped + notHelped;
+        const score = total > 0 ? helped / total : 0;
+        tx.set(ref, {
+          ...patch,
+          score,
+          trusted: helped >= 3 && score >= 0.8,
+          blocked: notHelped >= 3 && score < 0.4,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      });
+    };
+
+    // A completed help (both confirmed).
+    if (before.status !== "done" && after.status === "done" && after.confirmedBy) {
+      await bump(helper, (st) => ({ completed: (Number(st.completed) || 0) + 1 }));
+    }
+
+    // Requester → helper rating.
+    const rh = after.ratingForHelper;
+    if (rh && !before.ratingForHelper) {
+      const stars = Math.max(1, Math.min(5, Number(rh.stars) || 0));
+      const tags = Array.isArray(rh.tags) ? rh.tags.slice(0, 5).map(String) : [];
+      await bump(helper, (st) => {
+        const tc = { ...(st.tagCounts || {}) };
+        for (const t of tags) tc[t] = (Number(tc[t]) || 0) + 1;
+        return {
+          ratingSum: (Number(st.ratingSum) || 0) + stars,
+          ratingCount: (Number(st.ratingCount) || 0) + 1,
+          tagCounts: tc,
+          helped: (Number(st.helped) || 0) + (stars >= 3 ? 1 : 0),
+          notHelped: (Number(st.notHelped) || 0) + (stars >= 3 ? 0 : 1),
+        };
+      });
+    }
+
+    // Helper → requester rating.
+    const rr = after.ratingForRequester;
+    if (rr && !before.ratingForRequester && after.requesterUid) {
+      const stars = Math.max(1, Math.min(5, Number(rr.stars) || 0));
+      await bump(String(after.requesterUid), (st) => ({
+        asRequesterSum: (Number(st.asRequesterSum) || 0) + stars,
+        asRequesterCount: (Number(st.asRequesterCount) || 0) + 1,
+      }));
+    }
+
+    // Legacy one-tap verdict.
+    if (!before.rating && ["helped", "not_helped"].includes(after.rating)) {
+      await bump(helper, (st) => ({
+        completed: (Number(st.completed) || 0) + (after.rating === "helped" ? 1 : 0),
+        helped: (Number(st.helped) || 0) + (after.rating === "helped" ? 1 : 0),
+        notHelped: (Number(st.notHelped) || 0) + (after.rating === "not_helped" ? 1 : 0),
+      }));
+    }
+
+    // Tell the other side when one asks to finish / when it is confirmed.
+    if (!before.doneRequestedBy && after.doneRequestedBy && after.status === "accepted") {
+      const other = after.doneRequestedBy === helper ? after.requesterUid : helper;
+      const who = after.doneRequestedBy === helper ? (after.acceptedByName || "المساعد") : (after.requesterName || "اللاعب");
+      await db.collection("users").doc(String(other)).collection("notifications").add({
+        title: "✅ تمت المساعدة؟",
+        body: `${who} بيقول خلصت المساعدة — أكّد من المحادثة.`,
+        type: "spot_done_request",
+        route: `/spot_chat?id=${change.after.id}`,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return null;
+  });
+
+// A chat message → push to the other side (the one who did not write it).
+exports.onSpotMessageCreated = functions.firestore
+  .document("spotRequests/{id}/messages/{mid}")
+  .onCreate(async (snap, context) => {
+    const m = snap.data() || {};
+    const db = getFirestore();
+    const r = (await db.collection("spotRequests").doc(context.params.id).get()).data() || {};
+    const helper = String(r.acceptedBy || "");
+    if (!helper) return null;
+    const from = String(m.from || "");
+    const to = from === helper ? String(r.requesterUid || "") : helper;
+    if (!to || to === from) return null;
+    const name = from === helper ? (r.acceptedByName || "المساعد") : (r.requesterName || "اللاعب");
+    await db.collection("users").doc(to).collection("notifications").add({
+      title: `💬 ${name}`,
+      body: String(m.text || "").slice(0, 120),
+      type: "spot_message",
+      route: `/spot_chat?id=${context.params.id}`,
+      read: false,
+      senderId: from,
+      createdAt: FieldValue.serverTimestamp(),
     });
     return null;
   });

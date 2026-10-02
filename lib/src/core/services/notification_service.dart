@@ -332,7 +332,7 @@ class NotificationService {
           presentSound: true,
         ),
       ),
-      payload: (route != null && _kAllowedRoutes.contains(route))
+      payload: (route != null && _isAllowed(route))
           ? route
           : null,
     );
@@ -444,14 +444,31 @@ class NotificationService {
     '/vendor',
     // A super-admin reply in the live support chat (onSupportMessageCreated).
     '/support_chat',
+    // Spotter: the request (accept) and its live chat. These carry ?id=…,
+    // which _isAllowed checks separately — the path alone is allowlisted.
+    '/spot_request',
+    '/spot_chat',
+    '/spot_chats',
   };
+
+  /// Allowlisted path, plus — for the spotter routes only — a single `id`
+  /// query parameter of plain id characters. Anything else is refused.
+  static bool _isAllowed(String raw) {
+    if (_kAllowedRoutes.contains(raw)) return true;
+    final u = Uri.tryParse(raw);
+    if (u == null || !_kAllowedRoutes.contains(u.path)) return false;
+    if (!const {'/spot_request', '/spot_chat'}.contains(u.path)) return false;
+    final q = u.queryParameters;
+    return q.length == 1 &&
+        RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(q['id'] ?? '');
+  }
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it
   /// against [_kAllowedRoutes], and falls back to `/dashboard` for any unknown
   /// or absent value.
   static String _extractRoute(RemoteMessage message) {
     final raw = message.data['route'];
-    if (raw is String && _kAllowedRoutes.contains(raw)) return raw;
+    if (raw is String && _isAllowed(raw)) return raw;
     return '/dashboard'; // safe default for unknown / injected routes
   }
 }

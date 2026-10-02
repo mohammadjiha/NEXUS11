@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,12 +191,16 @@ class SpotterService {
     required String exercise,
     required double weight,
     required String place,
+    String helpType = 'spot',
+    String zone = '',
   }) async {
     final ref = FirebaseFirestore.instance.collection('spotRequests').doc();
     await ref.set({
       'requesterUid': uid,
       'requesterName': firstName,
       'gymId': gymId,
+      'helpType': helpType,
+      'zone': zone,
       'exercise': exercise.length > 120 ? exercise.substring(0, 120) : exercise,
       'weight': weight,
       'place': place.length > 80 ? place.substring(0, 80) : place,
@@ -210,6 +216,50 @@ class SpotterService {
       .doc(id)
       .update({'status': 'cancelled', 'closedAt': FieldValue.serverTimestamp()});
 
+  static DocumentReference<Map<String, dynamic>> _req(String id) =>
+      FirebaseFirestore.instance.collection('spotRequests').doc(id);
+
+  /// «تمت المساعدة» — either side asks; the other confirms.
+  static Future<void> requestDone(String id, String me) => _req(id).update({
+        'doneRequestedBy': me,
+        'doneRequestedAt': FieldValue.serverTimestamp(),
+      });
+
+  static Future<void> confirmDone(String id, String me) => _req(id).update({
+        'status': 'done',
+        'confirmedBy': me,
+        'closedAt': FieldValue.serverTimestamp(),
+      });
+
+  /// Optional rating of the OTHER side, once, after the help is confirmed.
+  /// [forHelper] is true when the requester rates the helper.
+  static Future<void> rate(String id, {
+    required bool forHelper,
+    required int stars,
+    required List<String> tags,
+  }) => _req(id).update({
+        forHelper ? 'ratingForHelper' : 'ratingForRequester': {
+          'stars': stars.clamp(1, 5),
+          'tags': tags.take(5).toList(),
+          'at': FieldValue.serverTimestamp(),
+        },
+      });
+
+  static CollectionReference<Map<String, dynamic>> messages(String id) =>
+      _req(id).collection('messages');
+
+  static Future<void> send(String id, String me, String text, {String kind = 'text'}) {
+    final t = text.trim();
+    if (t.isEmpty) return Future.value();
+    return messages(id).add({
+      'from': me,
+      'text': t.length > 500 ? t.substring(0, 500) : t,
+      'kind': kind,
+      'at': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Legacy one-tap verdict (1.5.0 clients). Kept so old installs still work.
   static Future<void> finishAndRate(String id, bool helped) =>
       FirebaseFirestore.instance.collection('spotRequests').doc(id).update({
         'status': 'done',
@@ -256,7 +306,46 @@ class SpotRequest {
     this.acceptedByName,
     this.rating,
     this.notified = 0,
+    this.helpType = 'spot',
+    this.zone = '',
+    this.doneRequestedBy = '',
+    this.ratingForHelper,
+    this.ratingForRequester,
+    this.createdAt,
+    this.closedAt,
   });
+
+  /// spot | form | machine | weights — see [spotHelpTypes].
+  final String helpType;
+
+  /// Area of the gym — see [spotZones].
+  final String zone;
+
+  /// Who pressed «تمت المساعدة» first; the other side confirms.
+  final String doneRequestedBy;
+
+  /// {stars, tags} — the requester's rating of the helper / the reverse.
+  final Map<String, dynamic>? ratingForHelper;
+  final Map<String, dynamic>? ratingForRequester;
+  final DateTime? createdAt;
+  final DateTime? closedAt;
+
+  bool isParticipant(String uid) => uid == requesterUid || uid == acceptedBy;
+  String otherUid(String me) => me == requesterUid ? (acceptedBy ?? '') : requesterUid;
+  String otherName(String me) =>
+      me == requesterUid ? (acceptedByName ?? '') : requesterName;
+
+  /// «سليم بحاجة لمساندة — تمرين بنش · منطقة الأوزان»
+  String get summary => [
+        spotHelpLabel(helpType),
+        if (exercise.isNotEmpty) exercise,
+        if (weight > 0) '${weight.toString().replaceAll(RegExp(r'\.0$'), '')} ${L.t('kg', 'كغ')}',
+      ].join(' · ');
+
+  String get whereText => [
+        if (zone.isNotEmpty) spotZoneLabel(zone),
+        if (place.isNotEmpty) place,
+      ].join(' — ');
 
   final String id;
   final String requesterUid;
@@ -293,6 +382,13 @@ class SpotRequest {
       acceptedByName: m['acceptedByName'] as String?,
       rating: m['rating'] as String?,
       notified: (m['notified'] as num?)?.toInt() ?? 0,
+      helpType: m['helpType'] as String? ?? 'spot',
+      zone: m['zone'] as String? ?? '',
+      doneRequestedBy: m['doneRequestedBy'] as String? ?? '',
+      ratingForHelper: (m['ratingForHelper'] as Map?)?.cast<String, dynamic>(),
+      ratingForRequester: (m['ratingForRequester'] as Map?)?.cast<String, dynamic>(),
+      createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
+      closedAt: (m['closedAt'] as Timestamp?)?.toDate(),
     );
   }
 }
@@ -325,6 +421,87 @@ final spotPresenceProvider = StreamProvider.autoDispose
             return (m['accepting'] == true, until);
           });
     });
+
+/// Verified record: completed helps and the average rating they earned.
+typedef SpotRecord = ({int completed, double avg, int ratings, Map<String, int> tags});
+
+final spotRecordProvider = StreamProvider.autoDispose.family<SpotRecord, String>((ref, uid) {
+  return FirebaseFirestore.instance.collection('spotterStats').doc(uid).snapshots().map((d) {
+    final m = d.data() ?? const {};
+    final n = (m['ratingCount'] as num?)?.toInt() ?? 0;
+    final sum = (m['ratingSum'] as num?)?.toDouble() ?? 0;
+    return (
+      completed: (m['completed'] as num?)?.toInt() ?? 0,
+      avg: n == 0 ? 0.0 : sum / n,
+      ratings: n,
+      tags: ((m['tagCounts'] as Map?) ?? const {})
+          .map((k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0)),
+    );
+  });
+});
+
+/// Every request I am part of (asked or helped), newest first.
+final mySpotRequestsProvider = StreamProvider.autoDispose.family<List<SpotRequest>, String>((ref, uid) {
+  final col = FirebaseFirestore.instance.collection('spotRequests');
+  final a = col.where('requesterUid', isEqualTo: uid).snapshots();
+  final b = col.where('acceptedBy', isEqualTo: uid).snapshots();
+  List<SpotRequest> asked = const [], helped = const [];
+  late final StreamController<List<SpotRequest>> out;
+  StreamSubscription? sa, sb;
+  void emit() {
+    final all = {for (final r in [...asked, ...helped]) r.id: r}.values.toList()
+      ..sort((x, y) => (y.createdAt ?? DateTime(0)).compareTo(x.createdAt ?? DateTime(0)));
+    out.add(all);
+  }
+  out = StreamController<List<SpotRequest>>(
+    onListen: () {
+      sa = a.listen((q) {
+        asked = q.docs.map(SpotRequest.fromDoc).toList();
+        emit();
+      }, onError: out.addError);
+      sb = b.listen((q) {
+        helped = q.docs.map(SpotRequest.fromDoc).toList();
+        emit();
+      }, onError: out.addError);
+    },
+    onCancel: () {
+      sa?.cancel();
+      sb?.cancel();
+    },
+  );
+  return out.stream;
+});
+
+const spotHelpTypes = ['spot', 'form', 'machine', 'weights'];
+String spotHelpLabel(String t) => switch (t) {
+      'form' => L.t('Check my form', 'تصحيح الأداء'),
+      'machine' => L.t('Help with a machine', 'مساعدة بجهاز'),
+      'weights' => L.t('Load / unload weights', 'تركيب أو فك أوزان'),
+      _ => L.t('Spot me on a lift', 'مساند بالتمرين'),
+    };
+
+const spotZones = ['free_weights', 'machines', 'cardio', 'stretch', 'other'];
+String spotZoneLabel(String z) => switch (z) {
+      'free_weights' => L.t('Free weights', 'منطقة الأوزان'),
+      'machines' => L.t('Machines', 'منطقة الأجهزة'),
+      'cardio' => L.t('Cardio / treadmills', 'السير والكارديو'),
+      'stretch' => L.t('Stretching area', 'منطقة الإطالة'),
+      _ => L.t('Somewhere else', 'مكان ثاني'),
+    };
+
+/// Tags for rating the helper / the requester.
+const spotHelperTags = ['fast', 'helpful', 'clear', 'safe'];
+const spotRequesterTags = ['respectful', 'clear_ask', 'on_time'];
+String spotTagLabel(String t) => switch (t) {
+      'fast' => L.t('Quick', 'سريع'),
+      'helpful' => L.t('Helpful', 'متعاون'),
+      'clear' => L.t('Clear explanation', 'شرحه واضح'),
+      'safe' => L.t('Careful', 'حريص'),
+      'respectful' => L.t('Respectful', 'محترم'),
+      'clear_ask' => L.t('Clear request', 'طلبه واضح'),
+      'on_time' => L.t('Ready on time', 'جاهز بالوقت'),
+      _ => t,
+    };
 
 /// The helper's record: (helped, notHelped, trusted).
 final spotterStatsProvider =

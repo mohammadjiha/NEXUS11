@@ -54,6 +54,7 @@ import '../../features/user/presentation/screens/subscription_expired_screen.dar
 import '../services/ad_manager.dart';
 import '../services/force_update_service.dart';
 import '../../features/progress_report/progress_report_screen.dart';
+import '../../features/spotter/spot_chat_screen.dart';
 import '../../features/spotter/spotter_widgets.dart';
 import '../../features/super_admin/presentation/shell/super_admin_shell.dart';
 
@@ -1207,6 +1208,18 @@ final appRouter = GoRouter(
       path: '/profile',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ProfileScreen()),
+    ),
+    GoRoute(
+      path: '/spot_chat',
+      pageBuilder: (context, state) => _buildPageWithFastFade(
+        state,
+        SpotChatRoute(id: state.uri.queryParameters['id'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: '/spot_chats',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const SpotChatsScreen()),
     ),
     GoRoute(
       // Spot requests: the notification to helpers and the "X is coming"

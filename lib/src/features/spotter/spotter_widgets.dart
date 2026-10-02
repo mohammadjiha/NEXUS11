@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
-import '../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../user/models/user_model.dart';
 import 'gym_location_picker_screen.dart';
+import 'spot_chat_screen.dart';
 import 'spotter_service.dart';
 
 bool _isStaff(UserModel? u) =>
@@ -85,6 +86,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
     final on = pres != null && pres.$1;
     final staff = _isStaff(me);
     final stats = staff ? null : ref.watch(spotterStatsProvider(me.uid)).asData?.value;
+    final record = staff ? null : ref.watch(spotRecordProvider(me.uid)).asData?.value;
 
     final title = staff
         ? L.t('On duty for spot requests', 'مناوب لطلبات المساندة')
@@ -170,14 +172,20 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
                   ],
                 ),
                 Text(
-                  stats != null && stats.$1 > 0 && !on
-                      ? L.t('You have helped ${stats.$1} times',
-                          'ساعدت ${stats.$1} مرات')
+                  (record?.completed ?? 0) > 0 && !on
+                      ? L.t('You have helped ${record!.completed} times',
+                          'ساعدت ${record!.completed} مرة')
                       : sub,
                   style: TextStyle(fontSize: 12.sp, color: Ax.muted),
                 ),
               ],
             ),
+          ),
+          // «محادثات المساندة»: active requests, people helped, archive.
+          IconButton(
+            tooltip: L.t('Spotting chats', 'محادثات المساندة'),
+            onPressed: () => context.push('/spot_chats'),
+            icon: Icon(Icons.forum_rounded, color: Ax.inkSoft, size: 19.sp),
           ),
           _busy
               ? SizedBox(
@@ -237,6 +245,8 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         : '',
   );
   final _place = TextEditingController();
+  String _helpType = 'spot';
+  String _zone = 'free_weights';
   String? _requestId;
   bool _sending = false;
   String? _error;
@@ -284,6 +294,8 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         exercise: _exercise.text.trim(),
         weight: double.tryParse(_weight.text.trim().replaceAll(',', '.')) ?? 0,
         place: _place.text.trim(),
+        helpType: _helpType,
+        zone: _zone,
       );
       setState(() => _requestId = id);
     } catch (_) {
@@ -326,6 +338,11 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
     );
   }
 
+  Widget _chipsLabel(String t) => Padding(
+        padding: EdgeInsets.only(bottom: 0.8.h),
+        child: Text(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+      );
+
   InputDecoration _dec(String label) => InputDecoration(
     labelText: label,
     filled: true,
@@ -359,10 +376,33 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
           style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
         ),
         SizedBox(height: 2.h),
+        _chipsLabel(L.t('What do you need?', 'شو بدك؟')),
+        Wrap(spacing: 2.w, runSpacing: 1.h, children: [
+          for (final t in spotHelpTypes)
+            ChoiceChip(
+              label: Text(spotHelpLabel(t)),
+              selected: _helpType == t,
+              selectedColor: Ax.orangeBg,
+              onSelected: (_) => setState(() => _helpType = t),
+            ),
+        ]),
+        SizedBox(height: 1.6.h),
+        _chipsLabel(L.t('Where in the gym?', 'وين بالنادي؟')),
+        Wrap(spacing: 2.w, runSpacing: 1.h, children: [
+          for (final z in spotZones)
+            ChoiceChip(
+              label: Text(spotZoneLabel(z)),
+              selected: _zone == z,
+              selectedColor: Ax.orangeBg,
+              onSelected: (_) => setState(() => _zone = z),
+            ),
+        ]),
+        SizedBox(height: 1.6.h),
         TextField(
           controller: _exercise,
           style: Ax.body,
-          decoration: _dec(L.t('Exercise', 'التمرين')),
+          onChanged: (_) => setState(() {}),
+          decoration: _dec(L.t('Exercise (optional)', 'التمرين (اختياري)')),
         ),
         SizedBox(height: 1.2.h),
         Row(
@@ -383,9 +423,9 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                 controller: _place,
                 maxLength: 80,
                 style: Ax.body,
-                decoration: _dec(L.t('Where are you?', 'وين إنت؟')).copyWith(
-                  hintText: L.t('e.g. bench by the mirrors',
-                      'مثلاً البنش جنب المرايات'),
+                decoration: _dec(L.t('Note', 'ملاحظة')).copyWith(
+                  hintText: L.t('e.g. by the bench press',
+                      'مثلاً عند جهاز البنش'),
                   counterText: '',
                 ),
               ),
@@ -421,9 +461,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         ],
         SizedBox(height: 2.h),
         ElevatedButton(
-          onPressed: _sending || me == null || _exercise.text.trim().isEmpty
-              ? null
-              : () => _send(me),
+          onPressed: _sending || me == null ? null : () => _send(me),
           style: ElevatedButton.styleFrom(
             backgroundColor: Ax.orange,
             foregroundColor: Ax.onOrange,
@@ -491,18 +529,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
     super.dispose();
   }
 
-  void _openChat(String otherUid, String otherName) {
-    final me = widget.me;
-    if (me == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => HumanCoachChatScreen(
-          chatId: spotChatId(me.uid, otherUid),
-          participantName: otherName,
-        ),
-      ),
-    );
-  }
+  void _openChat() => SpotChatScreen.open(context, widget.request.id);
 
   Future<void> _accept() async {
     final me = widget.me;
@@ -526,7 +553,11 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
     final err = await SpotterService.accept(widget.request.id);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (err != null) AppSnackbar.auto(context, err);
+    if (err != null) {
+      AppSnackbar.auto(context, err);
+    } else {
+      _openChat();
+    }
   }
 
   Widget _title(String t) => Text(
@@ -582,16 +613,12 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
               ),
             ),
           Text(
-            [
-              r.exercise,
-              if (r.weight > 0)
-                '⁦${r.weight.toString().replaceAll(RegExp(r'\.0$'), '')}⁩ ${L.t('kg', 'كغ')}',
-            ].join(' · '),
+            r.summary,
             style: TextStyle(fontSize: 14.sp, color: Ax.ink),
           ),
-          if (r.place.isNotEmpty)
+          if (r.whereText.isNotEmpty)
             Text(
-              '📍 ${r.place}',
+              '📍 ${r.whereText}',
               style: TextStyle(fontSize: 13.sp, color: Ax.muted),
             ),
         ],
@@ -641,10 +668,6 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
           ),
       ]);
     } else if (r.status == 'accepted' || r.status == 'done') {
-      final other = mine ? (r.acceptedBy ?? '') : r.requesterUid;
-      final otherName = mine
-          ? (r.acceptedByName ?? L.t('Your spotter', 'المساعد'))
-          : r.requesterName;
       if (mine || iAmHelper) {
         children.addAll([
           _title(mine
@@ -655,51 +678,20 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
           SizedBox(height: 1.2.h),
           details,
           SizedBox(height: 2.h),
-          _btn(L.t('Chat', 'محادثة'), () => _openChat(other, otherName),
-              primary: false, icon: Icons.chat_bubble_rounded),
-          if (mine && r.rating == null) ...[
-            SizedBox(height: 2.h),
-            Text(
-              L.t('Done? Did it help?', 'خلصتوا؟ فادك؟'),
-              style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: Ax.ink,
-              ),
-            ),
-            SizedBox(height: 1.h),
-            Row(
-              children: [
-                Expanded(
-                  child: _btn(L.t('Helped 👍', 'فادني 👍'), () async {
-                    await SpotterService.finishAndRate(r.id, true);
-                    if (mounted) {
-                      AppSnackbar.auto(context,
-                          L.t('Thanks! 🙏', 'شكراً! 🙏'));
-                    }
-                    widget.onClose?.call();
-                  }),
-                ),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: _btn(L.t('Didn\'t help', 'ما فاد'), () async {
-                    await SpotterService.finishAndRate(r.id, false);
-                    widget.onClose?.call();
-                  }, primary: false),
-                ),
-              ],
-            ),
-          ],
-          if (r.rating != null) ...[
-            SizedBox(height: 1.6.h),
-            Text(
-              r.rating == 'helped'
-                  ? L.t('Rated: helped 👍', 'التقييم: فاد 👍')
-                  : L.t('Rated: didn\'t help', 'التقييم: ما فاد'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-            ),
-          ],
+          _btn(
+            r.status == 'done'
+                ? L.t('Open the chat (archived)', 'افتح المحادثة (مؤرشفة)')
+                : L.t('Open the chat', 'افتح المحادثة'),
+            _openChat,
+            icon: Icons.chat_bubble_rounded,
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            L.t('Agree where to meet, then press «Done» in the chat — the other side confirms.',
+                'اتفقوا وين تلتقوا، وبعدين اضغطوا «تمت المساعدة» بالمحادثة — والثاني بيأكّد.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+          ),
         ]);
       } else {
         children.addAll([

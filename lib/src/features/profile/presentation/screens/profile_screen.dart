@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ import '../../providers/body_metrics_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/inbody_ai_service.dart';
 import 'avatar_picker_screen.dart';
+import '../../../spotter/spot_chat_screen.dart' show SpotRecordCard;
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -649,6 +651,15 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         _buildProgressReportEntry(context),
         _buildMirrorEntry(context),
+        // «مساندات موثّقة» — shows once the player has a completed help.
+        if (FirebaseAuth.instance.currentUser != null)
+          Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
+            child: SpotRecordCard(
+              uid: FirebaseAuth.instance.currentUser!.uid,
+              onTap: () => context.push('/spot_chats'),
+            ),
+          ),
         _buildSection(
           title: 'body_metrics'.tr(context),
           actionText: 'update'.tr(context),

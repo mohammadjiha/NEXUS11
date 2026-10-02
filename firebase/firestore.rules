@@ -1628,41 +1628,117 @@ service cloud.firestore {
     // close an accepted one, and rate it once.
     match /spotRequests/{requestId} {
       allow read, write: if isSuperAdmin();
-      allow read: if signedIn() && resource.data.gymId == currentUserGymId();
+      allow read: if signedIn() && (
+        resource.data.gymId == currentUserGymId() ||
+        resource.data.requesterUid == request.auth.uid ||
+        resource.data.get('acceptedBy', '') == request.auth.uid);
       allow create: if signedIn() &&
         request.resource.data.requesterUid == request.auth.uid &&
         request.resource.data.gymId == currentUserGymId() &&
         request.resource.data.status == 'open' &&
         request.resource.data.keys().hasOnly(['requesterUid', 'requesterName',
           'gymId', 'exercise', 'weight', 'place', 'status', 'createdAt',
-          'expiresAt']) &&
+          'expiresAt', 'helpType', 'zone']) &&
         request.resource.data.exercise is string &&
         request.resource.data.exercise.size() <= 120 &&
         request.resource.data.place is string &&
         request.resource.data.place.size() <= 80 &&
         request.resource.data.weight is number &&
+        request.resource.data.get('helpType', 'spot') in ['spot', 'form', 'machine', 'weights'] &&
+        request.resource.data.get('zone', '') is string &&
+        request.resource.data.get('zone', '').size() <= 20 &&
         request.resource.data.expiresAt is timestamp &&
         request.resource.data.expiresAt < request.time + duration.value(6, 'm');
+
+      // The requester cancels an open request.
+      allow update: if signedIn() &&
+        resource.data.requesterUid == request.auth.uid &&
+        resource.data.status == 'open' &&
+        request.resource.data.status == 'cancelled' &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'closedAt']);
+
+      // «تمت المساعدة»: either side asks …
+      allow update: if signedIn() &&
+        (resource.data.requesterUid == request.auth.uid ||
+         resource.data.get('acceptedBy', '') == request.auth.uid) &&
+        resource.data.status == 'accepted' &&
+        request.resource.data.status == 'accepted' &&
+        request.resource.data.doneRequestedBy == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['doneRequestedBy', 'doneRequestedAt']);
+
+      // … and the OTHER side confirms. Only then is it a completed help.
+      allow update: if signedIn() &&
+        (resource.data.requesterUid == request.auth.uid ||
+         resource.data.get('acceptedBy', '') == request.auth.uid) &&
+        resource.data.status == 'accepted' &&
+        resource.data.get('doneRequestedBy', '') != '' &&
+        resource.data.get('doneRequestedBy', '') != request.auth.uid &&
+        request.resource.data.status == 'done' &&
+        request.resource.data.confirmedBy == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'closedAt', 'confirmedBy']);
+
+      // Optional ratings, once each, after a confirmed help.
+      allow update: if signedIn() &&
+        resource.data.status == 'done' &&
+        resource.data.requesterUid == request.auth.uid &&
+        !('ratingForHelper' in resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingForHelper']) &&
+        request.resource.data.ratingForHelper.stars is int &&
+        request.resource.data.ratingForHelper.stars >= 1 &&
+        request.resource.data.ratingForHelper.stars <= 5 &&
+        request.resource.data.ratingForHelper.tags is list &&
+        request.resource.data.ratingForHelper.tags.size() <= 5;
+      allow update: if signedIn() &&
+        resource.data.status == 'done' &&
+        resource.data.get('acceptedBy', '') == request.auth.uid &&
+        !('ratingForRequester' in resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingForRequester']) &&
+        request.resource.data.ratingForRequester.stars is int &&
+        request.resource.data.ratingForRequester.stars >= 1 &&
+        request.resource.data.ratingForRequester.stars <= 5 &&
+        request.resource.data.ratingForRequester.tags is list &&
+        request.resource.data.ratingForRequester.tags.size() <= 5;
+
+      // Legacy (app 1.5.0): the requester closes and rates in one tap.
       allow update: if signedIn() &&
         resource.data.requesterUid == request.auth.uid &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'rating', 'ratedAt', 'closedAt']) &&
-        (
-          (resource.data.status == 'open' &&
-            request.resource.data.status == 'cancelled') ||
-          (resource.data.status in ['accepted', 'done'] &&
-            request.resource.data.status in ['accepted', 'done'])
-        ) &&
+        resource.data.status in ['accepted', 'done'] &&
+        request.resource.data.status in ['accepted', 'done'] &&
         (!('rating' in request.resource.data) ||
           (request.resource.data.rating in ['helped', 'not_helped'] &&
             (!('rating' in resource.data) ||
               resource.data.rating == request.resource.data.rating)));
+
+      // The live chat between the two. Kept after the help ends (archived:
+      // readable, no new messages).
+      match /messages/{mid} {
+        allow read: if signedIn() && (
+          get(/databases/$(database)/documents/spotRequests/$(requestId)).data.requesterUid == request.auth.uid ||
+          get(/databases/$(database)/documents/spotRequests/$(requestId)).data.get('acceptedBy', '') == request.auth.uid);
+        allow create: if signedIn() &&
+          request.resource.data.from == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['from', 'text', 'kind', 'at']) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 500 &&
+          request.resource.data.kind in ['text', 'quick', 'location'] &&
+          get(/databases/$(database)/documents/spotRequests/$(requestId)).data.status == 'accepted' &&
+          (get(/databases/$(database)/documents/spotRequests/$(requestId)).data.requesterUid == request.auth.uid ||
+           get(/databases/$(database)/documents/spotRequests/$(requestId)).data.get('acceptedBy', '') == request.auth.uid);
+        allow update, delete: if false;
+      }
     }
 
     // A helper's spotting record — server-written; they can see their own.
+    // Counts only (completed helps, average rating, tag counts) — shown on
+    // profiles as a verified record, so any signed-in member may read it.
     match /spotterStats/{uid} {
-      allow read: if isSuperAdmin();
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn();
     }
 
     match /shopOrders/{orderId} {
@@ -2057,7 +2133,9 @@ service cloud.firestore {
                          // block can only ever WIDEN what the specific rules
                          // above decided.
                          'vendors', 'vendorProducts', 'mealOrders',
-                         'vendorOffers', 'vendorSettlements']) &&
+                         'vendorOffers', 'vendorSettlements',
+                         // Has its own rules; same-gym must not override them.
+                         'spotRequests']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2070,7 +2148,9 @@ service cloud.firestore {
                          // block can only ever WIDEN what the specific rules
                          // above decided.
                          'vendors', 'vendorProducts', 'mealOrders',
-                         'vendorOffers', 'vendorSettlements']) &&
+                         'vendorOffers', 'vendorSettlements',
+                         // Has its own rules; same-gym must not override them.
+                         'spotRequests']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2087,13 +2167,17 @@ service cloud.firestore {
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
-                         'vendorOffers', 'vendorSettlements']) &&
+                         'vendorOffers', 'vendorSettlements',
+                         // Has its own rules; same-gym must not override them.
+                         'spotRequests']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
-                         'vendorOffers', 'vendorSettlements']) &&
+                         'vendorOffers', 'vendorSettlements',
+                         // Has its own rules; same-gym must not override them.
+                         'spotRequests']) &&
         isSameGym(request.resource.data.gymId);
     }
   }
