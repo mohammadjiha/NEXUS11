@@ -47,6 +47,24 @@ async function create(who) {
   const statsRef = db.collection('spotterStats').doc(uid);
   const stats = await statsRef.get();
 
+  // For testing away from the gym: widen the gym's circle to cover anywhere
+  // (the app's check is "distance ≤ radius"). The real location is backed up
+  // once — running create twice never overwrites the original — and `remove`
+  // puts it back exactly.
+  const gymRef = db.collection('gyms').doc(gymId);
+  const prev = (await STATE.get()).data();
+  const geoBackup = prev && 'geoBackup' in prev
+    ? prev.geoBackup
+    : ((await gymRef.get()).data() || {}).spotGeo || null;
+  await gymRef.set({
+    spotGeo: {
+      lat: geoBackup && typeof geoBackup.lat === 'number' ? geoBackup.lat : 31.95,
+      lng: geoBackup && typeof geoBackup.lng === 'number' ? geoBackup.lng : 35.91,
+      radius: 20000000, // 20,000 km — the whole planet
+      demo: true,
+    },
+  }, { merge: true });
+
   // The pretend requester — same gym, same gender, beginner, so you qualify.
   await db.collection('users').doc(FAKE_UID).set({
     uid: FAKE_UID,
@@ -121,16 +139,13 @@ async function create(who) {
     gymId,
     statsBackup: stats.exists ? stats.data() : null,
     presenceBefore,
+    geoBackup,
     createdAt: FieldValue.serverTimestamp(),
   });
 
-  const gym = (await db.collection('gyms').doc(gymId).get()).data() || {};
   console.log(`✅ Request ${ref.id} sent to ${me.firstName || uid}. It stays open 5 minutes.`);
-  if (gym.spotGeo) {
-    console.log(`   Gym location (for the emulator): ${gym.spotGeo.lat}, ${gym.spotGeo.lng}`);
-  } else {
-    console.log('   ⚠️ Your gym has no location set — accepting will say you are not in the gym.');
-  }
+  console.log('   📍 Gym circle widened for the test — you count as "in the gym" anywhere.');
+  console.log('      Run `node spot_demo.js remove` after testing to restore the real location.');
 }
 
 async function state() {
@@ -189,6 +204,13 @@ async function remove() {
       const pd = (await p.get()).data();
       if (pd && (pd.demo || s.presenceBefore === false)) await p.delete();
     }
+  }
+  // The gym's real location, exactly as it was (or none, if it had none).
+  if (s.gymId && 'geoBackup' in s) {
+    await db.collection('gyms').doc(s.gymId).update({
+      spotGeo: s.geoBackup ? s.geoBackup : FieldValue.delete(),
+    });
+    console.log('📍 Gym location restored.');
   }
   await db.collection('spotterStats').doc(FAKE_UID).delete().catch(() => {});
   await db.recursiveDelete(db.collection('users').doc(FAKE_UID));
