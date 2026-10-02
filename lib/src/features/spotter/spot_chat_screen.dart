@@ -65,7 +65,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
       await SpotterService.send(widget.requestId, _me, text, kind: kind);
       HapticFeedback.selectionClick();
     } catch (_) {
-      if (mounted) AppSnackbar.auto(context, L.t('Not sent', 'ما انبعتت'));
+      if (mounted) AppSnackbar.error(context, L.t('Message not sent', 'الرسالة ما انبعتت'));
     }
   }
 
@@ -133,7 +133,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     try {
       await SpotterService.requestDone(widget.requestId, _me);
     } catch (_) {
-      if (mounted) AppSnackbar.auto(context, L.t('Try again', 'جرّب كمان مرة'));
+      if (mounted) AppSnackbar.error(context, L.t('Try again', 'جرّب كمان مرة'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -144,7 +144,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
       await SpotterService.confirmDone(widget.requestId, _me);
       HapticFeedback.mediumImpact();
     } catch (_) {
-      if (mounted) AppSnackbar.auto(context, L.t('Try again', 'جرّب كمان مرة'));
+      if (mounted) AppSnackbar.error(context, L.t('Try again', 'جرّب كمان مرة'));
     }
     if (mounted) setState(() => _busy = false);
   }
