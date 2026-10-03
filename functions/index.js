@@ -1426,6 +1426,9 @@ exports.onNotificationCreated = functions.firestore
     await sendFcmToUser(userId, pushTitle, body, {
       type: type || "general",
       ...(typeof route === "string" && route ? { route } : {}),
+      // Which in-app notification this push is — tapping it in the shade
+      // clears the same one from the list.
+      notifId: context.params.notifId,
     });
     return null;
   });

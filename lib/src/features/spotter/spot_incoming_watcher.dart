@@ -21,8 +21,8 @@ import 'spotter_service.dart';
 /// In the background the same request arrives as a normal push (written by
 /// onSpotRequestCreated), whose tap opens /spot_request. Accepting goes
 /// through acceptSpotRequest, which locks the request to the first person —
-/// a second helper is told someone got there first. Either button marks the
-/// notification read so the box never comes back.
+/// a second helper is told someone got there first. Either button removes
+/// the notification so the box never comes back.
 class SpotIncomingWatcher extends StatefulWidget {
   const SpotIncomingWatcher({super.key, required this.child});
   final Widget child;
@@ -154,7 +154,8 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
       ),
     );
     _open = false;
-    unawaited(note.update({'read': true}).catchError((_) {}));
+    // Answered (either button) = handled: it leaves the notifications list.
+    unawaited(note.delete().catchError((_) {}));
     if (accepted != true) return;
 
     final uid = FirebaseAuth.instance.currentUser?.uid;

@@ -24,15 +24,17 @@
 //   await NotificationService.init();
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-// AppLifecycleListener lives here, not in foundation.
-import 'package:flutter/widgets.dart';
+// AppLifecycleListener lives in widgets; ScaffoldMessenger in material.
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../constants/app_constants.dart';
 import '../router/app_router.dart';
 
@@ -351,10 +353,19 @@ class NotificationService {
       settings: const InitializationSettings(android: android, iOS: ios),
       onDidReceiveNotificationResponse: (response) {
         // User tapped the local banner shown while the app was in foreground.
-        final route = response.payload;
-        if (route != null && route.isNotEmpty) {
-          appRouter.go(route);
+        // Payload is {"route","notifId"} JSON; older/local banners carry the
+        // bare route.
+        final p = response.payload ?? '';
+        if (p.isEmpty) return;
+        String? route = p, notifId;
+        if (p.startsWith('{')) {
+          try {
+            final m = jsonDecode(p) as Map<String, dynamic>;
+            route = m['route'] as String?;
+            notifId = m['notifId'] as String?;
+          } catch (_) {}
         }
+        unawaited(openTapped(route: route, notifId: notifId));
       },
     );
   }
@@ -403,15 +414,117 @@ class NotificationService {
           presentSound: true,
         ),
       ),
-      // Payload carries the route so we can navigate when the banner is tapped.
-      payload: route,
+      // Payload carries the route (and which notification it is) so a tap
+      // can open it and clear it from the list.
+      payload: jsonEncode({
+        'route': route,
+        if (message.data['notifId'] is String) 'notifId': message.data['notifId'],
+      }),
     );
   }
 
-  /// Navigates to the route embedded in the FCM message's data payload.
+  /// A push tapped in the shade (background or cold start).
   static void _routeFromMessage(RemoteMessage message) {
-    final route = _extractRoute(message);
-    appRouter.go(route);
+    final id = message.data['notifId'];
+    unawaited(openTapped(
+      route: message.data['route'] as String?,
+      notifId: id is String ? id : null,
+    ));
+  }
+
+  // ── Opening a tapped notification ──────────────────────────────────────────
+  //
+  // One behaviour for every way a notification is tapped — the in-app list,
+  // a push in the shade, the banner shown while the app is open:
+  //   1. It leaves the list: tapped means handled (the doc is deleted).
+  //   2. If what it points at has ENDED — a spot request that expired, was
+  //      taken by someone else or was cancelled; a finished spot you already
+  //      rated — nothing opens, and a short note says so.
+  //   3. Otherwise it opens there.
+
+  /// Clears the notification and works out where it should lead.
+  /// `target` is null when there is nowhere to go; `ended` tells apart
+  /// "it had no destination" from "its destination is over".
+  static Future<({String? target, bool ended})> resolveTapped({
+    String? route,
+    String? notifId,
+  }) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null && notifId != null && notifId.isNotEmpty) {
+      unawaited(FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .doc(notifId)
+          .delete()
+          .then((_) {}, onError: (_) {}));
+    }
+    final raw = route ?? '';
+    if (raw.isEmpty || !_isAllowed(raw)) return (target: null, ended: false);
+    try {
+      final t = await _stillOpen(raw, uid);
+      return (target: t, ended: t == null);
+    } catch (_) {
+      // Could not check (offline…) — open it; the screen shows its own state.
+      return (target: raw, ended: false);
+    }
+  }
+
+  /// From a push / banner: resolve, then go — or say it has ended.
+  static Future<void> openTapped({String? route, String? notifId}) async {
+    final r = await resolveTapped(route: route, notifId: notifId);
+    if (r.target != null) {
+      appRouter.go(r.target!);
+    } else if (r.ended) {
+      appRouter.go('/dashboard');
+      Future.delayed(const Duration(milliseconds: 600), () => endedNote(null));
+    } else {
+      appRouter.go('/dashboard'); // no destination — the old fallback
+    }
+  }
+
+  /// "This has ended" — shown where the user is.
+  static void endedNote(BuildContext? context) {
+    final ctx = context ?? appRouter.routerDelegate.navigatorKey.currentContext;
+    if (ctx == null) return;
+    final m = ScaffoldMessenger.maybeOf(ctx);
+    m?.clearSnackBars();
+    m?.showSnackBar(SnackBar(
+      content: Text(L.t('This has ended — nothing to open.', 'هاد خلص وما عاد إله صفحة.')),
+    ));
+  }
+
+  /// The destination if it is still live, the chat if a request became one,
+  /// or null if it is over. Only spot links can end; every other screen
+  /// shows its own current state, so those open as they are.
+  static Future<String?> _stillOpen(String raw, String? uid) async {
+    final u = Uri.parse(raw);
+    final id = u.queryParameters['id'] ?? '';
+    if (id.isEmpty || !(u.path == '/spot_request' || u.path == '/spot_chat')) {
+      return raw;
+    }
+    final s = await FirebaseFirestore.instance.collection('spotRequests').doc(id).get();
+    final d = s.data();
+    if (d == null) return null;
+    final status = (d['status'] ?? '').toString();
+    final iAsked = uid != null && d['requesterUid'] == uid;
+    final iHelp = uid != null && d['acceptedBy'] == uid;
+    if (u.path == '/spot_request') {
+      final exp = (d['expiresAt'] as Timestamp?)?.toDate();
+      if (status == 'open' && (exp == null || exp.isAfter(DateTime.now()))) return raw;
+      // It became a chat I am in, still running.
+      if (status == 'accepted' && (iAsked || iHelp)) return '/spot_chat?id=$id';
+      return null;
+    }
+    // /spot_chat
+    if (!iAsked && !iHelp) return null;
+    if (status == 'accepted') return raw;
+    if (status == 'done') {
+      // Finished: only worth opening while my rating is still to give.
+      final mine = iAsked ? d['ratingForHelper'] : d['ratingForRequester'];
+      return mine == null ? raw : null;
+    }
+    return null;
   }
 
   // ── Route allowlist ────────────────────────────────────────────────────────

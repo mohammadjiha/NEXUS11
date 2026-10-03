@@ -11,12 +11,16 @@ class NotificationModel {
   final bool read;
   final DateTime createdAt;
 
+  /// Where tapping it leads (e.g. `/spot_chat?id=…`), or empty.
+  final String route;
+
   NotificationModel({
     required this.id,
     required this.title,
     required this.body,
     required this.read,
     required this.createdAt,
+    this.route = '',
   });
 
   factory NotificationModel.fromMap(String id, Map<String, dynamic> map) {
@@ -26,6 +30,7 @@ class NotificationModel {
       body: map['body'] as String? ?? '',
       read: map['read'] as bool? ?? false,
       createdAt: _parseSafeDate(map['createdAt']) ?? DateTime.now(),
+      route: map['route'] is String ? map['route'] as String : '',
     );
   }
 

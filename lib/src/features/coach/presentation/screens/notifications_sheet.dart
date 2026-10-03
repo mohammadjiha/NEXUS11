@@ -7,6 +7,8 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
@@ -27,8 +29,8 @@ String _ago(DateTime d) {
 
 /// The player's notifications.
 ///
-/// REDESIGN — visual only. Every action (mark read on tap, delete one, clear
-/// all behind a confirm) is the one it was.
+/// Tapping a notification clears it and opens where it points (see
+/// NotificationService.resolveTapped). Delete one / clear all are unchanged.
 ///
 /// What changed, and why:
 ///   • iOS system blue for every icon, tint and unread dot → the player
@@ -218,10 +220,26 @@ class NotificationsSheet extends ConsumerWidget {
                     final isNew = !note.read;
                     return Pressable(
                       scale: 0.98,
-                      onTap: () {
-                        if (!note.read) {
-                          HapticFeedback.selectionClick();
-                          ref.read(markNotificationReadProvider)(note.id);
+                      // Tap = handled: it leaves the list, and opens where
+                      // it points if that is still live. If it has ended
+                      // (an expired spot request…), it says so instead.
+                      onTap: () async {
+                        HapticFeedback.selectionClick();
+                        final nav = Navigator.of(context);
+                        final r = await NotificationService.resolveTapped(
+                          route: note.route,
+                          notifId: note.id,
+                        );
+                        if (r.target != null) {
+                          nav.pop();
+                          // Home is already underneath the sheet.
+                          if (r.target != '/dashboard' &&
+                              r.target != '/coach_dashboard') {
+                            appRouter.push(r.target!);
+                          }
+                        } else if (r.ended) {
+                          nav.pop();
+                          NotificationService.endedNote(null);
                         }
                       },
                       child: AnimatedContainer(
