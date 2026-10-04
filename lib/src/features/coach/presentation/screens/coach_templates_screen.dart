@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
@@ -24,37 +27,35 @@ class CoachTemplatesScreen extends ConsumerWidget {
     final templatesAsync = ref.watch(coachWorkoutTemplatesProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: Text(
-          'قوالبي',
-          style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
+        title: Text('قوالبي', style: Ax.title),
+        iconTheme: const IconThemeData(color: Ax.ink),
       ),
       body: templatesAsync.when(
         loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(
           child: Padding(
-            padding: EdgeInsets.all(6.w),
-            child: Text('تعذّر تحميل القوالب: $e',
-                style: TextStyle(color: Colors.red, fontSize: 12.sp)),
+            padding: EdgeInsets.all(NxSpace.xl),
+            child: Text('تعذّر تحميل القوالب: $e', style: Ax.caption.copyWith(color: Ax.danger)),
           ),
         ),
         data: (templates) {
           if (templates.isEmpty) return _emptyState();
-          return ListView.builder(
-            padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
-            itemCount: templates.length,
-            itemBuilder: (context, i) =>
-                _TemplateCard(template: templates[i]),
+          return ListView(
+            padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 4.h),
+            children: [
+              Text(
+                'تمارين جاهزة: ابعتها لمجموعة لاعبين بكبسة، أو افتحها وعدّل عليها.',
+                style: Ax.caption,
+              ),
+              SizedBox(height: NxSpace.sm),
+              for (final t in templates) _TemplateCard(template: t),
+            ],
           );
         },
       ),
@@ -64,27 +65,43 @@ class CoachTemplatesScreen extends ConsumerWidget {
   Widget _emptyState() {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(8.w),
+        padding: EdgeInsets.all(NxSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bookmark_border_rounded,
-                size: 48.sp, color: const Color(0xFF8E8E93)),
-            SizedBox(height: 2.h),
-            Text(
-              'ما عندك قوالب محفوظة بعد',
-              style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+            Container(
+              width: 20.w,
+              height: 20.w,
+              decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
+              child: Icon(Icons.bookmark_border_rounded, size: NxIconSize.lg, color: Ax.orangeText),
+            ),
+            SizedBox(height: NxSpace.md),
+            Text('ما عندك قوالب محفوظة بعد', style: Ax.heading, textAlign: TextAlign.center),
+            SizedBox(height: NxSpace.sm),
+            // How to make one — step by step, not one long sentence.
+            for (final (i, step) in const [
+              'افتح أي لاعب من «لاعبيني»',
+              'روح لتبويب «التمرين» وجهّز جدوله',
+              'اكبس «حفظ كقالب» — وبيطلع هون',
+            ].indexed)
+              Padding(
+                padding: EdgeInsets.only(bottom: NxSpace.xs),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6.w,
+                      height: 6.w,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: Ax.ink, shape: BoxShape.circle),
+                      child: Text('${i + 1}',
+                          style: NxType.caption.copyWith(color: Colors.white, fontWeight: NxType.strong)),
+                    ),
+                    SizedBox(width: NxSpace.xs),
+                    Text(step, style: Ax.body.copyWith(color: Ax.inkSoft)),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: 1.h),
-            Text(
-              'افتح أي لاعب، جهّز جدوله، بعدين اضغط "حفظ كقالب" — وبيظهر هون.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
-            ),
           ],
         ),
       ),
@@ -159,7 +176,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف', style: TextStyle(color: Color(0xFFFF3B30))),
+            child: const Text('حذف', style: TextStyle(color: Color(0xFFB42318))),
           ),
         ],
       ),
@@ -240,167 +257,162 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     return '$base$suffix';
   }
 
+  /// Every action a coach takes on a template is a visible button now.
+  /// They used to live in a "⋮" menu (and «إرسال» also at the bottom of the
+  /// collapsed preview). Rename / delete — the rare, destructive ones — stay
+  /// in the menu. Same rules on whose template allows what.
   @override
   Widget build(BuildContext context) {
     final days = t.trainingDays;
     final mine = t.canEdit(ref.watch(authStateProvider).asData?.value?.uid);
     return Container(
-      margin: EdgeInsets.only(bottom: 1.6.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: const Color(0xFFECECEC)),
-      ),
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
+      decoration: Ax.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header row
-          InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(3.5.w),
-            child: Padding(
-              padding: EdgeInsets.all(4.w),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF9500).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(2.5.w),
-                    ),
-                    child: const Icon(Icons.fitness_center_rounded,
-                        color: Color(0xFFFF9500), size: 20),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.name,
-                          style: TextStyle(
-                            fontSize: 17.5.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
-                          ),
-                        ),
-                        SizedBox(height: 0.4.h),
-                        Row(
-                          children: [
-                            Text(
-                              '${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: const Color(0xFF8E8E93),
-                              ),
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(NxSpace.md, NxSpace.md, NxSpace.xxs, 0),
+            child: Row(
+              children: [
+                Container(
+                  width: 11.w,
+                  height: 11.w,
+                  decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.mdAll),
+                  child: Icon(Icons.fitness_center_rounded, color: Ax.orangeText, size: NxIconSize.md),
+                ),
+                SizedBox(width: NxSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t.name, style: Ax.heading),
+                      SizedBox(height: NxSpace.xxs * 0.5),
+                      Wrap(
+                        spacing: NxSpace.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع', style: Ax.caption),
+                          // Says whose template this is, so the shorter set of
+                          // buttons reads as a rule rather than a missing feature.
+                          if (t.isFromStaff)
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: 1),
+                              decoration: BoxDecoration(color: Ax.blueBg, borderRadius: NxRadius.pillAll),
+                              child: Text('من الإدارة',
+                                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.blueText)),
                             ),
-                            // Says whose template this is, so the short menu
-                            // reads as a rule rather than a missing feature.
-                            if (t.isFromStaff) ...[
-                              SizedBox(width: 2.w),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 2.w, vertical: 0.2.h),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0A64B0)
-                                      .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(
-                                  'من الإدارة',
-                                  style: TextStyle(
-                                    fontSize: 10.5.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF0A64B0),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
+                ),
+                if (mine)
                   PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert_rounded,
-                        color: Color(0xFF8E8E93)),
+                    icon: Icon(Icons.more_vert_rounded, color: Ax.muted),
+                    color: Colors.white,
                     onSelected: (v) {
-                      if (v == 'edit') _editExercises();
-                      if (v == 'send') _send();
                       if (v == 'rename') _rename();
                       if (v == 'delete') _delete();
                       if (v == 'copy') _copyToMine();
                     },
-                    // Built per template, not const.
-                    //
-                    // A template shared down from the admin panel belongs to
-                    // whoever wrote it: the Firestore rule refuses an update
-                    // or delete from anyone else, so offering Edit, Rename
-                    // and Delete here would be offering three buttons that
-                    // end in permission-denied. Copy is what a coach can
-                    // actually do with one — take it and make it theirs.
-                    itemBuilder: (_) => [
-                      if (mine) ...const [
-                        PopupMenuItem(
-                            value: 'edit', child: Text('🏋️  تعديل التمارين')),
-                      ],
-                      const PopupMenuItem(
-                          value: 'send', child: Text('📤  إرسال لمجموعة')),
-                      const PopupMenuItem(
-                          value: 'copy', child: Text('📋  نسخ لقوالبي')),
-                      if (mine) ...const [
-                        PopupMenuItem(
-                            value: 'rename', child: Text('✏️  إعادة تسمية')),
-                        PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),
-                      ],
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'copy', child: Text('📋  نسخ لقوالبي')),
+                      PopupMenuItem(value: 'rename', child: Text('✏️  إعادة تسمية')),
+                      PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),
                     ],
                   ),
+              ],
+            ),
+          ),
+          SizedBox(height: NxSpace.sm),
+
+          // The actions, in reach.
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: NxSpace.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _action(
+                    icon: Icons.send_rounded,
+                    label: 'إرسال لمجموعة',
+                    onTap: _send,
+                    primary: true,
+                  ),
+                ),
+                SizedBox(width: NxSpace.xs),
+                Expanded(
+                  child: mine
+                      ? _action(icon: Icons.edit_rounded, label: 'تعديل التمارين', onTap: _editExercises)
+                      : _action(icon: Icons.copy_rounded, label: 'نسخ لقوالبي', onTap: _copyToMine),
+                ),
+              ],
+            ),
+          ),
+
+          // Preview toggle
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
+              child: Row(
+                children: [
+                  Text(_expanded ? 'إخفاء التمارين' : 'عرض التمارين',
+                      style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
                   Icon(
-                    _expanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF8E8E93),
+                    _expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    color: Ax.blueText,
+                    size: NxIconSize.sm,
                   ),
                 ],
               ),
             ),
           ),
 
-          // Expanded preview
           if (_expanded) ...[
-            const Divider(height: 1, color: Color(0xFFECECEC)),
+            Divider(height: 1, color: Ax.line),
             Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
+              padding: EdgeInsets.fromLTRB(NxSpace.md, NxSpace.sm, NxSpace.md, NxSpace.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < days.length; i++)
-                    _workoutBlock(i, t.days[days[i]]),
+                  for (var i = 0; i < days.length; i++) _workoutBlock(i, t.days[days[i]]),
                 ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 3.w),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _send,
-                  icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text('إرسال لمجموعة'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(vertical: 1.4.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    elevation: 0,
-                  ),
-                ),
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _action({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool primary = false,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
+        decoration: BoxDecoration(
+          color: primary ? Ax.orange : Ax.fill,
+          borderRadius: NxRadius.mdAll,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: NxIconSize.sm, color: primary ? Ax.onOrange : Ax.ink),
+            SizedBox(width: NxSpace.xxs),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: primary ? Ax.onOrange : Ax.ink)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -429,8 +441,8 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.4.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(2.w),
+                  color: Ax.ink,
+                  borderRadius: NxRadius.smAll,
                 ),
                 child: Text(
                   label,
@@ -447,7 +459,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                   title,
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -458,7 +470,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           SizedBox(height: 0.6.h),
           if (exercises.isEmpty)
             Text('لا يوجد تمارين',
-                style: TextStyle(fontSize: 13.sp, color: const Color(0xFFB0B0B5)))
+                style: TextStyle(fontSize: 13.sp, color: const Color(0xFFB9C4D8)))
           else
             for (final e in exercises)
               Padding(
@@ -468,7 +480,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                   '${e.weight > 0 ? ' · ${e.weight % 1 == 0 ? e.weight.toInt() : e.weight} kg' : ''}',
                   style: TextStyle(
                     fontSize: 15.sp,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                     height: 1.4,
                   ),
                 ),
@@ -550,8 +562,8 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
       builder: (ctx, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(NxRadius.sheet)),
           ),
           padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
           child: Column(
@@ -561,29 +573,26 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: Ax.line,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               Text(
                 'إرسال «${widget.template.name}»',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Ax.title,
               ),
+              SizedBox(height: NxSpace.xxs),
+              Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Ax.caption),
               SizedBox(height: 1.5.h),
               TextField(
                 onChanged: (v) => setState(() => _query = v),
-                style: const TextStyle(color: Colors.white),
+                style: Ax.body,
                 decoration: InputDecoration(
                   hintText: 'ابحث عن لاعب…',
-                  hintStyle: const TextStyle(color: Colors.white38),
-                  prefixIcon:
-                      const Icon(Icons.search_rounded, color: Colors.white38),
+                  hintStyle: Ax.body.copyWith(color: Ax.muted),
+                  prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.06),
+                  fillColor: Ax.fill,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(3.w),
                     borderSide: BorderSide.none,
@@ -595,8 +604,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 child: players.isEmpty
                     ? Center(
                         child: Text('لا يوجد لاعبون',
-                            style: TextStyle(
-                                color: Colors.white38, fontSize: 12.sp)),
+                            style: Ax.caption),
                       )
                     : ListView.builder(
                         controller: scrollController,
@@ -613,16 +621,16 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                                 _selected.add(p.uid);
                               }
                             }),
-                            activeColor: const Color(0xFFFF9500),
-                            checkColor: Colors.black,
+                            activeColor: Ax.orange,
+                            checkColor: Ax.ink,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
                               _name(p).isEmpty ? p.email : _name(p),
-                              style: const TextStyle(color: Colors.white),
+                              style: Ax.body.copyWith(fontWeight: NxType.emphasis),
                             ),
                             subtitle: Text(
                               p.email,
-                              style: const TextStyle(color: Colors.white38),
+                              style: Ax.caption,
                             ),
                           );
                         },
@@ -633,9 +641,8 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 child: ElevatedButton(
                   onPressed: _sending ? null : _send,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF9500),
-                    disabledBackgroundColor:
-                        const Color(0xFFFF9500).withValues(alpha: 0.5),
+                    backgroundColor: Ax.orange,
+                    disabledBackgroundColor: Ax.orange.withValues(alpha: 0.5),
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
@@ -649,7 +656,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                           child: const CircularProgressIndicator(
                             strokeWidth: 2.4,
                             valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.black),
+                                AlwaysStoppedAnimation<Color>(Ax.ink),
                           ),
                         )
                       : Text(
@@ -659,7 +666,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black,
+                            color: Ax.ink,
                           ),
                         ),
                 ),

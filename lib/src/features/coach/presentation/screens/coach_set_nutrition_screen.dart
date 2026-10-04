@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
@@ -142,7 +144,7 @@ class _CoachSetNutritionScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('nutrition_plan_saved'.tr(context)),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: const Color(0xFF12A150),
           ),
         );
         // Replace current route with nutrition detail screen
@@ -171,16 +173,17 @@ class _CoachSetNutritionScreenState
 
     return Theme(
       data: ThemeData.light().copyWith(
-        scaffoldBackgroundColor: const Color(0xFFF2F2F7),
+        scaffoldBackgroundColor: const Color(0xFFEEF2F8),
         inputDecorationTheme: const InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
         ),
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F2F7),
+        backgroundColor: const Color(0xFFF3F6FB),
         appBar: AppBar(
           backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0.5,
           shadowColor: const Color(0x1A000000),
@@ -189,66 +192,70 @@ class _CoachSetNutritionScreenState
             child: Padding(
               padding: EdgeInsets.only(left: 2.w),
               child: Icon(Icons.arrow_back_ios_new_rounded,
-                  size: 20.sp, color: const Color(0xFF1C1C1E)),
+                  size: 20.sp, color: const Color(0xFF0B1B3F)),
             ),
           ),
           title: Column(
             children: [
               Text(
                 'set_meal_plan'.tr(context),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                  letterSpacing: -0.3,
-                ),
+                style: Ax.title,
               ),
               Text(
                 playerName,
                 style: TextStyle(
                   fontSize: 13.sp,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF5B6B8C),
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
           centerTitle: true,
-          actions: [
-            if (_saving)
-              Padding(
-                padding: EdgeInsets.only(right: 4.w),
-                child: SizedBox(
-                  width: 18.sp,
-                  height: 18.sp,
-                  child: const CircularProgressIndicator(
-                      strokeWidth: 2, color: Color(0xFF007AFF)),
-                ),
-              )
-            else
-              GestureDetector(
-                onTap: _save,
-                child: Container(
-                  margin: EdgeInsets.only(right: 4.w),
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF007AFF),
-                    borderRadius: BorderRadius.circular(6.w),
-                  ),
-                  child: Text(
-                    'save'.tr(context),
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+        ),
+        // Save — was a small pill in the corner of the app bar. It is the
+        // one thing this screen is for, so it is the big button at the
+        // bottom, always in reach. Same _save.
+        bottomNavigationBar: !_loaded
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.xs, NxSpace.gutter, NxSpace.sm),
+                  child: ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Ax.orange,
+                      disabledBackgroundColor: Ax.fill,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: 1.9.h),
+                      shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
                     ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Ax.ink))
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.check_rounded, color: Ax.onOrange, size: NxIconSize.md),
+                              SizedBox(width: NxSpace.xxs),
+                              Flexible(
+                                child: Text(
+                                  '${'save'.tr(context)} · ${_meals.length} ${L.t('meals', 'وجبات')} · $_totalCal ${L.t('kcal', 'سعرة')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange),
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ),
-          ],
-        ),
         body: !_loaded
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF007AFF)))
+            ? const Center(child: CircularProgressIndicator(color: Color(0xFF1F5AE6)))
             : SingleChildScrollView(
                 padding: EdgeInsets.only(bottom: 6.h),
                 child: Column(
@@ -270,13 +277,8 @@ class _CoachSetNutritionScreenState
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       child: Text(
-                        'meals'.tr(context).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF8E8E93),
-                          letterSpacing: 0.8,
-                        ),
+                        'meals'.tr(context),
+                        style: Ax.heading,
                       ),
                     ),
 
@@ -293,10 +295,10 @@ class _CoachSetNutritionScreenState
                             horizontal: 4.w, vertical: 0.5.h),
                         padding: EdgeInsets.symmetric(vertical: 1.8.h),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(3.5.w),
+                          color: Ax.orangeBg,
+                          borderRadius: NxRadius.mdAll,
                           border: Border.all(
-                            color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                            color: Ax.orange.withValues(alpha: 0.45),
                             width: 1.5,
                           ),
                         ),
@@ -304,15 +306,11 @@ class _CoachSetNutritionScreenState
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.add_rounded,
-                                color: const Color(0xFF007AFF), size: 18.sp),
+                                color: Ax.orangeText, size: 18.sp),
                             SizedBox(width: 1.5.w),
                             Text(
                               'add_meal'.tr(context),
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF007AFF),
-                              ),
+                              style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.orangeText),
                             ),
                           ],
                         ),
@@ -332,11 +330,11 @@ class _CoachSetNutritionScreenState
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1C1C1E), Color(0xFF2C2C2E)],
+          colors: [Ax.hero, Ax.heroRaised],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(5.w),
+        borderRadius: NxRadius.lgAll,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.15),
@@ -415,7 +413,7 @@ class _CoachSetNutritionScreenState
                   width: 7.w,
                   height: 7.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF8E8),
+                    color: const Color(0xFFFFF1E6),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   alignment: Alignment.center,
@@ -427,7 +425,7 @@ class _CoachSetNutritionScreenState
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                   ),
                 ),
               ],
@@ -440,17 +438,17 @@ class _CoachSetNutritionScreenState
               maxLines: 3,
               style: TextStyle(
                 fontSize: 15.sp,
-                color: const Color(0xFF3A3A3C),
+                color: const Color(0xFF33456B),
                 height: 1.6,
               ),
               decoration: InputDecoration(
                 hintText: 'coach_note_hint'.tr(context),
                 hintStyle: TextStyle(
                     fontSize: 15.sp,
-                    color: const Color(0xFFAEAEB2),
+                    color: const Color(0xFFB9C4D8),
                     height: 1.6),
                 filled: true,
-                fillColor: const Color(0xFFF9F9FB),
+                fillColor: const Color(0xFFEEF2F8),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(2.5.w),
                   borderSide: BorderSide.none,
@@ -495,7 +493,7 @@ class _CoachSetNutritionScreenState
                     width: 11.w,
                     height: 11.w,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
+                      color: const Color(0xFFEEF2F8),
                       borderRadius: BorderRadius.circular(3.w),
                     ),
                     alignment: Alignment.center,
@@ -514,22 +512,22 @@ class _CoachSetNutritionScreenState
                         style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E)),
+                            color: const Color(0xFF0B1B3F)),
                       ),
                       GestureDetector(
                         onTap: () => _pickTime(mealIdx),
                         child: Row(
                           children: [
                             Icon(Icons.access_time_rounded,
-                                size: 13.sp, color: const Color(0xFF8E8E93)),
+                                size: 13.sp, color: const Color(0xFF5B6B8C)),
                             SizedBox(width: 1.w),
                             Text(
                               meal.time.isNotEmpty ? meal.time : 'Set time...',
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 color: meal.time.isNotEmpty
-                                    ? const Color(0xFF007AFF)
-                                    : const Color(0xFFAEAEB2),
+                                    ? const Color(0xFF1F5AE6)
+                                    : const Color(0xFFB9C4D8),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -545,7 +543,7 @@ class _CoachSetNutritionScreenState
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF5B6B8C),
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -553,7 +551,7 @@ class _CoachSetNutritionScreenState
                 GestureDetector(
                   onTap: () => setState(() => _meals.removeAt(mealIdx)),
                   child: Icon(Icons.remove_circle_outline_rounded,
-                      color: const Color(0xFFFF3B30), size: 18.sp),
+                      color: const Color(0xFFB42318), size: 18.sp),
                 ),
               ],
             ),
@@ -569,7 +567,7 @@ class _CoachSetNutritionScreenState
             child: Container(
               padding: EdgeInsets.symmetric(vertical: 1.6.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9F9FB),
+                color: const Color(0xFFEEF2F8),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(3.5.w),
                   bottomRight: Radius.circular(3.5.w),
@@ -581,14 +579,14 @@ class _CoachSetNutritionScreenState
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.add_circle_outline_rounded,
-                      color: const Color(0xFF007AFF), size: 15.sp),
+                      color: const Color(0xFF1F5AE6), size: 15.sp),
                   SizedBox(width: 1.5.w),
                   Text(
                     'add_food'.tr(context),
                     style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF007AFF)),
+                        color: const Color(0xFF1F5AE6)),
                   ),
                 ],
               ),
@@ -604,7 +602,7 @@ class _CoachSetNutritionScreenState
     return Container(
       padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.5.h),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFF5F5F7), width: 0.5)),
+        border: Border(top: BorderSide(color: Color(0xFFEEF2F8), width: 0.5)),
       ),
       child: Row(
         children: [
@@ -624,23 +622,23 @@ class _CoachSetNutritionScreenState
                   style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E)),
+                      color: const Color(0xFF0B1B3F)),
                 ),
                 _stableField(
                   controller: food.amountCtrl,
                   hint: 'amount_hint'.tr(context),
                   style: TextStyle(
-                      fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                      fontSize: 13.sp, color: const Color(0xFF5B6B8C)),
                 ),
                 SizedBox(height: 0.6.h),
                 // P / C / F mini row
                 Row(
                   children: [
-                    Flexible(child: _macroMiniField('P', food.proteinCtrl, const Color(0xFF007AFF))),
+                    Flexible(child: _macroMiniField('P', food.proteinCtrl, const Color(0xFF1F5AE6))),
                     SizedBox(width: 1.5.w),
-                    Flexible(child: _macroMiniField('C', food.carbsCtrl, const Color(0xFFFF9500))),
+                    Flexible(child: _macroMiniField('C', food.carbsCtrl, const Color(0xFFF97316))),
                     SizedBox(width: 1.5.w),
-                    Flexible(child: _macroMiniField('F', food.fatCtrl, const Color(0xFFFF3B30))),
+                    Flexible(child: _macroMiniField('F', food.fatCtrl, const Color(0xFFB42318))),
                   ],
                 ),
               ],
@@ -659,7 +657,7 @@ class _CoachSetNutritionScreenState
                   style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E)),
+                      color: const Color(0xFF0B1B3F)),
                   textAlign: TextAlign.end,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -667,7 +665,7 @@ class _CoachSetNutritionScreenState
                 ),
                 Text('coach_kcal'.tr(context),
                     style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                        fontSize: 12.sp, color: const Color(0xFF5B6B8C))),
               ],
             ),
           ),
@@ -677,7 +675,7 @@ class _CoachSetNutritionScreenState
             onTap: () =>
                 setState(() => _meals[mealIdx].foods.removeAt(foodIdx)),
             child: Icon(Icons.close_rounded,
-                color: const Color(0xFFAEAEB2), size: 16.sp),
+                color: const Color(0xFFB9C4D8), size: 16.sp),
           ),
         ],
       ),
@@ -705,15 +703,15 @@ class _CoachSetNutritionScreenState
               style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1C1C1E)),
+                  color: const Color(0xFF0B1B3F)),
               cursorColor: color,
               decoration: InputDecoration(
                 hintText: '0',
                 hintStyle: TextStyle(
-                    fontSize: 13.sp, color: const Color(0xFFAEAEB2)),
+                    fontSize: 13.sp, color: const Color(0xFFB9C4D8)),
                 suffix: Text('g',
                     style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF8E8E93))),
+                        fontSize: 12.sp, color: const Color(0xFF5B6B8C))),
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -761,12 +759,12 @@ class _CoachSetNutritionScreenState
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       onChanged: onChanged,
-      style: style.copyWith(color: const Color(0xFF1C1C1E)),
-      cursorColor: const Color(0xFF007AFF),
+      style: style.copyWith(color: const Color(0xFF0B1B3F)),
+      cursorColor: const Color(0xFF1F5AE6),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: style.copyWith(
-            color: const Color(0xFFAEAEB2), fontWeight: FontWeight.w400),
+            color: const Color(0xFFB9C4D8), fontWeight: FontWeight.w400),
         filled: false,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -266,9 +268,9 @@ class _CoachWorkoutBuilderScreenState
     _seedIfNeeded();
     if (_exercises == null) {
       return const Scaffold(
-        backgroundColor: Color(0xFFF5F5F7),
+        backgroundColor: Color(0xFFF3F6FB),
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+          child: CircularProgressIndicator(color: Color(0xFF0B1B3F)),
         ),
       );
     }
@@ -279,29 +281,24 @@ class _CoachWorkoutBuilderScreenState
         : '';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: const Color(0xFFF3F6FB),
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
           widget.titleText ??
               '${_isAr ? 'خطة' : 'Plan'}: $name · ${widget.dayName}',
-          style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E)),
+          style: Ax.title,
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF1C1C1E)),
+        iconTheme: const IconThemeData(color: Color(0xFF0B1B3F)),
       ),
       body: ListView(
-        padding: EdgeInsets.all(4.w),
+        padding: EdgeInsets.all(NxSpace.gutter),
         children: [
           Text(
-            _isAr ? 'اسم التمرين (يشوفه اللاعب)' : 'Workout name (player sees this)',
-            style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF3A3A3C)),
+            _isAr ? '1 · اسم التمرين (يشوفه اللاعب)' : '1 · Workout name (player sees this)',
+            style: Ax.heading,
           ),
           SizedBox(height: 1.h),
           TextField(
@@ -310,22 +307,57 @@ class _CoachWorkoutBuilderScreenState
             decoration: InputDecoration(
               hintText: _isAr ? 'مثال: Push Day A' : 'e.g. Push Day A',
               hintStyle: TextStyle(
-                  fontSize: 14.sp, color: const Color(0xFFAEAEB2)),
+                  fontSize: 14.sp, color: const Color(0xFFB9C4D8)),
               filled: true,
               fillColor: Colors.white,
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(3.w),
-                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                borderRadius: NxRadius.mdAll,
+                borderSide: const BorderSide(color: Ax.line),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(3.w),
-                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                borderRadius: NxRadius.mdAll,
+                borderSide: const BorderSide(color: Ax.line),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: NxRadius.mdAll,
+                borderSide: const BorderSide(color: Ax.orange, width: 1.5),
               ),
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: NxSpace.lg),
+          // Step 2 — what the list below is, and how to reorder it.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isAr ? '2 · التمارين (${list.length})' : '2 · Exercises (${list.length})',
+                  style: Ax.heading,
+                ),
+              ),
+              if (list.length > 1)
+                Text(
+                  _isAr ? 'اسحب ⠿ لتغيير الترتيب' : 'Drag ⠿ to reorder',
+                  style: Ax.caption,
+                ),
+            ],
+          ),
+          SizedBox(height: NxSpace.xs),
+          if (list.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(NxSpace.lg),
+              margin: EdgeInsets.only(bottom: NxSpace.xs),
+              decoration: Ax.card,
+              child: Text(
+                _isAr
+                    ? 'لسا ما في تمارين. اكبس «أضف تمرين» تحت واختار من المكتبة.'
+                    : 'No exercises yet. Tap «Add exercise» below and pick from the library.',
+                textAlign: TextAlign.center,
+                style: Ax.caption,
+              ),
+            ),
           // Drag to reorder. The order of this list IS the order the player
           // trains in, so it has to be changeable without deleting and
           // re-adding — which was the only way before.
@@ -347,20 +379,23 @@ class _CoachWorkoutBuilderScreenState
           GestureDetector(
             onTap: _addExercise,
             child: Container(
-              padding: EdgeInsets.symmetric(vertical: 2.h),
+              padding: EdgeInsets.symmetric(vertical: NxSpace.md),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(
-                    color: const Color(0xFF1C1C1E), width: 1.5),
+                color: Ax.orangeBg,
+                borderRadius: NxRadius.mdAll,
+                border: Border.all(color: Ax.orange.withValues(alpha: 0.45), width: 1.5),
               ),
-              child: Text(
-                _isAr ? '+ أضف تمرين' : '+ Add exercise',
-                style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add_rounded, color: Ax.orangeText, size: NxIconSize.md),
+                  SizedBox(width: NxSpace.xxs),
+                  Text(
+                    _isAr ? 'أضف تمرين' : 'Add exercise',
+                    style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.orangeText),
+                  ),
+                ],
               ),
             ),
           ),
@@ -372,23 +407,27 @@ class _CoachWorkoutBuilderScreenState
         child: ElevatedButton(
           onPressed: _saving ? null : _save,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1C1C1E),
-            padding: EdgeInsets.symmetric(vertical: 2.2.h),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4.w)),
+            backgroundColor: Ax.orange,
+            disabledBackgroundColor: Ax.fill,
+            elevation: 0,
+            padding: EdgeInsets.symmetric(vertical: 2.h),
+            shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
           ),
           child: _saving
               ? const SizedBox(
                   height: 20,
                   width: 20,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2))
-              : Text(
-                  _isAr ? 'حفظ الخطة' : 'Save plan',
-                  style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white),
+                  child: CircularProgressIndicator(color: Ax.ink, strokeWidth: 2))
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_rounded, color: Ax.onOrange, size: NxIconSize.md),
+                    SizedBox(width: NxSpace.xxs),
+                    Text(
+                      _isAr ? 'حفظ الخطة' : 'Save plan',
+                      style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange),
+                    ),
+                  ],
                 ),
         ),
       ),
@@ -414,13 +453,9 @@ class _CoachWorkoutBuilderScreenState
       // uniquely keyed, and a coach can legitimately add the same exercise
       // twice in one day (say, a drop set opener and a finisher).
       key: ValueKey('${ex.name}_$i'),
-      margin: EdgeInsets.only(bottom: 1.5.h),
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
-      ),
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
+      padding: EdgeInsets.all(NxSpace.sm),
+      decoration: Ax.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -436,13 +471,23 @@ class _CoachWorkoutBuilderScreenState
               ReorderableDragStartListener(
                 index: i,
                 child: Padding(
-                  padding: EdgeInsetsDirectional.only(end: 2.w),
+                  padding: EdgeInsetsDirectional.only(end: 1.w),
                   child: Icon(
                     Icons.drag_indicator_rounded,
                     size: 18.sp,
-                    color: const Color(0xFFC7C7CC),
+                    color: const Color(0xFFB9C4D8),
                   ),
                 ),
+              ),
+              // Its place in the order the player trains in.
+              Container(
+                width: 6.5.w,
+                height: 6.5.w,
+                margin: EdgeInsetsDirectional.only(end: 2.w),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: Ax.ink, shape: BoxShape.circle),
+                child: Text('${i + 1}',
+                    style: NxType.caption.copyWith(color: Colors.white, fontWeight: NxType.strong)),
               ),
               // Watch the exercise from inside the template too.
               //
@@ -455,7 +500,7 @@ class _CoachWorkoutBuilderScreenState
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(end: 1.w),
                   child: Icon(Icons.play_circle_outline_rounded,
-                      size: 19.sp, color: const Color(0xFFC7C7CC)),
+                      size: 19.sp, color: const Color(0xFFB9C4D8)),
                 ),
               ),
               Expanded(
@@ -474,7 +519,7 @@ class _CoachWorkoutBuilderScreenState
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C1C1E))),
+                              color: const Color(0xFF0B1B3F))),
                       if ((ex.displayName ?? '').trim().isNotEmpty)
                         Text(
                           cleanExerciseName(ex.name),
@@ -482,13 +527,13 @@ class _CoachWorkoutBuilderScreenState
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 11.sp,
-                              color: const Color(0xFF8E8E93)),
+                              color: const Color(0xFF5B6B8C)),
                         ),
                       SizedBox(height: 0.3.h),
                       Text(
                         '${ex.reps}${ex.muscleGroup != null ? ' · ${ex.muscleGroup}' : ''}${ex.weight > 0 ? ' · ${ex.weight}kg' : ''}',
                         style: TextStyle(
-                            fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                            fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
                       ),
                     ],
                   ),
@@ -500,17 +545,17 @@ class _CoachWorkoutBuilderScreenState
                   padding: EdgeInsets.all(1.5.w),
                   margin: EdgeInsets.only(right: 1.5.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F7),
+                    color: const Color(0xFFEEF2F8),
                     borderRadius: BorderRadius.circular(1.5.w),
                   ),
                   child: Icon(Icons.edit_rounded,
-                      color: const Color(0xFF1C1C1E), size: 16.sp),
+                      color: const Color(0xFF0B1B3F), size: 16.sp),
                 ),
               ),
               GestureDetector(
                 onTap: () => _removeAt(i),
                 child: Icon(Icons.delete_outline_rounded,
-                    color: const Color(0xFFFF3B30), size: 20.sp),
+                    color: const Color(0xFFB42318), size: 20.sp),
               ),
             ],
           ),
@@ -521,7 +566,7 @@ class _CoachWorkoutBuilderScreenState
                   style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF3A3A3C))),
+                      color: const Color(0xFF33456B))),
               _stepBtn(Icons.remove, () => _setSets(i, -1)),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 3.w),
@@ -544,11 +589,11 @@ class _CoachWorkoutBuilderScreenState
         width: 8.w,
         height: 8.w,
         decoration: BoxDecoration(
-          color: const Color(0xFFF5F5F7),
+          color: const Color(0xFFEEF2F8),
           borderRadius: BorderRadius.circular(2.w),
-          border: Border.all(color: const Color(0xFFE5E5EA)),
+          border: Border.all(color: const Color(0xFFE3E9F3)),
         ),
-        child: Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
+        child: Icon(icon, size: 16.sp, color: const Color(0xFF0B1B3F)),
       ),
     );
   }
@@ -655,9 +700,9 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                       padding:
                           EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
                       decoration: BoxDecoration(
-                        color: sel ? const Color(0xFF1C1C1E) : Colors.white,
+                        color: sel ? const Color(0xFF0B1B3F) : Colors.white,
                         borderRadius: BorderRadius.circular(5.w),
-                        border: Border.all(color: const Color(0xFFD1D1D6)),
+                        border: Border.all(color: const Color(0xFFE3E9F3)),
                       ),
                       child: Text(m,
                           style: TextStyle(
@@ -665,7 +710,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                               fontWeight: FontWeight.w700,
                               color: sel
                                   ? Colors.white
-                                  : const Color(0xFF3A3A3C))),
+                                  : const Color(0xFF33456B))),
                     ),
                   );
                 }).toList(),
@@ -694,16 +739,16 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                     padding: EdgeInsets.all(3.2.w),
                     decoration: BoxDecoration(
                       color: _hasActiveFilters
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFF5F5F7),
+                          ? const Color(0xFF0B1B3F)
+                          : const Color(0xFFEEF2F8),
                       borderRadius: BorderRadius.circular(3.w),
-                      border: Border.all(color: const Color(0xFFE5E5EA)),
+                      border: Border.all(color: const Color(0xFFE3E9F3)),
                     ),
                     child: Icon(Icons.tune_rounded,
                         size: 20.sp,
                         color: _hasActiveFilters
                             ? Colors.white
-                            : const Color(0xFF1C1C1E)),
+                            : const Color(0xFF0B1B3F)),
                   ),
                 ),
               ],
@@ -723,7 +768,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                             ? '${exercises.length} نتيجة من كل التمارين'
                             : '${exercises.length} results across all muscles'),
                     style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                        fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
                   ),
                 ),
               ),
@@ -745,7 +790,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                     subtitle: Text(
                         '${ex.targetMuscleGroup} · ${ex.experienceLevel}',
                         style: TextStyle(
-                            fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                            fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
                     // Watch before adding.
                     //
                     // The list gave a coach a name, a muscle and a level —
@@ -762,7 +807,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                       children: [
                         IconButton(
                           icon: Icon(Icons.play_circle_outline_rounded,
-                              size: 22.sp, color: const Color(0xFF8E8E93)),
+                              size: 22.sp, color: const Color(0xFF5B6B8C)),
                           tooltip: widget.isAr ? 'شوف التمرين' : 'Watch',
                           onPressed: () =>
                               ExerciseVideoSheet.show(context, ex.name),
@@ -838,7 +883,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: sel ? const Color(0xFF1C1C1E) : const Color(0xFFF0F0F5),
+          color: sel ? const Color(0xFF0B1B3F) : const Color(0xFFEEF2F8),
           borderRadius: BorderRadius.circular(4.w),
         ),
         child: Text(
@@ -846,7 +891,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w600,
-            color: sel ? Colors.white : const Color(0xFF8E8E93),
+            color: sel ? Colors.white : const Color(0xFF5B6B8C),
           ),
         ),
       ),
@@ -871,7 +916,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               width: 12.w,
               height: 0.6.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
+                color: const Color(0xFFE3E9F3),
                 borderRadius: BorderRadius.circular(1.w),
               ),
             ),
@@ -884,7 +929,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
                   style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E))),
+                      color: const Color(0xFF0B1B3F))),
               TextButton(
                 onPressed: () =>
                     setState(() => _equipment = _level = 'All'),
@@ -892,7 +937,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
                     style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF007AFF))),
+                        color: const Color(0xFF1F5AE6))),
               ),
             ],
           ),
@@ -901,7 +946,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3A3A3C))),
+                  color: const Color(0xFF33456B))),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
@@ -916,7 +961,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3A3A3C))),
+                  color: const Color(0xFF33456B))),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
@@ -933,7 +978,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               onPressed: () => Navigator.pop(
                   context, {'equipment': _equipment, 'level': _level}),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1C1C1E),
+                backgroundColor: const Color(0xFF0B1B3F),
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w)),
