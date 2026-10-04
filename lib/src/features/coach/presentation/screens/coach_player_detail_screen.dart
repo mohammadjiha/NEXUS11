@@ -2732,9 +2732,10 @@ class _RenewSubscriptionSheetState
                     height: 6.5.h,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1F5AE6),
+                        backgroundColor: Ax.orange,
+                        elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w),
+                          borderRadius: NxRadius.mdAll,
                         ),
                       ),
                       onPressed: () async {
@@ -2845,8 +2846,8 @@ class _RenewSubscriptionSheetState
                             : 'coach_confirm_renewal'.tr(context),
                         style: TextStyle(
                           fontSize: 15.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.onOrange,
                         ),
                       ),
                     ),
@@ -2940,14 +2941,14 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0B1B3F),
-                    borderRadius: BorderRadius.circular(2.5.w),
+                    color: Ax.orange,
+                    borderRadius: NxRadius.pillAll,
                   ),
                   child: Row(
                     children: [
                       Icon(
                         hasPlan ? Icons.edit_rounded : Icons.add_rounded,
-                        color: Colors.white,
+                        color: Ax.onOrange,
                         size: 14.sp,
                       ),
                       SizedBox(width: 1.5.w),
@@ -2956,7 +2957,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                             ? 'edit_plan_label'.tr(context)
                             : 'set_plan_label'.tr(context),
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Ax.onOrange,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -4438,20 +4439,22 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                     height: 6.5.h,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0B1B3F),
+                        backgroundColor: Ax.orange,
+                        disabledBackgroundColor: Ax.fill,
+                        elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w),
+                          borderRadius: NxRadius.mdAll,
                         ),
                       ),
                       onPressed: _saving ? null : _save,
                       child: _saving
-                          ? const CircularProgressIndicator(color: Colors.white)
+                          ? const CircularProgressIndicator(color: Ax.ink)
                           : Text(
                               'save_training_plan_label'.tr(context),
                               style: TextStyle(
                                 fontSize: 16.sp,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                color: Ax.onOrange,
                               ),
                             ),
                     ),

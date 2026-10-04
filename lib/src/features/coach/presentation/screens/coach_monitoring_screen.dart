@@ -8,7 +8,10 @@ import 'package:printing/printing.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/models/routine_model.dart';
@@ -68,7 +71,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     final splitAsync = ref.watch(playerSplitSetupProvider(player.uid));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFE5E5EA),
+      backgroundColor: Ax.ground,
       body: SafeArea(
         child: Column(
           children: [
@@ -101,15 +104,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _circleButton(Icons.arrow_back_ios_new_rounded, () => context.pop()),
-          Text(
-            'monitoring'.tr(context),
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
-              letterSpacing: -0.3,
-            ),
-          ),
+          Text('monitoring'.tr(context), style: Ax.title),
           Row(
             children: [
               if (_currentTab == 3)
@@ -140,15 +135,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 10.w,
-        height: 10.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
+        width: 11.w,
+        height: 11.w,
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
         alignment: Alignment.center,
-        child: Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
+        child: Icon(icon, size: NxIconSize.md, color: Ax.ink),
       ),
     );
   }
@@ -158,8 +149,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
       padding: EdgeInsets.all(1.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFD1D1D6).withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(3.w),
+        color: Colors.white,
+        borderRadius: NxRadius.pillAll,
+        boxShadow: Ax.cardShadow,
       ),
       child: Row(
         children: [
@@ -181,27 +173,16 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 1.2.h),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(2.w),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : [],
+            color: selected ? Ax.ink : Colors.transparent,
+            borderRadius: NxRadius.pillAll,
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
               fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: selected
-                  ? const Color(0xFF1C1C1E)
-                  : const Color(0xFF8E8E93),
+              fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : Ax.muted,
             ),
           ),
         ),
@@ -294,7 +275,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 width: 14.w,
                 height: 14.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFE8FFF0),
+                  color: Color(0xFFE6F6EC),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -307,10 +288,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   width: 4.w,
                   height: 4.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759),
+                    color: const Color(0xFF12A150),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFFF5F5F7),
+                      color: const Color(0xFFEEF2F8),
                       width: 2,
                     ),
                   ),
@@ -328,14 +309,14 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                   ),
                 ),
                 Text(
                   '${routine?.routineName ?? "No plan"} · ${hasSessionToday ? "Active today" : "Offline"}',
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF5B6B8C),
                   ),
                 ),
               ],
@@ -361,9 +342,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF007AFF), Color(0xFF0055CC)],
+          colors: [Ax.hero, Ax.heroRaised],
         ),
-        borderRadius: BorderRadius.circular(5.w),
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +356,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 width: 2.w,
                 height: 2.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF34C759),
+                  color: Color(0xFF12A150),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -432,12 +414,12 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               _buildHeroStat(
                 '142',
                 'avg_hr_upper'.tr(context),
-                valColor: const Color(0xFFFF3B30),
+                valColor: const Color(0xFFFF8A80),
               ), // Fixed HR as requested
               _buildHeroStat(
                 hasSessionToday ? '84%' : '100%',
                 'recovery_upper'.tr(context),
-                valColor: const Color(0xFF34C759),
+                valColor: Ax.goodOnHero,
               ),
             ],
           ),
@@ -512,32 +494,32 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     return _buildCard(
       title: 'today_snapshot'.tr(context),
       icon: '🏋🏻',
-      iconBg: const Color(0xFFE8FFF0),
+      iconBg: const Color(0xFFE6F6EC),
       children: [
         _buildProgressBarRow(
           '🏋️',
           'workout_completion'.tr(context),
           workoutCompletion,
-          const Color(0xFF007AFF),
+          const Color(0xFF1F5AE6),
           valText: hasSessionToday || plannedSets == 0 ? null : '0/$plannedSets',
         ),
         _buildProgressBarRow(
           '🍗',
           '${'nutrition'.tr(context)} ($cKcal/$tKcal kcal)',
           nutCompletion.toInt(),
-          const Color(0xFF34C759),
+          const Color(0xFF12A150),
         ),
         _buildProgressBarRow(
           '💧',
           '${'water'.tr(context)} (0/0 ml)',
           0,
-          const Color(0xFF007AFF),
+          const Color(0xFF1F5AE6),
         ),
         _buildProgressBarRow(
           '❤️',
           'avg_hr_during_workout'.tr(context),
           hasSessionToday ? 100 : 0,
-          const Color(0xFFFF3B30),
+          const Color(0xFFB42318),
           valText: hasSessionToday ? '--' : '0',
         ),
       ],
@@ -566,8 +548,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             dayName,
             '💪',
             'done_label'.tr(context),
-            const Color(0xFF34C759),
-            const Color(0xFFE8FFF0),
+            const Color(0xFF12A150),
+            const Color(0xFFE6F6EC),
             hasBorder: isToday,
           ),
         );
@@ -577,8 +559,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             dayName,
             '😴',
             'rest_day_short_label'.tr(context),
-            const Color(0xFF8E8E93),
-            const Color(0xFFF5F5F7),
+            const Color(0xFF5B6B8C),
+            const Color(0xFFEEF2F8),
             hasBorder: isToday,
           ),
         );
@@ -588,7 +570,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     return _buildCard(
       title: 'last_7_days'.tr(context),
       icon: '📅',
-      iconBg: const Color(0xFFFFF8E8),
+      iconBg: const Color(0xFFFFF1E6),
       actionText: 'full_arrow'.tr(context),
       onAction: () => setState(() => _currentTab = 3),
       children: [
@@ -618,7 +600,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: hasBorder ? color : const Color(0xFF8E8E93),
+            color: hasBorder ? color : const Color(0xFF5B6B8C),
           ),
         ),
         SizedBox(height: 0.5.h),
@@ -767,15 +749,15 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               margin: EdgeInsets.only(right: 2.w),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? const Color(0xFF007AFF)
+                    ? const Color(0xFF0B1B3F)
                     : Colors.white,
                 borderRadius: BorderRadius.circular(3.w),
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFF007AFF)
+                      ? const Color(0xFF0B1B3F)
                       : isToday
-                          ? const Color(0xFF007AFF).withValues(alpha: 0.4)
-                          : const Color(0xFFE5E5EA),
+                          ? const Color(0xFF0B1B3F).withValues(alpha: 0.4)
+                          : const Color(0xFFE3E9F3),
                 ),
               ),
               alignment: Alignment.center,
@@ -787,7 +769,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     style: TextStyle(
                       fontSize: 9.sp,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? Colors.white : const Color(0xFF8E8E93),
+                      color: isSelected ? Colors.white : const Color(0xFF5B6B8C),
                     ),
                   ),
                   SizedBox(height: 0.4.h),
@@ -796,7 +778,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
+                      color: isSelected ? Colors.white : const Color(0xFF0B1B3F),
                     ),
                   ),
                 ],
@@ -825,7 +807,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: const Color(0xFF0B1B3F),
             ),
           ),
           SizedBox(height: 0.5.h),
@@ -833,7 +815,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             '${'recovery_is_part_of_training'.tr(context)} 💪',
             style: TextStyle(
               fontSize: 13.sp,
-              color: const Color(0xFF8E8E93),
+              color: const Color(0xFF5B6B8C),
             ),
           ),
         ],
@@ -850,7 +832,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
+            color: const Color(0xFF0B1B3F),
             borderRadius: BorderRadius.circular(4.5.w),
           ),
           child: Column(
@@ -862,7 +844,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     width: 2.w,
                     height: 2.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF34C759),
+                      color: Color(0xFF12A150),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -909,7 +891,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF5B6B8C),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -918,8 +900,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ...exercisesLog.asMap().entries.map((entry) {
             final index = entry.key + 1;
             final ex = entry.value as Map<dynamic, dynamic>;
-            final name = ex['name'] as String? ??
-                'exercise_num'.trP(context, {'n': index});
+            final name = cleanExerciseName(ex['name'] as String? ??
+                'exercise_num'.trP(context, {'n': index}));
             final sets = (ex['sets'] as List<dynamic>?) ?? [];
 
             final doneCount = sets.where((s) => (s as Map)['skipped'] != true).length;
@@ -967,7 +949,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             ),
             child: Text(
               'session_logged_no_details'.tr(context),
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
             ),
           ),
         ],
@@ -988,7 +970,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
+            color: const Color(0xFF0B1B3F),
             borderRadius: BorderRadius.circular(4.5.w),
           ),
           child: Column(
@@ -1000,7 +982,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     width: 2.w,
                     height: 2.w,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF8E8E93),
+                      color: Color(0xFF5B6B8C),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -1048,7 +1030,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF5B6B8C),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -1059,7 +1041,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             final exercise = e.value;
             return _buildExerciseTrack(
               index.toString(),
-              exercise.name,
+              exercise.shownName,
               'target_sets_reps'.trP(context, {'sets': exercise.sets, 'reps': exercise.reps}),
               'pending_label'.tr(context),
               _EtState.wait,
@@ -1083,7 +1065,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             ),
             child: Text(
               'workout_scheduled_no_routine'.tr(context),
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
             ),
           ),
         ],
@@ -1100,8 +1082,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(4.5.w),
+        color: Ax.hero,
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1113,8 +1096,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 height: 2.w,
                 decoration: BoxDecoration(
                   color: hasSession
-                      ? const Color(0xFF34C759)
-                      : const Color(0xFF8E8E93),
+                      ? const Color(0xFF12A150)
+                      : const Color(0xFF5B6B8C),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -1169,7 +1152,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 _buildHeroStat(
                   hasSession ? '--' : '0',
                   'avg_hr_upper'.tr(context),
-                  valColor: const Color(0xFFFF3B30),
+                  valColor: const Color(0xFFFF8A80),
                 ),
               ],
             ),
@@ -1199,7 +1182,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.5.h),
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F9FB),
+        color: const Color(0xFFEEF2F8),
         borderRadius: BorderRadius.circular(3.5.w),
       ),
       child: Column(
@@ -1211,7 +1194,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 width: 6.w,
                 height: 6.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F7),
+                  color: const Color(0xFFEEF2F8),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 alignment: Alignment.center,
@@ -1220,7 +1203,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF5B6B8C),
                   ),
                 ),
               ),
@@ -1234,14 +1217,14 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                     Text(
                       target,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                     ),
                   ],
@@ -1251,10 +1234,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
                   color: state == _EtState.active
-                      ? const Color(0xFF34C759).withValues(alpha: 0.12)
+                      ? const Color(0xFF12A150).withValues(alpha: 0.12)
                       : state == _EtState.skip
-                          ? const Color(0xFFFF3B30).withValues(alpha: 0.10)
-                          : const Color(0xFFF5F5F7),
+                          ? const Color(0xFFB42318).withValues(alpha: 0.10)
+                          : const Color(0xFFEEF2F8),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Text(
@@ -1263,10 +1246,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
                     color: state == _EtState.active
-                        ? const Color(0xFF34C759)
+                        ? const Color(0xFF12A150)
                         : state == _EtState.skip
-                            ? const Color(0xFFFF3B30)
-                            : const Color(0xFF8E8E93),
+                            ? const Color(0xFFB42318)
+                            : const Color(0xFF5B6B8C),
                   ),
                 ),
               ),
@@ -1290,17 +1273,17 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     final Color chipBg;
     final Color borderColor;
     if (s.state == _EtState.active) {
-      chipColor = const Color(0xFF34C759);
-      chipBg = const Color(0xFFE8FFF0);
-      borderColor = const Color(0xFF34C759).withValues(alpha: 0.4);
+      chipColor = const Color(0xFF12A150);
+      chipBg = const Color(0xFFE6F6EC);
+      borderColor = const Color(0xFF12A150).withValues(alpha: 0.4);
     } else if (s.state == _EtState.skip) {
-      chipColor = const Color(0xFFFF3B30);
-      chipBg = const Color(0xFFFFEEED);
-      borderColor = const Color(0xFFFF3B30).withValues(alpha: 0.35);
+      chipColor = const Color(0xFFB42318);
+      chipBg = const Color(0xFFFEECEB);
+      borderColor = const Color(0xFFB42318).withValues(alpha: 0.35);
     } else {
-      chipColor = const Color(0xFFC7C7CC);
-      chipBg = const Color(0xFFF5F5F7);
-      borderColor = const Color(0xFFC7C7CC);
+      chipColor = const Color(0xFFB9C4D8);
+      chipBg = const Color(0xFFEEF2F8);
+      borderColor = const Color(0xFFB9C4D8);
     }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
@@ -1357,38 +1340,38 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             _buildCard(
               title: 'plan_vs_eaten'.tr(context),
               icon: '📊',
-              iconBg: const Color(0xFFE8FFF0),
+              iconBg: const Color(0xFFE6F6EC),
               children: [
                 _buildProgressBarRow(
                   '🔥',
                   'Calories ($cKcal / $tKcal)',
                   kcalPct.toInt(),
-                  const Color(0xFF34C759),
+                  const Color(0xFF12A150),
                 ),
                 _buildProgressBarRow(
                   '🍗',
                   'Protein (${cP}g / ${tP}g)',
                   pPct.toInt(),
-                  const Color(0xFF007AFF),
+                  const Color(0xFF1F5AE6),
                 ),
                 _buildProgressBarRow(
                   '🍚',
                   'Carbs (${cC}g / ${tC}g)',
                   cPct.toInt(),
-                  const Color(0xFFFF9500),
+                  const Color(0xFFF97316),
                 ),
                 _buildProgressBarRow(
                   '🥑',
                   'Fat (${cF}g / ${tF}g)',
                   fPct.toInt(),
-                  const Color(0xFFFF3B30),
+                  const Color(0xFFB42318),
                 ),
               ],
             ),
             _buildCard(
               title: 'todays_meals'.tr(context),
               icon: '🍽️',
-              iconBg: const Color(0xFFFFF8E8),
+              iconBg: const Color(0xFFFFF1E6),
               children: [
                 Padding(
                   padding: EdgeInsets.all(4.w),
@@ -1397,7 +1380,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                         ? 'Nutrition data received from player ✅'
                         : 'coach_nutrition_not_available'.tr(context),
                     style: TextStyle(
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                       fontSize: 12.sp,
                     ),
                   ),
@@ -1433,9 +1416,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1C1C1E), Color(0xFF2C3E50)],
+          colors: [Ax.hero, Ax.heroRaised],
         ),
-        borderRadius: BorderRadius.circular(5.w),
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1479,7 +1463,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 height: 20.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF34C759), width: 4),
+                  border: Border.all(color: const Color(0xFF12A150), width: 4),
                 ),
                 alignment: Alignment.center,
                 child: Column(
@@ -1564,35 +1548,35 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             _buildCard(
               title: 'body_metrics'.tr(context),
               icon: '⚖️',
-              iconBg: const Color(0xFFE8F5FF),
+              iconBg: const Color(0xFFE8EFFF),
               children: [
                 _buildInfoRow(
                   'weight_label'.tr(context),
                   '${metrics.weight} kg',
-                  color: const Color(0xFF34C759),
+                  color: const Color(0xFF12A150),
                 ),
                 _buildInfoRow(
                   'body_fat_label'.tr(context),
                   '${metrics.bodyFat}%',
-                  color: const Color(0xFF34C759),
+                  color: const Color(0xFF12A150),
                 ),
                 _buildInfoRow(
                   'muscle_mass_label'.tr(context),
                   '${metrics.muscleMass} kg',
-                  color: const Color(0xFF34C759),
+                  color: const Color(0xFF12A150),
                 ),
               ],
             ),
             _buildCard(
               title: 'adherence'.tr(context),
               icon: '💪',
-              iconBg: const Color(0xFFE8FFF0),
+              iconBg: const Color(0xFFE6F6EC),
               children: [
                 _buildProgressBarRow(
                   '✅',
                   'total_sessions_completed'.tr(context),
                   100,
-                  const Color(0xFF34C759),
+                  const Color(0xFF12A150),
                   valText: '${history.length}',
                 ),
               ],
@@ -1600,7 +1584,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             _buildCard(
               title: 'coach_notes'.tr(context),
               icon: '📝',
-              iconBg: const Color(0xFFF0EEFF),
+              iconBg: const Color(0xFFE8EFFF),
               children: [
                 Padding(
                   padding: EdgeInsets.all(4.w),
@@ -1608,7 +1592,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     'coach_keep_pushing_forward'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF3A3A3C),
+                      color: const Color(0xFF33456B),
                       height: 1.5,
                     ),
                   ),
@@ -1636,9 +1620,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF34C759), Color(0xFF28A447)],
+          colors: [Ax.hero, Ax.heroRaised],
         ),
-        borderRadius: BorderRadius.circular(5.w),
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1793,7 +1778,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: const Color(0xFF0B1B3F),
             ),
           ),
           SizedBox(height: 1.h),
@@ -1811,13 +1796,13 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: sel
-                        ? const Color(0xFF1C1C1E)
-                        : const Color(0xFFF5F5F7),
+                        ? const Color(0xFF0B1B3F)
+                        : const Color(0xFFEEF2F8),
                     borderRadius: BorderRadius.circular(4.w),
                     border: Border.all(
                       color: sel
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFFE5E5EA),
+                          ? const Color(0xFF0B1B3F)
+                          : const Color(0xFFE3E9F3),
                     ),
                   ),
                   child: Text(
@@ -1825,7 +1810,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: sel ? Colors.white : const Color(0xFF8E8E93),
+                      color: sel ? Colors.white : const Color(0xFF5B6B8C),
                     ),
                   ),
                 ),
@@ -1839,18 +1824,18 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             decoration: InputDecoration(
               hintText: 'write_feedback_to'.trP(context, {'name': _displayName(player)}),
               hintStyle: TextStyle(
-                color: const Color(0xFFC7C7CC),
+                color: const Color(0xFFB9C4D8),
                 fontSize: 14.sp,
               ),
               filled: true,
-              fillColor: const Color(0xFFF9F9FB),
+              fillColor: const Color(0xFFEEF2F8),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3.w),
-                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3.w),
-                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
               ),
             ),
           ),
@@ -1868,7 +1853,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 1.5.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF007AFF),
+                color: const Color(0xFF1F5AE6),
                 borderRadius: BorderRadius.circular(3.w),
               ),
               alignment: Alignment.center,
@@ -1927,7 +1912,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                   ],
@@ -1940,7 +1925,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF007AFF),
+                        color: const Color(0xFF1F5AE6),
                       ),
                     ),
                   ),
@@ -1957,7 +1942,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFF5F5F7), width: 0.5)),
+        border: Border(top: BorderSide(color: Color(0xFFEEF2F8), width: 0.5)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1967,7 +1952,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF6E6E73),
+              color: const Color(0xFF5B6B8C),
             ),
           ),
           Text(
@@ -1975,7 +1960,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: color ?? const Color(0xFF1C1C1E),
+              color: color ?? const Color(0xFF0B1B3F),
             ),
           ),
         ],
@@ -1993,7 +1978,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFF5F5F7), width: 0.5)),
+        border: Border(top: BorderSide(color: Color(0xFFEEF2F8), width: 0.5)),
       ),
       child: Row(
         children: [
@@ -2008,7 +1993,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                   ),
                 ),
                 SizedBox(height: 0.5.h),
@@ -2016,7 +2001,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   height: 0.8.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F0F5),
+                    color: const Color(0xFFEEF2F8),
                     borderRadius: BorderRadius.circular(1.h),
                   ),
                   child: FractionallySizedBox(
