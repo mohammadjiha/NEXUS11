@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
+import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
@@ -25,7 +30,8 @@ class AdminOverviewView extends ConsumerWidget {
     final gymId = ref.watch(currentGymIdProvider);
 
     if (gymId == null) {
-      return SafeArea(
+      return ColoredBox(
+        color: Ax.ground,
         child: Column(
           children: [
             _buildTopbar(context, ref),
@@ -33,11 +39,7 @@ class AdminOverviewView extends ConsumerWidget {
               child: Center(
                 child: Text(
                   L.t('No gym assigned.', 'لا يوجد نادٍ معيّن.'),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white54,
-                  ),
+                  style: Ax.body.copyWith(color: Ax.muted),
                 ),
               ),
             ),
@@ -87,14 +89,14 @@ class AdminOverviewView extends ConsumerWidget {
     Color revenueTrendColor;
     if (lastMonthRevenue == 0) {
       revenueTrend = 'admin_trend_new'.tr(context);
-      revenueTrendColor = const Color(0xFF5BA8FF);
+      revenueTrendColor = Ax.blueText;
     } else {
       final pct =
           ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue * 100)
               .round();
       revenueTrend = pct >= 0 ? '▲ +$pct%' : '▼ $pct%';
       revenueTrendColor =
-          pct >= 0 ? const Color(0xFF34C759) : const Color(0xFFFF3B30);
+          pct >= 0 ? Ax.goodText : Ax.danger;
     }
 
     // Monthly chart data — last 6 calendar months
@@ -133,10 +135,11 @@ class AdminOverviewView extends ConsumerWidget {
         gymInfo['location'] as String? ??
         '';
 
-    return SafeArea(
+    return ColoredBox(
+      color: Ax.ground,
       child: Column(
         children: [
-          _buildTopbar(context, ref),
+          _buildTopbar(context, ref, gymName),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
@@ -145,10 +148,14 @@ class AdminOverviewView extends ConsumerWidget {
                 ref.invalidate(adminPaymentsProvider(gymId));
                 ref.invalidate(gymInfoProvider(gymId));
               },
-              color: const Color(0xFFFF3B30),
-              backgroundColor: const Color(0xFF1C1C1E),
+              color: Ax.orange,
+              backgroundColor: Colors.white,
+              // ORDER — what an owner opens the app to learn:
+              //   how is the gym (hero) → what needs me (alerts) → the
+              //   numbers, each a door (grid) → money → the deeper tools →
+              //   who is training now.
               child: ListView(
-                padding: EdgeInsets.only(bottom: 12.h),
+                padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 14.h),
                 children: [
                   _buildGymHero(
                     context,
@@ -160,6 +167,11 @@ class AdminOverviewView extends ConsumerWidget {
                     gymCity,
                     avgAdherence,
                   ),
+                  SizedBox(height: NxSpace.lg),
+                  _buildAlerts(context, expiringSoon, suspended, unassigned, ref),
+                  SizedBox(height: NxSpace.lg),
+                  Text(L.t('Your numbers — tap one', 'أرقامك — اكبس على أي واحد'), style: Ax.title),
+                  SizedBox(height: NxSpace.sm),
                   _buildStatGrid(
                     context,
                     ref,
@@ -175,25 +187,20 @@ class AdminOverviewView extends ConsumerWidget {
                     revenueTrend,
                     revenueTrendColor,
                   ),
-                  SizedBox(height: 2.w),
+                  SizedBox(height: NxSpace.sm),
                   _buildActualNetBanner(
                     context: context,
                     players: players,
                     thisMonthRevenue: thisMonthRevenue,
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: NxSpace.lg),
+                  Text(L.t('Tools', 'الأدوات'), style: Ax.title),
+                  SizedBox(height: NxSpace.sm),
+                  _buildTools(context, expiringSoon),
+                  SizedBox(height: NxSpace.lg),
                   _buildRevenueChartCard(context, ref, monthlyRevenue, now),
-                  SizedBox(height: 1.5.h),
+                  SizedBox(height: NxSpace.sm),
                   _buildLiveActivityCard(context, ref, livePlayers, players),
-                  SizedBox(height: 1.5.h),
-                  _buildClub360Entry(context),
-                  SizedBox(height: 1.5.h),
-                  _buildRenewalsEntry(context, expiringSoon),
-                  SizedBox(height: 1.5.h),
-                  _buildJourneyEntry(context),
-                  SizedBox(height: 1.5.h),
-                  _buildAlerts(
-                      context, expiringSoon, suspended, unassigned, ref),
                 ],
               ),
             ),
@@ -223,91 +230,101 @@ class AdminOverviewView extends ConsumerWidget {
 
   // ── Top bar ───────────────────────────────────────────────────────────────
 
-  Widget _buildTopbar(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'admin_panel'.tr(context),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white30,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              Text(
-                'admin_command_center'.tr(context),
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ],
+  /// White header like the player's: date, the gym, who you are, and two
+  /// labelled shortcuts (the old ones were bare icons, and the bell carried a
+  /// red dot that was always on whether or not anything was new).
+  Widget _buildTopbar(BuildContext context, WidgetRef ref, [String? gymName]) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.gutter,
+          MediaQuery.paddingOf(context).top + NxSpace.sm,
+          NxSpace.gutter,
+          NxSpace.lg,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(NxRadius.sheet),
+            bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          Row(
-            children: [
-              _buildTopBtn(
-                icon: Icons.notifications_rounded,
-                hasBadge: true,
-                onTap: () =>
-                    ref.read(adminBottomNavProvider.notifier).setIndex(3),
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dashboardDateLabel(DateTime.now(), isAr),
+                    style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      gymName ?? 'admin_command_center'.tr(context),
+                      style: NxType.display.copyWith(color: Ax.ink),
+                    ),
+                  ),
+                  SizedBox(height: NxSpace.xxs),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+                    decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.pillAll),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.admin_panel_settings_outlined, size: NxIconSize.xs, color: Ax.orangeText),
+                      SizedBox(width: NxSpace.xxs),
+                      Text('admin_panel'.tr(context),
+                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.orangeText)),
+                    ]),
+                  ),
+                ],
               ),
-              SizedBox(width: 2.w),
-              _buildTopBtn(
-                icon: Icons.settings_rounded,
-                onTap: () =>
-                    ref.read(adminBottomNavProvider.notifier).setIndex(4),
-              ),
-            ],
-          ),
-        ],
+            ),
+            _buildTopBtn(
+              icon: Icons.campaign_outlined,
+              label: L.t('Notify', 'إشعارات'),
+              onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(3),
+            ),
+            SizedBox(width: NxSpace.xs),
+            _buildTopBtn(
+              icon: Icons.settings_outlined,
+              label: L.t('Settings', 'الإعدادات'),
+              onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(4),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTopBtn({
     required IconData icon,
+    required String label,
     required VoidCallback onTap,
-    bool hasBadge = false,
   }) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
-      child: Container(
-        width: 10.w,
-        height: 10.w,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          shape: BoxShape.circle,
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 14.sp),
-            if (hasBadge)
-              Positioned(
-                top: 2.w,
-                right: 2.w,
-                child: Container(
-                  width: 2.5.w,
-                  height: 2.5.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: const Color(0xFF0A0A0F), width: 1.5),
-                  ),
-                ),
-              ),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 11.5.w,
+            height: 11.5.w,
+            decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+            child: Icon(icon, color: Ax.ink, size: NxIconSize.md),
+          ),
+          SizedBox(height: NxSpace.xxs * 0.5),
+          Text(label, style: NxType.caption.copyWith(fontSize: 10.5.sp, color: Ax.muted, fontWeight: NxType.emphasis)),
+        ],
       ),
     );
   }
@@ -325,120 +342,74 @@ class AdminOverviewView extends ConsumerWidget {
     double? avgAdherence,
   ) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      padding: EdgeInsets.all(4.5.w),
+      padding: EdgeInsets.all(NxSpace.lg),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(5.w),
+        color: Ax.hero,
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'admin_gym_owner_dashboard'.tr(context),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.5),
-                      letterSpacing: 0.7,
-                    ),
-                  ),
-                  SizedBox(height: 0.5.h),
-                  Text(
-                    '$gymName ⚡',
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: -0.4,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (gymCity.isNotEmpty) ...[
-                    SizedBox(height: 0.5.h),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      gymCity,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
+                      'admin_gym_owner_dashboard'.tr(context),
+                      style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis),
+                    ),
+                    SizedBox(height: NxSpace.xxs),
+                    Text(
+                      gymCity.isNotEmpty ? '$gymName · $gymCity' : gymName,
+                      style: NxType.title.copyWith(color: Colors.white),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ],
+                ),
               ),
               // Live badge — real count
               Container(
-                padding: EdgeInsets.symmetric(
-                    horizontal: 2.5.w, vertical: 1.w),
-                decoration: BoxDecoration(
-                  color: Colors.black38,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs),
+                decoration: BoxDecoration(color: Ax.heroRaised, borderRadius: NxRadius.pillAll),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 1.5.w,
-                      height: 1.5.w,
+                      width: 1.8.w,
+                      height: 1.8.w,
                       decoration: BoxDecoration(
-                        color: numLive > 0
-                            ? const Color(0xFF34C759)
-                            : Colors.white30,
+                        color: numLive > 0 ? Ax.goodOnHero : Ax.onHeroMuted,
                         shape: BoxShape.circle,
                       ),
                     ),
-                    SizedBox(width: 1.5.w),
+                    SizedBox(width: NxSpace.xxs),
                     Text(
                       numLive > 0
                           ? '$numLive ${'admin_live_count'.tr(context)}'
                           : 'admin_offline'.tr(context),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
+                      style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Colors.white),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 2.5.h),
-          Container(
-            padding: EdgeInsets.only(top: 1.5.h),
-            decoration: BoxDecoration(
-              border: Border(
-                  top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.12))),
-            ),
-            child: Row(
-              children: [
-                _buildHeroStat(
-                    numPlayers.toString(), 'admin_stat_active'.tr(context)),
-                _buildHeroStat(
-                    numCoaches.toString(), 'admin_stat_coaches'.tr(context)),
-                _buildHeroStat('${revenue.toInt()} JD',
-                    'admin_stat_this_month'.tr(context)),
-                _buildHeroStat(
-                  avgAdherence != null
-                      ? '${avgAdherence.toInt()}%'
-                      : '—',
-                  'admin_stat_adherence'.tr(context),
-                  isLast: true,
-                ),
-              ],
-            ),
+          SizedBox(height: NxSpace.lg),
+          Row(
+            children: [
+              _buildHeroStat(numPlayers.toString(), 'admin_stat_active'.tr(context)),
+              _buildHeroStat(numCoaches.toString(), 'admin_stat_coaches'.tr(context)),
+              _buildHeroStat('${revenue.toInt()} JD', 'admin_stat_this_month'.tr(context)),
+              _buildHeroStat(
+                avgAdherence != null ? '${avgAdherence.toInt()}%' : '—',
+                'admin_stat_adherence'.tr(context),
+                isLast: true,
+              ),
+            ],
           ),
         ],
       ),
@@ -451,30 +422,26 @@ class AdminOverviewView extends ConsumerWidget {
         decoration: isLast
             ? null
             : BoxDecoration(
-                border: Border(
-                    right: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.1))),
+                border: BorderDirectional(
+                  end: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                ),
               ),
         child: Column(
           children: [
-            Text(
-              val,
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                height: 1,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                val,
+                maxLines: 1,
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Colors.white, height: 1),
               ),
             ),
-            SizedBox(height: 0.5.h),
+            SizedBox(height: NxSpace.xxs),
             Text(
               lbl,
-              style: TextStyle(
-                fontSize: 10.sp,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.5),
-                letterSpacing: 0.3,
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NxType.caption.copyWith(fontSize: 10.5.sp, color: Ax.onHeroMuted),
             ),
           ],
         ),
@@ -484,6 +451,8 @@ class AdminOverviewView extends ConsumerWidget {
 
   // ── Stat grid ─────────────────────────────────────────────────────────────
 
+  /// Six numbers, each a door — now each card says so with a chevron.
+  /// Same counts, same destinations.
   Widget _buildStatGrid(
     BuildContext context,
     WidgetRef ref,
@@ -499,99 +468,82 @@ class AdminOverviewView extends ConsumerWidget {
     String revenueTrend,
     Color revenueTrendColor,
   ) {
-    final numPlayers = players.length;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: GridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 2,
-        mainAxisSpacing: 2.w,
-        crossAxisSpacing: 2.w,
-        childAspectRatio: 1.7,
-        children: [
-          _buildStatCard(
-            '💰',
-            revenueTrend,
-            '${revenue.toInt()} JD',
-            'admin_revenue_this_month'.tr(context),
-            revenueTrendColor,
-            null,
-            () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
-          ),
-          _buildStatCard(
-            '🏋️',
-            numLive > 0
-                ? 'admin_live_chip'.tr(context)
-                : 'admin_offline_chip'.tr(context),
-            '$numLive',
-            'admin_active_now'.tr(context),
-            numLive > 0
-                ? const Color(0xFF34C759)
-                : Colors.white30,
-            null,
-            () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
-          ),
-          _buildStatCard(
-            '⚠️',
-            expiringSoon > 0
-                ? 'admin_urgent_chip'.tr(context)
-                : 'admin_clear_chip'.tr(context),
-            '$expiringSoon',
-            'admin_expiring_7d'.tr(context),
-            expiringSoon > 0
-                ? const Color(0xFFFF3B30)
-                : const Color(0xFF34C759),
-            expiringSoon > 0 ? const Color(0xFFFF9500) : null,
-            // Opens the renewals board: who is about to lapse, who just
-            // did, and a WhatsApp button beside each.
-            () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const RenewalsBoardScreen(),
-              ),
+    final cards = <Widget>[
+      _buildStatCard(
+        Icons.payments_outlined,
+        revenueTrend,
+        '${revenue.toInt()} JD',
+        'admin_revenue_this_month'.tr(context),
+        revenueTrendColor,
+        null,
+        () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
+      ),
+      _buildStatCard(
+        Icons.bolt_rounded,
+        numLive > 0 ? 'admin_live_chip'.tr(context) : 'admin_offline_chip'.tr(context),
+        '$numLive',
+        'admin_active_now'.tr(context),
+        numLive > 0 ? Ax.goodText : Ax.muted,
+        null,
+        () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
+      ),
+      _buildStatCard(
+        Icons.event_busy_rounded,
+        expiringSoon > 0 ? 'admin_urgent_chip'.tr(context) : 'admin_clear_chip'.tr(context),
+        '$expiringSoon',
+        'admin_expiring_7d'.tr(context),
+        expiringSoon > 0 ? Ax.danger : Ax.goodText,
+        expiringSoon > 0 ? Ax.orangeText : null,
+        // Opens the renewals board: who is about to lapse, who just did,
+        // and a WhatsApp button beside each.
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const RenewalsBoardScreen()),
+        ),
+      ),
+      _buildStatCard(
+        Icons.block_rounded,
+        suspended > 0 ? 'admin_review_chip'.tr(context) : 'admin_good_chip'.tr(context),
+        '$suspended',
+        'admin_suspended'.tr(context),
+        suspended > 0 ? Ax.danger : Ax.goodText,
+        null,
+        () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
+      ),
+      _buildStatCard(
+        Icons.how_to_reg_rounded,
+        checkins.isNotEmpty ? 'admin_tap_details_chip'.tr(context) : 'admin_none_chip'.tr(context),
+        '${checkins.length}',
+        'admin_attendance_today'.tr(context),
+        checkins.isNotEmpty ? Ax.goodText : Ax.muted,
+        checkins.isNotEmpty ? Ax.goodText : null,
+        () => _showTodayAttendanceSheet(context, checkins, players),
+      ),
+      _buildStatCard(
+        Icons.person_off_outlined,
+        unassigned > 0 ? 'admin_unassigned_chip'.tr(context) : 'admin_all_set_chip'.tr(context),
+        '$unassigned',
+        'admin_no_coach_yet'.tr(context),
+        unassigned > 0 ? Ax.orangeText : Ax.goodText,
+        null,
+        () => ref.read(adminBottomNavProvider.notifier).setIndex(4),
+      ),
+    ];
+    return Column(
+      children: [
+        for (var i = 0; i < cards.length; i += 2) ...[
+          if (i > 0) SizedBox(height: NxSpace.sm),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: cards[i]),
+                SizedBox(width: NxSpace.sm),
+                Expanded(child: cards[i + 1]),
+              ],
             ),
           ),
-          _buildStatCard(
-            '🚫',
-            suspended > 0
-                ? 'admin_review_chip'.tr(context)
-                : 'admin_good_chip'.tr(context),
-            '$suspended',
-            'admin_suspended'.tr(context),
-            suspended > 0
-                ? const Color(0xFFFF3B30)
-                : const Color(0xFF34C759),
-            null,
-            () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
-          ),
-          _buildStatCard(
-            '📋',
-            checkins.isNotEmpty
-                ? 'admin_tap_details_chip'.tr(context)
-                : 'admin_none_chip'.tr(context),
-            '${checkins.length}',
-            'admin_attendance_today'.tr(context),
-            checkins.isNotEmpty
-                ? const Color(0xFF34C759)
-                : Colors.white30,
-            checkins.isNotEmpty ? const Color(0xFF34C759) : null,
-            () => _showTodayAttendanceSheet(context, checkins, players),
-          ),
-          _buildStatCard(
-            '👤',
-            unassigned > 0
-                ? 'admin_unassigned_chip'.tr(context)
-                : 'admin_all_set_chip'.tr(context),
-            '$unassigned',
-            'admin_no_coach_yet'.tr(context),
-            unassigned > 0
-                ? const Color(0xFFFF9500)
-                : const Color(0xFF34C759),
-            null,
-            () => ref.read(adminBottomNavProvider.notifier).setIndex(4),
-          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -600,73 +552,47 @@ class AdminOverviewView extends ConsumerWidget {
     required List<UserModel> players,
     required double thisMonthRevenue,
   }) {
-    final totalPending =
-        players.fold(0.0, (s, p) => s + (p.amountRemaining ?? 0));
+    final totalPending = players.fold(0.0, (s, p) => s + (p.amountRemaining ?? 0));
     final actualNet = thisMonthRevenue - totalPending;
     final isPositive = actualNet >= 0;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-        decoration: BoxDecoration(
-          color: (isPositive
-                  ? const Color(0xFF5AC8FA)
-                  : const Color(0xFFFF3B30))
-              .withValues(alpha: 0.10),
-          border: Border.all(
-            color: (isPositive
-                    ? const Color(0xFF5AC8FA)
-                    : const Color(0xFFFF3B30))
-                .withValues(alpha: 0.3),
-          ),
-          borderRadius: BorderRadius.circular(3.5.w),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(NxSpace.md),
+      decoration: Ax.card,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'admin_net_actual'.tr(context),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    color: Colors.white54,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  'admin_net_actual_sub'.tr(context),
-                  style: TextStyle(fontSize: 12.sp, color: Colors.white30),
-                ),
+                Text('admin_net_actual'.tr(context), style: Ax.heading),
+                Text('admin_net_actual_sub'.tr(context), style: Ax.caption),
               ],
             ),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  '${actualNet.toStringAsFixed(0)} JD',
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w900,
-                    color: isPositive
-                        ? const Color(0xFF5AC8FA)
-                        : const Color(0xFFFF3B30),
-                  ),
+          ),
+          SizedBox(width: NxSpace.sm),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                '${actualNet.toStringAsFixed(0)} JD',
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w900,
+                  color: isPositive ? Ax.goodText : Ax.danger,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildStatCard(
-    String icon,
+    IconData icon,
     String trend,
     String val,
     String lbl,
@@ -674,66 +600,61 @@ class AdminOverviewView extends ConsumerWidget {
     Color? valColor,
     VoidCallback onTap,
   ) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(3.w),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
-          border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08), width: 0.5),
-          borderRadius: BorderRadius.circular(3.5.w),
-        ),
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: Ax.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(icon, style: TextStyle(fontSize: 18.sp)),
+                Container(
+                  width: 9.w,
+                  height: 9.w,
+                  decoration: BoxDecoration(color: Ax.fill, borderRadius: NxRadius.mdAll),
+                  child: Icon(icon, color: Ax.ink, size: NxIconSize.sm),
+                ),
+                const Spacer(),
                 Flexible(
+                  flex: 3,
                   child: Text(
                     trend,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w700,
-                      color: trendColor,
-                    ),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: NxType.caption.copyWith(fontWeight: NxType.strong, color: trendColor),
                   ),
                 ),
               ],
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            SizedBox(height: NxSpace.sm),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                val,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 22.sp,
+                  fontWeight: FontWeight.w900,
+                  color: valColor ?? Ax.ink,
+                  height: 1,
+                ),
+              ),
+            ),
+            SizedBox(height: NxSpace.xxs),
+            Row(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
+                Expanded(
                   child: Text(
-                    val,
-                    style: TextStyle(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.w900,
-                      color: valColor ?? Colors.white,
-                      letterSpacing: -0.5,
-                      height: 1,
-                    ),
+                    lbl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ax.caption,
                   ),
                 ),
-                SizedBox(height: 0.2.h),
-                Text(
-                  lbl,
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white30,
-                    letterSpacing: 0.3,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
+                Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.7, color: Ax.faint),
               ],
             ),
           ],
@@ -749,10 +670,10 @@ class AdminOverviewView extends ConsumerWidget {
     List<Map<String, dynamic>> checkins,
     List<UserModel> players,
   ) {
-    // Map uid → player for quick lookup
     final playerMap = {for (final p in players) p.uid: p};
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -762,106 +683,61 @@ class AdminOverviewView extends ConsumerWidget {
         maxChildSize: 0.92,
         builder: (_, scrollCtrl) => Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(NxRadius.sheet)),
           ),
           child: Column(
             children: [
-              // Handle
               Center(
                 child: Container(
-                  width: 12.w, height: 4,
+                  width: 12.w,
+                  height: 4,
                   margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
-                  decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: Ax.line, borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              // Header
               Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.5.h),
+                padding: EdgeInsets.fromLTRB(NxSpace.gutter, 0, NxSpace.gutter, NxSpace.sm),
                 child: Row(
                   children: [
                     Container(
-                      padding: EdgeInsets.all(2.w),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      child: Icon(Icons.how_to_reg_rounded,
-                          color: const Color(0xFF34C759), size: 16.sp),
+                      width: 10.w,
+                      height: 10.w,
+                      decoration: BoxDecoration(color: Ax.goodBg, borderRadius: NxRadius.mdAll),
+                      child: Icon(Icons.how_to_reg_rounded, color: Ax.goodText, size: NxIconSize.sm),
                     ),
-                    SizedBox(width: 3.w),
+                    SizedBox(width: NxSpace.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('admin_attendance_today'.tr(context),
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w800)),
-                          Text(
-                              'admin_players_checked_in'.trP(
-                                  context, {'count': checkins.length}),
-                              style: TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 10.sp)),
+                          Text('admin_attendance_today'.tr(context), style: Ax.title),
+                          Text('admin_players_checked_in'.trP(context, {'count': checkins.length}),
+                              style: Ax.caption),
                         ],
                       ),
                     ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 3.w, vertical: 0.8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      child: Text('${checkins.length}',
-                          style: TextStyle(
-                              color: const Color(0xFF34C759),
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w900)),
-                    ),
                   ],
                 ),
               ),
-              Divider(color: Colors.white.withValues(alpha: 0.07), height: 1),
-              // Table header
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                child: Row(
-                  children: [
-                    Expanded(flex: 3,
-                        child: Text('admin_col_player'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
-                    Expanded(flex: 2,
-                        child: Text('admin_col_plan'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700))),
-                    Expanded(flex: 2,
-                        child: Text('admin_checkin_time'.tr(context), style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w700), textAlign: TextAlign.end)),
-                  ],
-                ),
-              ),
-              Divider(color: Colors.white.withValues(alpha: 0.05), height: 1),
-              // List
+              Divider(color: Ax.line, height: 1),
               Expanded(
                 child: checkins.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('📋', style: TextStyle(fontSize: 28.sp)),
+                            Icon(Icons.event_available_outlined, color: Ax.muted, size: NxIconSize.lg),
                             SizedBox(height: 1.h),
-                            Text('admin_no_attendance_today'.tr(context),
-                                style: TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 12.sp)),
+                            Text('admin_no_attendance_today'.tr(context), style: Ax.caption),
                           ],
                         ),
                       )
-                    : ListView.builder(
+                    : ListView.separated(
                         controller: scrollCtrl,
                         itemCount: checkins.length,
-                        padding: EdgeInsets.symmetric(vertical: 0.5.h),
+                        padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
+                        separatorBuilder: (_, _) => Divider(height: 1, color: Ax.line, indent: 17.w),
                         itemBuilder: (_, i) {
                           final c = checkins[i];
                           final uid = c['playerUid'] as String? ?? '';
@@ -871,79 +747,36 @@ class AdminOverviewView extends ConsumerWidget {
                           final plan = player?.subscriptionPlan ?? '—';
                           final rawTime = c['checkedInAt'];
                           String timeStr = '—';
-                          if (rawTime is String && rawTime.isNotEmpty) {
-                            timeStr = rawTime;
-                          }
-
+                          if (rawTime is String && rawTime.isNotEmpty) timeStr = rawTime;
                           final initials = name.isNotEmpty
-                              ? name.trim().split(' ').take(2)
-                                  .map((w) => w.isNotEmpty ? w[0].toUpperCase() : '')
-                                  .join()
+                              ? name.trim().split(' ').take(2).map((w) => w.isNotEmpty ? w[0].toUpperCase() : '').join()
                               : '?';
 
-                          return Container(
-                            margin: EdgeInsets.symmetric(
-                                horizontal: 4.w, vertical: 0.4.h),
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 3.w, vertical: 1.2.h),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(2.5.w),
-                              border: Border.all(
-                                  color: const Color(0xFF34C759)
-                                      .withValues(alpha: 0.1)),
-                            ),
+                          return Padding(
+                            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter, vertical: NxSpace.sm),
                             child: Row(
                               children: [
-                                // Avatar
                                 Container(
-                                  width: 8.w, height: 8.w,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF34C759)
-                                        .withValues(alpha: 0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: Text(initials,
-                                        style: TextStyle(
-                                            color: const Color(0xFF34C759),
-                                            fontSize: 10.sp,
-                                            fontWeight: FontWeight.w800)),
-                                  ),
+                                  width: 10.w,
+                                  height: 10.w,
+                                  decoration: const BoxDecoration(color: Ax.goodBg, shape: BoxShape.circle),
+                                  alignment: Alignment.center,
+                                  child: Text(initials,
+                                      style: NxType.caption.copyWith(color: Ax.goodText, fontWeight: NxType.strong)),
                                 ),
-                                SizedBox(width: 2.w),
+                                SizedBox(width: NxSpace.sm),
                                 Expanded(
-                                  flex: 3,
-                                  child: Text(
-                                    name.isEmpty ? uid : name,
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.w700),
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(name.isEmpty ? uid : name,
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                                      Text(plan, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                                    ],
                                   ),
                                 ),
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    plan,
-                                    style: TextStyle(
-                                        color: Colors.white54,
-                                        fontSize: 10.sp),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    timeStr,
-                                    style: TextStyle(
-                                        color: const Color(0xFF34C759),
-                                        fontSize: 10.sp,
-                                        fontWeight: FontWeight.w600),
-                                    textAlign: TextAlign.end,
-                                  ),
-                                ),
+                                Text(timeStr,
+                                    style: NxType.caption.copyWith(color: Ax.goodText, fontWeight: NxType.emphasis)),
                               ],
                             ),
                           );
@@ -965,78 +798,35 @@ class AdminOverviewView extends ConsumerWidget {
     List<_MonthStat> monthlyRevenue,
     DateTime now,
   ) {
-    final maxAmount =
-        monthlyRevenue.fold(0.0, (m, s) => s.amount > m ? s.amount : m);
+    final maxAmount = monthlyRevenue.fold(0.0, (m, s) => s.amount > m ? s.amount : m);
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08), width: 0.5),
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
+      padding: EdgeInsets.all(NxSpace.md),
+      decoration: Ax.card,
       child: Column(
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 6.w,
-                      height: 6.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text('💰',
-                          style: TextStyle(fontSize: 14.sp)),
-                    ),
-                    SizedBox(width: 2.w),
-                    Text(
-                      'admin_revenue_6mo'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
+          Row(
+            children: [
+              Expanded(child: Text('admin_revenue_6mo'.tr(context), style: Ax.heading)),
+              Pressable(
+                onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
+                child: Padding(
+                  padding: EdgeInsets.all(NxSpace.xxs),
+                  child: Text('admin_detail_link'.tr(context).replaceAll('←', '').replaceAll('→', '').trim(),
+                      style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
                 ),
-                GestureDetector(
-                  onTap: () =>
-                      ref.read(adminBottomNavProvider.notifier).setIndex(2),
-                  child: Text(
-                    'admin_detail_link'.tr(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF5BA8FF),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 3.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: monthlyRevenue.map((stat) {
-                final isNow = stat.month.year == now.year &&
-                    stat.month.month == now.month;
-                final ratio = maxAmount == 0
-                    ? 0.0
-                    : (stat.amount / maxAmount).clamp(0.05, 1.0);
-                final label = _monthLabel(stat.month);
-                return _buildChartBar(label, ratio, isNow: isNow);
-              }).toList(),
-            ),
+          SizedBox(height: NxSpace.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: monthlyRevenue.map((stat) {
+              final isNow = stat.month.year == now.year && stat.month.month == now.month;
+              final ratio = maxAmount == 0 ? 0.0 : (stat.amount / maxAmount).clamp(0.05, 1.0);
+              return _buildChartBar(_monthLabel(stat.month), ratio, isNow: isNow);
+            }).toList(),
           ),
         ],
       ),
@@ -1052,27 +842,24 @@ class AdminOverviewView extends ConsumerWidget {
     return months[d.month - 1];
   }
 
-  Widget _buildChartBar(String label, double heightRatio,
-      {bool isNow = false}) {
+  Widget _buildChartBar(String label, double heightRatio, {bool isNow = false}) {
     return Column(
       children: [
         Container(
           width: 8.w,
           height: 10.h * heightRatio,
           decoration: BoxDecoration(
-            color: isNow
-                ? const Color(0xFF34C759)
-                : Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(1.w)),
+            color: isNow ? Ax.orange : Ax.fill,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(1.5.w)),
           ),
         ),
         SizedBox(height: 1.h),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 10.sp,
-            fontWeight: isNow ? FontWeight.w800 : FontWeight.w600,
-            color: isNow ? Colors.white : Colors.white30,
+          style: NxType.caption.copyWith(
+            fontSize: 10.5.sp,
+            fontWeight: isNow ? NxType.strong : FontWeight.w600,
+            color: isNow ? Ax.ink : Ax.muted,
           ),
         ),
       ],
@@ -1105,56 +892,28 @@ class AdminOverviewView extends ConsumerWidget {
     final isLive = livePlayers.isNotEmpty;
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08), width: 0.5),
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
+      decoration: Ax.card,
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+            padding: EdgeInsets.fromLTRB(NxSpace.md, NxSpace.md, NxSpace.md, NxSpace.xs),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 6.w,
-                      height: 6.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text('⚡',
-                          style: TextStyle(fontSize: 14.sp)),
-                    ),
-                    SizedBox(width: 2.w),
-                    Text(
-                      isLive
-                          ? '${'admin_live_now'.tr(context)} (${livePlayers.length})'
-                          : '${'admin_active_today'.tr(context)} (${displayList.length})',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
-                ),
-                GestureDetector(
-                  onTap: () =>
-                      ref.read(adminBottomNavProvider.notifier).setIndex(1),
+                Expanded(
                   child: Text(
-                    'admin_all_link'.tr(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF5BA8FF),
-                    ),
+                    isLive
+                        ? '${'admin_live_now'.tr(context)} (${livePlayers.length})'
+                        : '${'admin_active_today'.tr(context)} (${displayList.length})',
+                    style: Ax.heading,
+                  ),
+                ),
+                Pressable(
+                  onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
+                  child: Padding(
+                    padding: EdgeInsets.all(NxSpace.xxs),
+                    child: Text('admin_all_link'.tr(context).replaceAll('←', '').replaceAll('→', '').trim(),
+                        style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
                   ),
                 ),
               ],
@@ -1162,25 +921,17 @@ class AdminOverviewView extends ConsumerWidget {
           ),
           if (displayList.isEmpty)
             Padding(
-              padding: EdgeInsets.all(4.w),
-              child: Text(
-                'admin_no_active_players'.tr(context),
-                style:
-                    TextStyle(color: Colors.white30, fontSize: 13.sp),
-              ),
+              padding: EdgeInsets.all(NxSpace.md),
+              child: Text('admin_no_active_players'.tr(context), style: Ax.caption),
             ),
           for (var p in displayList)
             _buildLiveRow(
               '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim().isEmpty
                   ? p.email
                   : '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim(),
-              p.lastLogin != null
-                  ? _timeAgo(context, p.lastLogin!)
-                  : 'admin_active_member'.tr(context),
+              p.lastLogin != null ? _timeAgo(context, p.lastLogin!) : 'admin_active_member'.tr(context),
               p.subscriptionPlan ?? 'admin_member_fallback'.tr(context),
-              isLive && livePlayers.contains(p)
-                  ? const Color(0xFF34C759)
-                  : const Color(0xFF5BA8FF),
+              isLive && livePlayers.contains(p) ? Ax.goodText : Ax.blueText,
             ),
         ],
       ),
@@ -1198,85 +949,57 @@ class AdminOverviewView extends ConsumerWidget {
     return 'admin_days_ago'.trP(context, {'n': diff.inDays});
   }
 
-  Widget _buildLiveRow(
-      String name, String meta, String badge, Color badgeColor) {
+  Widget _buildLiveRow(String name, String meta, String badge, Color badgeColor) {
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
-      decoration: BoxDecoration(
-        border: Border(
-            top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.05), width: 0.5)),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: Ax.line))),
+      padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
       child: Row(
         children: [
-          Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1C1C1E),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Stack(
-              children: [
-                Text('💪', style: TextStyle(fontSize: 16.sp)),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    width: 2.5.w,
-                    height: 2.5.w,
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: const Color(0xFF0A0A0F), width: 1.5),
-                    ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Text(initial, style: Ax.heading.copyWith(color: Ax.inkSoft)),
+              ),
+              PositionedDirectional(
+                bottom: 0,
+                end: 0,
+                child: Container(
+                  width: 2.8.w,
+                  height: 2.8.w,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          SizedBox(width: 3.w),
+          SizedBox(width: NxSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 0.3.h),
-                Text(
-                  meta,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: Colors.white.withValues(alpha: 0.35),
-                  ),
-                ),
+                Text(name, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                Text(meta, style: Ax.caption),
               ],
             ),
           ),
-          Container(
-            padding: EdgeInsets.symmetric(
-                horizontal: 2.w, vertical: 0.5.h),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(2.w),
-            ),
-            child: Text(
-              badge,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w700,
-                color: badgeColor,
+          Flexible(
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+              decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.1), borderRadius: NxRadius.pillAll),
+              child: Text(
+                badge,
+                overflow: TextOverflow.ellipsis,
+                style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: badgeColor),
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -1284,216 +1007,88 @@ class AdminOverviewView extends ConsumerWidget {
     );
   }
 
+  // ── Tools — one card, three named rows ────────────────────────────────────
+
+  /// Club 360, renewals and the member journey were three separate dark
+  /// banners scattered between the chart and the alerts. They are the
+  /// owner's deeper tools, so they sit together, each a row with what it
+  /// shows. Same three screens.
+  Widget _buildTools(BuildContext context, int expiringSoon) {
+    Widget row(IconData icon, Color fg, Color bg, String title, String sub, Widget screen) {
+      return InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)),
+        child: Padding(
+          padding: EdgeInsets.all(NxSpace.md),
+          child: Row(
+            children: [
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
+                child: Icon(icon, color: fg, size: NxIconSize.md),
+              ),
+              SizedBox(width: NxSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Ax.heading),
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: Ax.card,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          children: [
+            row(
+              Icons.autorenew_rounded,
+              Ax.goodText,
+              Ax.goodBg,
+              L.t('Renewals', 'متابعة التجديد'),
+              expiringSoon > 0
+                  ? L.t('$expiringSoon ending this week · renewal rate',
+                      '$expiringSoon بينتهوا هالأسبوع · نسبة التجديد')
+                  : L.t('Renewal rate and who to contact', 'نسبة التجديد ومين لازم تتواصل معه'),
+              const RenewalsBoardScreen(),
+            ),
+            Divider(height: 1, color: Ax.line, indent: 18.w),
+            row(
+              Icons.insights_rounded,
+              Ax.orangeText,
+              Ax.orangeBg,
+              'Club 360',
+              L.t('Money, members, renewals, plans, coaches and sales — vs last period',
+                  'الفلوس، الأعضاء، التجديد، الخطط، المدربين والمبيعات — مقارنة بالفترة الماضية'),
+              const Club360Screen(),
+            ),
+            Divider(height: 1, color: Ax.line, indent: 18.w),
+            row(
+              Icons.route_rounded,
+              Ax.blueText,
+              Ax.blueBg,
+              L.t('Member journey', 'رحلة الأعضاء'),
+              L.t('Who is new, regular, slipping or gone — and why',
+                  'مين جديد، منتظم، بيغيب أو انقطع — وليش'),
+              const JourneyBoardScreen(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Alerts — real conditions ──────────────────────────────────────────────
-
-  /// The way into the renewals board, always visible — renewals are the
-  /// gym's income, not an alert that only shows up when something is wrong.
-  Widget _buildRenewalsEntry(BuildContext context, int expiringSoon) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const RenewalsBoardScreen()),
-        ),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(3.5.w),
-            border: Border.all(
-              color: const Color(0xFF34C759).withValues(alpha: 0.35),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF34C759).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-                child: Icon(
-                  Icons.autorenew_rounded,
-                  color: const Color(0xFF34C759),
-                  size: 18.sp,
-                ),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Renewals', 'متابعة التجديد'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      expiringSoon > 0
-                          ? L.t('$expiringSoon ending this week · renewal rate',
-                              '$expiringSoon بينتهوا هالأسبوع · نسبة التجديد')
-                          : L.t('Renewal rate and who to contact',
-                              'نسبة التجديد ومين لازم تتواصل معه'),
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.white38,
-                size: 18.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildJourneyEntry(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const JourneyBoardScreen()),
-        ),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(3.5.w),
-            border: Border.all(
-              color: const Color(0xFFFF9500).withValues(alpha: 0.35),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-                child: Icon(
-                  Icons.route_rounded,
-                  color: const Color(0xFFFF9500),
-                  size: 18.sp,
-                ),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Member journey', 'رحلة الأعضاء'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      L.t('Who is new, regular, slipping or gone — and why',
-                          'مين جديد، منتظم، بيغيب أو انقطع — وليش'),
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.white38,
-                size: 18.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildClub360Entry(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const Club360Screen()),
-        ),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(3.5.w),
-            border: Border.all(
-              color: const Color(0xFFF97316).withValues(alpha: 0.35),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF97316).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-                child: Icon(
-                  Icons.insights_rounded,
-                  color: const Color(0xFFF97316),
-                  size: 18.sp,
-                ),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Club 360',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      L.t('Money, members, renewals, plans, coaches and sales — vs last period',
-                          'الفلوس، الأعضاء، التجديد، الخطط، المدربين والمبيعات — مقارنة بالفترة الماضية'),
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.white38,
-                size: 18.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _buildAlerts(BuildContext context, int expiringSoon, int suspended,
       int unassigned, WidgetRef ref) {
@@ -1501,58 +1096,49 @@ class AdminOverviewView extends ConsumerWidget {
 
     if (expiringSoon > 0) {
       alerts.add(_Alert(
-        icon: '🔴',
-        title: 'admin_alert_expiring_title'
-            .trP(context, {'count': expiringSoon}),
+        icon: Icons.event_busy_rounded,
+        title: 'admin_alert_expiring_title'.trP(context, {'count': expiringSoon}),
         sub: 'admin_alert_expiring_sub'.tr(context),
-        color: const Color(0xFFFF3B30),
+        color: Ax.danger,
+        bg: Ax.dangerBg,
         navIndex: 1, // Players tab
       ));
     }
     if (suspended > 0) {
       alerts.add(_Alert(
-        icon: '🟠',
-        title:
-            'admin_alert_suspended_title'.trP(context, {'count': suspended}),
+        icon: Icons.block_rounded,
+        title: 'admin_alert_suspended_title'.trP(context, {'count': suspended}),
         sub: 'admin_alert_suspended_sub'.tr(context),
-        color: const Color(0xFFFF9500),
+        color: Ax.warn,
+        bg: Ax.warnBg,
         navIndex: 1, // Players tab
       ));
     }
     if (unassigned > 0) {
       alerts.add(_Alert(
-        icon: '🟡',
-        title:
-            'admin_alert_no_coach_title'.trP(context, {'count': unassigned}),
+        icon: Icons.person_off_outlined,
+        title: 'admin_alert_no_coach_title'.trP(context, {'count': unassigned}),
         sub: 'admin_alert_no_coach_sub'.tr(context),
-        color: const Color(0xFFFFCC00),
+        color: Ax.orangeText,
+        bg: Ax.orangeBg,
         navIndex: 4, // More tab (Coaches & Settings)
       ));
     }
     if (alerts.isEmpty) {
       alerts.add(_Alert(
-        icon: '🟢',
+        icon: Icons.check_circle_outline_rounded,
         title: 'admin_alert_all_good_title'.tr(context),
         sub: 'admin_alert_all_good_sub'.tr(context),
-        color: const Color(0xFF34C759),
+        color: Ax.goodText,
+        bg: Ax.goodBg,
       ));
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.h),
-          child: Text(
-            'admin_alerts'.tr(context),
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFFFF3B30).withValues(alpha: 0.8),
-              letterSpacing: 0.5,
-            ),
-          ),
-        ),
+        Text(L.t('Needs your attention', 'محتاج انتباهك'), style: Ax.title),
+        SizedBox(height: NxSpace.sm),
         for (var a in alerts) _buildAlertCard(a, ref),
       ],
     );
@@ -1560,50 +1146,29 @@ class AdminOverviewView extends ConsumerWidget {
 
   Widget _buildAlertCard(_Alert a, WidgetRef ref) {
     final tappable = a.navIndex != null;
-    return GestureDetector(
-      onTap: tappable
-          ? () => ref.read(adminBottomNavProvider.notifier).setIndex(a.navIndex!)
-          : null,
+    return Pressable(
+      onTap: tappable ? () => ref.read(adminBottomNavProvider.notifier).setIndex(a.navIndex!) : null,
       child: Container(
-        margin: EdgeInsets.only(left: 4.w, right: 4.w, bottom: 1.5.h),
-        padding: EdgeInsets.all(3.w),
-        decoration: BoxDecoration(
-          color: a.color.withValues(alpha: 0.1),
-          border: Border.all(color: a.color.withValues(alpha: tappable ? 0.4 : 0.2), width: 0.5),
-          borderRadius: BorderRadius.circular(3.5.w),
-        ),
+        margin: EdgeInsets.only(bottom: NxSpace.xs),
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: BoxDecoration(color: a.bg, borderRadius: NxRadius.lgAll),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(a.icon, style: TextStyle(fontSize: 18.sp)),
-            SizedBox(width: 2.5.w),
+            Icon(a.icon, color: a.color, size: NxIconSize.md),
+            SizedBox(width: NxSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    a.title,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: a.color,
-                    ),
-                  ),
-                  SizedBox(height: 0.5.h),
-                  Text(
-                    a.sub,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      color: Colors.white.withValues(alpha: 0.4),
-                    ),
-                  ),
+                  Text(a.title, style: Ax.heading.copyWith(color: a.color)),
+                  SizedBox(height: NxSpace.xxs * 0.5),
+                  Text(a.sub, style: Ax.caption.copyWith(color: Ax.inkSoft)),
                 ],
               ),
             ),
             if (tappable) ...[
-              SizedBox(width: 2.w),
-              Icon(Icons.arrow_forward_ios_rounded,
-                  color: a.color.withValues(alpha: 0.6), size: 12.sp),
+              SizedBox(width: NxSpace.xs),
+              Icon(Icons.arrow_forward_ios_rounded, color: a.color, size: NxIconSize.xs * 0.8),
             ],
           ],
         ),
@@ -1621,16 +1186,18 @@ class _MonthStat {
 }
 
 class _Alert {
-  final String icon;
+  final IconData icon;
   final String title;
   final String sub;
   final Color color;
+  final Color bg;
   final int? navIndex; // null = no navigation (e.g. "all clear")
   const _Alert({
     required this.icon,
     required this.title,
     required this.sub,
     required this.color,
+    required this.bg,
     this.navIndex,
   });
 }

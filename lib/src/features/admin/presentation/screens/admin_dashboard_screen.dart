@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +7,10 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
@@ -54,7 +59,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       body: Stack(
         children: [
           FadeIndexedStack(
@@ -62,12 +67,15 @@ class AdminDashboardScreen extends ConsumerWidget {
             // don't keep showing the previous language (L.t strings).
             key: ValueKey(ref.watch(localeProvider).languageCode),
             index: currentIndex,
+            // The overview is in the player look. The other four are still
+            // the dark panel (next phases) and draw on a dark ground, so each
+            // keeps the background it was designed for.
             children: const [
               AdminOverviewView(),
-              AdminPlayersView(),
-              AdminFinanceView(),
-              AdminNotificationsView(),
-              AdminMoreView(),
+              ColoredBox(color: Color(0xFF0A0A0F), child: AdminPlayersView()),
+              ColoredBox(color: Color(0xFF0A0A0F), child: AdminFinanceView()),
+              ColoredBox(color: Color(0xFF0A0A0F), child: AdminNotificationsView()),
+              ColoredBox(color: Color(0xFF0A0A0F), child: AdminMoreView()),
             ],
           ),
           _buildBottomNav(context, ref, currentIndex),
@@ -76,33 +84,49 @@ class AdminDashboardScreen extends ConsumerWidget {
     );
   }
 
+  /// The player's tab bar: a floating white pill, outlined icons that fill
+  /// when open, a short orange bar under the open tab. Same five tabs, same
+  /// indices, same provider.
   Widget _buildBottomNav(BuildContext context, WidgetRef ref, int currentIndex) {
     return PositionedDirectional(
       bottom: 0,
       start: 0,
       end: 0,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF0A0A0F).withValues(alpha: 0.95),
-          border: const Border(top: BorderSide(color: Colors.white12, width: 0.5)),
-        ),
+      child: Padding(
         padding: EdgeInsets.only(
-            // ~0.75 of the Android system-nav-bar inset: above the system
-            // buttons but not floating too high.
-            bottom: 1.5.h +
-                (Theme.of(context).platform == TargetPlatform.android
-                    ? MediaQuery.of(context).padding.bottom * 0.75
-                    : 0),
-            top: 1.h),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: Icons.dashboard_rounded, label: 'admin_nav_overview'.tr(context)),
-            _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: Icons.people_alt_rounded, label: 'admin_nav_players'.tr(context)),
-            _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: Icons.account_balance_wallet_rounded, label: 'admin_nav_finance'.tr(context)),
-            _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: Icons.notifications_rounded, label: 'admin_nav_notifs'.tr(context)),
-            _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: Icons.grid_view_rounded, label: 'admin_nav_more'.tr(context)),
-          ],
+          left: 3.w,
+          right: 3.w,
+          bottom: 1.4.h +
+              (Theme.of(context).platform == TargetPlatform.android
+                  ? MediaQuery.of(context).padding.bottom * 0.7
+                  : 1.2.h),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.95),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: Ax.line),
+                boxShadow: [
+                  BoxShadow(color: Ax.ink.withValues(alpha: 0.12), blurRadius: 28, offset: const Offset(0, 10)),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard_rounded, label: 'admin_nav_overview'.tr(context)),
+                  _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: Icons.people_alt_outlined, activeIcon: Icons.people_alt_rounded, label: 'admin_nav_players'.tr(context)),
+                  _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet_rounded, label: 'admin_nav_finance'.tr(context)),
+                  _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: Icons.notifications_none_rounded, activeIcon: Icons.notifications_rounded, label: 'admin_nav_notifs'.tr(context)),
+                  _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: Icons.grid_view_outlined, activeIcon: Icons.grid_view_rounded, label: 'admin_nav_more'.tr(context)),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -113,33 +137,42 @@ class AdminDashboardScreen extends ConsumerWidget {
     required int index,
     required int currentIndex,
     required IconData icon,
+    required IconData activeIcon,
     required String label,
   }) {
     final isSelected = index == currentIndex;
-    final color = isSelected ? const Color(0xFFFF3B30) : Colors.white30;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final color = isSelected ? Ax.ink : Ax.muted;
+    return Pressable(
       onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(index),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 22.sp),
-          SizedBox(height: 0.5.h),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w600,
-              color: color,
+      child: SizedBox(
+        width: 17.w,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(height: 3 + 0.3.h),
+            Icon(isSelected ? activeIcon : icon, color: color, size: 20.sp),
+            SizedBox(height: 0.3.h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ),
-          ),
-          if (isSelected) ...[
-            SizedBox(height: 0.5.h),
-            Container(width: 4, height: 4, decoration: const BoxDecoration(color: Color(0xFFFF3B30), shape: BoxShape.circle)),
-          ] else
-            SizedBox(height: 0.5.h + 4),
-        ],
+            SizedBox(height: 0.3.h),
+            AnimatedContainer(
+              duration: NxMotion.fast,
+              width: isSelected ? 4.w : 0,
+              height: 3,
+              decoration: BoxDecoration(color: Ax.orange, borderRadius: BorderRadius.circular(99)),
+            ),
+          ],
+        ),
       ),
     );
   }
