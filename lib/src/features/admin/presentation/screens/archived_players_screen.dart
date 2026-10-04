@@ -406,7 +406,7 @@ class _ArchivedPlayersScreenState
                   font: arabicFontBold,
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 8,
-                  color: PdfAx.ink),
+                  color: PdfColors.white),
               headerDecoration:
                   const pw.BoxDecoration(color: PdfColors.blueGrey700),
               cellStyle:

@@ -2194,7 +2194,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     font: arabicFontBold,
                     fontWeight: pw.FontWeight.bold,
                     fontSize: 9,
-                    color: PdfAx.ink),
+                    color: PdfColors.white),
                 headerDecoration:
                     const pw.BoxDecoration(color: PdfColors.red700),
                 cellStyle: pw.TextStyle(font: arabicFont, fontSize: 9),
@@ -2228,7 +2228,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   p.email,
                 ];
               }).toList(),
-              headerStyle: pw.TextStyle(font: arabicFontBold, fontWeight: pw.FontWeight.bold, fontSize: 7, color: PdfAx.ink),
+              headerStyle: pw.TextStyle(font: arabicFontBold, fontWeight: pw.FontWeight.bold, fontSize: 7, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.grey800),
               cellStyle: pw.TextStyle(font: arabicFont, fontSize: 7),
               cellHeight: 20,
