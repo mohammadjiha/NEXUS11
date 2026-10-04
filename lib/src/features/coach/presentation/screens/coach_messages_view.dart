@@ -1,17 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/data/chat_repository.dart';
 import '../../../coaching/models/chat_room_model.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../coaching/providers/chat_provider.dart';
+import '../../../profile/data/avatar_catalog.dart';
+import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
+/// «الرسائل» — the coach's chats, in the player's clean-athletic look.
+///
+/// UX changes, and why:
+///   • Starting a chat was an unlabelled blue "+" floating over the list. It
+///     is now a named button in the header, «محادثة جديدة», and the same
+///     button sits in the empty state where a new coach lands first.
+///   • Deleting a chat was a long-press nobody could guess. Long-press still
+///     works, and every row now also has a "⋯" that offers the same delete.
+///   • Unread chats stand out: bold name, orange count, a tinted row.
+///   • Picking who to talk to has a search box — one name among forty.
+///
+/// Same chats stream, same chat ids, same delete call.
 class CoachMessagesView extends ConsumerWidget {
   const CoachMessagesView({super.key});
 
@@ -24,74 +42,70 @@ class CoachMessagesView extends ConsumerWidget {
     }
 
     final activeChatsAsync = ref.watch(activeChatsProvider(coachUid));
+    final chats = activeChatsAsync.asData?.value ?? const <ChatRoomModel>[];
+    final unread = chats.where((c) => (c.unreadCounts[coachUid] ?? 0) > 0).length;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildTopbar(context),
-            Expanded(
-              child: activeChatsAsync.when(
-                loading: () => const SkeletonListPage(count: 5),
-                error: (error, _) => Center(
-                  child: Text(
-                    '${'error_prefix'.tr(context)} $error',
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-                data: (chats) {
-                  if (chats.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'no_active_conversations'.tr(context),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: const Color(0xFF8E8E93),
-                          fontSize: 14.sp,
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: EdgeInsets.only(bottom: 12.h, top: 1.h),
-                    itemCount: chats.length,
-                    itemBuilder: (context, index) {
-                      final chat = chats[index];
-                      return _buildActiveChatTile(context, ref, chat, coachUid);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: 8.h),
-        child: FloatingActionButton(
-          backgroundColor: const Color(0xFF007AFF),
-          onPressed: () => _showNewChatModal(context, ref, coachUid),
-          child: const Icon(Icons.add_comment_rounded, color: Colors.white),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopbar(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ColoredBox(
+      color: Ax.ground,
+      child: Column(
         children: [
-          Text(
-            'coach_messages'.tr(context),
-            style: TextStyle(
-              fontSize: 22.sp,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF1C1C1E),
-              letterSpacing: -0.5,
+          _header(context, ref, coachUid, unread),
+          Expanded(
+            child: activeChatsAsync.when(
+              loading: () => const SkeletonListPage(count: 5),
+              error: (error, _) => Center(
+                child: Text('${'error_prefix'.tr(context)} $error',
+                    style: Ax.caption.copyWith(color: Ax.danger)),
+              ),
+              data: (chats) {
+                if (chats.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(NxSpace.xl),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 20.w,
+                            height: 20.w,
+                            decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                            child: Icon(Icons.forum_outlined, size: NxIconSize.lg, color: Ax.muted),
+                          ),
+                          SizedBox(height: NxSpace.md),
+                          Text('no_active_conversations'.tr(context),
+                              textAlign: TextAlign.center, style: Ax.body.copyWith(color: Ax.muted)),
+                          SizedBox(height: NxSpace.lg),
+                          _newChatButton(context, ref, coachUid, big: true),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 14.h),
+                  children: [
+                    Container(
+                      decoration: Ax.card,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < chats.length; i++) ...[
+                            if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 19.w),
+                            _chatRow(context, ref, chats[i], coachUid),
+                          ],
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: NxSpace.sm),
+                    Text(
+                      L.t('Tip: press and hold a chat (or tap ⋯) to delete it.',
+                          'تلميح: اضغط مطوّل على المحادثة (أو ⋯) لحذفها.'),
+                      textAlign: TextAlign.center,
+                      style: Ax.caption,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -99,155 +113,186 @@ class CoachMessagesView extends ConsumerWidget {
     );
   }
 
-  Widget _buildActiveChatTile(
-    BuildContext context,
-    WidgetRef ref,
-    ChatRoomModel chat,
-    String coachUid,
-  ) {
-    // Find the other participant's UID and name
-    final playerUid = chat.participants.firstWhere(
-      (uid) => uid != coachUid,
-      orElse: () => '',
-    );
-    final name = chat.participantNames[playerUid] ?? 'player_label'.tr(context);
-    final initials = name.isNotEmpty ? name[0].toUpperCase() : 'P';
-    final unreadCount = chat.unreadCounts[coachUid] ?? 0;
-
-    String timeStr = '';
-    if (chat.lastMessageTime != null) {
-      final now = DateTime.now();
-      if (now.difference(chat.lastMessageTime!).inDays == 0) {
-        timeStr = AppIntl.time(context, chat.lastMessageTime!);
-      } else {
-        timeStr = AppIntl.shortDate(context, chat.lastMessageTime!);
-      }
-    }
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => HumanCoachChatScreen(
-              chatId: chat.id,
-              participantName: name,
-              isCoachView: true,
-            ),
-          ),
-        );
-      },
-      onLongPress: () => _confirmDeleteChat(context, ref, chat.id, name),
+  Widget _header(BuildContext context, WidgetRef ref, String coachUid, int unread) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-        decoration: const BoxDecoration(
-          color: Colors.transparent,
-          border: Border(
-            bottom: BorderSide(color: Color(0xFFE5E5EA), width: 0.5),
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.gutter,
+          MediaQuery.paddingOf(context).top + NxSpace.sm,
+          NxSpace.gutter,
+          NxSpace.md,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(NxRadius.sheet),
+            bottomEnd: Radius.circular(NxRadius.sheet),
           ),
+          boxShadow: Ax.cardShadow,
         ),
         child: Row(
           children: [
-            Container(
-              width: 14.w,
-              height: 14.w,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE6F2FF),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: EdgeInsets.all(1.w),
-                  child: Text(
-                    initials,
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF007AFF),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(width: 4.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (timeStr.isNotEmpty)
-                        Text(
-                          timeStr,
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: unreadCount > 0
-                                ? const Color(0xFF007AFF)
-                                : const Color(0xFF8E8E93),
-                            fontWeight: unreadCount > 0
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 0.5.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          chat.lastMessage ?? 'started_a_chat'.tr(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: unreadCount > 0
-                                ? const Color(0xFF1C1C1E)
-                                : const Color(0xFF8E8E93),
-                            fontWeight: unreadCount > 0
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (unreadCount > 0)
-                        Container(
-                          margin: EdgeInsetsDirectional.only(start: 2.w),
-                          padding: EdgeInsets.all(1.5.w),
-                          decoration: const BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            unreadCount > 9 ? '9+' : unreadCount.toString(),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                    ],
+                  Text('coach_messages'.tr(context), style: NxType.display.copyWith(color: Ax.ink)),
+                  Text(
+                    unread == 0
+                        ? L.t('All caught up', 'كله مقروء')
+                        : L.t('$unread unread', '$unread غير مقروءة'),
+                    style: Ax.caption.copyWith(
+                      color: unread == 0 ? Ax.muted : Ax.orangeText,
+                      fontWeight: NxType.emphasis,
+                    ),
                   ),
                 ],
               ),
             ),
+            _newChatButton(context, ref, coachUid),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _newChatButton(BuildContext context, WidgetRef ref, String coachUid, {bool big = false}) {
+    return Pressable(
+      onTap: () => _showNewChatModal(context, ref, coachUid),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: big ? NxSpace.lg : NxSpace.sm,
+          vertical: big ? NxSpace.sm : NxSpace.xs,
+        ),
+        decoration: BoxDecoration(
+          color: Ax.orange,
+          borderRadius: NxRadius.pillAll,
+          boxShadow: big ? Ax.orangeShadow : null,
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.add_comment_rounded, size: NxIconSize.sm, color: Ax.onOrange),
+          SizedBox(width: NxSpace.xxs),
+          Text(L.t('New chat', 'محادثة جديدة'),
+              style: (big ? NxType.body : NxType.caption).copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _chatRow(BuildContext context, WidgetRef ref, ChatRoomModel chat, String coachUid) {
+    final playerUid = chat.participants.firstWhere((uid) => uid != coachUid, orElse: () => '');
+    final name = chat.participantNames[playerUid] ?? 'player_label'.tr(context);
+    final initials = name.isNotEmpty ? name[0].toUpperCase() : 'P';
+    final unreadCount = chat.unreadCounts[coachUid] ?? 0;
+    final hasUnread = unreadCount > 0;
+
+    String timeStr = '';
+    if (chat.lastMessageTime != null) {
+      final now = DateTime.now();
+      timeStr = now.difference(chat.lastMessageTime!).inDays == 0
+          ? AppIntl.time(context, chat.lastMessageTime!)
+          : AppIntl.shortDate(context, chat.lastMessageTime!);
+    }
+
+    return Material(
+      color: hasUnread ? Ax.orangeBg.withValues(alpha: 0.45) : Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => HumanCoachChatScreen(
+                chatId: chat.id,
+                participantName: name,
+                isCoachView: true,
+              ),
+            ),
+          );
+        },
+        onLongPress: () => _confirmDeleteChat(context, ref, chat.id, name),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(NxSpace.md, NxSpace.sm, NxSpace.xxs, NxSpace.sm),
+          child: Row(
+            children: [
+              Container(
+                width: 12.w,
+                height: 12.w,
+                decoration: const BoxDecoration(color: Ax.blueBg, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Text(initials, style: Ax.heading.copyWith(color: Ax.blueText)),
+              ),
+              SizedBox(width: NxSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Ax.heading.copyWith(
+                              fontWeight: hasUnread ? FontWeight.w900 : NxType.emphasis,
+                            ),
+                          ),
+                        ),
+                        if (timeStr.isNotEmpty)
+                          Text(
+                            timeStr,
+                            style: NxType.caption.copyWith(
+                              color: hasUnread ? Ax.orangeText : Ax.muted,
+                              fontWeight: hasUnread ? NxType.strong : FontWeight.w500,
+                            ),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: NxSpace.xxs * 0.5),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            chat.lastMessage ?? 'started_a_chat'.tr(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Ax.body.copyWith(
+                              color: hasUnread ? Ax.ink : Ax.muted,
+                              fontWeight: hasUnread ? NxType.emphasis : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        if (hasUnread)
+                          Container(
+                            margin: EdgeInsetsDirectional.only(start: NxSpace.xs),
+                            constraints: BoxConstraints(minWidth: 6.w),
+                            height: 6.w,
+                            padding: EdgeInsets.symmetric(horizontal: 1.2.w),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: Ax.orange, borderRadius: NxRadius.pillAll),
+                            child: Text(
+                              unreadCount > 9 ? '9+' : '$unreadCount',
+                              style: NxType.caption.copyWith(fontWeight: FontWeight.w900, color: Ax.ink, height: 1),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'delete'.tr(context),
+                onPressed: () => _confirmDeleteChat(context, ref, chat.id, name),
+                icon: Icon(Icons.more_vert_rounded, color: Ax.faint, size: NxIconSize.sm),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -262,45 +307,39 @@ class CoachMessagesView extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text('delete_chat_q'.tr(context),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
-        content: Text(
-          '${'delete_chat_desc'.tr(context)} ($name)',
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF6E6E73)),
-        ),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
+        title: Text('delete_chat_q'.tr(context), style: Ax.title),
+        content: Text('${'delete_chat_desc'.tr(context)} ($name)', style: Ax.body.copyWith(color: Ax.muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context),
-                style: const TextStyle(color: Color(0xFF8E8E93))),
+            child: Text('cancel'.tr(context), style: Ax.body.copyWith(color: Ax.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
-                style: const TextStyle(
-                    color: Color(0xFFFF3B30), fontWeight: FontWeight.w700)),
+                style: Ax.body.copyWith(color: Ax.danger, fontWeight: NxType.strong)),
           ),
         ],
       ),
     );
     if (ok != true) return;
+    if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final deleted = 'chat_deleted'.tr(context);
+    final errPrefix = 'error_prefix'.tr(context);
     try {
       await ref.read(chatRepositoryProvider).deleteChat(chatId);
-      messenger.showSnackBar(
-        SnackBar(content: Text('chat_deleted'.tr(context))),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(deleted)));
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${'error_prefix'.tr(context)}$e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('$errPrefix$e')));
     }
   }
 
   void _showNewChatModal(BuildContext context, WidgetRef ref, String coachUid) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet(
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -309,150 +348,129 @@ class CoachMessagesView extends ConsumerWidget {
   }
 }
 
-class _NewChatSheet extends ConsumerWidget {
+class _NewChatSheet extends ConsumerStatefulWidget {
   final String coachUid;
   const _NewChatSheet({required this.coachUid});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_NewChatSheet> createState() => _NewChatSheetState();
+}
+
+class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
+  String _q = '';
+
+  String _name(UserModel p) => (p.firstName?.isNotEmpty ?? false)
+      ? '${p.firstName} ${p.lastName ?? ""}'.trim()
+      : p.email;
+
+  @override
+  Widget build(BuildContext context) {
     final playersAsync = ref.watch(coachMembersProvider);
 
     return Container(
       height: 80.h,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(NxRadius.sheet)),
       ),
       child: Column(
         children: [
-          SizedBox(height: 1.5.h),
+          SizedBox(height: NxSpace.sm),
           Container(
             width: 12.w,
-            height: 0.6.h,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE5E5EA),
-              borderRadius: BorderRadius.circular(1.w),
-            ),
+            height: 1.2.w,
+            decoration: BoxDecoration(color: Ax.line, borderRadius: NxRadius.pillAll),
           ),
           Padding(
-            padding: EdgeInsets.all(5.w),
+            padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, NxSpace.sm),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'coach_start_new_chat'.tr(context),
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
-                  ),
-                ),
-                GestureDetector(
+                Expanded(child: Text('coach_start_new_chat'.tr(context), style: Ax.title)),
+                Pressable(
                   onTap: () => Navigator.pop(context),
                   child: Container(
-                    padding: EdgeInsets.all(1.5.w),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF2F2F7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.close,
-                      size: 16.sp,
-                      color: const Color(0xFF8E8E93),
-                    ),
+                    width: 10.w,
+                    height: 10.w,
+                    decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                    child: Icon(Icons.close_rounded, size: NxIconSize.sm, color: Ax.ink),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE5E5EA)),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+            child: TextField(
+              style: Ax.body,
+              onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'search_player'.tr(context),
+                hintStyle: Ax.body.copyWith(color: Ax.muted),
+                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                filled: true,
+                fillColor: Ax.fill,
+                contentPadding: EdgeInsets.symmetric(vertical: NxSpace.sm),
+                border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+          SizedBox(height: NxSpace.xs),
           Expanded(
             child: playersAsync.when(
               loading: () => const SkeletonListPage(count: 5),
-              error: (err, _) =>
-                  Center(child: Text('${'error_prefix'.tr(context)}$err')),
+              error: (err, _) => Center(child: Text('${'error_prefix'.tr(context)}$err', style: Ax.caption)),
               data: (players) {
                 if (players.isEmpty) {
+                  return Center(child: Text('no_players_assigned_yet'.tr(context), style: Ax.caption));
+                }
+                final shown = _q.isEmpty ? players : players.where((p) => _name(p).toLowerCase().contains(_q)).toList();
+                if (shown.isEmpty) {
                   return Center(
-                    child: Text('no_players_assigned_yet'.tr(context)),
+                    child: Text('${'no_results_found_for'.tr(context)} "$_q"', style: Ax.caption),
                   );
                 }
-                return ListView.builder(
-                  itemCount: players.length,
+                return ListView.separated(
+                  padding: EdgeInsets.only(bottom: NxSpace.xl),
+                  itemCount: shown.length,
+                  separatorBuilder: (_, _) => Divider(height: 1, color: Ax.line, indent: 19.w),
                   itemBuilder: (context, index) {
-                    final player = players[index];
-                    final name = (player.firstName?.isNotEmpty ?? false)
-                        ? '${player.firstName} ${player.lastName ?? ""}'.trim()
-                        : player.email;
-                    final initials = name.isNotEmpty
-                        ? name[0].toUpperCase()
-                        : 'P';
-
+                    final player = shown[index];
+                    final name = _name(player);
+                    final initials = name.isNotEmpty ? name[0].toUpperCase() : 'P';
                     return InkWell(
                       onTap: () {
-                        Navigator.pop(context); // Close sheet
+                        Navigator.pop(context); // close the sheet
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => HumanCoachChatScreen(
-                              chatId: '${player.uid.trim()}_${coachUid.trim()}',
+                              chatId: '${player.uid.trim()}_${widget.coachUid.trim()}',
                               participantName: name,
                               isCoachView: true,
                             ),
                           ),
                         );
                       },
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 5.w,
-                          vertical: 1.5.h,
-                        ),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: Color(0xFFF2F2F7)),
-                          ),
-                        ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter, vertical: NxSpace.sm),
                         child: Row(
                           children: [
-                            Container(
-                              width: 12.w,
-                              height: 12.w,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF0EEFF),
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: EdgeInsets.all(1.w),
-                                  child: Text(
-                                    initials,
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF7B5CF0),
-                                    ),
-                                  ),
+                            ClipOval(
+                              child: SizedBox(
+                                width: 11.w,
+                                height: 11.w,
+                                child: UserAvatar(
+                                  size: 11.w,
+                                  shape: BoxShape.rectangle,
+                                  photoUrl: player.photoUrl,
+                                  avatarId: player.avatarId,
+                                  initials: initials,
                                 ),
                               ),
                             ),
-                            SizedBox(width: 4.w),
-                            Expanded(
-                              child: Text(
-                                name,
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1C1C1E),
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              color: const Color(0xFF007AFF),
-                              size: 18.sp,
-                            ),
+                            SizedBox(width: NxSpace.sm),
+                            Expanded(child: Text(name, style: Ax.heading)),
+                            Icon(Icons.chat_bubble_outline_rounded, color: Ax.blueText, size: NxIconSize.sm),
                           ],
                         ),
                       ),
