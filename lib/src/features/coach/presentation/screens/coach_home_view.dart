@@ -354,7 +354,22 @@ class _TodayHero extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: NxType.numeral.copyWith(color: color, height: 1)),
+            // Three across — sized for that, and never wider than its third
+            // (a 3-digit roster used to push past it).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: NxType.display.copyWith(
+                  color: color,
+                  height: 1,
+                  fontSize: 22.sp,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
             SizedBox(height: NxSpace.xxs),
             Row(children: [
               Flexible(
