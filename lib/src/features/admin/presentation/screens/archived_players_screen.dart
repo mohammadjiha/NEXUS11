@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =
@@ -88,9 +89,9 @@ class _ArchivedPlayersScreenState
   String _filter = 'all'; // 'all' | 'deleted' | 'expired'
   String _search = '';
 
-  static const _bg = Color(0xFF1C1C1E);
-  static const _card = Color(0xFF2C2C2E);
-  static const _accent = Color(0xFF00E5FF);
+  static const _bg = Ax.ground;
+  static const _card = Colors.white;
+  static const _accent = Ax.orange;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +101,7 @@ class _ArchivedPlayersScreenState
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: _bg,
-        foregroundColor: Colors.white,
+        foregroundColor: Ax.ink,
         title: Text('الأرشيف',
             style: TextStyle(
                 fontSize: 16.sp, fontWeight: FontWeight.bold)),
@@ -128,7 +129,7 @@ class _ArchivedPlayersScreenState
                 if (filtered.isEmpty) {
                   return const Center(
                     child: Text('لا يوجد لاعبون في الأرشيف',
-                        style: TextStyle(color: Colors.white54)),
+                        style: TextStyle(color: Ax.muted)),
                   );
                 }
                 return ListView.builder(
@@ -171,7 +172,7 @@ class _ArchivedPlayersScreenState
         ),
         child: Text(label,
             style: TextStyle(
-              color: selected ? Colors.black : Colors.white70,
+              color: selected ? Colors.black : Ax.inkSoft,
               fontWeight:
                   selected ? FontWeight.bold : FontWeight.normal,
               fontSize: 15.sp,
@@ -184,11 +185,11 @@ class _ArchivedPlayersScreenState
     return Padding(
       padding: const EdgeInsets.all(12),
       child: TextField(
-        style: const TextStyle(color: Colors.white),
+        style: const TextStyle(color: Ax.ink),
         decoration: InputDecoration(
           hintText: 'بحث باسم أو إيميل...',
-          hintStyle: const TextStyle(color: Colors.white38),
-          prefixIcon: const Icon(Icons.search, color: Colors.white38),
+          hintStyle: const TextStyle(color: Ax.muted),
+          prefixIcon: const Icon(Icons.search, color: Ax.muted),
           filled: true,
           fillColor: _card,
           contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
@@ -263,7 +264,7 @@ class _ArchivedPlayersScreenState
               ),
               Text(name,
                   style: TextStyle(
-                      color: Colors.white,
+                      color: Ax.ink,
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold)),
             ],
@@ -296,11 +297,11 @@ class _ArchivedPlayersScreenState
         children: [
           Text(value,
               style: TextStyle(
-                  color: valueColor ?? Colors.white70,
+                  color: valueColor ?? Ax.inkSoft,
                   fontSize: 14.sp)),
           Text(label,
               style: TextStyle(
-                  color: Colors.white38, fontSize: 14.sp)),
+                  color: Ax.muted, fontSize: 14.sp)),
         ],
       ),
     );
@@ -405,7 +406,7 @@ class _ArchivedPlayersScreenState
                   font: arabicFontBold,
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 8,
-                  color: PdfColors.white),
+                  color: PdfAx.ink),
               headerDecoration:
                   const pw.BoxDecoration(color: PdfColors.blueGrey700),
               cellStyle:

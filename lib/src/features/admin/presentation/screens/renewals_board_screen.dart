@@ -8,6 +8,7 @@ import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Renewals: who is about to lapse, who just did, and whether they come back.
 ///
@@ -36,12 +37,12 @@ enum _Bucket { soon, justExpired, expired }
 
 class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
   // The admin area's own dark palette.
-  static const _bg = Color(0xFF0A0A0F);
-  static const _card = Color(0xFF1C1C1E);
-  static const _muted = Colors.white54;
-  static const _amber = Color(0xFFFF9500);
-  static const _red = Color(0xFFFF3B30);
-  static const _green = Color(0xFF34C759);
+  static const _bg = Ax.ground;
+  static const _card = Colors.white;
+  static const _muted = Ax.muted;
+  static const _amber = Ax.orangeText;
+  static const _red = Ax.danger;
+  static const _green = Ax.goodText;
   static const _wa = Color(0xFF128C7E);
 
   _Bucket _bucket = _Bucket.soon;
@@ -97,11 +98,11 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Ax.ink),
         title: Text(
           L.t('Renewals', 'متابعة التجديد'),
           style: TextStyle(
-            color: Colors.white,
+            color: Ax.ink,
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -200,7 +201,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                       rate == null ? '—' : '${(rate * 100).round()}%',
                       style: TextStyle(
                         color: rate == null
-                            ? Colors.white
+                            ? Ax.ink
                             : rate >= 0.7
                             ? _green
                             : rate >= 0.4
@@ -214,7 +215,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                       L.t('$renewed renewed · $lapsed lapsed',
                           '$renewed جدّدوا · $lapsed ما جدّدوا'),
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: Ax.inkSoft,
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -260,7 +261,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                             '${r == null ? '' : ' · ${(r * 100).round()}% خلال أسبوع'}',
                       ),
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Ax.ink,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                         height: 1.4,
@@ -283,7 +284,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                 justExpired.length, _red),
             SizedBox(width: 2.w),
             _tab(_Bucket.expired, L.t('Ended earlier', 'منتهية من قبل'),
-                expired.length, Colors.white70),
+                expired.length, Ax.muted),
           ],
         ),
         SizedBox(height: 1.6.h),
@@ -316,7 +317,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
             color: on ? colour.withValues(alpha: 0.18) : _card,
             borderRadius: BorderRadius.circular(3.w),
             border: Border.all(
-              color: on ? colour : Colors.white.withValues(alpha: 0.06),
+              color: on ? colour : Ax.line,
             ),
           ),
           child: Column(
@@ -334,7 +335,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: Ax.inkSoft,
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
@@ -390,7 +391,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
                   ),
@@ -407,9 +408,9 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                             'عليه ${owes.toStringAsFixed(owes % 1 == 0 ? 0 : 2)} د.أ'),
                         _red,
                       ),
-                    if (p.isFrozen) _chip(L.t('frozen', 'مجمّد'), Colors.white70),
+                    if (p.isFrozen) _chip(L.t('frozen', 'مجمّد'), Ax.muted),
                     if ((p.subscriptionPlan ?? '').isNotEmpty)
-                      _chip(p.subscriptionPlan!, Colors.white54),
+                      _chip(p.subscriptionPlan!, Ax.muted),
                   ],
                 ),
                 if (lastTrained != null) ...[
@@ -445,12 +446,12 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.chat_rounded, color: Colors.white, size: 14.sp),
+                  Icon(Icons.chat_rounded, color: Ax.ink, size: 14.sp),
                   SizedBox(width: 1.5.w),
                   Text(
                     L.t('WhatsApp', 'واتساب'),
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Ax.ink,
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                     ),

@@ -8,6 +8,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -47,13 +48,13 @@ class _PlayerAttendanceHistoryScreenState
   }
 
   // ── Light palette (matches AppTheme.lightTheme) ──────────────────────────
-  static const _green = Color(0xFF34C759);
-  static const _bg = Color(0xFFF5F5F7); // scaffold
+  static const _green = Ax.good;
+  static const _bg = Ax.ground; // scaffold
   static const _card = Colors.white; // cards
-  static const _ink = Color(0xFF1C1C1E); // primary text
-  static const _ink2 = Color(0xFF6E6E73); // secondary text
-  static const _ink3 = Color(0xFF8E8E93); // tertiary text
-  static const _line = Color(0xFFE5E5EA); // borders
+  static const _ink = Ax.ink; // primary text
+  static const _ink2 = Ax.inkSoft; // secondary text
+  static const _ink3 = Ax.muted; // tertiary text
+  static const _line = Ax.line; // borders
 
   int _periodDays(_Period p) {
     switch (p) {
@@ -266,7 +267,7 @@ class _PlayerAttendanceHistoryScreenState
             ),
             child: Text(label,
                 style: TextStyle(
-                    color: selected ? Colors.white : _ink2,
+                    color: selected ? Ax.ink : _ink2,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700)),
           ),
@@ -408,12 +409,12 @@ class _MonthCalendar extends StatelessWidget {
     required this.onNext,
   });
 
-  static const _green = Color(0xFF34C759);
+  static const _green = Ax.good;
   static const _card = Colors.white;
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _ink3 = Color(0xFF8E8E93);
-  static const _line = Color(0xFFE5E5EA);
+  static const _ink = Ax.ink;
+  static const _ink2 = Ax.inkSoft;
+  static const _ink3 = Ax.muted;
+  static const _line = Ax.line;
 
   static const _monthsEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -459,7 +460,7 @@ class _MonthCalendar extends StatelessWidget {
         alignment: Alignment.center,
         child: Text('$day',
             style: TextStyle(
-                color: attended ? Colors.white : _ink2,
+                color: attended ? Ax.ink : _ink2,
                 fontSize: 13.sp,
                 fontWeight:
                     attended ? FontWeight.w800 : FontWeight.w500)),

@@ -53,8 +53,8 @@ class AdminDashboardScreen extends ConsumerWidget {
         if (context.mounted) context.go('/dashboard');
       });
       return const Scaffold(
-        backgroundColor: Color(0xFF0A0A0F),
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+        backgroundColor: Ax.ground,
+        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
       );
     }
 
@@ -67,15 +67,12 @@ class AdminDashboardScreen extends ConsumerWidget {
             // don't keep showing the previous language (L.t strings).
             key: ValueKey(ref.watch(localeProvider).languageCode),
             index: currentIndex,
-            // The overview is in the player look. The other four are still
-            // the dark panel (next phases) and draw on a dark ground, so each
-            // keeps the background it was designed for.
             children: const [
               AdminOverviewView(),
-              ColoredBox(color: Color(0xFF0A0A0F), child: AdminPlayersView()),
-              ColoredBox(color: Color(0xFF0A0A0F), child: AdminFinanceView()),
-              ColoredBox(color: Color(0xFF0A0A0F), child: AdminNotificationsView()),
-              ColoredBox(color: Color(0xFF0A0A0F), child: AdminMoreView()),
+              AdminPlayersView(),
+              AdminFinanceView(),
+              AdminNotificationsView(),
+              AdminMoreView(),
             ],
           ),
           _buildBottomNav(context, ref, currentIndex),

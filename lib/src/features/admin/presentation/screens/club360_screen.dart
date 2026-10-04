@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Club 360 — where the club gains or loses: money, members, renewals, how
 /// the plans are used, what each coach does, and what members buy.
@@ -24,14 +25,14 @@ class Club360Screen extends ConsumerStatefulWidget {
 
 class _Club360ScreenState extends ConsumerState<Club360Screen> {
   // The admin area's own dark palette.
-  static const _bg = Color(0xFF0A0A0F);
-  static const _card = Color(0xFF1C1C1E);
-  static const _raised = Color(0xFF2C2C2E);
-  static const _muted = Colors.white54;
-  static const _green = Color(0xFF34C759);
-  static const _red = Color(0xFFFF453A);
-  static const _amber = Color(0xFFFF9500);
-  static const _blue = Color(0xFF64A0FF);
+  static const _bg = Ax.ground;
+  static const _card = Colors.white;
+  static const _raised = Ax.fill;
+  static const _muted = Ax.muted;
+  static const _green = Ax.goodText;
+  static const _red = Ax.danger;
+  static const _amber = Ax.orangeText;
+  static const _blue = Ax.blueText;
   static const _orange = Color(0xFFF97316);
 
   String _period = 'month';
@@ -71,11 +72,11 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Ax.ink),
         title: Text(
           'Club 360',
           style: TextStyle(
-            color: Colors.white,
+            color: Ax.ink,
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -159,7 +160,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             child: Text(
               label,
               style: TextStyle(
-                color: on ? const Color(0xFF0B1B3F) : Colors.white70,
+                color: on ? const Color(0xFF0B1B3F) : Ax.inkSoft,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
               ),
@@ -255,7 +256,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               null,
               null,
               rate == null
-                  ? Colors.white
+                  ? Ax.ink
                   : rate >= 0.7
                   ? _green
                   : rate >= 0.4
@@ -282,7 +283,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 '${_money(_n(money, 'overdueTotal'))} ${L.t('JD', 'د.أ')}',
                 sub: L.t('${_n(money, 'overdueCount')} members',
                     '${_n(money, 'overdueCount')} عضو'),
-                color: _n(money, 'overdueTotal') > 0 ? _red : Colors.white,
+                color: _n(money, 'overdueTotal') > 0 ? _red : Ax.ink,
               ),
               _line(
                 L.t('…of which subscription already ended',
@@ -290,12 +291,12 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 '${_money(_n(money, 'overdueExpiredTotal'))} ${L.t('JD', 'د.أ')}',
                 sub: L.t('${_n(money, 'overdueExpiredCount')} members',
                     '${_n(money, 'overdueExpiredCount')} عضو'),
-                color: _n(money, 'overdueExpiredTotal') > 0 ? _red : Colors.white,
+                color: _n(money, 'overdueExpiredTotal') > 0 ? _red : Ax.ink,
               ),
               _line(
                 L.t('Subscriptions ending in 7 days', 'اشتراكات بتخلص خلال 7 أيام'),
                 '${_n(ren, 'endingSoon')}',
-                color: _n(ren, 'endingSoon') > 0 ? _amber : Colors.white,
+                color: _n(ren, 'endingSoon') > 0 ? _amber : Ax.ink,
                 last: true,
               ),
             ],
@@ -433,7 +434,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             if (foot != null)
               Text(
                 foot,
-                style: TextStyle(color: Colors.white70, fontSize: 11.sp),
+                style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp),
               ),
           ],
         ),
@@ -459,7 +460,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               Text(
                 title,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Ax.ink,
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -474,7 +475,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
   }
 
   Widget _line(String label, String value,
-      {String? sub, Color color = Colors.white, bool last = false}) {
+      {String? sub, Color color = Ax.ink, bool last = false}) {
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : 1.2.h),
       child: Row(
@@ -486,7 +487,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -537,7 +538,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                           Text(
                             '${weeks[i]}',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: Ax.inkSoft,
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w700,
                             ),
@@ -591,12 +592,12 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
           SizedBox(width: 2.w),
           Expanded(
             child: Text(label,
-                style: TextStyle(color: Colors.white, fontSize: 13.sp)),
+                style: TextStyle(color: Ax.ink, fontSize: 13.sp)),
           ),
           Text(
             sum == 0 ? '$v' : '$v · ${(v * 100 / sum).round()}%',
             style: TextStyle(
-              color: Colors.white,
+              color: Ax.ink,
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
@@ -635,7 +636,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               child: Text(
                 L.t('Sessions logged', 'جلسات مسجّلة'),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Ax.ink,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
                 ),
@@ -646,7 +647,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             Text(
               '${_n(p, 'sessionsCur')}',
               style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
               ),
@@ -738,7 +739,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w800,
                   ),
@@ -746,7 +747,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               ),
               Text(
                 L.t('$players players', '$players لاعب'),
-                style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+                style: TextStyle(color: Ax.inkSoft, fontSize: 12.sp),
               ),
             ],
           ),
@@ -780,7 +781,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               Text(
                 L.t('$total actions', '$total إجراء'),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Ax.ink,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -801,13 +802,13 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 2.2.w, vertical: 0.3.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
+                        color: Ax.fill,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
                         '${_n(acts, k)} ${_actionLabel(k)}',
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: Ax.inkSoft,
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -834,7 +835,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -852,7 +853,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
           Text(
             '$orders',
             style: TextStyle(
-              color: Colors.white,
+              color: Ax.ink,
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
             ),

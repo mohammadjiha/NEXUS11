@@ -8,6 +8,7 @@ import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'journey_model.dart';
+import '../../core/design/nexus_athletic.dart';
 
 /// Member journey for the gym owner: how many members are at each stage,
 /// how that moved over the last 30 days, and who is at each stage — with the
@@ -24,9 +25,9 @@ class JourneyBoardScreen extends ConsumerStatefulWidget {
 
 class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
   // The admin area's own dark palette.
-  static const _bg = Color(0xFF0A0A0F);
-  static const _card = Color(0xFF1C1C1E);
-  static const _muted = Colors.white54;
+  static const _bg = Ax.ground;
+  static const _card = Colors.white;
+  static const _muted = Ax.muted;
   static const _wa = Color(0xFF128C7E);
 
   JourneyStage _stage = JourneyStage.attention;
@@ -45,11 +46,11 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Ax.ink),
         title: Text(
           L.t('Member journey', 'رحلة الأعضاء'),
           style: TextStyle(
-            color: Colors.white,
+            color: Ax.ink,
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -59,7 +60,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
           ? _empty()
           : ref.watch(gymJourneyProvider(gymId)).when(
               loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFFFF9500)),
+                child: CircularProgressIndicator(color: Ax.orangeText),
               ),
               error: (e, _) => _message(
                 L.t('Could not load the journey', 'تعذّر تحميل رحلة الأعضاء'),
@@ -246,7 +247,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
             textAlign: TextAlign.center,
             maxLines: 2,
             style: TextStyle(
-              color: Colors.white70,
+              color: Ax.inkSoft,
               fontSize: 10.5.sp,
               fontWeight: FontWeight.w700,
               height: 1.2,
@@ -282,7 +283,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: Colors.white,
+              color: Ax.ink,
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
             ),
@@ -312,13 +313,13 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
           color: on ? c.withValues(alpha: 0.18) : _card,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: on ? c : Colors.white.withValues(alpha: 0.06),
+            color: on ? c : Ax.line,
           ),
         ),
         child: Text(
           '${s.label} · $count',
           style: TextStyle(
-            color: on ? c : Colors.white70,
+            color: on ? c : Ax.inkSoft,
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -350,7 +351,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
                   ),
@@ -392,13 +393,13 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
             Row(
               children: [
                 Icon(Icons.arrow_forward_rounded,
-                    color: Colors.white54, size: 13.sp),
+                    color: Ax.muted, size: 13.sp),
                 SizedBox(width: 1.5.w),
                 Expanded(
                   child: Text(
                     journeyNextStepText(j.next),
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Ax.ink,
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                       height: 1.35,
@@ -423,7 +424,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Icon(Icons.chat_rounded,
-                        color: Colors.white, size: 14.sp),
+                        color: Ax.ink, size: 14.sp),
                   ),
                 ),
               ],

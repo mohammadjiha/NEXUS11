@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Gym-wide attendance report. For a chosen period it shows the total number
 /// of check-ins, how many distinct players attended, and a ranking of players
@@ -28,13 +29,13 @@ class _GymAttendanceReportScreenState
   DateTimeRange? _customRange;
 
   // ── Light palette (matches AppTheme.lightTheme) ──────────────────────────
-  static const _green = Color(0xFF34C759);
-  static const _bg = Color(0xFFF5F5F7);
+  static const _green = Ax.goodText;
+  static const _bg = Ax.ground;
   static const _card = Colors.white;
-  static const _ink = Color(0xFF1C1C1E);
-  static const _ink2 = Color(0xFF6E6E73);
-  static const _ink3 = Color(0xFF8E8E93);
-  static const _line = Color(0xFFE5E5EA);
+  static const _ink = Ax.ink;
+  static const _ink2 = Ax.inkSoft;
+  static const _ink3 = Ax.muted;
+  static const _line = Ax.line;
 
   int _periodDays(_Period p) {
     switch (p) {
@@ -207,7 +208,7 @@ class _GymAttendanceReportScreenState
 
   Widget _rankTile(int rank, String name, int visits) {
     final medal = rank == 1
-        ? const Color(0xFFFFB300) // amber gold (readable on light)
+        ? Ax.warnBg // amber gold (readable on light)
         : rank == 2
             ? const Color(0xFF9E9E9E)
             : rank == 3
@@ -294,7 +295,7 @@ class _GymAttendanceReportScreenState
             ),
             child: Text(label,
                 style: TextStyle(
-                    color: selected ? Colors.white : _ink2,
+                    color: selected ? Ax.ink : _ink2,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700)),
           ),

@@ -65,7 +65,8 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
   /// The coach opens this from their (light, player-style) home; the admin
   /// from the (dark) admin panel. Same screen, same data and writes — only
   /// the palette follows where you came from.
-  bool get _light => widget.coachUid != null;
+  // The admin panel is in the player look too now — one palette for both.
+  bool get _light => true;
   Color get _bg => _light ? Ax.ground : const Color(0xFF0A0A0F);
   Color get _ink => _light ? Ax.ink : Colors.white;
   Color get _muted => _light ? Ax.muted : Colors.white54;

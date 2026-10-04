@@ -8,7 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
-import '../screens/admin_dashboard_screen.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
@@ -144,14 +144,14 @@ class _AdminNotificationsViewState
             margin:
                 EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(3.w),
             ),
             child: TabBar(
               controller: _tab,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
+                color: Ax.line,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               dividerColor: Colors.transparent,
@@ -159,8 +159,8 @@ class _AdminNotificationsViewState
                   fontSize: 13.sp, fontWeight: FontWeight.w700),
               unselectedLabelStyle: TextStyle(
                   fontSize: 13.sp, fontWeight: FontWeight.w600),
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white38,
+              labelColor: Ax.ink,
+              unselectedLabelColor: Ax.muted,
               tabs: [
                 Tab(text: L.t('Broadcast', 'إرسال جماعي')),
                 Tab(
@@ -177,7 +177,7 @@ class _AdminNotificationsViewState
                           padding: EdgeInsets.symmetric(
                               horizontal: 1.5.w, vertical: 0.3.h),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B30),
+                            color: Ax.orange,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -185,7 +185,7 @@ class _AdminNotificationsViewState
                             style: TextStyle(
                                 fontSize: 8.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white),
+                                color: Ax.ink),
                           ),
                         ),
                       ],
@@ -225,27 +225,12 @@ class _AdminNotificationsViewState
         children: [
           Row(
             children: [
-              GestureDetector(
-                onTap: () =>
-                    ref.read(adminBottomNavProvider.notifier).setIndex(0),
-                child: Container(
-                  width: 9.w,
-                  height: 9.w,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white, size: 12.sp),
-                ),
-              ),
-              SizedBox(width: 3.w),
               Text(
                 L.t('Notifications', 'الإشعارات'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: Ax.ink,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -260,9 +245,9 @@ class _AdminNotificationsViewState
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: Colors.white,
         border:
-            Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
+            Border.all(color: Ax.line, width: 0.5),
         borderRadius: BorderRadius.circular(4.5.w),
       ),
       child: Column(
@@ -276,7 +261,7 @@ class _AdminNotificationsViewState
                   width: 8.w,
                   height: 8.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30).withValues(alpha: 0.2),
+                    color: Ax.orange.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   alignment: Alignment.center,
@@ -291,21 +276,21 @@ class _AdminNotificationsViewState
                       style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white),
+                          color: Ax.ink),
                     ),
                     SizedBox(height: 0.2.h),
                     Text(
                       L.t('Send push notifications instantly', 'أرسل إشعارات فورية'),
                       style: TextStyle(
                           fontSize: 12.sp,
-                          color: Colors.white.withValues(alpha: 0.4)),
+                          color: Ax.muted),
                     ),
                   ],
                 )
               ],
             ),
           ),
-          Divider(color: Colors.white.withValues(alpha: 0.07), height: 1),
+          Divider(color: Ax.line, height: 1),
           Padding(
             padding: EdgeInsets.all(4.w),
             child: Column(
@@ -345,14 +330,14 @@ class _AdminNotificationsViewState
                   controller: _titleController,
                   style: TextStyle(
                       fontSize: 12.sp,
-                      color: Colors.white,
+                      color: Ax.ink,
                       fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
                     hintText: L.t('Notification Title', 'عنوان الإشعار'),
                     hintStyle:
-                        TextStyle(color: Colors.white.withValues(alpha: 0.2)),
+                        TextStyle(color: Ax.faint),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: Ax.fill,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
                         borderSide: BorderSide.none),
@@ -363,14 +348,14 @@ class _AdminNotificationsViewState
                 SizedBox(height: 1.h),
                 TextField(
                   controller: _bodyController,
-                  style: TextStyle(fontSize: 11.sp, color: Colors.white),
+                  style: TextStyle(fontSize: 11.sp, color: Ax.ink),
                   maxLines: 3,
                   decoration: InputDecoration(
                     hintText: L.t('Write message...', 'اكتب الرسالة...'),
                     hintStyle:
-                        TextStyle(color: Colors.white.withValues(alpha: 0.2)),
+                        TextStyle(color: Ax.faint),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: Ax.fill,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
                         borderSide: BorderSide.none),
@@ -385,19 +370,19 @@ class _AdminNotificationsViewState
                   child: ElevatedButton(
                     onPressed: _isSending ? null : _send,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3B30),
+                      backgroundColor: Ax.orange,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
                     child: _isSending
                         ? const CircularProgressIndicator(
-                            color: Colors.white)
+                            color: Ax.ink)
                         : Text(
                             L.t('Send Now', 'إرسال الآن'),
                             style: TextStyle(
                                 fontSize: 12.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white),
+                                color: Ax.ink),
                           ),
                   ),
                 ),
@@ -451,22 +436,22 @@ class _AdminNotificationsViewState
               return Container(
                 padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.6.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
+                  color: Ax.orange.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.4)),
+                  border: Border.all(color: Ax.orange.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(u['name'] ?? '',
-                        style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.w600)),
+                        style: TextStyle(color: Ax.ink, fontSize: 10.sp, fontWeight: FontWeight.w600)),
                     SizedBox(width: 1.w),
                     Text('(${u['role']})',
-                        style: TextStyle(color: Colors.white38, fontSize: 9.sp)),
+                        style: TextStyle(color: Ax.muted, fontSize: 9.sp)),
                     SizedBox(width: 1.5.w),
                     GestureDetector(
                       onTap: () => setState(() => _specificUsers.removeWhere((s) => s['uid'] == u['uid'])),
-                      child: const Icon(Icons.close_rounded, color: Colors.white54, size: 14),
+                      child: const Icon(Icons.close_rounded, color: Ax.muted, size: 14),
                     ),
                   ],
                 ),
@@ -479,14 +464,14 @@ class _AdminNotificationsViewState
         // Search field
         TextField(
           controller: _searchCtrl,
-          style: TextStyle(color: Colors.white, fontSize: 12.sp),
+          style: TextStyle(color: Ax.ink, fontSize: 12.sp),
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
             hintText: 'ابحث باسم اللاعب أو الكوتش...',
-            hintStyle: TextStyle(color: Colors.white30, fontSize: 11.sp),
-            prefixIcon: const Icon(Icons.search_rounded, color: Colors.white30, size: 18),
+            hintStyle: TextStyle(color: Ax.muted, fontSize: 11.sp),
+            prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted, size: 18),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.07),
+            fillColor: Ax.fill,
             contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(2.5.w),
@@ -500,9 +485,9 @@ class _AdminNotificationsViewState
           SizedBox(height: 0.5.h),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: Ax.line),
             ),
             child: Column(
               children: filtered.asMap().entries.map((e) {
@@ -520,7 +505,7 @@ class _AdminNotificationsViewState
                     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
                     decoration: BoxDecoration(
                       border: isLast ? null : Border(
-                        bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+                        bottom: BorderSide(color: Ax.line),
                       ),
                     ),
                     child: Row(
@@ -529,8 +514,8 @@ class _AdminNotificationsViewState
                           width: 8.w, height: 8.w,
                           decoration: BoxDecoration(
                             color: u['role'] == 'كوتش'
-                                ? const Color(0xFFFF9500).withValues(alpha: 0.15)
-                                : const Color(0xFF5BA8FF).withValues(alpha: 0.15),
+                                ? Ax.orange.withValues(alpha: 0.15)
+                                : Ax.blue.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
@@ -540,29 +525,29 @@ class _AdminNotificationsViewState
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w700,
                               color: u['role'] == 'كوتش'
-                                  ? const Color(0xFFFF9500)
-                                  : const Color(0xFF5BA8FF),
+                                  ? Ax.orangeText
+                                  : Ax.blueText,
                             ),
                           ),
                         ),
                         SizedBox(width: 3.w),
                         Expanded(
                           child: Text(u['name'] ?? '',
-                              style: TextStyle(color: Colors.white, fontSize: 11.sp, fontWeight: FontWeight.w600)),
+                              style: TextStyle(color: Ax.ink, fontSize: 11.sp, fontWeight: FontWeight.w600)),
                         ),
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
                           decoration: BoxDecoration(
                             color: u['role'] == 'كوتش'
-                                ? const Color(0xFFFF9500).withValues(alpha: 0.15)
-                                : const Color(0xFF5BA8FF).withValues(alpha: 0.15),
+                                ? Ax.orange.withValues(alpha: 0.15)
+                                : Ax.blue.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(u['role'] ?? '',
                               style: TextStyle(
                                 color: u['role'] == 'كوتش'
-                                    ? const Color(0xFFFF9500)
-                                    : const Color(0xFF5BA8FF),
+                                    ? Ax.orangeText
+                                    : Ax.blueText,
                                 fontSize: 8.sp,
                                 fontWeight: FontWeight.w700,
                               )),
@@ -587,7 +572,7 @@ class _AdminNotificationsViewState
         style: TextStyle(
           fontSize: 11.sp,
           fontWeight: FontWeight.w800,
-          color: Colors.white.withValues(alpha: 0.3),
+          color: Ax.muted,
           letterSpacing: 0.4,
         ),
       ),
@@ -603,12 +588,12 @@ class _AdminNotificationsViewState
             EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
           color: isSel
-              ? const Color(0xFFFF3B30)
-              : Colors.white.withValues(alpha: 0.07),
+              ? Ax.orange
+              : Ax.fill,
           border: Border.all(
               color: isSel
-                  ? const Color(0xFFFF3B30)
-                  : Colors.white.withValues(alpha: 0.1)),
+                  ? Ax.orange
+                  : Ax.line),
           borderRadius: BorderRadius.circular(5.w),
         ),
         child: Text(
@@ -616,7 +601,7 @@ class _AdminNotificationsViewState
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w700,
-            color: isSel ? Colors.white : Colors.white.withValues(alpha: 0.6),
+            color: isSel ? Ax.ink : Ax.inkSoft,
           ),
         ),
       ),
@@ -632,12 +617,12 @@ class _AdminNotificationsViewState
             EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
           color: isSel
-              ? Colors.white.withValues(alpha: 0.15)
-              : Colors.white.withValues(alpha: 0.07),
+              ? Ax.line
+              : Ax.fill,
           border: Border.all(
               color: isSel
-                  ? Colors.white.withValues(alpha: 0.2)
-                  : Colors.white.withValues(alpha: 0.08)),
+                  ? Ax.line
+                  : Ax.line),
           borderRadius: BorderRadius.circular(5.w),
         ),
         child: Text(
@@ -645,7 +630,7 @@ class _AdminNotificationsViewState
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w700,
-            color: isSel ? Colors.white : Colors.white.withValues(alpha: 0.45),
+            color: isSel ? Ax.ink : Ax.muted,
           ),
         ),
       ),
@@ -662,28 +647,28 @@ class _AdminNotificationsViewState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: Colors.white,
         title: Text(
           isArabic ? 'حذف الإشعار؟' : 'Delete notification?',
           style: const TextStyle(
-              color: Colors.white, fontWeight: FontWeight.bold),
+              color: Ax.ink, fontWeight: FontWeight.bold),
         ),
         content: Text(
           isArabic
               ? 'بينحذف من سجل الإرسال عندك فقط — اللاعبين اللي وصلهم ما بيتأثروا.'
               : 'Removes it from your sent history only — players who already received it are not affected.',
-          style: const TextStyle(color: Colors.white70),
+          style: const TextStyle(color: Ax.inkSoft),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(isArabic ? 'إلغاء' : 'Cancel',
-                style: const TextStyle(color: Colors.grey)),
+                style: const TextStyle(color: Ax.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(isArabic ? 'حذف' : 'Delete',
-                style: const TextStyle(color: Color(0xFFFF3B30))),
+                style: const TextStyle(color: Ax.danger)),
           ),
         ],
       ),
@@ -708,7 +693,7 @@ class _AdminNotificationsViewState
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: Colors.white.withValues(alpha: 0.4),
+              color: Ax.muted,
               letterSpacing: 0.5,
             ),
           ),
@@ -720,7 +705,7 @@ class _AdminNotificationsViewState
                 padding: EdgeInsets.symmetric(horizontal: 4.5.w),
                 child: Text(L.t('No sent notifications yet.', 'لا توجد إشعارات مرسلة بعد.'),
                     style:
-                        TextStyle(color: Colors.white38, fontSize: 11.sp)),
+                        TextStyle(color: Ax.muted, fontSize: 11.sp)),
               );
             }
             return Column(
@@ -748,9 +733,9 @@ class _AdminNotificationsViewState
                       left: 4.w, right: 4.w, bottom: 0.8.h),
                   padding: EdgeInsets.all(3.w),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: Colors.white,
                     border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.07),
+                        color: Ax.line,
                         width: 0.5),
                     borderRadius: BorderRadius.circular(3.w),
                   ),
@@ -761,7 +746,7 @@ class _AdminNotificationsViewState
                         width: 12.w,
                         height: 12.w,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: Ax.line,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
@@ -778,14 +763,14 @@ class _AdminNotificationsViewState
                               style: TextStyle(
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white),
+                                  color: Ax.ink),
                             ),
                             SizedBox(height: 0.5.h),
                             Text(
                               doc['body'] ?? '',
                               style: TextStyle(
                                   fontSize: 15.sp,
-                                  color: Colors.white.withValues(alpha: 0.35)),
+                                  color: Ax.muted),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -798,13 +783,13 @@ class _AdminNotificationsViewState
                           Text(dateStr,
                               style: TextStyle(
                                   fontSize: 13.sp,
-                                  color: Colors.white.withValues(alpha: 0.2))),
+                                  color: Ax.faint)),
                           SizedBox(height: 1.h),
                           Container(
                             padding: EdgeInsets.symmetric(
                                 horizontal: 3.w, vertical: 0.6.h),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF34C759)
+                              color: Ax.good
                                   .withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(3.w),
                             ),
@@ -813,7 +798,7 @@ class _AdminNotificationsViewState
                               style: TextStyle(
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF34C759)),
+                                  color: Ax.goodText),
                             ),
                           ),
                           SizedBox(height: 0.8.h),
@@ -824,7 +809,7 @@ class _AdminNotificationsViewState
                               padding: EdgeInsets.all(1.w),
                               child: Icon(Icons.delete_outline_rounded,
                                   size: 16.sp,
-                                  color: const Color(0xFFFF3B30)
+                                  color: Ax.danger
                                       .withValues(alpha: 0.7)),
                             ),
                           ),
@@ -860,7 +845,7 @@ class _AdminNotificationsViewState
                 Text(
                   L.t('No messages from Super Admin', 'لا توجد رسائل من السوبر أدمن'),
                   style: TextStyle(
-                      color: Colors.white54,
+                      color: Ax.muted,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600),
                 ),
@@ -868,7 +853,7 @@ class _AdminNotificationsViewState
                 Text(
                   L.t('System messages will appear here', 'ستظهر رسائل النظام هنا'),
                   style: TextStyle(
-                      color: Colors.white30, fontSize: 11.sp),
+                      color: Ax.muted, fontSize: 11.sp),
                 ),
               ],
             ),
@@ -906,12 +891,12 @@ class _AdminNotificationsViewState
                 padding: EdgeInsets.all(5.w),
                 decoration: BoxDecoration(
                   color: isUnread
-                      ? const Color(0xFF5BA8FF).withValues(alpha: 0.08)
-                      : Colors.white.withValues(alpha: 0.04),
+                      ? Ax.blue.withValues(alpha: 0.08)
+                      : Colors.white,
                   border: Border.all(
                     color: isUnread
-                        ? const Color(0xFF5BA8FF).withValues(alpha: 0.25)
-                        : Colors.white.withValues(alpha: 0.07),
+                        ? Ax.blue.withValues(alpha: 0.25)
+                        : Ax.line,
                     width: isUnread ? 1 : 0.5,
                   ),
                   borderRadius: BorderRadius.circular(4.w),
@@ -923,7 +908,7 @@ class _AdminNotificationsViewState
                       width: 14.w,
                       height: 14.w,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF5BA8FF).withValues(alpha: 0.15),
+                        color: Ax.blue.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -942,7 +927,7 @@ class _AdminNotificationsViewState
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF5BA8FF),
+                                  color: Ax.blueText,
                                 ),
                               ),
                               if (isUnread) ...[
@@ -951,7 +936,7 @@ class _AdminNotificationsViewState
                                   width: 2.w,
                                   height: 2.w,
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF5BA8FF),
+                                    color: Ax.blue,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -966,7 +951,7 @@ class _AdminNotificationsViewState
                               fontWeight: isUnread
                                   ? FontWeight.w700
                                   : FontWeight.w600,
-                              color: Colors.white,
+                              color: Ax.ink,
                             ),
                           ),
                           SizedBox(height: 0.5.h),
@@ -974,7 +959,7 @@ class _AdminNotificationsViewState
                             msg['body'] ?? '',
                             style: TextStyle(
                                 fontSize: 14.sp,
-                                color: Colors.white.withValues(alpha: 0.45)),
+                                color: Ax.muted),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -983,13 +968,13 @@ class _AdminNotificationsViewState
                             dateStr,
                             style: TextStyle(
                                 fontSize: 12.sp,
-                                color: Colors.white.withValues(alpha: 0.25)),
+                                color: Ax.faint),
                           ),
                         ],
                       ),
                     ),
                     Icon(Icons.chevron_right_rounded,
-                        color: Colors.white30, size: 18.sp),
+                        color: Ax.muted, size: 18.sp),
                   ],
                 ),
               ),
@@ -1000,7 +985,7 @@ class _AdminNotificationsViewState
       loading: () => const SkeletonListPage(count: 6),
       error: (e, _) => Center(
           child: Text('error_with_detail'.trP(context, {'e': e}),
-              style: const TextStyle(color: Colors.white54))),
+              style: const TextStyle(color: Ax.muted))),
     );
   }
 }
@@ -1023,7 +1008,7 @@ class _MessageDetailSheet extends StatelessWidget {
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
       ),
       child: Column(
@@ -1036,7 +1021,7 @@ class _MessageDetailSheet extends StatelessWidget {
               height: 4,
               margin: EdgeInsets.only(bottom: 2.h),
               decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: Ax.fill,
                   borderRadius: BorderRadius.circular(10)),
             ),
           ),
@@ -1051,11 +1036,11 @@ class _MessageDetailSheet extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF5BA8FF))),
+                          color: Ax.blueText)),
                   Text(dateStr,
                       style: TextStyle(
                           fontSize: 11.sp,
-                          color: Colors.white.withValues(alpha: 0.3))),
+                          color: Ax.muted)),
                 ],
               ),
             ],
@@ -1064,7 +1049,7 @@ class _MessageDetailSheet extends StatelessWidget {
           Text(
             msg['title'] ?? '',
             style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 19.sp,
                 fontWeight: FontWeight.w800),
           ),
@@ -1072,7 +1057,7 @@ class _MessageDetailSheet extends StatelessWidget {
           Text(
             msg['body'] ?? '',
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7), fontSize: 15.sp, height: 1.5),
+                color: Ax.inkSoft, fontSize: 15.sp, height: 1.5),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 class AdminSubscriptionPlansView extends ConsumerStatefulWidget {
   final String gymId;
@@ -37,23 +38,23 @@ class _AdminSubscriptionPlansViewState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: Colors.white,
         title: Text(L.t('Delete Plan', 'حذف الخطة'),
             style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w700)),
         content: Text(L.t('Delete "$planName"? This won\'t affect existing subscriptions.', 'حذف "$planName"؟ لن يؤثر هذا على الاشتراكات الحالية.'),
-            style: TextStyle(color: Colors.white70, fontSize: 11.sp)),
+            style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(L.t('Cancel', 'إلغاء'),
-                  style: const TextStyle(color: Colors.white54))),
+                  style: const TextStyle(color: Ax.muted))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L.t('Delete', 'حذف'),
-                  style: const TextStyle(color: Color(0xFFFF3B30)))),
+                  style: const TextStyle(color: Ax.danger))),
         ],
       ),
     );
@@ -65,7 +66,7 @@ class _AdminSubscriptionPlansViewState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(L.t('Plan deleted', 'تم حذف الخطة')),
-              backgroundColor: const Color(0xFF1C1C1E)),
+              backgroundColor: Ax.ink),
         );
       }
     } catch (e) {
@@ -73,7 +74,7 @@ class _AdminSubscriptionPlansViewState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text('Error: $e'),
-              backgroundColor: const Color(0xFF1C1C1E)),
+              backgroundColor: Ax.ink),
         );
       }
     }
@@ -85,14 +86,14 @@ class _AdminSubscriptionPlansViewState
         ref.watch(subscriptionPlansProvider(widget.gymId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0F),
+        backgroundColor: Ax.ground,
         surfaceTintColor: Colors.transparent,
         leading: AppBackButton(onPressed: () => Navigator.pop(context)),
         title: Text(L.t('Subscription Plans', 'خطط الاشتراك'),
             style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700)),
         actions: [
@@ -101,11 +102,11 @@ class _AdminSubscriptionPlansViewState
             icon: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
+                color: Ax.orange.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.add_rounded,
-                  color: Color(0xFFFF3B30), size: 20),
+                  color: Ax.orangeText, size: 20),
             ),
           ),
         ],
@@ -114,7 +115,7 @@ class _AdminSubscriptionPlansViewState
         loading: () => const SkeletonListPage(count: 6),
         error: (e, _) => Center(
             child: Text('Error: $e',
-                style: const TextStyle(color: Colors.white54))),
+                style: const TextStyle(color: Ax.muted))),
         data: (plans) {
           if (plans.isEmpty) {
             return Center(
@@ -122,15 +123,15 @@ class _AdminSubscriptionPlansViewState
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.card_membership_rounded,
-                      color: Colors.white24, size: 32.sp),
+                      color: Ax.faint, size: 32.sp),
                   SizedBox(height: 2.h),
                   Text(L.t('No plans yet', 'لا توجد خطط بعد'),
                       style: TextStyle(
-                          color: Colors.white38, fontSize: 13.sp)),
+                          color: Ax.muted, fontSize: 13.sp)),
                   SizedBox(height: 1.h),
                   Text(L.t('Tap + to add your first subscription plan', 'اضغط + لإضافة أول خطة اشتراك'),
                       style: TextStyle(
-                          color: Colors.white24, fontSize: 10.sp)),
+                          color: Ax.faint, fontSize: 10.sp)),
                 ],
               ),
             );
@@ -152,10 +153,10 @@ class _AdminSubscriptionPlansViewState
                 margin: EdgeInsets.only(bottom: 2.h),
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(4.w),
                   border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08)),
+                      color: Ax.line),
                 ),
                 child: Row(
                   children: [
@@ -163,11 +164,11 @@ class _AdminSubscriptionPlansViewState
                       width: 16.w,
                       height: 16.w,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
+                        color: Ax.orange.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4.w),
                       ),
                       child: const Icon(Icons.card_membership_rounded,
-                          color: Color(0xFFFF3B30), size: 30),
+                          color: Ax.orangeText, size: 30),
                     ),
                     SizedBox(width: 4.w),
                     Expanded(
@@ -176,7 +177,7 @@ class _AdminSubscriptionPlansViewState
                         children: [
                           Text(name,
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: Ax.ink,
                                   fontSize: 17.sp,
                                   fontWeight: FontWeight.w700)),
                           SizedBox(height: 0.4.h),
@@ -185,10 +186,10 @@ class _AdminSubscriptionPlansViewState
                             runSpacing: 0.5.h,
                             children: [
                               _chip(Icons.calendar_today_rounded,
-                                  durationLabel, const Color(0xFF5BA8FF)),
+                                  durationLabel, Ax.blue),
                               _chip(Icons.payments_rounded,
                                   '${price.toStringAsFixed(0)} JD',
-                                  const Color(0xFF34C759)),
+                                  Ax.good),
                             ],
                           ),
                         ],
@@ -200,12 +201,12 @@ class _AdminSubscriptionPlansViewState
                           onPressed: () =>
                               _showAddPlanSheet(existing: plan),
                           icon: const Icon(Icons.edit_rounded,
-                              color: Colors.white38, size: 26),
+                              color: Ax.muted, size: 26),
                         ),
                         IconButton(
                           onPressed: () => _deletePlan(planId, name),
                           icon: const Icon(Icons.delete_outline_rounded,
-                              color: Color(0xFFFF3B30), size: 26),
+                              color: Ax.danger, size: 26),
                         ),
                       ],
                     ),
@@ -218,13 +219,13 @@ class _AdminSubscriptionPlansViewState
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddPlanSheet(),
-        backgroundColor: const Color(0xFFFF3B30),
+        backgroundColor: Ax.orange,
         label: Text(L.t('Add Plan', 'إضافة خطة'),
             style: TextStyle(
-                color: Colors.white,
+                color: Ax.ink,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700)),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        icon: const Icon(Icons.add_rounded, color: Ax.ink),
       ),
     );
   }
@@ -288,7 +289,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(L.t('Plan name is required', 'اسم الخطة مطلوب')),
-            backgroundColor: const Color(0xFF1C1C1E)),
+            backgroundColor: Ax.ink),
       );
       return;
     }
@@ -316,7 +317,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text('Error: $e'),
-              backgroundColor: const Color(0xFF1C1C1E)),
+              backgroundColor: Ax.ink),
         );
       }
     } finally {
@@ -351,7 +352,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
           bottom: MediaQuery.of(context).viewInsets.bottom +
               MediaQuery.of(context).viewPadding.bottom),
       decoration: const BoxDecoration(
-        color: Color(0xFF1C1C1E),
+        color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Padding(
@@ -366,13 +367,13 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Ax.fill,
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
             Text(isEdit ? L.t('Edit Plan', 'تعديل الخطة') : L.t('New Plan', 'خطة جديدة'),
                 style: TextStyle(
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 2.5.h),
@@ -402,13 +403,13 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                         horizontal: 4.5.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
                       color: selected
-                          ? const Color(0xFFFF3B30)
-                          : Colors.white.withValues(alpha: 0.07),
+                          ? Ax.orange
+                          : Ax.fill,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                           color: selected
-                              ? const Color(0xFFFF3B30)
-                              : Colors.white24),
+                              ? Ax.orange
+                              : Ax.line),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -416,7 +417,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                         Text(
                           label,
                           style: TextStyle(
-                              color: Colors.white,
+                              color: Ax.ink,
                               fontSize: 14.sp,
                               fontWeight: selected
                                   ? FontWeight.w700
@@ -427,8 +428,8 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                             L.t('$d days', '$d يوم'),
                             style: TextStyle(
                                 color: selected
-                                    ? Colors.white70
-                                    : Colors.white38,
+                                    ? Ax.inkSoft
+                                    : Ax.muted,
                                 fontSize: 12.sp),
                           ),
                       ],
@@ -443,7 +444,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
               height: 7.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF3B30),
+                  backgroundColor: Ax.orange,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w)),
                 ),
@@ -453,10 +454,10 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2))
+                            color: Ax.ink, strokeWidth: 2))
                     : Text(isEdit ? L.t('Save Changes', 'حفظ التغييرات') : L.t('Create Plan', 'إنشاء الخطة'),
                         style: TextStyle(
-                            color: Colors.white,
+                            color: Ax.ink,
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700)),
               ),
@@ -469,7 +470,7 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
 
   Widget _label(String text) => Text(text,
       style: TextStyle(
-          color: Colors.white60,
+          color: Ax.muted,
           fontSize: 14.sp,
           fontWeight: FontWeight.w600));
 
@@ -478,12 +479,12 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: type,
-      style: TextStyle(color: Colors.white, fontSize: 16.sp),
+      style: TextStyle(color: Ax.ink, fontSize: 16.sp),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.white38, fontSize: 14.sp),
+        hintStyle: TextStyle(color: Ax.muted, fontSize: 14.sp),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.07),
+        fillColor: Ax.fill,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(3.w),
           borderSide: BorderSide.none,
