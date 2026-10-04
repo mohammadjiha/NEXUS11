@@ -1,1326 +1,879 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../spotter/spotter_widgets.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import '../../providers/notifications_provider.dart';
 import '../widgets/coach_priority_list.dart';
 import 'coach_broadcast_screen.dart';
-import '../../../spotter/spotter_widgets.dart';
+import 'coach_dashboard_screen.dart' show coachBottomNavProvider;
+import 'notifications_sheet.dart';
 
-class CoachHomeView extends ConsumerStatefulWidget {
+// ─────────────────────────────────────────────────────────────────────────────
+// The coach's home — in the player's «clean athletic» look.
+//
+// What a coach opens the app to do, top to bottom:
+//
+//   header       who I am · today's date · the bell (what I RECEIVED)
+//   hero         my players today: how many, who came, who needs me
+//   «شو بدك تعمل؟»  every action as a big labelled tile — no hidden links
+//   priorities   who to deal with today, with the reason
+//   spotting     am I taking spot requests
+//   my players   the first five, «الكل» opens the players tab
+//
+// UX changes, and why:
+//   • The bell used to open the history of notifications the coach had SENT.
+//     A bell everywhere means "what came to me" — it now opens the coach's
+//     received notifications (spot requests, support replies…) with an unread
+//     count. The sent history is one tap away inside «رسالة للاعب».
+//   • Three different ways to send a message (an inline form at the very
+//     bottom, the bell screen, an alert card) are now two clearly named
+//     tiles: «رسالة للاعب» (one player or all, opens a sheet) and «تنبيه
+//     لكل لاعبيّ» (push with sound).
+//   • Section links that looked tappable but weren't ("كل اللاعبين ←",
+//     "السجل ←") now go somewhere.
+//   • The gym's raw id under the name is gone.
+//
+// Every destination and every write is the one it was: the check-in screen,
+// /coach_templates, CoachBroadcastScreen, /coach_player_detail,
+// /members_management, /coach_notifications, and
+// coachRepository.sendQuickNotification with the same fields.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class CoachHomeView extends ConsumerWidget {
   const CoachHomeView({super.key});
 
   @override
-  ConsumerState<CoachHomeView> createState() => _CoachHomeViewState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+    final firstName = (me?.firstName ?? '').trim();
+
+    return ColoredBox(
+      color: Ax.ground,
+      child: Column(
+        children: [
+          _Header(me: me, firstName: firstName),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                NxSpace.gutter,
+                NxSpace.md,
+                NxSpace.gutter,
+                14.h, // clears the floating tab bar
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _TodayHero(me: me),
+                  SizedBox(height: NxSpace.xl),
+
+                  Text(L.t('What do you want to do?', 'شو بدك تعمل؟'), style: Ax.title),
+                  SizedBox(height: NxSpace.sm),
+                  _ActionGrid(me: me),
+                  SizedBox(height: NxSpace.xl),
+
+                  Text(L.t("Today's priorities", 'أولويات اليوم'), style: Ax.title),
+                  SizedBox(height: NxSpace.xxs),
+                  Text(
+                    L.t('Who needs you today, and why — tap a name to open them.',
+                        'مين محتاجك اليوم وليش — اكبس على الاسم لتفتحه.'),
+                    style: Ax.caption,
+                  ),
+                  SizedBox(height: NxSpace.sm),
+                  const CoachPriorityList(),
+                  SizedBox(height: NxSpace.lg),
+
+                  const SpotAvailabilityCard(),
+                  SizedBox(height: NxSpace.xl),
+
+                  _SectionHeader(
+                    title: L.t('My players', 'لاعبيني'),
+                    link: L.t('All', 'الكل'),
+                    onTap: () => ref.read(coachBottomNavProvider.notifier).setIndex(1),
+                  ),
+                  SizedBox(height: NxSpace.sm),
+                  const _PlayersPreview(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
-  final _notificationTitleCtrl = TextEditingController();
-  final _notificationBodyCtrl = TextEditingController();
-  final _playerSearchCtrl = TextEditingController();
-  String? _selectedPlayerUid;
-  String _selectedType = 'coach_feedback';
-  bool _isSendingNotification = false;
-  String _playerSearchQuery = '';
+// ── Header ──────────────────────────────────────────────────────────────────
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.me, required this.firstName});
+  final UserModel? me;
+  final String firstName;
 
   @override
-  void dispose() {
-    _notificationTitleCtrl.dispose();
-    _notificationBodyCtrl.dispose();
-    _playerSearchCtrl.dispose();
-    super.dispose();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final initials = firstName.isEmpty ? '' : firstName[0].toUpperCase();
+    final unread = ref.watch(unreadNotificationsCountProvider);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.gutter,
+          MediaQuery.paddingOf(context).top + NxSpace.sm,
+          NxSpace.gutter,
+          NxSpace.lg,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(NxRadius.sheet),
+            bottomEnd: Radius.circular(NxRadius.sheet),
+          ),
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Row(
+          children: [
+            // Avatar + greeting → the coach's own profile.
+            Expanded(
+              child: Pressable(
+                onTap: () => context.push('/profile'),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: SweepGradient(colors: [Ax.orange, Ax.blue, Ax.orange]),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: ClipOval(
+                          child: SizedBox(
+                            width: 13.w,
+                            height: 13.w,
+                            child: UserAvatar(
+                              size: 13.w,
+                              shape: BoxShape.rectangle,
+                              photoUrl: me?.photoUrl,
+                              avatarId: me?.avatarId,
+                              initials: initials,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: NxSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            dashboardDateLabel(DateTime.now(), isAr),
+                            style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              firstName.isEmpty
+                                  ? L.t('Hello, coach', 'مرحباً كوتش')
+                                  : L.t('Hello, coach $firstName', 'مرحباً كوتش $firstName'),
+                              style: NxType.display.copyWith(color: Ax.ink),
+                            ),
+                          ),
+                          SizedBox(height: NxSpace.xxs),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+                            decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.pillAll),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.sports_rounded, size: NxIconSize.xs, color: Ax.orangeText),
+                              SizedBox(width: NxSpace.xxs),
+                              Text(L.t('Coach', 'مدرّب'),
+                                  style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.orangeText)),
+                            ]),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(width: NxSpace.xs),
+            // The bell: what came TO the coach.
+            Pressable(
+              onTap: () => showModalBottomSheet<void>(
+                useSafeArea: true,
+                context: context,
+                backgroundColor: Colors.white,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                builder: (_) => const NotificationsSheet(),
+              ),
+              child: Container(
+                width: 11.5.w,
+                height: 11.5.w,
+                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(Icons.notifications_none_rounded, color: Ax.ink, size: NxIconSize.md),
+                    if (unread > 0)
+                      PositionedDirectional(
+                        top: -NxSpace.xxs,
+                        end: -NxSpace.xxs,
+                        child: Container(
+                          constraints: BoxConstraints(minWidth: 6.2.w),
+                          height: 6.2.w,
+                          padding: EdgeInsets.symmetric(horizontal: 1.2.w),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Ax.orange,
+                            borderRadius: NxRadius.pillAll,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Text(
+                            unread > 9 ? '9+' : '$unread',
+                            strutStyle: StrutStyle(
+                              fontSize: 13.sp,
+                              height: 1,
+                              forceStrutHeight: true,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.ink,
+                              height: 1,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
+
+// ── Hero: my players today ──────────────────────────────────────────────────
+
+/// Same three counts the old blue card had, plus today's check-ins — each
+/// one now a door: players → the players tab, came → the check-in screen.
+class _TodayHero extends ConsumerWidget {
+  const _TodayHero({required this.me});
+  final UserModel? me;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final players = ref.watch(coachMembersProvider).asData?.value ?? const <UserModel>[];
+    final attention = players.where(_needsAttention).length;
+    final mine = players.map((p) => p.uid).toSet();
+    final checkins = ref.watch(todayCheckInsProvider(me?.gymId ?? '')).asData?.value ?? const [];
+    final came = checkins.where((c) => mine.contains(c['playerUid'] as String? ?? '')).length;
+
+    void toPlayers() => ref.read(coachBottomNavProvider.notifier).setIndex(1);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(NxSpace.lg),
+      decoration: BoxDecoration(
+        color: Ax.hero,
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L.t('Your players today', 'لاعبينك اليوم'),
+              style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis)),
+          SizedBox(height: NxSpace.xxs),
+          Text(
+            attention == 0
+                ? L.t('All good — nobody is waiting on you.', 'كله تمام — ما في حدا مستنّيك.')
+                : L.t('$attention need your attention', '$attention بحاجة انتباهك'),
+            style: NxType.title.copyWith(color: Colors.white),
+          ),
+          SizedBox(height: NxSpace.lg),
+          Row(
+            children: [
+              _heroStat('${players.length}', L.t('Players', 'لاعب'), toPlayers),
+              _divider(),
+              _heroStat('$came', L.t('Came today', 'حضروا اليوم'), () => _openCheckin(context, me)),
+              _divider(),
+              _heroStat('$attention', L.t('Need you', 'بحاجتك'), toPlayers,
+                  color: attention > 0 ? Ax.orange : Colors.white),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _divider() => Container(
+        width: 1,
+        height: 5.h,
+        margin: EdgeInsets.symmetric(horizontal: NxSpace.xs),
+        color: Colors.white.withValues(alpha: 0.12),
+      );
+
+  Widget _heroStat(String value, String label, VoidCallback onTap, {Color color = Colors.white}) {
+    return Expanded(
+      child: Pressable(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value, style: NxType.numeral.copyWith(color: color, height: 1)),
+            SizedBox(height: NxSpace.xxs),
+            Row(children: [
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis)),
+              ),
+              SizedBox(width: NxSpace.xxs * 0.5),
+              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.7, color: Ax.onHeroMuted),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── «شو بدك تعمل؟» ──────────────────────────────────────────────────────────
+
+class _ActionGrid extends ConsumerWidget {
+  const _ActionGrid({required this.me});
+  final UserModel? me;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tiles = <Widget>[
+      _ActionTile(
+        icon: Icons.how_to_reg_rounded,
+        color: Ax.good,
+        bg: Ax.goodBg,
+        title: L.t("Today's check-in", 'حضور اليوم'),
+        hint: L.t('Who came today', 'مين إجا اليوم'),
+        onTap: () => _openCheckin(context, me),
+      ),
+      _ActionTile(
+        icon: Icons.send_rounded,
+        color: Ax.blueText,
+        bg: Ax.blueBg,
+        title: L.t('Message a player', 'رسالة للاعب'),
+        hint: L.t('To one player or all', 'للاعب واحد أو للكل'),
+        onTap: () => showQuickSendSheet(context),
+      ),
+      _ActionTile(
+        icon: Icons.campaign_rounded,
+        color: Ax.orangeText,
+        bg: Ax.orangeBg,
+        title: L.t('Alert all players', 'تنبيه لكل لاعبيّ'),
+        hint: L.t('Push with sound', 'إشعار بصوت'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const CoachBroadcastScreen()),
+        ),
+      ),
+      _ActionTile(
+        icon: Icons.fitness_center_rounded,
+        color: Ax.ink,
+        bg: Ax.fill,
+        title: L.t('My templates', 'قوالبي'),
+        hint: L.t('Ready workouts to send', 'تمارين جاهزة تبعتها'),
+        onTap: () => context.push('/coach_templates'),
+      ),
+      _ActionTile(
+        icon: Icons.manage_accounts_rounded,
+        color: Ax.inkSoft,
+        bg: Ax.fill,
+        title: L.t('Manage players', 'إدارة اللاعبين'),
+        hint: L.t('Add or remove', 'إضافة أو إزالة'),
+        onTap: () => context.push('/members_management'),
+      ),
+      _ActionTile(
+        icon: Icons.history_rounded,
+        color: Ax.inkSoft,
+        bg: Ax.fill,
+        title: L.t('What I sent', 'شو بعتت'),
+        hint: L.t('Messages history', 'سجل رسائلك'),
+        onTap: () => context.push('/coach_notifications'),
+      ),
+    ];
+
+    // Two columns, three rows — big targets, every one named.
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) SizedBox(height: NxSpace.sm),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[i]),
+                SizedBox(width: NxSpace.sm),
+                Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox()),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.title,
+    required this.hint,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String title;
+  final String hint;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final userModel = ref.watch(currentUserModelProvider).asData?.value;
-    final firstName = userModel?.firstName ?? 'coach_label'.tr(context);
-    final gymId = userModel?.gymId ?? 'your_gym_label'.tr(context);
-
-    return SafeArea(
-      child: Column(
-        children: [
-          _buildTopbar(context, firstName, gymId, userModel),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: 12.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHero(firstName, context),
-                  _buildCheckinCard(context, userModel),
-                  _buildTemplatesCard(context),
-                  _buildBroadcastCard(context),
-                  // Today's priorities: who needs the coach today, ranked,
-                  // with the reasons and a chat / WhatsApp button beside each.
-                  _buildSectionHeader(
-                    L.t('🎯 Today\'s priorities', '🎯 أولويات اليوم'),
-                    color: const Color(0xFFFF3B30),
-                  ),
-                  const CoachPriorityList(),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w),
-                    child: const SpotAvailabilityCard(dark: true),
-                  ),
-                  _buildSectionHeader(
-                    'coach_all_my_players'.tr(context),
-                    linkText: 'see_all_arrow'.tr(context),
-                  ),
-                  _buildFirebaseAllPlayers(context),
-                  _buildSectionHeader(
-                    'coach_quick_notification'.tr(context),
-                    linkText: 'history_arrow'.tr(context),
-                  ),
-                  _buildFirebaseQuickNotification(context),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopbar(BuildContext context, String firstName, String gymId,
-      UserModel? userModel) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                gymId,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: const Color(0xFF8E8E93),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                'Coach $firstName 👨‍💼',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              _buildTopBtn(
-                icon: Icons.notifications_none_rounded,
-                hasBadge: true,
-                onTap: () => context.push('/coach_notifications'),
-              ),
-              SizedBox(width: 2.w),
-              // The coach's own face, not a "..." glyph.
-              //
-              // This opens /profile, but an overflow icon promises a MENU —
-              // more options, appearing where you tapped. It delivered a
-              // whole screen instead, so the one control that leads to your
-              // own account was the one control that lied about where it
-              // goes. An avatar cannot be misread: every app puts the
-              // account behind it.
-              //
-              // Route is /profile, not /profile_settings: the profile screen
-              // carries the avatar picker and its own gear opens settings,
-              // so nothing is lost and the photo is gained.
-              _buildAvatarBtn(
-                userModel: userModel,
-                firstName: firstName,
-                onTap: () => context.push('/profile'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The avatar button that opens the coach's own profile.
-  ///
-  /// Same 10.w circle and hairline border as [_buildTopBtn] so the two sit
-  /// as a pair, with the photo filling it instead of a glyph. Falls back to
-  /// the first letter of the name when there is no photo or avatar, which is
-  /// still more obviously "you" than three dots.
-  Widget _buildAvatarBtn({
-    required UserModel? userModel,
-    required String firstName,
-    required VoidCallback onTap,
-  }) {
-    final initials =
-        firstName.trim().isEmpty ? '' : firstName.trim()[0].toUpperCase();
     return Pressable(
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       child: Container(
-        width: 10.w,
-        height: 10.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
-        // shape: rectangle — UserAvatar is already inside this circular
-        // border, and a circle within a circle clips twice and renders
-        // smaller than the space it was given.
-        child: ClipOval(
-          child: UserAvatar(
-            size: 10.w,
-            photoUrl: userModel?.photoUrl,
-            avatarId: userModel?.avatarId,
-            initials: initials,
-            shape: BoxShape.rectangle,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBtn({
-    required IconData icon,
-    bool hasBadge = false,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 10.w,
-        height: 10.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(icon, size: 16.sp, color: const Color(0xFF1C1C1E)),
-            if (hasBadge)
-              PositionedDirectional(
-                top: 2.w,
-                end: 2.5.w,
-                child: Container(
-                  width: 2.w,
-                  height: 2.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFF5F5F7),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCheckinCard(BuildContext context, UserModel? userModel) {
-    final gymId  = userModel?.gymId  ?? '';
-    final coachUid = userModel?.uid ?? '';
-
-    final checkinsAsync = ref.watch(todayCheckInsProvider(gymId));
-    final allCheckins = checkinsAsync.asData?.value ?? [];
-
-    final coachPlayerUids = (ref.watch(coachMembersProvider).asData?.value ?? [])
-        .map((p) => p.uid)
-        .toSet();
-
-    final myCheckins = allCheckins
-        .where((c) => coachPlayerUids.contains(c['playerUid'] as String? ?? ''))
-        .length;
-
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AdminCheckinView(
-            gymId: gymId,
-            adminUid: coachUid,
-            coachUid: coachUid,
-          ),
-        ),
-      ),
-      child: Container(
-        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: const Color(0xFF34C759).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFF34C759).withValues(alpha: 0.3)),
-        ),
-        child: Row(
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: Ax.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF34C759).withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.how_to_reg_rounded,
-                  color: Color(0xFF34C759), size: 22),
+              width: 11.w,
+              height: 11.w,
+              decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
+              child: Icon(icon, color: color, size: NxIconSize.md),
             ),
-            SizedBox(width: 3.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L.t("Today's Check-in", 'حضور اليوم'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E),
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    L.t(
-                        '$myCheckins of ${coachPlayerUids.length} players checked in',
-                        'حضر $myCheckins من ${coachPlayerUids.length} لاعب'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
-                        fontSize: 11.sp),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: const Color(0xFF34C759), size: 14.sp),
+            SizedBox(height: NxSpace.sm),
+            Text(title, style: Ax.heading),
+            SizedBox(height: NxSpace.xxs * 0.5),
+            Text(hint, style: Ax.caption),
           ],
         ),
       ),
     );
   }
+}
 
-  // Quick access to the coach's saved workout templates (view / rename /
-  // delete / send to a group), opened as its own screen.
-  Widget _buildTemplatesCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () => context.push('/coach_templates'),
-      child: Container(
-        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFF9500).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFFFF9500).withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF9500).withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.fitness_center_rounded,
-                  color: Color(0xFFFF9500), size: 22),
-            ),
-            SizedBox(width: 3.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L.t('My Templates', 'قوالبي'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E),
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    L.t('Ready-made workout templates — preview, edit & send to a group',
-                        'قوالب التمارين الجاهزة — عاين، عدّل، وأرسل لمجموعة'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
-                        fontSize: 11.sp),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: const Color(0xFFFF9500), size: 14.sp),
-          ],
-        ),
-      ),
-    );
-  }
+void _openCheckin(BuildContext context, UserModel? me) {
+  final gymId = me?.gymId ?? '';
+  final uid = me?.uid ?? '';
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AdminCheckinView(gymId: gymId, adminUid: uid, coachUid: uid),
+    ),
+  );
+}
 
-  // Sends a push alert (with sound) to the coach's assigned players.
-  Widget _buildBroadcastCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const CoachBroadcastScreen()),
-      ),
-      child: Container(
-        margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-        padding: EdgeInsets.all(4.w),
-        decoration: BoxDecoration(
-          color: const Color(0xFF007AFF).withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: const Color(0xFF007AFF).withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF007AFF).withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.notifications_active_rounded,
-                  color: Color(0xFF007AFF), size: 22),
-            ),
-            SizedBox(width: 3.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L.t('Alert my Players', 'تنبيه لاعبيّ'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E),
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    L.t('Send a push notification with sound',
-                        'أرسل إشعاراً على أجهزتهم مع صوت'),
-                    style: TextStyle(
-                        color: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
-                        fontSize: 11.sp),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: const Color(0xFF007AFF), size: 14.sp),
-          ],
-        ),
-      ),
-    );
-  }
+// ── Section header ──────────────────────────────────────────────────────────
 
-  Widget _buildHero(String firstName, BuildContext context) {
-    final players =
-        ref.watch(coachMembersProvider).asData?.value ?? const <UserModel>[];
-    final attention = players.where(_needsAttentionPlayer).length;
-    final active = players.where((player) => !_isExpiredPlayer(player)).length;
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.link, required this.onTap});
+  final String title;
+  final String link;
+  final VoidCallback onTap;
 
-    return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-      padding: EdgeInsets.all(4.5.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF007AFF),
-        borderRadius: BorderRadius.circular(5.w),
-      ),
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            end: -8.w,
-            top: -8.w,
-            child: Container(
-              width: 25.w,
-              height: 25.w,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'coach_today'.tr(context),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  letterSpacing: 0.7,
-                ),
-              ),
-              SizedBox(height: 0.5.h),
-              Text(
-                L.t('Good morning, $firstName! ☀️',
-                    'صباح الخير، $firstName! ☀️'),
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              SizedBox(height: 0.2.h),
-              Text(
-                L.t('$attention players need your attention today',
-                    '$attention لاعب يحتاجون انتباهك اليوم'),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: Colors.white.withValues(alpha: 0.45),
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: _buildHeroStat(
-                      '${players.length}',
-                      'coach_my_players'.tr(context),
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildHeroStat(
-                      '$active',
-                      'coach_active'.tr(context),
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildHeroStat(
-                      '$attention',
-                      'coach_attention'.tr(context),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroStat(String val, String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       children: [
-        Text(
-          val,
-          style: TextStyle(
-            fontSize: 24.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            height: 1,
-          ),
-        ),
-        SizedBox(height: 0.5.h),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.4),
-            letterSpacing: 0.3,
+        Expanded(child: Text(title, style: Ax.title)),
+        Pressable(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(link, style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+              SizedBox(width: NxSpace.xxs * 0.5),
+              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.blueText),
+            ]),
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildSectionHeader(
-    String title, {
-    String? linkText,
-    Color color = const Color(0xFF8E8E93),
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: color,
-              letterSpacing: 0.5,
-            ),
-          ),
-          if (linkText != null)
-            Text(
-              linkText,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF007AFF),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+// ── My players (first five) ─────────────────────────────────────────────────
 
-  Widget _buildFirebaseAllPlayers(BuildContext context) {
-    final playersAsync = ref.watch(coachMembersProvider);
-    return playersAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
-        child: Text('${'error_prefix'.tr(context)} $error'),
-      ),
-      data: (players) {
-        if (players.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-            child: _emptyState('coach_assigned_will_appear'.tr(context)),
-          );
-        }
-        return Padding(
-          padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-          child: Column(
-            children: [
-              ...players
-                  .take(5)
-                  .map(
-                    (player) => Padding(
-                      padding: EdgeInsets.only(bottom: 1.h),
-                      child: _buildFirebasePlayerCard(context, player),
-                    ),
-                  ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+class _PlayersPreview extends ConsumerWidget {
+  const _PlayersPreview();
 
-  Widget _buildFirebasePlayerCard(BuildContext context, UserModel player) {
-    final status = _playerStatus(player);
-    return _buildPlayerCard(
-      context: context,
-      avatar: _initials(player),
-      bg: status.bg,
-      name: _displayName(player),
-      meta: _playerMeta(player),
-      badge: status.label,
-      badgeColor: status.color,
-      borderColor: status.color,
-      player: player,
-    );
-  }
-
-  // ignore: unused_element
-  Widget _buildNeedsAttention(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-      child: Column(
-        children: [
-          _buildPlayerCard(
-            context: context,
-            avatar: '😴',
-            bg: const Color(0xFFFFF0F0),
-            name: 'Yusuf Ibrahim',
-            meta: 'Missed 3 sessions · Nutrition 34%',
-            badge: 'Alert 🚨',
-            badgeColor: const Color(0xFFFF3B30),
-            borderColor: const Color(0xFFFF3B30),
-            progressRows: [
-              _buildProgressRow('Sessions', 28, '2/7', const Color(0xFFFF3B30)),
-              _buildProgressRow(
-                'Nutrition',
-                34,
-                '34%',
-                const Color(0xFFFF9500),
-              ),
-            ],
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref.watch(coachMembersProvider).when(
+          loading: () => Padding(
+            padding: EdgeInsets.all(NxSpace.lg),
+            child: const Center(child: CircularProgressIndicator(color: Ax.orange)),
           ),
-          SizedBox(height: 1.h),
-          _buildPlayerCard(
-            context: context,
-            avatar: '🏋️',
-            bg: const Color(0xFFFFF8E8),
-            name: 'Khalid Nasser',
-            meta: 'Subscription expires in 3 days',
-            badge: 'Expiring ⚠️',
-            badgeColor: const Color(0xFFFF9500),
-            borderColor: const Color(0xFFFF9500),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ignore: unused_element
-  Widget _buildAllPlayers(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-      child: Column(
-        children: [
-          _buildPlayerCard(
-            context: context,
-            avatar: '💪',
-            bg: const Color(0xFFE8FFF0),
-            name: 'Ahmad Bsharat',
-            meta: 'Push Day · Recovery 84% ✓',
-            badge: 'On Track ✓',
-            badgeColor: const Color(0xFF1A7A30),
-            borderColor: const Color(0xFF34C759),
-            isOnline: true,
-          ),
-          SizedBox(height: 1.h),
-          _buildPlayerCard(
-            context: context,
-            avatar: '🏆',
-            bg: const Color(0xFFFFF8E8),
-            name: 'Omar Al-Rashid',
-            meta: 'New PR! Bench 110 kg 🏆',
-            badge: 'PR Day 🏆',
-            badgeColor: const Color(0xFFB07D10),
-            borderColor: const Color(0xFF34C759),
-            isOnline: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPlayerCard({
-    required BuildContext context,
-    required String avatar,
-    required Color bg,
-    required String name,
-    required String meta,
-    required String badge,
-    required Color badgeColor,
-    required Color borderColor,
-    bool isOnline = false,
-    List<Widget>? progressRows,
-    UserModel? player,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4.w),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: borderColor, width: 3)),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(4.w),
-              onTap: () =>
-                  context.push('/coach_player_detail', extra: player ?? name),
+          error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Ax.caption),
+          data: (players) {
+            if (players.isEmpty) {
+              return Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(NxSpace.lg),
+                decoration: Ax.card,
+                child: Column(children: [
+                  Icon(Icons.group_add_rounded, color: Ax.muted, size: NxIconSize.lg),
+                  SizedBox(height: NxSpace.xs),
+                  Text('coach_assigned_will_appear'.tr(context),
+                      textAlign: TextAlign.center, style: Ax.caption),
+                ]),
+              );
+            }
+            return Container(
+              decoration: Ax.card,
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  Padding(
-                    padding: EdgeInsets.all(3.w),
-                    child: Row(
-                      children: [
-                        Stack(
-                          children: [
-                            Container(
-                              width: 13.w,
-                              height: 13.w,
-                              decoration: BoxDecoration(
-                                color: bg,
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: EdgeInsets.all(1.w),
-                                  child: Text(
-                                    avatar,
-                                    style: TextStyle(fontSize: 18.sp),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (isOnline)
-                              PositionedDirectional(
-                                bottom: 0,
-                                end: 0,
-                                child: Container(
-                                  width: 3.w,
-                                  height: 3.w,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF34C759),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        SizedBox(width: 3.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1C1C1E),
-                                ),
-                              ),
-                              Text(
-                                meta,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  color: const Color(0xFF8E8E93),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 2.5.w,
-                            vertical: 0.6.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: bg,
-                            borderRadius: BorderRadius.circular(2.w),
-                          ),
-                          child: Text(
-                            badge,
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w700,
-                              color: badgeColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (progressRows != null)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(3.w, 0, 3.w, 3.w),
-                      child: Column(children: progressRows),
-                    ),
+                  for (var i = 0; i < players.length && i < 5; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 18.w),
+                    _PlayerRow(player: players[i]),
+                  ],
                 ],
               ),
-            ),
+            );
+          },
+        );
+  }
+}
+
+class _PlayerRow extends StatelessWidget {
+  const _PlayerRow({required this.player});
+  final UserModel player;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _status(context, player);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push('/coach_player_detail', extra: player),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
+          child: Row(
+            children: [
+              ClipOval(
+                child: SizedBox(
+                  width: 11.w,
+                  height: 11.w,
+                  child: UserAvatar(
+                    size: 11.w,
+                    shape: BoxShape.rectangle,
+                    photoUrl: player.photoUrl,
+                    avatarId: player.avatarId,
+                    initials: _initials(player),
+                  ),
+                ),
+              ),
+              SizedBox(width: NxSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_name(player),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                    Text(_meta(player),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                  ],
+                ),
+              ),
+              SizedBox(width: NxSpace.xs),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+                decoration: BoxDecoration(color: s.bg, borderRadius: NxRadius.pillAll),
+                child: Text(s.label,
+                    style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: s.color)),
+              ),
+              SizedBox(width: NxSpace.xxs),
+              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildProgressRow(
-    String label,
-    double percent,
-    String val,
-    Color color,
-  ) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 0.8.h),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 26.w,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF8E8E93),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Container(
-              height: 0.5.h,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F0F5),
-                borderRadius: BorderRadius.circular(1.w),
-              ),
-              alignment: AlignmentDirectional.centerStart,
-              child: FractionallySizedBox(
-                widthFactor: percent / 100,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(1.w),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: 2.w),
-          SizedBox(
-            width: 14.w,
-            child: Text(
-              val,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+// ── «رسالة للاعب» — the quick-send form, now in a sheet ─────────────────────
+
+/// The same form that sat at the bottom of the home page: recipients (search,
+/// one player or all), type, title, message → coachRepository
+/// .sendQuickNotification. Opened from the «رسالة للاعب» tile.
+Future<void> showQuickSendSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(NxRadius.sheet)),
+    ),
+    builder: (_) => const _QuickSendSheet(),
+  );
+}
+
+class _QuickSendSheet extends ConsumerStatefulWidget {
+  const _QuickSendSheet();
+
+  @override
+  ConsumerState<_QuickSendSheet> createState() => _QuickSendSheetState();
+}
+
+class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
+  final _titleCtrl = TextEditingController();
+  final _bodyCtrl = TextEditingController();
+  final _searchCtrl = TextEditingController();
+  String? _selectedPlayerUid;
+  String _selectedType = 'coach_feedback';
+  bool _sending = false;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _bodyCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
-  Widget _buildFirebaseQuickNotification(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final playersAsync = ref.watch(coachMembersProvider);
+    final players = playersAsync.asData?.value ?? const <UserModel>[];
 
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        NxSpace.gutter,
+        NxSpace.sm,
+        NxSpace.gutter,
+        MediaQuery.viewInsetsOf(context).bottom + NxSpace.lg,
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(3.5.w),
-            child: Row(
-              children: [
-                Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5FF),
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.notifications_active_rounded,
-                    color: const Color(0xFF007AFF),
-                    size: 20.sp,
-                  ),
-                ),
-                SizedBox(width: 3.w),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'coach_send_to_players'.tr(context),
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
-                      ),
-                    ),
-                    Text(
-                      'coach_select_players_desc'.tr(context),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: const Color(0xFF8E8E93),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 12.w,
+                height: 1.2.w,
+                decoration: BoxDecoration(color: Ax.line, borderRadius: NxRadius.pillAll),
+              ),
             ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF5F5F7)),
-          Padding(
-            padding: EdgeInsets.all(3.5.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            SizedBox(height: NxSpace.md),
+            Row(
               children: [
-                _buildNotifLabel('coach_recipients'.tr(context)),
-                _buildRecipientsSelector(playersAsync, context),
-                SizedBox(height: 1.5.h),
-                _buildNotifLabel('coach_type'.tr(context)),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildTypePill(
-                        'coach_feedback'.tr(context),
-                        type: 'coach_feedback',
-                      ),
-                      _buildTypePill(
-                        'coach_plan'.tr(context),
-                        type: 'coach_plan',
-                      ),
-                      _buildTypePill(
-                        'coach_reminder'.tr(context),
-                        type: 'coach_reminder',
-                      ),
-                      _buildTypePill(
-                        'coach_motivation'.tr(context),
-                        type: 'coach_motivation',
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 1.5.h),
-                TextField(
-                  controller: _notificationTitleCtrl,
-                  decoration: _inpDeco('coach_title_placeholder'.tr(context)),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1C1C1E),
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                TextField(
-                  controller: _notificationBodyCtrl,
-                  maxLines: 3,
-                  decoration: _inpDeco('coach_message_placeholder'.tr(context)),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: const Color(0xFF1C1C1E),
-                  ),
-                ),
-                SizedBox(height: 1.5.h),
-                ElevatedButton(
-                  onPressed: _isSendingNotification
-                      ? null
-                      : () => _sendQuickNotification(
-                          playersAsync.asData?.value ?? const [],
-                        ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
-                    minimumSize: Size(double.infinity, 5.5.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_isSendingNotification)
-                        SizedBox(
-                          width: 5.w,
-                          height: 5.w,
-                          child: const CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      else
-                        Icon(
-                          Icons.send_rounded,
-                          color: Colors.white,
-                          size: 18.sp,
-                        ),
-                      SizedBox(width: 2.w),
-                      Flexible(
-                        child: Text(
-                          _sendButtonText(playersAsync.asData?.value ?? const []),
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
+                Expanded(child: Text(L.t('Message a player', 'رسالة للاعب'), style: Ax.title)),
+                Pressable(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/coach_notifications');
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.all(NxSpace.xxs),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.history_rounded, size: NxIconSize.xs, color: Ax.blueText),
+                      SizedBox(width: NxSpace.xxs),
+                      Text(L.t('What I sent', 'شو بعتت'),
+                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+                    ]),
                   ),
                 ),
               ],
             ),
-          ),
-        ],
+            Text('coach_select_players_desc'.tr(context), style: Ax.caption),
+            SizedBox(height: NxSpace.lg),
+
+            _label('1 · ${'coach_recipients'.tr(context)}'),
+            _recipients(playersAsync),
+            SizedBox(height: NxSpace.lg),
+
+            _label('2 · ${'coach_type'.tr(context)}'),
+            Wrap(
+              spacing: NxSpace.xs,
+              runSpacing: NxSpace.xs,
+              children: [
+                for (final t in const ['coach_feedback', 'coach_plan', 'coach_reminder', 'coach_motivation'])
+                  _pill(t.tr(context), _selectedType == t, () => setState(() => _selectedType = t)),
+              ],
+            ),
+            SizedBox(height: NxSpace.lg),
+
+            _label('3 · ${L.t('Message', 'الرسالة')}'),
+            TextField(
+              controller: _titleCtrl,
+              decoration: _deco('coach_title_placeholder'.tr(context)),
+              style: Ax.body.copyWith(fontWeight: NxType.emphasis),
+            ),
+            SizedBox(height: NxSpace.xs),
+            TextField(
+              controller: _bodyCtrl,
+              maxLines: 3,
+              decoration: _deco('coach_message_placeholder'.tr(context)),
+              style: Ax.body,
+            ),
+            SizedBox(height: NxSpace.lg),
+
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Ax.orange,
+                foregroundColor: Ax.onOrange,
+                disabledBackgroundColor: Ax.fill,
+                minimumSize: Size(double.infinity, 6.h),
+                shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
+              ),
+              onPressed: _sending ? null : () => _send(players),
+              icon: _sending
+                  ? SizedBox(
+                      width: 5.w,
+                      height: 5.w,
+                      child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.ink),
+                    )
+                  : Icon(Icons.send_rounded, size: NxIconSize.sm),
+              label: Text(
+                _buttonText(players),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NxType.body.copyWith(fontWeight: NxType.strong),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget buildQuickNotificationLegacy() {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(3.5.w),
-            child: Row(
-              children: [
-                Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5FF),
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text('🔔', style: TextStyle(fontSize: 18.sp)),
-                ),
-                SizedBox(width: 3.w),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'coach_send_to_players'.tr(context),
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
-                      ),
-                    ),
-                    Text(
-                      'Select players → write → send',
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: const Color(0xFF8E8E93),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF5F5F7)),
-          Padding(
-            padding: EdgeInsets.all(3.5.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildNotifLabel('coach_recipients'.tr(context)),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildChip(
-                        'Ahmad',
-                        '💪',
-                        const Color(0xFFE8FFF0),
-                        isSelected: true,
-                      ),
-                      _buildChip('Sara', '🌟', const Color(0xFFF0EEFF)),
-                      _buildChip('Omar', '🏋️', const Color(0xFFFFF8E8)),
-                      _buildChip(
-                        'All 8',
-                        '',
-                        const Color(0xFFE8F5FF),
-                        color: const Color(0xFF007AFF),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 1.5.h),
-                _buildNotifLabel('coach_type'.tr(context)),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildTypePill('💬 Feedback', isSelected: true),
-                      _buildTypePill('✅ Plan'),
-                      _buildTypePill('⚠️ Reminder'),
-                      _buildTypePill('🏆 Motivation'),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 1.5.h),
-                TextField(
-                  decoration: _inpDeco('coach_title_placeholder'.tr(context)),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                TextField(
-                  maxLines: 3,
-                  decoration: _inpDeco('coach_message_placeholder'.tr(context)),
-                  style: TextStyle(fontSize: 14.sp),
-                ),
-                SizedBox(height: 1.5.h),
-                ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
-                    minimumSize: Size(double.infinity, 5.5.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 18.sp,
-                      ),
-                      SizedBox(width: 2.w),
-                      Text(
-                        'send_to_player'
-                            .tr(context)
-                            .replaceAll('{name}', 'Ahmad'),
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _label(String t) => Padding(
+        padding: EdgeInsets.only(bottom: NxSpace.xs),
+        child: Text(t, style: Ax.heading),
+      );
 
-  Widget _buildRecipientsSelector(
-    AsyncValue<List<UserModel>> playersAsync,
-    BuildContext context,
-  ) {
+  Widget _pill(String label, bool selected, VoidCallback onTap) => Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: NxMotion.fast,
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
+          decoration: BoxDecoration(
+            color: selected ? Ax.ink : Ax.fill,
+            borderRadius: NxRadius.pillAll,
+          ),
+          child: Text(label,
+              style: NxType.caption.copyWith(
+                fontWeight: NxType.emphasis,
+                color: selected ? Colors.white : Ax.inkSoft,
+              )),
+        ),
+      );
+
+  InputDecoration _deco(String hint) => InputDecoration(
+        hintText: hint,
+        hintStyle: Ax.body.copyWith(color: Ax.faint),
+        filled: true,
+        fillColor: Ax.fill,
+        contentPadding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.sm),
+        border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: NxRadius.mdAll,
+          borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+        ),
+      );
+
+  Widget _recipients(AsyncValue<List<UserModel>> playersAsync) {
     return playersAsync.when(
-      loading: () => const LinearProgressIndicator(),
-      error: (err, stack) => Text(
-        'Could not load players: $err',
-        style: TextStyle(fontSize: 12.sp, color: Colors.red),
-      ),
+      loading: () => const LinearProgressIndicator(color: Ax.orange),
+      error: (e, _) => Text('${'error_prefix'.tr(context)} $e',
+          style: Ax.caption.copyWith(color: Ax.danger)),
       data: (players) {
         if (players.isEmpty) {
-          return Text(
-            'add_players_first_notifications'.tr(context),
-            style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
-          );
+          return Text('add_players_first_notifications'.tr(context), style: Ax.caption);
         }
-
-        final selectedUid = _selectedPlayerUid;
-        final effectiveSelection = selectedUid ?? players.first.uid;
-        _selectedPlayerUid ??= effectiveSelection;
-
-        // Filter by search query
-        final query = _playerSearchQuery.toLowerCase().trim();
-        final filtered = query.isEmpty
-            ? players
-            : players
-                .where((p) => _playerName(p).toLowerCase().contains(query))
-                .toList();
+        final selection = _selectedPlayerUid ?? players.first.uid;
+        _selectedPlayerUid ??= selection;
+        final q = _query.toLowerCase().trim();
+        final filtered = q.isEmpty ? players : players.where((p) => _name(p).toLowerCase().contains(q)).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Search field ──────────────────────────────────────────────
             TextField(
-              controller: _playerSearchCtrl,
-              onChanged: (v) => setState(() => _playerSearchQuery = v),
-              decoration: InputDecoration(
-                hintText: 'search_player'.tr(context),
-                hintStyle: TextStyle(
-                  fontSize: 13.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 18.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
-                suffixIcon: _playerSearchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: 16.sp,
-                          color: const Color(0xFF8E8E93),
-                        ),
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v),
+              style: Ax.body,
+              decoration: _deco('search_player'.tr(context)).copyWith(
+                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: Icon(Icons.close_rounded, color: Ax.muted, size: NxIconSize.sm),
                         onPressed: () {
-                          _playerSearchCtrl.clear();
-                          setState(() => _playerSearchQuery = '');
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
                         },
-                      )
-                    : null,
-                filled: true,
-                fillColor: const Color(0xFFF5F5F7),
-                contentPadding: EdgeInsets.symmetric(
-                  vertical: 1.2.h,
-                  horizontal: 3.w,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(2.5.w),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: const Color(0xFF1C1C1E),
+                      ),
               ),
             ),
-            SizedBox(height: 1.2.h),
-
-            // ── Player chips (filtered) ───────────────────────────────────
+            SizedBox(height: NxSpace.xs),
             if (filtered.isEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 1.h),
-                child: Text(
-                  '${'no_results_found_for'.tr(context)} "$_playerSearchQuery"',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: const Color(0xFF8E8E93),
-                  ),
-                ),
-              )
+              Text('${'no_results_found_for'.tr(context)} "$_query"', style: Ax.caption)
             else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ...filtered.map(
-                      (player) => GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedPlayerUid = player.uid),
-                        child: _buildChip(
-                          _playerName(player),
-                          'P',
-                          const Color(0xFFE8FFF0),
-                          isSelected: effectiveSelection == player.uid,
-                        ),
-                      ),
-                    ),
-                    // "All" chip only when no active search filter
-                    if (query.isEmpty)
-                      GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedPlayerUid = 'all'),
-                        child: _buildChip(
-                          'All ${players.length}',
-                          '',
-                          const Color(0xFFE8F5FF),
-                          isSelected: effectiveSelection == 'all',
-                          color: const Color(0xFF007AFF),
-                        ),
-                      ),
-                  ],
-                ),
+              Wrap(
+                spacing: NxSpace.xs,
+                runSpacing: NxSpace.xs,
+                children: [
+                  if (q.isEmpty)
+                    _pill(L.t('All (${players.length})', 'الكل (${players.length})'), selection == 'all',
+                        () => setState(() => _selectedPlayerUid = 'all')),
+                  for (final p in filtered)
+                    _pill(_name(p), selection == p.uid, () => setState(() => _selectedPlayerUid = p.uid)),
+                ],
               ),
           ],
         );
@@ -1328,300 +881,125 @@ class _CoachHomeViewState extends ConsumerState<CoachHomeView> {
     );
   }
 
-  Widget _buildNotifLabel(String text) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 0.8.h),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF8E8E93),
-          letterSpacing: 0.4,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChip(
-    String label,
-    String avatar,
-    Color bg, {
-    bool isSelected = false,
-    Color color = const Color(0xFF3A3A3C),
-  }) {
-    return Container(
-      margin: EdgeInsetsDirectional.only(end: 2.w),
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
-      decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF007AFF) : const Color(0xFFF5F5F7),
-        borderRadius: BorderRadius.circular(5.w),
-        border: Border.all(
-          color: isSelected ? const Color(0xFF007AFF) : const Color(0xFFE5E5EA),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        children: [
-          if (avatar.isNotEmpty)
-            Container(
-              width: 6.w,
-              height: 6.w,
-              margin: EdgeInsetsDirectional.only(end: 2.w),
-              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(avatar, style: TextStyle(fontSize: 16.sp)),
-            ),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? Colors.white : color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypePill(String label, {String? type, bool isSelected = false}) {
-    final effectiveType = type ?? label.toLowerCase();
-    final selected = type == null ? isSelected : _selectedType == effectiveType;
-    return GestureDetector(
-      onTap: type == null
-          ? null
-          : () => setState(() => _selectedType = effectiveType),
-      child: Container(
-        margin: EdgeInsetsDirectional.only(end: 1.5.w),
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF1C1C1E) : const Color(0xFFF5F5F7),
-          borderRadius: BorderRadius.circular(5.w),
-          border: Border.all(
-            color: selected ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-            width: 0.5,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF8E8E93),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _sendQuickNotification(List<UserModel> players) async {
-    final title = _notificationTitleCtrl.text.trim();
-    final body = _notificationBodyCtrl.text.trim();
+  Future<void> _send(List<UserModel> players) async {
+    final title = _titleCtrl.text.trim();
+    final body = _bodyCtrl.text.trim();
     if (players.isEmpty) {
-      _showSnack('add_players_first'.tr(context));
+      AppSnackbar.warning(context, 'add_players_first'.tr(context));
       return;
     }
     if (title.isEmpty || body.isEmpty) {
-      _showSnack('write_title_and_message'.tr(context));
+      AppSnackbar.warning(context, 'write_title_and_message'.tr(context));
       return;
     }
-
     final targets = _selectedPlayerUid == 'all'
         ? players
-        : players
-              .where(
-                (player) =>
-                    player.uid == (_selectedPlayerUid ?? players.first.uid),
-              )
-              .toList();
+        : players.where((p) => p.uid == (_selectedPlayerUid ?? players.first.uid)).toList();
     if (targets.isEmpty) {
-      _showSnack('select_a_player'.tr(context));
+      AppSnackbar.warning(context, 'select_a_player'.tr(context));
       return;
     }
-
-    setState(() => _isSendingNotification = true);
+    setState(() => _sending = true);
     try {
-      await ref
-          .read(coachRepositoryProvider)
-          .sendQuickNotification(
+      await ref.read(coachRepositoryProvider).sendQuickNotification(
             targets: targets,
             title: title,
             body: body,
             type: _selectedType,
           );
-      _notificationTitleCtrl.clear();
-      _notificationBodyCtrl.clear();
-      _showSnack('notification_sent'.tr(context));
+      if (!mounted) return;
+      // Shown first (on the page under the sheet), then the sheet closes
+      // and reveals it.
+      AppSnackbar.success(context, 'notification_sent'.tr(context));
+      Navigator.of(context).pop();
     } catch (e) {
-      _showSnack('error_with_detail'.trP(context, {'e': e}));
+      if (mounted) AppSnackbar.error(context, 'error_with_detail'.trP(context, {'e': e}));
     } finally {
-      if (mounted) setState(() => _isSendingNotification = false);
+      if (mounted) setState(() => _sending = false);
     }
   }
 
-  String _sendButtonText(List<UserModel> players) {
-    if (_isSendingNotification) return 'sending_ellipsis'.tr(context);
+  String _buttonText(List<UserModel> players) {
+    if (_sending) return 'sending_ellipsis'.tr(context);
     if (players.isEmpty) return 'no_players_label'.tr(context);
     if (_selectedPlayerUid == 'all') {
       return 'send_to_all_count'.trP(context, {'count': players.length});
     }
     final selected = players.firstWhere(
-      (player) => player.uid == (_selectedPlayerUid ?? players.first.uid),
+      (p) => p.uid == (_selectedPlayerUid ?? players.first.uid),
       orElse: () => players.first,
     );
-    return 'send_to_name'.trP(context, {'name': _playerName(selected)});
-  }
-
-  String _playerName(UserModel player) {
-    final name = [player.firstName, player.lastName]
-        .where((part) => part != null && part.trim().isNotEmpty)
-        .map((part) => part!.trim())
-        .join(' ');
-    if (name.isNotEmpty) return name;
-    return player.email.split('@').first;
-  }
-
-  Widget _emptyState(String text) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
-      ),
-    );
-  }
-
-  String _displayName(UserModel player) => _playerName(player);
-
-  String _initials(UserModel player) {
-    final first = (player.firstName ?? player.email).trim();
-    final last = (player.lastName ?? '').trim();
-    return '${first.isEmpty ? 'P' : first[0]}${last.isEmpty ? '' : last[0]}'
-        .toUpperCase();
-  }
-
-  String _playerMeta(UserModel player) {
-    final goal = _goalLabel(player.goal ?? 'get_fit');
-    final kg = L.t('kg', 'كغ');
-    final cm = L.t('cm', 'سم');
-    final weight = player.weight == null
-        ? '-'
-        : '${player.weight!.toStringAsFixed(0)} $kg';
-    final height = player.height == null
-        ? '-'
-        : '${player.height!.toStringAsFixed(0)} $cm';
-    return '$goal · $weight · $height';
-  }
-
-  /// Localized fitness-goal label. Falls back to a title-cased version of the
-  /// raw value for goals we don't have an explicit Arabic name for.
-  String _goalLabel(String value) {
-    if (L.isAr) {
-      const ar = {
-        'build_muscle': 'بناء عضل',
-        'muscle_gain': 'بناء عضل',
-        'lose_weight': 'خسارة وزن',
-        'weight_loss': 'خسارة وزن',
-        'get_fit': 'لياقة',
-        'general_fitness': 'لياقة عامة',
-        'gain_strength': 'زيادة قوة',
-        'strength': 'قوة',
-        'endurance': 'تحمّل',
-        'tone': 'شدّ الجسم',
-      };
-      return ar[value.toLowerCase()] ?? _label(value);
-    }
-    return _label(value);
-  }
-
-  String _label(String value) {
-    return value
-        .replaceAll('_', ' ')
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-        .join(' ');
-  }
-
-  bool _isExpiredPlayer(UserModel player) {
-    final end = player.subscriptionEnd;
-    return end != null && end.isBefore(DateTime.now());
-  }
-
-  bool _needsAttentionPlayer(UserModel player) {
-    final remaining = player.amountRemaining ?? 0;
-    final end = player.subscriptionEnd;
-    final expiring = end != null && end.difference(DateTime.now()).inDays <= 7;
-    return remaining > 0 || expiring;
-  }
-
-  _HomePlayerStatus _playerStatus(UserModel player) {
-    final remaining = player.amountRemaining ?? 0;
-    final end = player.subscriptionEnd;
-    if (remaining > 0) {
-      return _HomePlayerStatus(
-        'payment_label'.tr(context),
-        const Color(0xFFE53935),
-        const Color(0xFFFFF0F0),
-      );
-    }
-    if (end != null && end.isBefore(DateTime.now())) {
-      return _HomePlayerStatus(
-        'expired_label'.tr(context),
-        const Color(0xFFE53935),
-        const Color(0xFFFFF0F0),
-      );
-    }
-    if (end != null && end.difference(DateTime.now()).inDays <= 7) {
-      return _HomePlayerStatus(
-        'expiring_label'.tr(context),
-        const Color(0xFFFF9500),
-        const Color(0xFFFFF8E8),
-      );
-    }
-    return _HomePlayerStatus(
-      'coach_active'.tr(context),
-      const Color(0xFF1A7A30),
-      const Color(0xFFE8FFF0),
-    );
-  }
-
-  void _showSnack(String message) {
-    if (!mounted) return;
-    AppSnackbar.auto(context, message);
-  }
-
-  InputDecoration _inpDeco(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFFC7C7CC)),
-      filled: true,
-      fillColor: const Color(0xFFF9F9FB),
-      contentPadding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFE5E5EA), width: 1.5),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
-      ),
-    );
+    return 'send_to_name'.trP(context, {'name': _name(selected)});
   }
 }
 
-class _HomePlayerStatus {
-  final String label;
-  final Color color;
-  final Color bg;
+// ── Helpers (unchanged rules) ───────────────────────────────────────────────
 
-  const _HomePlayerStatus(this.label, this.color, this.bg);
+String _name(UserModel p) {
+  final n = [p.firstName, p.lastName]
+      .where((s) => s != null && s.trim().isNotEmpty)
+      .map((s) => s!.trim())
+      .join(' ');
+  return n.isNotEmpty ? n : p.email.split('@').first;
+}
+
+String _initials(UserModel p) {
+  final first = (p.firstName ?? p.email).trim();
+  final last = (p.lastName ?? '').trim();
+  return '${first.isEmpty ? 'P' : first[0]}${last.isEmpty ? '' : last[0]}'.toUpperCase();
+}
+
+String _meta(UserModel p) {
+  final goal = _goalLabel(p.goal ?? 'get_fit');
+  final w = p.weight == null ? '-' : '${p.weight!.toStringAsFixed(0)} ${L.t('kg', 'كغ')}';
+  final h = p.height == null ? '-' : '${p.height!.toStringAsFixed(0)} ${L.t('cm', 'سم')}';
+  return '$goal · $w · $h';
+}
+
+String _goalLabel(String value) {
+  if (L.isAr) {
+    const ar = {
+      'build_muscle': 'بناء عضل',
+      'muscle_gain': 'بناء عضل',
+      'lose_weight': 'خسارة وزن',
+      'weight_loss': 'خسارة وزن',
+      'get_fit': 'لياقة',
+      'general_fitness': 'لياقة عامة',
+      'gain_strength': 'زيادة قوة',
+      'strength': 'قوة',
+      'endurance': 'تحمّل',
+      'tone': 'شدّ الجسم',
+    };
+    return ar[value.toLowerCase()] ?? _titleCase(value);
+  }
+  return _titleCase(value);
+}
+
+String _titleCase(String v) => v
+    .replaceAll('_', ' ')
+    .split(' ')
+    .where((s) => s.isNotEmpty)
+    .map((s) => '${s[0].toUpperCase()}${s.substring(1)}')
+    .join(' ');
+
+bool _needsAttention(UserModel p) {
+  final remaining = p.amountRemaining ?? 0;
+  final end = p.subscriptionEnd;
+  final expiring = end != null && end.difference(DateTime.now()).inDays <= 7;
+  return remaining > 0 || expiring;
+}
+
+({String label, Color color, Color bg}) _status(BuildContext context, UserModel p) {
+  final remaining = p.amountRemaining ?? 0;
+  final end = p.subscriptionEnd;
+  if (remaining > 0) {
+    return (label: 'payment_label'.tr(context), color: Ax.danger, bg: Ax.dangerBg);
+  }
+  if (end != null && end.isBefore(DateTime.now())) {
+    return (label: 'expired_label'.tr(context), color: Ax.danger, bg: Ax.dangerBg);
+  }
+  if (end != null && end.difference(DateTime.now()).inDays <= 7) {
+    return (label: 'expiring_label'.tr(context), color: Ax.warn, bg: Ax.warnBg);
+  }
+  return (label: 'coach_active'.tr(context), color: Ax.goodText, bg: Ax.goodBg);
 }

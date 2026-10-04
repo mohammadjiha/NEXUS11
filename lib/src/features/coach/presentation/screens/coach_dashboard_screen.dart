@@ -1,10 +1,15 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
@@ -49,14 +54,14 @@ class CoachDashboardScreen extends ConsumerWidget {
         if (context.mounted) context.go('/dashboard');
       });
       return const Scaffold(
-        backgroundColor: Color(0xFFF5F5F7),
-        body: Center(child: CircularProgressIndicator()),
+        backgroundColor: Ax.ground,
+        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
       );
     }
     // ─────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
-      backgroundColor: const Color(0xFFE5E5EA), // Light grey background like HTML
+      backgroundColor: Ax.ground,
       body: Stack(
         children: [
           FadeIndexedStack(
@@ -73,42 +78,72 @@ class CoachDashboardScreen extends ConsumerWidget {
     );
   }
 
+  /// The player's tab bar: a floating white pill, outlined icons that fill
+  /// when open, a short orange bar under the open tab. Same three tabs, same
+  /// indices, same provider.
   Widget _buildBottomNav(BuildContext context, WidgetRef ref, int currentIndex) {
     return PositionedDirectional(
       bottom: 0,
       start: 0,
       end: 0,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFF5F5F7).withValues(alpha: 0.96),
-          border: const Border(top: BorderSide(color: Color(0xFFE5E5EA), width: 0.5)),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 4.w,
+          right: 4.w,
+          bottom: 1.4.h +
+              (Theme.of(context).platform == TargetPlatform.android
+                  ? MediaQuery.of(context).padding.bottom * 0.7
+                  : 1.2.h),
         ),
-        padding: EdgeInsets.only(bottom: 2.0.h + (Theme.of(context).platform == TargetPlatform.android ? MediaQuery.of(context).padding.bottom * 0.65 : 0), top: 0.6.h),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              ref: ref,
-              index: 0,
-              currentIndex: currentIndex,
-              icon: Icons.home_rounded,
-              label: 'nav_home'.tr(context),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: Ax.line),
+                boxShadow: [
+                  BoxShadow(
+                    color: Ax.ink.withValues(alpha: 0.10),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildNavItem(
+                    ref: ref,
+                    index: 0,
+                    currentIndex: currentIndex,
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'nav_home'.tr(context),
+                  ),
+                  _buildNavItem(
+                    ref: ref,
+                    index: 1,
+                    currentIndex: currentIndex,
+                    icon: Icons.people_alt_outlined,
+                    activeIcon: Icons.people_alt_rounded,
+                    label: 'coach_players'.tr(context),
+                  ),
+                  _buildNavItem(
+                    ref: ref,
+                    index: 2,
+                    currentIndex: currentIndex,
+                    icon: Icons.chat_bubble_outline_rounded,
+                    activeIcon: Icons.chat_bubble_rounded,
+                    label: 'coach_messages'.tr(context),
+                  ),
+                ],
+              ),
             ),
-            _buildNavItem(
-              ref: ref,
-              index: 1,
-              currentIndex: currentIndex,
-              icon: Icons.people_alt_rounded,
-              label: 'coach_players'.tr(context),
-            ),
-            _buildNavItem(
-              ref: ref,
-              index: 2,
-              currentIndex: currentIndex,
-              icon: Icons.chat_bubble_rounded,
-              label: 'coach_messages'.tr(context),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -119,34 +154,44 @@ class CoachDashboardScreen extends ConsumerWidget {
     required int index,
     required int currentIndex,
     required IconData icon,
+    required IconData activeIcon,
     required String label,
   }) {
     final isSelected = index == currentIndex;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => ref.read(coachBottomNavProvider.notifier).setIndex(index),
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 1.h),
-          child: Column(
+    final color = isSelected ? Ax.ink : Ax.muted;
+    return Pressable(
+      onTap: () => ref.read(coachBottomNavProvider.notifier).setIndex(index),
+      child: SizedBox(
+        width: 22.w,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 22.sp,
-              color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF8E8E93),
+            SizedBox(height: 3 + 0.3.h),
+            Icon(isSelected ? activeIcon : icon, size: 21.sp, color: color),
+            SizedBox(height: 0.3.h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ),
-            SizedBox(height: 0.5.h),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF8E8E93),
+            SizedBox(height: 0.3.h),
+            AnimatedContainer(
+              duration: NxMotion.fast,
+              width: isSelected ? 4.w : 0,
+              height: 3,
+              decoration: BoxDecoration(
+                color: Ax.orange,
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
           ],
-          ),
         ),
       ),
     );

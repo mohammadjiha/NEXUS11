@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -46,11 +49,11 @@ class _Scored {
 }
 
 class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
-  static const _ink = Color(0xFF1C1C1E);
-  static const _muted = Color(0xFF8E8E93);
-  static const _red = Color(0xFFE53935);
-  static const _amber = Color(0xFFB54708);
-  static const _blue = Color(0xFF1F5AE6);
+  static const _ink = Ax.ink;
+  static const _muted = Ax.muted;
+  static const _red = Ax.danger;
+  static const _amber = Ax.warn;
+  static const _blue = Ax.blueText;
   static const _wa = Color(0xFF128C7E);
   static const _violet = Color(0xFF6D28D9);
 
@@ -252,12 +255,9 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
     return playersAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: CircularProgressIndicator(color: Ax.orange)),
       ),
-      error: (e, _) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
-        child: Text('${'error_prefix'.tr(context)} $e'),
-      ),
+      error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Ax.caption),
       data: (players) {
         final now = DateTime.now();
         final ranked = players
@@ -267,22 +267,15 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
           ..sort((a, b) => b.score.compareTo(a.score));
 
         if (ranked.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(4.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-              ),
-              child: Text(
-                L.t('Nobody needs chasing today 👌',
-                    'ما في حدا محتاج متابعة اليوم 👌'),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.sp, color: _muted),
-              ),
+          return Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(NxSpace.lg),
+            decoration: Ax.card,
+            child: Text(
+              L.t('Nobody needs chasing today 👌',
+                  'ما في حدا محتاج متابعة اليوم 👌'),
+              textAlign: TextAlign.center,
+              style: Ax.body.copyWith(color: _muted),
             ),
           );
         }
@@ -290,7 +283,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         final shown =
             _expanded ? ranked : ranked.take(_collapsed).toList();
         return Padding(
-          padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               for (final s in shown) _card(context, s),
@@ -324,28 +317,23 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         : ref.watch(gymJourneyProvider(gymId)).asData?.value?.members[p.uid]?.stage;
     final top = s.reasons.first.color;
     final owes = p.amountRemaining ?? 0;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Pressable(
+      scale: 0.98,
       onTap: () => context.push('/coach_player_detail', extra: p),
       child: Container(
-        margin: EdgeInsets.only(bottom: 1.2.h),
-        padding: EdgeInsets.all(3.5.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(4.w),
-          border: BorderDirectional(
-            start: BorderSide(color: top, width: 3),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        margin: EdgeInsets.only(bottom: NxSpace.sm),
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: Ax.card,
         child: Row(
           children: [
+            // The colour of the most urgent reason, as a dot — the old
+            // one-sided border cannot round with the card's corners.
+            Container(
+              width: 2.4.w,
+              height: 2.4.w,
+              margin: EdgeInsetsDirectional.only(end: NxSpace.sm),
+              decoration: BoxDecoration(color: top, shape: BoxShape.circle),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,11 +342,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
                     _name(p),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _ink,
-                    ),
+                    style: Ax.heading,
                   ),
                   SizedBox(height: 0.6.h),
                   Wrap(
@@ -394,7 +378,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
             SizedBox(width: 2.w),
             _action(
               Icons.chat_bubble_rounded,
-              const Color(0xFFEEF2F8),
+              Ax.fill,
               _ink,
               () => _openChat(p),
             ),
@@ -418,11 +402,11 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
   }
 
   Widget _action(IconData icon, Color bg, Color fg, VoidCallback onTap) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
-        width: 10.w,
-        height: 10.w,
+        width: 11.w,
+        height: 11.w,
         decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
         child: Icon(icon, size: 15.sp, color: fg),
       ),
