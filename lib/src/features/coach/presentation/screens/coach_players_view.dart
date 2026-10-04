@@ -1,14 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
+/// «لاعبيني» — the coach's players, in the player's clean-athletic look.
+///
+/// UX changes, and why:
+///   • The three count tiles (players / active / attention) and the four
+///     filter chips were two rows saying the same thing — and only one of
+///     them could be pressed. The counts now sit INSIDE the filter chips:
+///     «بحاجة انتباه · 3» is both the number and the way to see those three.
+///   • Search lives in the header, always in reach above the list.
+///   • «إدارة اللاعبين» was a grey icon with no label at the top and a second
+///     button at the very bottom. It is one labelled button in the header.
+///   • Every row ends in a chevron and opens the player — the whole row is
+///     the target.
+///
+/// Same data, same filters (all / active / attention / expired), same search
+/// (name, email, phone), same five-at-a-time paging, same destinations.
 class CoachPlayersView extends ConsumerStatefulWidget {
   const CoachPlayersView({super.key});
 
@@ -19,18 +38,9 @@ class CoachPlayersView extends ConsumerStatefulWidget {
 class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
   String _searchQuery = '';
 
-  /// How many player cards are rendered.
-  ///
-  /// This view builds its cards with `...filteredPlayers.map(...)` inside a
-  /// SingleChildScrollView — a Column, not a builder — so every card was
-  /// constructed and laid out on every rebuild. With 239 players that is 239
-  /// cards per keystroke in the search box, and none of them can be recycled.
-  ///
-  /// Kept as a page size rather than switching to ListView.builder because
-  /// the cards are one section of a scrolling page that also holds the stat
-  /// tiles, the search field, the filter chips and a button underneath. A
-  /// builder needs a bounded height, which would mean a second scroll area
-  /// nested inside the page's — worse to use than a "show more" row.
+  /// How many rows are rendered — a page size, not a builder: the rows are
+  /// one section of a scrolling page (see git history for the 239-player
+  /// reasoning).
   static const _pageSize = 5;
   int _shown = _pageSize;
   String _selectedFilter = 'coach_all';
@@ -38,25 +48,27 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
   @override
   Widget build(BuildContext context) {
     final playersAsync = ref.watch(coachMembersProvider);
+    final players = playersAsync.asData?.value ?? const <UserModel>[];
 
-    return SafeArea(
+    return ColoredBox(
+      color: Ax.ground,
       child: Column(
         children: [
-          _buildTopbar(context),
+          _header(context, players.length),
           Expanded(
             child: playersAsync.when(
               loading: () => const SkeletonListPage(count: 5),
               error: (error, _) => Center(
                 child: Padding(
-                  padding: EdgeInsets.all(5.w),
+                  padding: EdgeInsets.all(NxSpace.lg),
                   child: Text(
                     'error_prefix'.tr(context) + error.toString(),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.sp, color: Colors.red),
+                    style: Ax.caption.copyWith(color: Ax.danger),
                   ),
                 ),
               ),
-              data: (players) => _buildPlayersList(context, players),
+              data: (players) => _body(context, players),
             ),
           ),
         ],
@@ -64,74 +76,123 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
     );
   }
 
-  Widget _buildTopbar(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'coach_players_dashboard'.tr(context),
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
-              letterSpacing: -0.3,
-            ),
+  // ── Header: title, count, manage, search ──────────────────────────────────
+
+  Widget _header(BuildContext context, int count) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.gutter,
+          MediaQuery.paddingOf(context).top + NxSpace.sm,
+          NxSpace.gutter,
+          NxSpace.md,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(NxRadius.sheet),
+            bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          GestureDetector(
-            onTap: () => context.push('/members_management'),
-            child: Container(
-              width: 10.w,
-              height: 10.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.manage_accounts_rounded,
-                size: 15.sp,
-                color: const Color(0xFF8E8E93),
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(L.t('My players', 'لاعبيني'), style: NxType.display.copyWith(color: Ax.ink)),
+                      Text(
+                        L.t('$count players · tap one to open', '$count لاعب · اكبس على أي واحد لتفتحه'),
+                        style: Ax.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                Pressable(
+                  onTap: () => context.push('/members_management'),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
+                    decoration: BoxDecoration(color: Ax.fill, borderRadius: NxRadius.pillAll),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.manage_accounts_rounded, size: NxIconSize.sm, color: Ax.ink),
+                      SizedBox(width: NxSpace.xxs),
+                      Text(L.t('Manage', 'إدارة'),
+                          style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.ink)),
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: NxSpace.sm),
+            TextField(
+              style: Ax.body,
+              onChanged: (val) => setState(() {
+                _searchQuery = val;
+                // Back to the first page for a new search.
+                _shown = _pageSize;
+              }),
+              decoration: InputDecoration(
+                hintText: 'coach_search_players'.tr(context),
+                hintStyle: Ax.body.copyWith(color: Ax.muted),
+                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                filled: true,
+                fillColor: Ax.fill,
+                contentPadding: EdgeInsets.symmetric(vertical: NxSpace.sm),
+                border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: NxRadius.mdAll,
+                  borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildPlayersList(BuildContext context, List<UserModel> players) {
+  // ── Body ──────────────────────────────────────────────────────────────────
+
+  Widget _body(BuildContext context, List<UserModel> players) {
     if (players.isEmpty && _searchQuery.isEmpty) {
       return Center(
         child: Padding(
-          padding: EdgeInsets.all(6.w),
+          padding: EdgeInsets.all(NxSpace.xl),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.groups_2_outlined,
-                size: 42.sp,
-                color: const Color(0xFFC7C7CC),
+              Container(
+                width: 20.w,
+                height: 20.w,
+                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                child: Icon(Icons.groups_2_outlined, size: NxIconSize.lg, color: Ax.muted),
               ),
-              SizedBox(height: 2.h),
-              Text(
-                'coach_no_players_linked_yet'.tr(context),
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+              SizedBox(height: NxSpace.md),
+              Text('coach_no_players_linked_yet'.tr(context), style: Ax.heading, textAlign: TextAlign.center),
+              SizedBox(height: NxSpace.xxs),
+              Text('coach_players_appear_here'.tr(context), textAlign: TextAlign.center, style: Ax.caption),
+              SizedBox(height: NxSpace.lg),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Ax.orange,
+                  foregroundColor: Ax.onOrange,
+                  shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
+                  padding: EdgeInsets.symmetric(horizontal: NxSpace.lg, vertical: NxSpace.sm),
                 ),
-              ),
-              SizedBox(height: 1.h),
-              Text(
-                'coach_players_appear_here'.tr(context),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: const Color(0xFF8E8E93),
-                ),
+                onPressed: () => context.push('/members_management'),
+                icon: const Icon(Icons.manage_accounts_rounded),
+                label: Text('coach_manage_player_access'.tr(context),
+                    style: NxType.body.copyWith(fontWeight: NxType.strong)),
               ),
             ],
           ),
@@ -139,23 +200,23 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
       );
     }
 
-    final activeCount = players.where((player) => !_isExpired(player)).length;
-    final attentionCount = players.where(_needsAttention).length;
+    final counts = {
+      'coach_all': players.length,
+      'coach_active': players.where((p) => !_isExpired(p)).length,
+      'coach_attention': players.where(_needsAttention).length,
+      'coach_inactive': players.where(_isExpired).length,
+    };
 
-    // Filter Logic
-    var filteredPlayers = players.where((p) {
+    // Same search, same filters.
+    var filtered = players.where((p) {
       if (_searchQuery.isEmpty) return true;
-      final query = _searchQuery.toLowerCase();
-      final name = _displayName(p).toLowerCase();
-      final email = p.email.toLowerCase();
-      final phone = p.phone?.toLowerCase() ?? '';
-      return name.contains(query) ||
-          email.contains(query) ||
-          phone.contains(query);
+      final q = _searchQuery.toLowerCase();
+      return _displayName(p).toLowerCase().contains(q) ||
+          p.email.toLowerCase().contains(q) ||
+          (p.phone?.toLowerCase() ?? '').contains(q);
     }).toList();
-
     if (_selectedFilter != 'coach_all') {
-      filteredPlayers = filteredPlayers.where((p) {
+      filtered = filtered.where((p) {
         if (_selectedFilter == 'coach_attention') return _needsAttention(p);
         if (_selectedFilter == 'coach_inactive') return _isExpired(p);
         if (_selectedFilter == 'coach_active') return !_isExpired(p);
@@ -164,365 +225,172 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
     }
 
     return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: 12.h, top: 1.h),
+      padding: EdgeInsets.fromLTRB(0, NxSpace.md, 0, 14.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _summaryTile(
-                    'coach_players'.tr(context),
-                    '${players.length}',
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: _summaryTile(
-                    'coach_active'.tr(context),
-                    '$activeCount',
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: _summaryTile(
-                    'coach_attention'.tr(context),
-                    '$attentionCount',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 2.h),
-
-          // SEARCH BAR
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: TextField(
-              style: const TextStyle(color: Color(0xFF1C1C1E)),
-              onChanged: (val) {
-                setState(() {
-                  _searchQuery = val;
-                  // Back to the first page: a new search showing 40 rows
-                  // because the previous one was expanded makes no sense.
-                  _shown = _pageSize;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'coach_search_players'.tr(context),
-                hintStyle: TextStyle(
-                  color: const Color(0xFF8E8E93),
-                  fontSize: 12.sp,
-                ),
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF8E8E93)),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5E5EA),
-                    width: 0.5,
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5E5EA),
-                    width: 0.5,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  borderSide: const BorderSide(color: Color(0xFF1C1C1E)),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: 1.5.h),
-
-          // FILTERS
+          // Filters, each with its count.
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
             child: Row(
               children: [
-                _buildFilterChip(context, 'coach_all'),
-                _buildFilterChip(context, 'coach_active'),
-                _buildFilterChip(context, 'coach_attention'),
-                _buildFilterChip(context, 'coach_inactive'),
+                for (final k in const ['coach_all', 'coach_attention', 'coach_active', 'coach_inactive'])
+                  _filterChip(context, k, counts[k] ?? 0),
               ],
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: NxSpace.md),
 
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-            child: Text(
-              '${filteredPlayers.length} ${'coach_players_found'.tr(context)}',
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF8E8E93),
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-
-          if (filteredPlayers.isEmpty)
-            Padding(
-              padding: EdgeInsets.all(4.w),
-              child: Center(
-                child: Text(
-                  'coach_no_players_match'.tr(context),
-                  style: TextStyle(
-                    color: const Color(0xFF8E8E93),
-                    fontSize: 12.sp,
+            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+            child: filtered.isEmpty
+                ? Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(NxSpace.lg),
+                    decoration: Ax.card,
+                    child: Text('coach_no_players_match'.tr(context),
+                        textAlign: TextAlign.center, style: Ax.caption),
+                  )
+                : Column(
+                    children: [
+                      Container(
+                        decoration: Ax.card,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < filtered.length && i < _shown; i++) ...[
+                              if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 19.w),
+                              _row(context, filtered[i]),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (filtered.length > _shown) _showMoreRow(filtered.length - _shown),
+                    ],
                   ),
-                ),
-              ),
-            )
-          else ...[
-            ...filteredPlayers.take(_shown).map(
-              (player) => Padding(
-                padding: EdgeInsets.only(bottom: 1.h),
-                child: _buildPlayerCard(context, player),
-              ),
-            ),
-            if (filteredPlayers.length > _shown)
-              _showMoreRow(filteredPlayers.length - _shown),
-          ],
-
-          SizedBox(height: 1.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: ElevatedButton.icon(
-              onPressed: () => context.push('/members_management'),
-              icon: const Icon(Icons.manage_accounts_rounded),
-              label: Text('coach_manage_player_access'.tr(context)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF1C1C1E),
-                minimumSize: Size(double.infinity, 5.5.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                  side: const BorderSide(color: Color(0xFFD1D1D6), width: 0.5),
-                ),
-                elevation: 0,
-              ),
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildFilterChip(BuildContext context, String filterKey) {
-    final isSelected = _selectedFilter == filterKey;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedFilter = filterKey;
-        });
-      },
-      child: Container(
-        margin: EdgeInsetsDirectional.only(end: 2.w),
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1C1C1E) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF1C1C1E)
-                : const Color(0xFFE5E5EA),
+  Widget _filterChip(BuildContext context, String key, int count) {
+    final selected = _selectedFilter == key;
+    final warn = key == 'coach_attention' && count > 0;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
+      child: Pressable(
+        onTap: () => setState(() {
+          _selectedFilter = key;
+          _shown = _pageSize;
+        }),
+        child: AnimatedContainer(
+          duration: NxMotion.fast,
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
+          decoration: BoxDecoration(
+            color: selected ? Ax.ink : Colors.white,
+            borderRadius: NxRadius.pillAll,
+            border: Border.all(color: selected ? Ax.ink : Ax.line),
           ),
-        ),
-        child: Text(
-          filterKey.tr(context),
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF6E6E73),
-          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(key.tr(context),
+                style: NxType.caption.copyWith(
+                  fontWeight: NxType.emphasis,
+                  color: selected ? Colors.white : Ax.inkSoft,
+                )),
+            SizedBox(width: NxSpace.xxs * 1.5),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: NxSpace.xxs * 1.5, vertical: 1),
+              decoration: BoxDecoration(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : (warn ? Ax.orangeBg : Ax.fill),
+                borderRadius: NxRadius.pillAll,
+              ),
+              child: Text('$count',
+                  style: NxType.caption.copyWith(
+                    fontWeight: NxType.strong,
+                    color: selected ? Colors.white : (warn ? Ax.orangeText : Ax.muted),
+                  )),
+            ),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _summaryTile(String label, String value) {
-    return Container(
-      padding: EdgeInsets.all(3.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF1C1C1E),
-            ),
-          ),
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF8E8E93),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The row that extends the list by one page.
   Widget _showMoreRow(int remaining) {
     final step = remaining < _pageSize ? remaining : _pageSize;
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0.5.h, 4.w, 1.h),
+      padding: EdgeInsets.only(top: NxSpace.sm),
       child: Pressable(
-        onTap: () => setState(
-          () => _shown += _pageSize,
-        ),
+        onTap: () => setState(() => _shown += _pageSize),
         child: Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(vertical: 1.7.h),
+          padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(3.w),
-            border: const Border.fromBorderSide(
-              BorderSide(color: Color(0xFFD1D1D6), width: 0.5),
-            ),
-          ),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: NxRadius.mdAll, border: Border.all(color: Ax.line)),
           child: Text(
-            L.isAr
-                ? 'عرض $step أكثر · باقي $remaining'
-                : 'Show $step more · $remaining left',
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF007AFF),
-            ),
+            L.isAr ? 'عرض $step أكثر · باقي $remaining' : 'Show $step more · $remaining left',
+            style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildPlayerCard(BuildContext context, UserModel player) {
+  Widget _row(BuildContext context, UserModel player) {
     final status = _status(player);
-    final name = _displayName(player);
-
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4.w),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: status.color, width: 3)),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(4.w),
-              onTap: () => context.push('/coach_player_detail', extra: player),
-              child: Padding(
-                padding: EdgeInsets.all(3.w),
-                child: Row(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push('/coach_player_detail', extra: player),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
+          child: Row(
+            children: [
+              ClipOval(
+                child: SizedBox(
+                  width: 12.w,
+                  height: 12.w,
+                  child: UserAvatar(
+                    size: 12.w,
+                    shape: BoxShape.rectangle,
+                    photoUrl: player.photoUrl,
+                    avatarId: player.avatarId,
+                    initials: _initials(player),
+                  ),
+                ),
+              ),
+              SizedBox(width: NxSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 13.w,
-                      height: 13.w,
-                      decoration: BoxDecoration(
-                        color: status.bg,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Padding(
-                          padding: EdgeInsets.all(1.w),
-                          child: Text(
-                            _initials(player),
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w900,
-                              color: status.color,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 3.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1C1C1E),
-                            ),
-                          ),
-                          SizedBox(height: 0.3.h),
-                          Text(
-                            _meta(player, context),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              color: const Color(0xFF8E8E93),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 2.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 2.5.w,
-                        vertical: 0.7.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: status.bg,
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      child: Text(
-                        status.label,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w800,
-                          color: status.color,
-                        ),
-                      ),
-                    ),
+                    Text(_displayName(player), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                    SizedBox(height: NxSpace.xxs * 0.5),
+                    Text(_meta(player, context), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
                   ],
                 ),
               ),
-            ),
+              SizedBox(width: NxSpace.xs),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+                decoration: BoxDecoration(color: status.bg, borderRadius: NxRadius.pillAll),
+                child: Text(status.label,
+                    style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: status.color)),
+              ),
+              SizedBox(width: NxSpace.xxs),
+              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+            ],
           ),
         ),
       ),
     );
   }
+
+  // ── Unchanged helpers ─────────────────────────────────────────────────────
 
   String _displayName(UserModel player) {
     final name = [
@@ -535,23 +403,18 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
   String _initials(UserModel player) {
     final first = (player.firstName ?? player.email).trim();
     final last = (player.lastName ?? '').trim();
-    final raw =
-        '${first.isNotEmpty ? first[0] : 'P'}${last.isNotEmpty ? last[0] : ''}';
+    final raw = '${first.isNotEmpty ? first[0] : 'P'}${last.isNotEmpty ? last[0] : ''}';
     return raw.toUpperCase();
   }
 
   String _meta(UserModel player, BuildContext context) {
     final goal = _label(player.goal ?? 'get_fit');
-    final weight = player.weight == null
-        ? '-'
-        : '${player.weight!.toStringAsFixed(0)} kg';
-    final height = player.height == null
-        ? '-'
-        : '${player.height!.toStringAsFixed(0)} cm';
+    final weight = player.weight == null ? '-' : '${player.weight!.toStringAsFixed(0)} ${L.t('kg', 'كغ')}';
+    final height = player.height == null ? '-' : '${player.height!.toStringAsFixed(0)} ${L.t('cm', 'سم')}';
     final coach = player.assignedCoachName?.trim().isEmpty == false
         ? player.assignedCoachName!.trim()
         : 'coach'.tr(context);
-    return '$goal - $weight - $height - $coach';
+    return '$goal · $weight · $height · $coach';
   }
 
   String _label(String value) {
@@ -579,31 +442,15 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
     final remaining = player.amountRemaining ?? 0;
     final end = player.subscriptionEnd;
     if (remaining > 0) {
-      return _PlayerStatus(
-        'coach_payment'.tr(context),
-        const Color(0xFFE53935),
-        const Color(0xFFFFF0F0),
-      );
+      return _PlayerStatus('coach_payment'.tr(context), Ax.danger, Ax.dangerBg);
     }
     if (end != null && end.isBefore(DateTime.now())) {
-      return _PlayerStatus(
-        'coach_expired'.tr(context),
-        const Color(0xFFE53935),
-        const Color(0xFFFFF0F0),
-      );
+      return _PlayerStatus('coach_expired'.tr(context), Ax.danger, Ax.dangerBg);
     }
     if (end != null && end.difference(DateTime.now()).inDays <= 7) {
-      return _PlayerStatus(
-        'coach_expiring'.tr(context),
-        const Color(0xFFFF9500),
-        const Color(0xFFFFF8E8),
-      );
+      return _PlayerStatus('coach_expiring'.tr(context), Ax.warn, Ax.warnBg);
     }
-    return _PlayerStatus(
-      'coach_active'.tr(context),
-      const Color(0xFF1A7A30),
-      const Color(0xFFE8FFF0),
-    );
+    return _PlayerStatus('coach_active'.tr(context), Ax.goodText, Ax.goodBg);
   }
 }
 

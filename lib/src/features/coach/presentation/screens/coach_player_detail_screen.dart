@@ -11,7 +11,11 @@ import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/widgets/pressable.dart';
+import '../../../profile/data/avatar_catalog.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
@@ -54,20 +58,26 @@ class _CoachPlayerDetailScreenState
   Widget build(BuildContext context) {
     final player = _currentPlayer();
     if (player == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        backgroundColor: Ax.ground,
+        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+      );
     }
 
+    // The header (who, status, the tab bar) stays put; only the tab's
+    // content scrolls under it.
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildTopbar(player),
-            Expanded(
-              child: SingleChildScrollView(child: _buildCurrentTab(player)),
+      backgroundColor: Ax.ground,
+      body: Column(
+        children: [
+          _buildTopbar(player),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(top: NxSpace.xs),
+              child: _buildCurrentTab(player),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -110,66 +120,152 @@ class _CoachPlayerDetailScreenState
     return AppIntl.fullDateTime(context, date);
   }
 
+  /// Who this is, and a tab bar you can see.
+  ///
+  /// The five sections used to be switched only by two of the quick-action
+  /// tiles ("Training" → plan, "Payment" → finance). There was no way back
+  /// to the overview except leaving the screen, and Body was unreachable.
+  /// Now every section is a named tab, always on screen. (The history tab
+  /// was an empty placeholder and is left out until it has something.)
   Widget _buildTopbar(UserModel player) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _circleButton(Icons.arrow_back_ios_new_rounded, () => context.pop()),
-          Expanded(
-            child: Column(
+    final status = player.isSubscriptionExpired
+        ? ('expired_label'.tr(context), Ax.danger, Ax.dangerBg)
+        : (player.isActive
+            ? ('active_label'.tr(context), Ax.goodText, Ax.goodBg)
+            : ('inactive_label'.tr(context), Ax.danger, Ax.dangerBg));
+    final name = _displayName(player).isEmpty ? player.email : _displayName(player);
+    final initials = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          NxSpace.gutter,
+          MediaQuery.paddingOf(context).top + NxSpace.xs,
+          NxSpace.gutter,
+          NxSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadiusDirectional.only(
+            bottomStart: Radius.circular(NxRadius.sheet),
+            bottomEnd: Radius.circular(NxRadius.sheet),
+          ),
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Column(
+          children: [
+            Row(
               children: [
-                Text(
-                  _tabTitle(),
-                  style: TextStyle(
-                    fontSize: 19.sp,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF1C1C1E),
-                    letterSpacing: -0.3,
+                _circleButton(Icons.arrow_back_rounded, () => context.pop()),
+                SizedBox(width: NxSpace.sm),
+                ClipOval(
+                  child: SizedBox(
+                    width: 12.w,
+                    height: 12.w,
+                    child: UserAvatar(
+                      size: 12.w,
+                      shape: BoxShape.rectangle,
+                      photoUrl: player.photoUrl,
+                      avatarId: player.avatarId,
+                      initials: initials,
+                    ),
+                  ),
+                ),
+                SizedBox(width: NxSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NxType.title.copyWith(color: Ax.ink)),
+                      SizedBox(height: NxSpace.xxs * 0.5),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.5),
+                        decoration: BoxDecoration(color: status.$3, borderRadius: NxRadius.pillAll),
+                        child: Text(status.$1,
+                            style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: status.$2)),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+            SizedBox(height: NxSpace.sm),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final t in const [0, 1, 2, 4]) _tabPill(t),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabPill(int tab) {
+    final selected = _currentTab == tab;
+    final icon = switch (tab) {
+      1 => Icons.fitness_center_rounded,
+      2 => Icons.monitor_heart_outlined,
+      4 => Icons.payments_outlined,
+      _ => Icons.person_outline_rounded,
+    };
+    final label = switch (tab) {
+      1 => L.t('Training', 'التمرين'),
+      2 => L.t('Body', 'الجسم'),
+      4 => L.t('Money', 'المالية'),
+      _ => L.t('Overview', 'نظرة عامة'),
+    };
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
+      child: Pressable(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _currentTab = tab);
+        },
+        child: AnimatedContainer(
+          duration: NxMotion.fast,
+          padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
+          decoration: BoxDecoration(
+            color: selected ? Ax.ink : Ax.fill,
+            borderRadius: NxRadius.pillAll,
           ),
-          SizedBox(width: 11.w),
-        ],
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: NxIconSize.xs, color: selected ? Colors.white : Ax.inkSoft),
+            SizedBox(width: NxSpace.xxs),
+            Text(label,
+                style: NxType.caption.copyWith(
+                  fontWeight: NxType.emphasis,
+                  color: selected ? Colors.white : Ax.inkSoft,
+                )),
+          ]),
+        ),
       ),
     );
   }
 
   Widget _circleButton(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         width: 11.w,
         height: 11.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
+        decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
         alignment: Alignment.center,
-        child: Icon(icon, size: 19.sp, color: const Color(0xFF1C1C1E)),
+        child: Icon(icon, size: NxIconSize.md, color: Ax.ink),
       ),
     );
-  }
-
-  String _tabTitle() {
-    switch (_currentTab) {
-      case 0:
-        return 'player_profile_tab'.tr(context);
-      case 1:
-        return 'training_plan_tab'.tr(context);
-      case 2:
-        return 'body_vitals_tab'.tr(context);
-      case 3:
-        return 'activity_history_tab'.tr(context);
-      case 4:
-        return 'finance_tab'.tr(context);
-      default:
-        return 'player_tab_fallback'.tr(context);
-    }
   }
 
   Widget _buildCurrentTab(UserModel player) {
@@ -233,7 +329,7 @@ class _CoachPlayerDetailScreenState
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0B1B3F),
                     ),
                   ),
                   const Spacer(),
@@ -241,7 +337,7 @@ class _CoachPlayerDetailScreenState
                     'last_7_days_label'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                 ],
@@ -253,10 +349,10 @@ class _CoachPlayerDetailScreenState
                   final label = _shortDayLabel(d.date);
                   final rate = d.complianceRate;
                   final color = rate == 0
-                      ? const Color(0xFFE5E5EA)
+                      ? const Color(0xFFE3E9F3)
                       : rate < 0.5
-                      ? const Color(0xFFFF9500)
-                      : const Color(0xFF34C759);
+                      ? const Color(0xFFF97316)
+                      : const Color(0xFF12A150);
 
                   return Expanded(
                     child: Padding(
@@ -266,7 +362,7 @@ class _CoachPlayerDetailScreenState
                           Container(
                             height: 7.h,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F5F7),
+                              color: const Color(0xFFEEF2F8),
                               borderRadius: BorderRadius.circular(2.w),
                             ),
                             alignment: Alignment.bottomCenter,
@@ -288,7 +384,7 @@ class _CoachPlayerDetailScreenState
                             label,
                             style: TextStyle(
                               fontSize: 11.sp,
-                              color: const Color(0xFF8E8E93),
+                              color: const Color(0xFF5B6B8C),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -331,121 +427,54 @@ class _CoachPlayerDetailScreenState
     }
   }
 
+  /// The navy hero: the four numbers a coach checks first. Same values as
+  /// before; the made-up "Gamma membership plan" badge is gone (no such
+  /// field exists — every player showed it).
   Widget _buildHeroSection(UserModel player) {
+    final daysLeft = player.subscriptionEnd == null
+        ? 0
+        : max(0, player.subscriptionEnd!.difference(DateTime.now()).inDays);
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
-      padding: EdgeInsets.all(5.w),
+      margin: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.sm, NxSpace.gutter, NxSpace.lg),
+      padding: EdgeInsets.all(NxSpace.lg),
       decoration: BoxDecoration(
-        color: const Color(0xFF242A32),
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: Ax.hero,
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Ax.heroShadow,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 18.w,
-                height: 18.w,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF333942),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text('💪', style: TextStyle(fontSize: 28.sp)),
-              ),
-              SizedBox(width: 4.w),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _displayName(player),
-                      style: TextStyle(
-                        fontSize: 22.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    SizedBox(height: 0.5.h),
-                    Text(
-                      'id_member_since'.trP(context, {
-                        'id': player.uid.substring(0, 4).toUpperCase(),
-                        'date': DateFormat(
-                          'd MMM yyyy',
-                        ).format(player.subscriptionStart ?? player.createdAt),
-                      }),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: Colors.grey[400],
-                      ),
-                    ),
-                    SizedBox(height: 1.5.h),
-                    Wrap(
-                      spacing: 2.w,
-                      runSpacing: 1.h,
-                      children: [
-                        _buildHeroBadge(
-                          'gamma_membership_plan'.tr(context),
-                          const Color(0xFF1B406B),
-                          Colors.blue[300]!,
-                        ),
-                        _buildHeroBadge(
-                          player.isSubscriptionExpired
-                              ? '🔴 ${'expired_label'.tr(context)}'
-                              : (player.isActive
-                                    ? '🟢 ${'active_label'.tr(context)}'
-                                    : '🔴 ${'inactive_label'.tr(context)}'),
-                          player.isSubscriptionExpired || !player.isActive
-                              ? const Color(0xFF4A1A1A)
-                              : const Color(0xFF1A4731),
-                          player.isSubscriptionExpired || !player.isActive
-                              ? Colors.redAccent
-                              : Colors.greenAccent,
-                        ),
-                        _buildHeroBadge(
-                          '${player.currentStreak}🔥 ${'streak_label'.tr(context)}',
-                          const Color(0xFF3A3B3C),
-                          Colors.orangeAccent,
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  'id_member_since'.trP(context, {
+                    'id': player.uid.substring(0, 4).toUpperCase(),
+                    'date': DateFormat('d MMM yyyy').format(player.subscriptionStart ?? player.createdAt),
+                  }),
+                  style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis),
                 ),
               ),
+              _buildHeroBadge('${player.currentStreak}🔥 ${'streak_label'.tr(context)}', Ax.heroRaised, Colors.white),
             ],
           ),
-          SizedBox(height: 2.5.h),
-          Divider(color: Colors.white.withValues(alpha: 0.1), height: 1),
-          SizedBox(height: 2.5.h),
+          SizedBox(height: NxSpace.lg),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildHeroStat(
-                '${player.totalSessionsCompleted}',
-                'sessions_upper'.tr(context),
-              ),
+              _buildHeroStat('${player.totalSessionsCompleted}', 'sessions_upper'.tr(context)),
+              _buildHeroVerticalDivider(),
+              _buildHeroStat('${player.adherenceScore.toInt()}%', 'adherence_upper'.tr(context)),
               _buildHeroVerticalDivider(),
               _buildHeroStat(
-                '${player.adherenceScore.toInt()}%',
-                'adherence_upper'.tr(context),
-              ),
-              _buildHeroVerticalDivider(),
-              _buildHeroStat(
-                '${player.weightProgress > 0 ? '+' : ''}${player.weightProgress} kg',
+                '${player.weightProgress > 0 ? '+' : ''}${player.weightProgress} ${L.t('kg', 'كغ')}',
                 'progress_upper'.tr(context),
               ),
               _buildHeroVerticalDivider(),
               _buildHeroStat(
-                '${player.subscriptionEnd != null ? (player.subscriptionEnd!.difference(DateTime.now()).inDays > 0 ? player.subscriptionEnd!.difference(DateTime.now()).inDays : 0) : 0}d',
-                'remaining_upper'.tr(context),
+                '$daysLeft',
+                L.t('Days left', 'يوم باقي'),
+                color: daysLeft <= 7 ? Ax.orange : Colors.white,
               ),
             ],
           ),
@@ -456,170 +485,157 @@ class _CoachPlayerDetailScreenState
 
   Widget _buildHeroBadge(String text, Color bgColor, Color textColor) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(2.w),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w700,
-          color: textColor,
-        ),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
+      decoration: BoxDecoration(color: bgColor, borderRadius: NxRadius.pillAll),
+      child: Text(text, style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: textColor)),
     );
   }
 
-  Widget _buildHeroStat(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
+  Widget _buildHeroStat(String value, String label, {Color color = Colors.white}) {
+    return Expanded(
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: NxType.heading.copyWith(color: color, fontWeight: FontWeight.w900)),
           ),
-        ),
-        SizedBox(height: 0.5.h),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10.sp,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[500],
-          ),
-        ),
-      ],
+          SizedBox(height: NxSpace.xxs * 0.5),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: NxType.caption.copyWith(color: Ax.onHeroMuted)),
+        ],
+      ),
     );
   }
 
   Widget _buildHeroVerticalDivider() {
-    return Container(
-      height: 4.h,
-      width: 1,
-      color: Colors.white.withValues(alpha: 0.1),
+    return Container(height: 4.h, width: 1, color: Colors.white.withValues(alpha: 0.12));
+  }
+
+  /// «شو بدك تعمل مع هاللاعب؟» — every action, named and grouped.
+  ///
+  /// These were eleven emoji tiles in one sideways-scrolling strip: only the
+  /// first four were on screen, the rest had to be discovered by swiping, and
+  /// two of them («Monitor» and «Report») shared the same 📋. Now they are
+  /// three labelled groups, all visible: talk to them, their training and
+  /// food, their subscription. Same eleven actions, same destinations.
+  Widget _buildQuickActions(UserModel player) {
+    void openChat() {
+      final coachUid = ref.read(currentUserModelProvider).value?.uid;
+      if (coachUid != null && widget.player != null) {
+        final name = [
+          widget.player!.firstName,
+          widget.player!.lastName,
+        ].where((p) => p != null).join(' ');
+        final displayName = name.trim().isEmpty ? widget.player!.email : name.trim();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => HumanCoachChatScreen(
+              chatId: '${widget.player!.uid.trim()}_${coachUid.trim()}',
+              participantName: displayName,
+              isCoachView: true,
+            ),
+          ),
+        );
+      }
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L.t('What do you want to do?', 'شو بدك تعمل؟'), style: Ax.title),
+          SizedBox(height: NxSpace.sm),
+          _qaGroup(L.t('Talk to them', 'تواصل'), [
+            _buildQaItem(Icons.chat_bubble_rounded, 'message_label'.tr(context), openChat,
+                color: Ax.blueText, bg: Ax.blueBg),
+            // Reaches a player who never installed NEXUS — prefilled with
+            // what they owe.
+            _buildQaItem(
+              Icons.phone_iphone_rounded,
+              'whatsapp_label'.tr(context),
+              () => openWhatsAppToPlayer(
+                context,
+                phone: player.phone,
+                playerName: '${player.firstName ?? ''} ${player.lastName ?? ''}'.trim(),
+                amountDue: player.amountRemaining,
+              ),
+              color: const Color(0xFF128C7E),
+              bg: const Color(0xFFE3F5F1),
+            ),
+            _buildQaItem(Icons.alarm_rounded, 'session_label'.tr(context), () => _scheduleSessionFlow(player),
+                color: Ax.orangeText, bg: Ax.orangeBg),
+          ]),
+          SizedBox(height: NxSpace.sm),
+          _qaGroup(L.t('Training & food', 'التمرين والأكل'), [
+            _buildQaItem(Icons.fitness_center_rounded, L.t('Workout plan', 'خطة التمرين'),
+                () => setState(() => _currentTab = 1)),
+            _buildQaItem(Icons.restaurant_rounded, 'nutrition_label'.tr(context), () {
+              if (widget.player != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => CoachPlayerNutritionDetailScreen(player: widget.player!)),
+                );
+              }
+            }),
+            _buildQaItem(Icons.insights_rounded, 'monitor_label'.tr(context),
+                () => context.push('/coach_monitoring', extra: player)),
+            _buildQaItem(Icons.description_outlined, L.t('Report', 'التقرير'), () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ProgressReportScreen(player: player)),
+              );
+            }),
+            // Only what the player chose to share — the rules enforce it.
+            _buildQaItem(Icons.photo_camera_front_outlined, L.t('Mirror', 'المرآة'), () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MirrorHomeScreen(uid: player.uid, coachView: true, playerName: player.firstName),
+                ),
+              );
+            }),
+          ]),
+          SizedBox(height: NxSpace.sm),
+          _qaGroup(L.t('Subscription', 'الاشتراك'), [
+            _buildQaItem(Icons.payments_outlined, 'payment_label'.tr(context),
+                () => setState(() => _currentTab = 4),
+                color: Ax.goodText, bg: Ax.goodBg),
+            _buildQaItem(Icons.autorenew_rounded, 'renew_label'.tr(context), () => _showRenewSheet(player),
+                color: Ax.goodText, bg: Ax.goodBg),
+            _buildQaItem(Icons.edit_calendar_rounded, 'edit_sub_label'.tr(context), () => _showEditSubSheet(player),
+                color: Ax.goodText, bg: Ax.goodBg),
+          ]),
+          SizedBox(height: NxSpace.lg),
+        ],
+      ),
     );
   }
 
-  Widget _buildQuickActions(UserModel player) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 3.h),
-      child: Row(
+  /// One labelled card of actions, three to a row.
+  Widget _qaGroup(String title, List<Widget> items) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(NxSpace.sm, NxSpace.sm, NxSpace.sm, NxSpace.xs),
+      decoration: Ax.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildQaItem('💬', 'message_label'.tr(context), () {
-            final coachUid = ref.read(currentUserModelProvider).value?.uid;
-            if (coachUid != null && widget.player != null) {
-              final name = [
-                widget.player!.firstName,
-                widget.player!.lastName,
-              ].where((p) => p != null).join(' ');
-              final displayName = name.trim().isEmpty
-                  ? widget.player!.email
-                  : name.trim();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HumanCoachChatScreen(
-                    chatId: '${widget.player!.uid.trim()}_${coachUid.trim()}',
-                    participantName: displayName,
-                    isCoachView: true,
-                  ),
-                ),
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: NxSpace.xxs, bottom: NxSpace.xs),
+            child: Text(title, style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis)),
+          ),
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth / 3;
+              return Wrap(
+                children: [for (final it in items) SizedBox(width: w, child: it)],
               );
-            }
-          }),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '🏋️',
-            'training_label'.tr(context),
-            () => setState(() => _currentTab = 1),
-          ),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '💰',
-            'payment_label'.tr(context),
-            () => setState(() => _currentTab = 4),
-          ),
-          SizedBox(width: 2.w),
-          // Right after Payment, because that is the tab the coach has just
-          // read the outstanding figure on. The message is prefilled with the
-          // same figure — no switching apps to look it up, no retyping it.
-          //
-          // Reaches a player who never installed NEXUS, which is most of
-          // them: WhatsApp is not our app, so it needs no token and no login.
-          _buildQaItem(
-            '📱',
-            'whatsapp_label'.tr(context),
-            () => openWhatsAppToPlayer(
-              context,
-              phone: player.phone,
-              playerName:
-                  '${player.firstName ?? ''} ${player.lastName ?? ''}'.trim(),
-              amountDue: player.amountRemaining,
-            ),
-          ),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '📅',
-            'renew_label'.tr(context),
-            () => _showRenewSheet(player),
-          ),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '✏️',
-            'edit_sub_label'.tr(context),
-            () => _showEditSubSheet(player),
-          ),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '📋',
-            'monitor_label'.tr(context),
-            () => context.push('/coach_monitoring', extra: player),
-          ),
-          SizedBox(width: 2.w),
-          _buildQaItem('🍽️', 'nutrition_label'.tr(context), () {
-            if (widget.player != null) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      CoachPlayerNutritionDetailScreen(player: widget.player!),
-                ),
-              );
-            }
-          }),
-          SizedBox(width: 2.w),
-          _buildQaItem('📋', L.t('Report', 'التقرير'), () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ProgressReportScreen(player: player),
-              ),
-            );
-          }),
-          SizedBox(width: 2.w),
-          // Only what the player chose to share — the rules enforce it.
-          _buildQaItem('🪞', L.t('Mirror', 'المرآة'), () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => MirrorHomeScreen(
-                  uid: player.uid,
-                  coachView: true,
-                  playerName: player.firstName,
-                ),
-              ),
-            );
-          }),
-          SizedBox(width: 2.w),
-          _buildQaItem(
-            '⏰',
-            'session_label'.tr(context),
-            () => _scheduleSessionFlow(player),
+            },
           ),
         ],
       ),
@@ -668,7 +684,7 @@ class _CoachPlayerDetailScreenState
           children: [
             Text(
               'schedule_session_desc'.tr(context),
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF6E6E73)),
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF5B6B8C)),
             ),
             SizedBox(height: 1.5.h),
             Text(
@@ -725,7 +741,7 @@ class _CoachPlayerDetailScreenState
               'date': DateFormat('EEE, MMM d · h:mm a').format(sessionAt),
             }),
           ),
-          backgroundColor: const Color(0xFF34C759),
+          backgroundColor: const Color(0xFF12A150),
         ),
       );
     } catch (e) {
@@ -733,41 +749,41 @@ class _CoachPlayerDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('session_scheduled_error'.tr(context)),
-          backgroundColor: const Color(0xFFFF3B30),
+          backgroundColor: const Color(0xFFB42318),
         ),
       );
     }
   }
 
-  Widget _buildQaItem(String emoji, String title, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 17.w,
-        padding: EdgeInsets.symmetric(vertical: 1.5.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(3.w),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+  Widget _buildQaItem(
+    IconData icon,
+    String title,
+    VoidCallback onTap, {
+    Color color = Ax.ink,
+    Color bg = Ax.fill,
+  }) {
+    return Pressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: NxSpace.xs, horizontal: NxSpace.xxs),
         child: Column(
           children: [
-            Text(emoji, style: TextStyle(fontSize: 24.sp)),
-            SizedBox(height: 1.h),
+            Container(
+              width: 12.w,
+              height: 12.w,
+              decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
+              child: Icon(icon, color: color, size: NxIconSize.md),
+            ),
+            SizedBox(height: NxSpace.xxs),
             Text(
               title,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1C1C1E),
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.ink),
             ),
           ],
         ),
@@ -806,7 +822,7 @@ class _CoachPlayerDetailScreenState
                     style: TextStyle(
                       fontSize: 22.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0B1B3F),
                     ),
                   ),
                   Container(
@@ -815,7 +831,7 @@ class _CoachPlayerDetailScreenState
                       vertical: 0.8.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5FF),
+                      color: const Color(0xFFE8EFFF),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
@@ -823,7 +839,7 @@ class _CoachPlayerDetailScreenState
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF007AFF),
+                        color: const Color(0xFF1F5AE6),
                       ),
                     ),
                   ),
@@ -836,7 +852,7 @@ class _CoachPlayerDetailScreenState
                 }),
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF5B6B8C),
                 ),
               ),
               SizedBox(height: 4.h),
@@ -859,14 +875,14 @@ class _CoachPlayerDetailScreenState
               Container(
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF2F2F7),
+                  color: const Color(0xFFEEF2F8),
                   borderRadius: BorderRadius.circular(3.w),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.insights,
-                      color: const Color(0xFF007AFF),
+                      color: const Color(0xFF1F5AE6),
                       size: 24.sp,
                     ),
                     SizedBox(width: 3.w),
@@ -875,7 +891,7 @@ class _CoachPlayerDetailScreenState
                         'coach_ai_analysis_macro_warning'.tr(context),
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                           height: 1.4,
                         ),
                       ),
@@ -889,7 +905,7 @@ class _CoachPlayerDetailScreenState
                 height: 6.5.h,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
+                    backgroundColor: const Color(0xFF1F5AE6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
                     ),
@@ -941,7 +957,7 @@ class _CoachPlayerDetailScreenState
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 1.5.h,
-            backgroundColor: const Color(0xFFE5E5EA),
+            backgroundColor: const Color(0xFFE3E9F3),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -972,8 +988,8 @@ class _CoachPlayerDetailScreenState
     return _buildCard(
       title: 'personal_info'.tr(context),
       icon: '👤',
-      iconBg: const Color(0xFFE6F2FF),
-      iconColor: const Color(0xFF007AFF),
+      iconBg: const Color(0xFFE8EFFF),
+      iconColor: const Color(0xFF1F5AE6),
       children: [
         _buildInfoRow('full_name'.tr(context), _displayName(player)),
         _buildDivider(),
@@ -987,13 +1003,13 @@ class _CoachPlayerDetailScreenState
         _buildInfoRow(
           'phone'.tr(context),
           player.phone ?? '0780805230',
-          valueColor: const Color(0xFF007AFF),
+          valueColor: const Color(0xFF1F5AE6),
         ),
         _buildDivider(),
         _buildInfoRow(
           'email'.tr(context),
           player.email,
-          valueColor: const Color(0xFF007AFF),
+          valueColor: const Color(0xFF1F5AE6),
         ),
         _buildDivider(),
         _buildInfoRow(
@@ -1030,7 +1046,7 @@ class _CoachPlayerDetailScreenState
         _buildInfoRow(
           'username'.tr(context),
           '@${player.firstName ?? 'غالب'}',
-          valueColor: const Color(0xFF007AFF),
+          valueColor: const Color(0xFF1F5AE6),
         ),
         _buildDivider(),
         _buildInfoRow('login_email'.tr(context), player.email),
@@ -1163,7 +1179,7 @@ class _CoachPlayerDetailScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg, style: TextStyle(fontSize: 14.sp)),
-            backgroundColor: const Color(0xFFFF3B30),
+            backgroundColor: const Color(0xFFB42318),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1197,7 +1213,7 @@ class _CoachPlayerDetailScreenState
                   ? 'تم نسخ كلمة المرور تلقائياً — أعطها للاعب.'
                   : 'Password copied automatically — share it with the player.',
               style:
-                  TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                  TextStyle(fontSize: 13.sp, color: const Color(0xFF5B6B8C)),
             ),
             SizedBox(height: 1.5.h),
             _credRow(isAr ? 'الإيميل' : 'Email', authEmail),
@@ -1235,14 +1251,14 @@ class _CoachPlayerDetailScreenState
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: const Color(0xFFEEF2F8),
         borderRadius: BorderRadius.circular(2.w),
       ),
       child: Row(
         children: [
           Text(
             '$label: ',
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF5B6B8C)),
           ),
           Expanded(
             child: SelectableText(
@@ -1250,14 +1266,14 @@ class _CoachPlayerDetailScreenState
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: const Color(0xFF0B1B3F),
               ),
             ),
           ),
           GestureDetector(
             onTap: () => Clipboard.setData(ClipboardData(text: value)),
             child: Icon(Icons.copy_rounded,
-                size: 16.sp, color: const Color(0xFF007AFF)),
+                size: 16.sp, color: const Color(0xFF1F5AE6)),
           ),
         ],
       ),
@@ -1282,7 +1298,7 @@ class _CoachPlayerDetailScreenState
                   'coach_reset_password'.tr(context),
                   style: TextStyle(
                     fontSize: 14.sp,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF5B6B8C),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1299,7 +1315,7 @@ class _CoachPlayerDetailScreenState
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF007AFF),
+                      color: const Color(0xFF1F5AE6),
                     ),
                   ),
           ],
@@ -1309,7 +1325,7 @@ class _CoachPlayerDetailScreenState
   }
 
   Widget _buildDivider() {
-    return const Divider(color: Color(0xFFF2F2F7), height: 1, thickness: 1);
+    return const Divider(color: Ax.line, height: 1, thickness: 1);
   }
 
   Widget _buildTrainingTab(UserModel player, BuildContext context) {
@@ -1338,7 +1354,7 @@ class _CoachPlayerDetailScreenState
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+                border: Border.all(color: const Color(0xFFE3E9F3), width: 0.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1347,7 +1363,7 @@ class _CoachPlayerDetailScreenState
                     children: [
                       const Icon(
                         Icons.watch_rounded,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF5B6B8C),
                         size: 18,
                       ),
                       SizedBox(width: 2.w),
@@ -1356,7 +1372,7 @@ class _CoachPlayerDetailScreenState
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                         ),
                       ),
                     ],
@@ -1366,7 +1382,7 @@ class _CoachPlayerDetailScreenState
                     'اللاعب لسا ما ربط ساعته أو ما فتح تطبيقه بعد لآخر مرة — رح تظهر البيانات هون أول ما يزامن.',
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                       height: 1.6,
                     ),
                   ),
@@ -1397,11 +1413,11 @@ class _CoachPlayerDetailScreenState
               sleepQuality;
           final qualityColor =
               {
-                'excellent': const Color(0xFF34C759),
-                'good': const Color(0xFFFF9500),
-                'poor': const Color(0xFFFF3B30),
+                'excellent': const Color(0xFF12A150),
+                'good': const Color(0xFFF97316),
+                'poor': const Color(0xFFB42318),
               }[sleepQuality] ??
-              const Color(0xFF8E8E93);
+              const Color(0xFF5B6B8C);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1413,7 +1429,7 @@ class _CoachPlayerDetailScreenState
                     'آخر مزامنة: $lastSynced',
                     style: TextStyle(
                       fontSize: 11.5.sp,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                 ),
@@ -1426,7 +1442,7 @@ class _CoachPlayerDetailScreenState
                         gradient: const LinearGradient(
                           begin: AlignmentDirectional.topStart,
                           end: AlignmentDirectional.bottomEnd,
-                          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
+                          colors: [Color(0xFFB42318), Color(0xFFB42318)],
                         ),
                         borderRadius: BorderRadius.circular(4.w),
                       ),
@@ -1467,7 +1483,7 @@ class _CoachPlayerDetailScreenState
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.w),
                         border: Border.all(
-                          color: const Color(0xFFE5E5EA),
+                          color: const Color(0xFFE3E9F3),
                           width: 0.5,
                         ),
                       ),
@@ -1487,7 +1503,7 @@ class _CoachPlayerDetailScreenState
                             style: TextStyle(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
-                              color: const Color(0xFF1C1C1E),
+                              color: const Color(0xFF0B1B3F),
                               letterSpacing: -0.5,
                             ),
                           ),
@@ -1516,7 +1532,7 @@ class _CoachPlayerDetailScreenState
                       'النوم ${DateFormat('h:mm a').format(bed)} — الاستيقاظ ${DateFormat('h:mm a').format(wake)}',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                     );
                   },
@@ -1585,11 +1601,12 @@ class _CoachPlayerDetailScreenState
       padding: EdgeInsets.all(5.w),
       decoration: BoxDecoration(
         gradient: LinearGradient(
+          // Navy like every hero; red only when it has actually run out.
           colors: isExpired
-              ? [Colors.redAccent, Colors.red]
-              : [const Color(0xFF007AFF), const Color(0xFF0056B3)],
+              ? [Ax.danger, Ax.danger]
+              : [Ax.hero, Ax.heroRaised],
         ),
-        borderRadius: BorderRadius.circular(4.w),
+        borderRadius: NxRadius.lgAll,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),
@@ -1747,7 +1764,7 @@ class _CoachPlayerDetailScreenState
               child: _buildSummaryBox(
                 'total_amount_label'.tr(context),
                 '${totalAmount.toStringAsFixed(0)} JD',
-                const Color(0xFF1C1C1E),
+                const Color(0xFF0B1B3F),
               ),
             ),
             SizedBox(width: 3.w),
@@ -1774,7 +1791,7 @@ class _CoachPlayerDetailScreenState
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F7),
+              color: const Color(0xFFEEF2F8),
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Text(
@@ -1800,7 +1817,7 @@ class _CoachPlayerDetailScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: const Color(0xFFE3E9F3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1891,7 +1908,7 @@ class _CoachPlayerDetailScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF0B1B3F),
         title: Text(
           'delete_record'.tr(context),
           style: TextStyle(color: Colors.white, fontSize: 16.sp),
@@ -1912,7 +1929,7 @@ class _CoachPlayerDetailScreenState
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               'delete_label'.tr(context),
-              style: const TextStyle(color: Color(0xFFFF3B30)),
+              style: const TextStyle(color: Color(0xFFB42318)),
             ),
           ),
         ],
@@ -1944,7 +1961,7 @@ class _CoachPlayerDetailScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: const Color(0xFFE3E9F3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2000,7 +2017,7 @@ class _CoachPlayerDetailScreenState
           ),
           if (isFallback || p.totalAmount > 0 || p.amountRemaining > 0) ...[
             SizedBox(height: 1.2.h),
-            Container(height: 1, color: const Color(0xFFF0F0F5)),
+            Container(height: 1, color: const Color(0xFFEEF2F8)),
             SizedBox(height: 1.2.h),
             Row(
               children: [
@@ -2008,7 +2025,7 @@ class _CoachPlayerDetailScreenState
                   child: _buildMiniFinanceValue(
                     'total_label'.tr(context),
                     p.totalAmount,
-                    const Color(0xFF1C1C1E),
+                    const Color(0xFF0B1B3F),
                   ),
                 ),
                 Expanded(
@@ -2064,57 +2081,35 @@ class _CoachPlayerDetailScreenState
     required List<Widget> children,
   }) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      padding: EdgeInsets.all(5.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      margin: EdgeInsets.symmetric(horizontal: NxSpace.gutter, vertical: NxSpace.xs),
+      padding: EdgeInsets.all(NxSpace.md),
+      decoration: Ax.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(2.5.w),
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-                child: Text(icon, style: TextStyle(fontSize: 18.sp)),
+                width: 10.w,
+                height: 10.w,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Ax.fill, borderRadius: NxRadius.mdAll),
+                child: Text(icon, style: TextStyle(fontSize: 16.sp)),
               ),
-              SizedBox(width: 3.w),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 19.sp,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
-                ),
-              ),
-              const Spacer(),
+              SizedBox(width: NxSpace.sm),
+              Expanded(child: Text(title, style: Ax.heading)),
               if (actionText != null && onAction != null)
-                GestureDetector(
+                Pressable(
                   onTap: onAction,
-                  child: Text(
-                    actionText,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: iconColor,
-                    ),
+                  child: Padding(
+                    padding: EdgeInsets.all(NxSpace.xxs),
+                    child: Text(actionText,
+                        style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
                   ),
                 ),
             ],
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: NxSpace.xs),
           ...children,
         ],
       ),
@@ -2123,24 +2118,16 @@ class _CoachPlayerDetailScreenState
 
   Widget _buildInfoRow(String label, String value, {Color? valueColor}) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+      padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: const Color(0xFF8E8E93),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: valueColor ?? const Color(0xFF1C1C1E),
+          Text(label, style: Ax.body.copyWith(color: Ax.muted)),
+          SizedBox(width: NxSpace.sm),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: Ax.body.copyWith(fontWeight: NxType.emphasis, color: valueColor ?? Ax.ink),
             ),
           ),
         ],
@@ -2287,7 +2274,7 @@ class _RenewSubscriptionSheetState
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF1C1C1E),
+            color: const Color(0xFF0B1B3F),
           ),
         ),
         SizedBox(height: 1.h),
@@ -2317,13 +2304,13 @@ class _RenewSubscriptionSheetState
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFF007AFF)
-                        : const Color(0xFFF2F2F7),
+                        ? const Color(0xFF1F5AE6)
+                        : const Color(0xFFEEF2F8),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
-                          ? const Color(0xFF007AFF)
-                          : const Color(0xFFD1D1D6),
+                          ? const Color(0xFF1F5AE6)
+                          : const Color(0xFFE3E9F3),
                     ),
                   ),
                   child: Column(
@@ -2335,7 +2322,7 @@ class _RenewSubscriptionSheetState
                         style: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF1C1C1E),
+                              : const Color(0xFF0B1B3F),
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2364,13 +2351,13 @@ class _RenewSubscriptionSheetState
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: _useCustomPlan
-                      ? const Color(0xFFE5E5EA)
-                      : const Color(0xFFF2F2F7),
+                      ? const Color(0xFFE3E9F3)
+                      : const Color(0xFFEEF2F8),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
-                        ? const Color(0xFF8E8E93)
-                        : const Color(0xFFD1D1D6),
+                        ? const Color(0xFF5B6B8C)
+                        : const Color(0xFFE3E9F3),
                   ),
                 ),
                 child: Row(
@@ -2379,7 +2366,7 @@ class _RenewSubscriptionSheetState
                     Icon(
                       Icons.edit_rounded,
                       color: _useCustomPlan
-                          ? const Color(0xFF1C1C1E)
+                          ? const Color(0xFF0B1B3F)
                           : Colors.grey,
                       size: 12.sp,
                     ),
@@ -2388,7 +2375,7 @@ class _RenewSubscriptionSheetState
                       'custom_label'.tr(context),
                       style: TextStyle(
                         color: _useCustomPlan
-                            ? const Color(0xFF1C1C1E)
+                            ? const Color(0xFF0B1B3F)
                             : Colors.grey,
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
@@ -2407,7 +2394,7 @@ class _RenewSubscriptionSheetState
               width: 16,
               height: 16,
               child: CircularProgressIndicator(
-                color: Color(0xFF007AFF),
+                color: Color(0xFF1F5AE6),
                 strokeWidth: 2,
               ),
             ),
@@ -2465,11 +2452,11 @@ class _RenewSubscriptionSheetState
                         style: TextStyle(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Color(0xFF1C1C1E)),
+                        icon: const Icon(Icons.close, color: Color(0xFF0B1B3F)),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
@@ -2496,19 +2483,19 @@ class _RenewSubscriptionSheetState
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                     subtitle: Text(
                       DateFormat('MMM dd, yyyy').format(_startDate),
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: const Color(0xFF007AFF),
+                        color: const Color(0xFF1F5AE6),
                       ),
                     ),
                     trailing: const Icon(
                       Icons.calendar_today,
-                      color: Color(0xFF007AFF),
+                      color: Color(0xFF1F5AE6),
                     ),
                     onTap: _pickStartDate,
                   ),
@@ -2523,19 +2510,19 @@ class _RenewSubscriptionSheetState
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                         ),
                       ),
                       subtitle: Text(
                         DateFormat('MMM dd, yyyy').format(_endDate),
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: const Color(0xFF007AFF),
+                          color: const Color(0xFF1F5AE6),
                         ),
                       ),
                       trailing: const Icon(
                         Icons.edit_calendar,
-                        color: Color(0xFF007AFF),
+                        color: Color(0xFF1F5AE6),
                       ),
                       onTap: _pickEndDate,
                     ),
@@ -2549,17 +2536,17 @@ class _RenewSubscriptionSheetState
                         vertical: 1.2.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759).withValues(alpha: 0.08),
+                        color: const Color(0xFF12A150).withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(3.w),
                         border: Border.all(
-                          color: const Color(0xFF34C759).withValues(alpha: 0.3),
+                          color: const Color(0xFF12A150).withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
                         children: [
                           const Icon(
                             Icons.event_available_rounded,
-                            color: Color(0xFF34C759),
+                            color: Color(0xFF12A150),
                             size: 20,
                           ),
                           SizedBox(width: 3.w),
@@ -2578,7 +2565,7 @@ class _RenewSubscriptionSheetState
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF34C759),
+                                  color: const Color(0xFF12A150),
                                 ),
                               ),
                             ],
@@ -2597,7 +2584,7 @@ class _RenewSubscriptionSheetState
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                         ),
                       ),
                       DropdownButton<String>(
@@ -2611,7 +2598,7 @@ class _RenewSubscriptionSheetState
                                   'coach_$m'.tr(context),
                                   style: TextStyle(
                                     fontSize: 14.sp,
-                                    color: const Color(0xFF1C1C1E),
+                                    color: const Color(0xFF0B1B3F),
                                   ),
                                 ),
                               ),
@@ -2633,31 +2620,31 @@ class _RenewSubscriptionSheetState
                     keyboardType: TextInputType.number,
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0B1B3F),
                     ),
                     decoration: InputDecoration(
                       labelText: 'coach_total_amount'.tr(context),
-                      labelStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                      labelStyle: const TextStyle(color: Color(0xFF5B6B8C)),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
-                        borderSide: const BorderSide(color: Color(0xFFD1D1D6)),
+                        borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
-                        borderSide: const BorderSide(color: Color(0xFFD1D1D6)),
+                        borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
                         borderSide: const BorderSide(
-                          color: Color(0xFF007AFF),
+                          color: Color(0xFF1F5AE6),
                           width: 1.5,
                         ),
                       ),
                       prefixIcon: const Icon(
                         Icons.attach_money,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF5B6B8C),
                       ),
                     ),
                     onChanged: (v) {
@@ -2673,31 +2660,31 @@ class _RenewSubscriptionSheetState
                     keyboardType: TextInputType.number,
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0B1B3F),
                     ),
                     decoration: InputDecoration(
                       labelText: 'coach_amount_paid_usd'.tr(context),
-                      labelStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                      labelStyle: const TextStyle(color: Color(0xFF5B6B8C)),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
-                        borderSide: const BorderSide(color: Color(0xFFD1D1D6)),
+                        borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
-                        borderSide: const BorderSide(color: Color(0xFFD1D1D6)),
+                        borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(3.w),
                         borderSide: const BorderSide(
-                          color: Color(0xFF007AFF),
+                          color: Color(0xFF1F5AE6),
                           width: 1.5,
                         ),
                       ),
                       prefixIcon: const Icon(
                         Icons.attach_money,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF5B6B8C),
                       ),
                     ),
                     onChanged: (v) {
@@ -2710,9 +2697,9 @@ class _RenewSubscriptionSheetState
                     width: double.infinity,
                     padding: EdgeInsets.all(4.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F7),
+                      color: const Color(0xFFEEF2F8),
                       borderRadius: BorderRadius.circular(3.w),
-                      border: Border.all(color: const Color(0xFFE5E5EA)),
+                      border: Border.all(color: const Color(0xFFE3E9F3)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2722,7 +2709,7 @@ class _RenewSubscriptionSheetState
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF3A3A3C),
+                            color: const Color(0xFF33456B),
                           ),
                         ),
                         Text(
@@ -2732,7 +2719,7 @@ class _RenewSubscriptionSheetState
                             fontWeight: FontWeight.w900,
                             color: _remainingAmount > 0
                                 ? Colors.orange
-                                : const Color(0xFF34C759),
+                                : const Color(0xFF12A150),
                           ),
                         ),
                       ],
@@ -2745,7 +2732,7 @@ class _RenewSubscriptionSheetState
                     height: 6.5.h,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF007AFF),
+                        backgroundColor: const Color(0xFF1F5AE6),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
                         ),
@@ -2897,7 +2884,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
       loading: () => const Padding(
         padding: EdgeInsets.all(32),
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+          child: CircularProgressIndicator(color: Color(0xFF0B1B3F)),
         ),
       ),
       error: (e, _) => Center(
@@ -2945,7 +2932,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: const Color(0xFF0B1B3F),
                 ),
               ),
               GestureDetector(
@@ -2953,7 +2940,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                     borderRadius: BorderRadius.circular(2.5.w),
                   ),
                   child: Row(
@@ -2993,9 +2980,9 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 6.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+                color: const Color(0xFFEEF2F8),
                 borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: const Color(0xFFE3E9F3)),
               ),
               child: Column(
                 children: [
@@ -3006,7 +2993,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF0B1B3F),
                     ),
                   ),
                   SizedBox(height: 0.5.h),
@@ -3023,7 +3010,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
+                color: const Color(0xFF0B1B3F),
                 borderRadius: BorderRadius.circular(4.w),
               ),
               child: Column(
@@ -3074,7 +3061,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: const Color(0xFF0B1B3F),
               ),
             ),
             SizedBox(height: 1.5.h),
@@ -3093,13 +3080,13 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: const Color(0xFF0B1B3F),
               ),
             ),
             SizedBox(height: 0.5.h),
             Text(
               'Assign the exact exercises this player trains each day.',
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF5B6B8C)),
             ),
             SizedBox(height: 1.5.h),
             ...setup.trainingDays.map(
@@ -3123,7 +3110,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: const Color(0xFFE3E9F3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3134,7 +3121,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 width: 9.w,
                 height: 9.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
+                  color: const Color(0xFF0B1B3F),
                   borderRadius: BorderRadius.circular(2.5.w),
                 ),
                 child: Icon(
@@ -3153,7 +3140,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                     SizedBox(height: 0.2.h),
@@ -3161,7 +3148,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                       'احفظ جدول اللاعب كقالب، ثم أرسله لمجموعة لاعبين.',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                     ),
                   ],
@@ -3219,7 +3206,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.3.h),
         decoration: BoxDecoration(
-          color: enabled ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+          color: enabled ? const Color(0xFF0B1B3F) : const Color(0xFFEEF2F8),
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: Row(
@@ -3227,14 +3214,14 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
           children: [
             Icon(
               icon,
-              color: enabled ? Colors.white : const Color(0xFF8E8E93),
+              color: enabled ? Colors.white : const Color(0xFF5B6B8C),
               size: 15.sp,
             ),
             SizedBox(width: 1.5.w),
             Text(
               label,
               style: TextStyle(
-                color: enabled ? Colors.white : const Color(0xFF8E8E93),
+                color: enabled ? Colors.white : const Color(0xFF5B6B8C),
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,
               ),
@@ -3324,9 +3311,9 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
         margin: EdgeInsets.only(bottom: 1.2.h),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
         decoration: BoxDecoration(
-          color: isLocked ? const Color(0xFFF5F5F7) : Colors.white,
+          color: isLocked ? const Color(0xFFEEF2F8) : Colors.white,
           borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: const Color(0xFFE5E5EA)),
+          border: Border.all(color: const Color(0xFFE3E9F3)),
         ),
         child: Row(
           children: [
@@ -3335,7 +3322,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               alignment: Alignment.center,
               padding: EdgeInsets.symmetric(vertical: 0.6.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+                color: const Color(0xFFEEF2F8),
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Column(
@@ -3347,8 +3334,8 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                       color: isLocked
-                          ? const Color(0xFF8E8E93)
-                          : const Color(0xFF1C1C1E),
+                          ? const Color(0xFF5B6B8C)
+                          : const Color(0xFF0B1B3F),
                     ),
                   ),
                   SizedBox(height: 0.2.h),
@@ -3357,7 +3344,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                 ],
@@ -3379,8 +3366,8 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w600,
                   color: isLocked || !hasWorkout
-                      ? const Color(0xFF8E8E93)
-                      : const Color(0xFF1C1C1E),
+                      ? const Color(0xFF5B6B8C)
+                      : const Color(0xFF0B1B3F),
                 ),
               ),
             ),
@@ -3390,8 +3377,8 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   : (hasWorkout ? Icons.edit_rounded : Icons.add_rounded),
               size: 18.sp,
               color: isLocked
-                  ? const Color(0xFF8E8E93)
-                  : const Color(0xFF1C1C1E),
+                  ? const Color(0xFF5B6B8C)
+                  : const Color(0xFF0B1B3F),
             ),
           ],
         ),
@@ -3452,12 +3439,12 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             margin: EdgeInsetsDirectional.only(end: 2.5.w),
             padding: EdgeInsets.all(3.w),
             decoration: BoxDecoration(
-              color: isRest ? const Color(0xFFF5F5F7) : Colors.white,
+              color: isRest ? const Color(0xFFEEF2F8) : Colors.white,
               borderRadius: BorderRadius.circular(3.5.w),
               border: Border.all(
                 color: isRest
-                    ? const Color(0xFFE5E5EA)
-                    : const Color(0xFF1C1C1E).withValues(alpha: 0.15),
+                    ? const Color(0xFFE3E9F3)
+                    : const Color(0xFF0B1B3F).withValues(alpha: 0.15),
                 width: isRest ? 0.5 : 1.5,
               ),
             ),
@@ -3469,7 +3456,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF5B6B8C),
                   ),
                 ),
                 SizedBox(height: 0.8.h),
@@ -3478,7 +3465,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: const Color(0xFF0B1B3F),
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -3488,8 +3475,8 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   isRest ? Icons.weekend_rounded : Icons.fitness_center_rounded,
                   size: 14.sp,
                   color: isRest
-                      ? const Color(0xFF8E8E93)
-                      : const Color(0xFF1C1C1E),
+                      ? const Color(0xFF5B6B8C)
+                      : const Color(0xFF0B1B3F),
                 ),
               ],
             ),
@@ -3540,7 +3527,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 width: 12.w,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E5EA),
+                  color: const Color(0xFFE3E9F3),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -3551,7 +3538,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w900,
-                color: const Color(0xFF1C1C1E),
+                color: const Color(0xFF0B1B3F),
               ),
             ),
             SizedBox(height: 1.h),
@@ -3574,7 +3561,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, nameCtrl.text.trim()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1C1C1E),
+                  backgroundColor: const Color(0xFF0B1B3F),
                   padding: EdgeInsets.symmetric(vertical: 1.8.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w),
@@ -3791,7 +3778,7 @@ class _PushWorkoutTemplateSheetState
                         width: 12.w,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE5E5EA),
+                          color: const Color(0xFFE3E9F3),
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -3802,7 +3789,7 @@ class _PushWorkoutTemplateSheetState
                       style: TextStyle(
                         fontSize: 19.sp,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                     SizedBox(height: 0.5.h),
@@ -3810,7 +3797,7 @@ class _PushWorkoutTemplateSheetState
                       'اللاعبين المختارين راح يتقفل عليهم جدول المدرب.',
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                     ),
                     SizedBox(height: 2.h),
@@ -3822,7 +3809,7 @@ class _PushWorkoutTemplateSheetState
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: const Color(0xFF8E8E93),
+                              color: const Color(0xFF5B6B8C),
                             ),
                           ),
                         ),
@@ -3833,7 +3820,7 @@ class _PushWorkoutTemplateSheetState
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C1C1E),
+                          color: const Color(0xFF0B1B3F),
                         ),
                       ),
                       SizedBox(height: 1.h),
@@ -3854,13 +3841,13 @@ class _PushWorkoutTemplateSheetState
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: selected
-                                      ? const Color(0xFF1C1C1E)
-                                      : const Color(0xFFF5F5F7),
+                                      ? const Color(0xFF0B1B3F)
+                                      : const Color(0xFFEEF2F8),
                                   borderRadius: BorderRadius.circular(3.w),
                                   border: Border.all(
                                     color: selected
-                                        ? const Color(0xFF1C1C1E)
-                                        : const Color(0xFFE5E5EA),
+                                        ? const Color(0xFF0B1B3F)
+                                        : const Color(0xFFE3E9F3),
                                   ),
                                 ),
                                 child: Text(
@@ -3870,7 +3857,7 @@ class _PushWorkoutTemplateSheetState
                                     fontWeight: FontWeight.w800,
                                     color: selected
                                         ? Colors.white
-                                        : const Color(0xFF1C1C1E),
+                                        : const Color(0xFF0B1B3F),
                                   ),
                                 ),
                               ),
@@ -3897,7 +3884,7 @@ class _PushWorkoutTemplateSheetState
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF8E8E93),
+                              color: const Color(0xFF5B6B8C),
                             ),
                           ),
                           const Spacer(),
@@ -3946,7 +3933,7 @@ class _PushWorkoutTemplateSheetState
                                 ),
                               ),
                               subtitle: Text(player.email),
-                              activeColor: const Color(0xFF1C1C1E),
+                              activeColor: const Color(0xFF0B1B3F),
                               controlAffinity: ListTileControlAffinity.leading,
                             );
                           },
@@ -3974,7 +3961,7 @@ class _PushWorkoutTemplateSheetState
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1C1C1E),
+                            backgroundColor: const Color(0xFF0B1B3F),
                             foregroundColor: Colors.white,
                             padding: EdgeInsets.symmetric(vertical: 1.8.h),
                             shape: RoundedRectangleBorder(
@@ -4159,7 +4146,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: const Color(0xFF0B1B3F),
                 ),
               ),
               IconButton(
@@ -4207,8 +4194,8 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                             padding: EdgeInsets.symmetric(vertical: 1.5.h),
                             decoration: BoxDecoration(
                               color: sel
-                                  ? const Color(0xFF1C1C1E)
-                                  : const Color(0xFFF5F5F7),
+                                  ? const Color(0xFF0B1B3F)
+                                  : const Color(0xFFEEF2F8),
                               borderRadius: BorderRadius.circular(2.w),
                             ),
                             alignment: Alignment.center,
@@ -4221,7 +4208,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                                     fontWeight: FontWeight.w800,
                                     color: sel
                                         ? Colors.white
-                                        : const Color(0xFF1C1C1E),
+                                        : const Color(0xFF0B1B3F),
                                   ),
                                 ),
                                 Text(
@@ -4260,12 +4247,12 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                           ),
                           decoration: BoxDecoration(
                             color: sel
-                                ? const Color(0xFF1C1C1E)
-                                : const Color(0xFFF5F5F7),
+                                ? const Color(0xFF0B1B3F)
+                                : const Color(0xFFEEF2F8),
                             borderRadius: BorderRadius.circular(2.w),
                             border: sel
                                 ? null
-                                : Border.all(color: const Color(0xFFE5E5EA)),
+                                : Border.all(color: const Color(0xFFE3E9F3)),
                           ),
                           child: Text(
                             _splitTypeLabel(context, s),
@@ -4274,7 +4261,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                               fontWeight: FontWeight.w700,
                               color: sel
                                   ? Colors.white
-                                  : const Color(0xFF1C1C1E),
+                                  : const Color(0xFF0B1B3F),
                             ),
                           ),
                         ),
@@ -4359,8 +4346,8 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                                 padding: EdgeInsets.symmetric(vertical: 1.2.h),
                                 decoration: BoxDecoration(
                                   color: sel
-                                      ? const Color(0xFF1C1C1E)
-                                      : const Color(0xFFF5F5F7),
+                                      ? const Color(0xFF0B1B3F)
+                                      : const Color(0xFFEEF2F8),
                                   borderRadius: BorderRadius.circular(2.w),
                                 ),
                                 alignment: Alignment.center,
@@ -4412,16 +4399,16 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                         vertical: 1.8.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
+                        color: const Color(0xFFEEF2F8),
                         borderRadius: BorderRadius.circular(3.w),
-                        border: Border.all(color: const Color(0xFFE5E5EA)),
+                        border: Border.all(color: const Color(0xFFE3E9F3)),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.calendar_today_rounded,
                             size: 16.sp,
-                            color: const Color(0xFF1C1C1E),
+                            color: const Color(0xFF0B1B3F),
                           ),
                           SizedBox(width: 3.w),
                           Text(
@@ -4429,7 +4416,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C1C1E),
+                              color: const Color(0xFF0B1B3F),
                             ),
                           ),
                           const Spacer(),
@@ -4451,7 +4438,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                     height: 6.5.h,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1C1C1E),
+                        backgroundColor: const Color(0xFF0B1B3F),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
                         ),
@@ -4484,7 +4471,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
       style: TextStyle(
         fontSize: 14.sp,
         fontWeight: FontWeight.w700,
-        color: const Color(0xFF1C1C1E),
+        color: const Color(0xFF0B1B3F),
       ),
     );
   }

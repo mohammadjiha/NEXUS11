@@ -16,8 +16,8 @@ class CoachJourneyCard extends ConsumerWidget {
   const CoachJourneyCard({super.key, required this.player});
   final UserModel player;
 
-  static const _ink = Color(0xFF1C1C1E);
-  static const _muted = Color(0xFF8E8E93);
+  static const _ink = Color(0xFF0B1B3F); // Ax.ink
+  static const _muted = Color(0xFF5B6B8C); // Ax.muted
   static const _wa = Color(0xFF128C7E);
 
   @override
