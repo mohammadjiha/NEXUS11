@@ -10,6 +10,8 @@ import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -91,17 +93,17 @@ class _MembersManagementScreenState
         controller: _searchCtrl,
         onChanged: (v) => setState(() => _query = v),
         textInputAction: TextInputAction.search,
-        style: TextStyle(fontSize: 14.sp, color: const Color(0xFF1C1C1E)),
+        style: TextStyle(fontSize: 14.sp, color: const Color(0xFF0B1B3F)),
         decoration: InputDecoration(
           hintText: 'search_player'.tr(context),
-          hintStyle: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+          hintStyle: TextStyle(fontSize: 14.sp, color: const Color(0xFF5B6B8C)),
           prefixIcon: Icon(Icons.search_rounded,
-              size: 18.sp, color: const Color(0xFF8E8E93)),
+              size: 18.sp, color: const Color(0xFF5B6B8C)),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
                   icon: Icon(Icons.close_rounded,
-                      size: 16.sp, color: const Color(0xFF8E8E93)),
+                      size: 16.sp, color: const Color(0xFF5B6B8C)),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');
@@ -114,15 +116,15 @@ class _MembersManagementScreenState
           contentPadding: EdgeInsets.symmetric(vertical: 1.6.h),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+            borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+            borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
+            borderSide: const BorderSide(color: Color(0xFF1F5AE6), width: 1.5),
           ),
         ),
       ),
@@ -134,27 +136,34 @@ class _MembersManagementScreenState
     final membersAsync = ref.watch(coachMembersProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
+      // «إضافة لاعب» — was an unlabelled person+ icon in the app bar, and the
+      // empty state told the coach to "tap +". A named button where thumbs are.
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Ax.orange,
+        foregroundColor: Ax.onOrange,
+        elevation: 2,
+        onPressed: () => _showAddPlayerModal(context),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: Text(L.t('Add player', 'إضافة لاعب'),
+            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+      ),
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
           'coach_members'.tr(context),
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
-            letterSpacing: -0.5,
-          ),
+          style: Ax.title,
         ),
         actions: [
-          // Invoice history
-          IconButton(
-            icon: const Icon(Icons.receipt_long,
-                color: Color(0xFF34C759)),
-            tooltip: 'invoice_history_title'.tr(context),
+          // Invoice history — labelled, not a bare receipt glyph.
+          TextButton.icon(
+            icon: Icon(Icons.receipt_long, color: Ax.goodText, size: NxIconSize.sm),
+            label: Text(L.t('Invoices', 'الفواتير'),
+                style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.goodText)),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -163,13 +172,6 @@ class _MembersManagementScreenState
                 ),
               ),
             ),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.person_add_alt_1_rounded,
-              color: Color(0xFF007AFF),
-            ),
-            onPressed: () => _showAddPlayerModal(context),
           ),
           SizedBox(width: 2.w),
         ],
@@ -184,7 +186,7 @@ class _MembersManagementScreenState
                   Icon(
                     Icons.group_outlined,
                     size: 40.sp,
-                    color: const Color(0xFFC7C7CC),
+                    color: const Color(0xFFB9C4D8),
                   ),
                   SizedBox(height: 2.h),
                   Text(
@@ -192,16 +194,14 @@ class _MembersManagementScreenState
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                   SizedBox(height: 1.h),
                   Text(
-                    'coach_tap_plus_to_add'.tr(context),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: const Color(0xFFC7C7CC),
-                    ),
+                    L.t('Tap «Add player» below to add your first one.',
+                        'اكبس «إضافة لاعب» تحت لتضيف أول لاعب.'),
+                    style: Ax.caption,
                   ),
                 ],
               ),
@@ -228,7 +228,7 @@ class _MembersManagementScreenState
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                     ),
                   ),
@@ -246,7 +246,7 @@ class _MembersManagementScreenState
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.search_off_rounded,
-                                  size: 34.sp, color: const Color(0xFFC7C7CC)),
+                                  size: 34.sp, color: const Color(0xFFB9C4D8)),
                               SizedBox(height: 2.h),
                               Text(
                                 L.isAr
@@ -256,7 +256,7 @@ class _MembersManagementScreenState
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF8E8E93),
+                                  color: const Color(0xFF5B6B8C),
                                 ),
                               ),
                             ],
@@ -269,7 +269,7 @@ class _MembersManagementScreenState
                         // Dragging the list puts it away.
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: EdgeInsets.fromLTRB(4.w, 2.w, 4.w, 4.w),
+                        padding: EdgeInsets.fromLTRB(4.w, 2.w, 4.w, 12.h),
                         itemCount: shown.length,
                         itemBuilder: (context, index) =>
                             _buildMemberCard(shown[index], context),
@@ -292,27 +292,23 @@ class _MembersManagementScreenState
     final owes = member.amountRemaining ?? 0.0;
 
     // Status Colors
-    Color statusColor = const Color(0xFF34C759); // Green by default
+    Color statusColor = const Color(0xFF12A150); // Green by default
     String statusText =
         '${'coach_active_status'.tr(context)} ($daysLeft ${'coach_days'.tr(context)})';
 
     if (daysLeft < 0) {
-      statusColor = const Color(0xFFE53935);
+      statusColor = const Color(0xFFB42318);
       statusText = 'coach_expired'.tr(context);
     } else if (daysLeft <= 3) {
-      statusColor = const Color(0xFFFF9500);
+      statusColor = const Color(0xFFF97316);
       statusText =
           '${'coach_expiring_soon'.tr(context)} ($daysLeft ${'coach_days'.tr(context)})';
     }
 
     return Container(
-      margin: EdgeInsets.only(bottom: 2.h),
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: const Color(0xFFE5E5EA)),
-      ),
+      margin: EdgeInsets.only(bottom: NxSpace.sm),
+      padding: EdgeInsets.all(NxSpace.md),
+      decoration: Ax.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -326,7 +322,7 @@ class _MembersManagementScreenState
                   // chosen avatar, with the status colour kept as a ring so
                   // nothing is lost.
                   UserAvatar(
-                    size: 8.w,
+                    size: 10.w,
                     photoUrl: member.photoUrl,
                     avatarId: member.avatarId,
                     initials: (member.firstName ?? '').trim().isEmpty
@@ -337,12 +333,8 @@ class _MembersManagementScreenState
                   ),
                   SizedBox(width: 2.w),
                   Text(
-                    '${member.firstName} ${member.lastName}',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C1C1E),
-                    ),
+                    '${member.firstName ?? ''} ${member.lastName ?? ''}'.trim(),
+                    style: Ax.heading,
                   ),
                 ],
               ),
@@ -374,14 +366,14 @@ class _MembersManagementScreenState
                     '${'coach_total'.tr(context)}: ${(member.totalAmount ?? 0).toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                   Text(
                     '${'coach_paid'.tr(context)}: ${(member.amountPaid ?? 0).toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
+                      color: const Color(0xFF5B6B8C),
                     ),
                   ),
                 ],
@@ -408,7 +400,7 @@ class _MembersManagementScreenState
                         vertical: 1.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE53935).withValues(alpha: 0.1),
+                        color: const Color(0xFFB42318).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Text(
@@ -416,7 +408,7 @@ class _MembersManagementScreenState
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFE53935),
+                          color: const Color(0xFFB42318),
                         ),
                       ),
                     ),
@@ -429,7 +421,7 @@ class _MembersManagementScreenState
                     vertical: 1.h,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withValues(alpha: 0.1),
+                    color: const Color(0xFF12A150).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Text(
@@ -437,7 +429,7 @@ class _MembersManagementScreenState
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF34C759),
+                      color: const Color(0xFF12A150),
                     ),
                   ),
                 ),
@@ -451,17 +443,17 @@ class _MembersManagementScreenState
             final double pct =
                 noData ? 0.0 : (paid / total).clamp(0.0, 1.0);
             final Color barColor = noData
-                ? const Color(0xFFE5E5EA)
+                ? const Color(0xFFE3E9F3)
                 : owes <= 0
-                    ? const Color(0xFF34C759)
+                    ? const Color(0xFF12A150)
                     : paid <= 0
-                        ? const Color(0xFFFF3B30)
-                        : const Color(0xFFFF9500);
+                        ? const Color(0xFFB42318)
+                        : const Color(0xFFF97316);
             return ClipRRect(
               borderRadius: BorderRadius.circular(1.w),
               child: LinearProgressIndicator(
                 value: pct,
-                backgroundColor: const Color(0xFFE5E5EA),
+                backgroundColor: const Color(0xFFE3E9F3),
                 valueColor: AlwaysStoppedAnimation(barColor),
                 minHeight: 5,
               ),
@@ -489,9 +481,10 @@ class _MembersManagementScreenState
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1C1C1E),
-                    side: const BorderSide(color: Color(0xFFE5E5EA)),
+                    foregroundColor: Ax.ink,
+                    side: const BorderSide(color: Ax.line),
                     padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
                   ),
                 ),
               ),
@@ -518,9 +511,10 @@ class _MembersManagementScreenState
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1C1C1E),
-                    side: const BorderSide(color: Color(0xFFE5E5EA)),
+                    foregroundColor: Ax.ink,
+                    side: const BorderSide(color: Ax.line),
                     padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
                   ),
                 ),
               ),
@@ -532,10 +526,14 @@ class _MembersManagementScreenState
             child: OutlinedButton.icon(
               onPressed: () => _showAddPlayerModal(context, member),
               icon: const Icon(Icons.edit_note_rounded, size: 22),
-              label: Text('coach_edit_player'.tr(context)),
+              label: Text('coach_edit_player'.tr(context),
+                  style: NxType.body.copyWith(fontWeight: NxType.strong)),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF007AFF),
-                side: const BorderSide(color: Color(0xFFE5E5EA)),
+                foregroundColor: Ax.ink,
+                backgroundColor: Ax.fill,
+                side: BorderSide.none,
+                padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
               ),
             ),
           ),
@@ -559,7 +557,7 @@ class _MembersManagementScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('coach_alert_sent'.tr(context)),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: const Color(0xFF12A150),
           ),
         );
       }
@@ -876,12 +874,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFF007AFF)
+                        ? const Color(0xFF1F5AE6)
                         : Colors.grey.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
-                          ? const Color(0xFF007AFF)
+                          ? const Color(0xFF1F5AE6)
                           : Colors.grey.withValues(alpha: 0.3),
                     ),
                   ),
@@ -891,7 +889,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     children: [
                       Text(name,
                           style: TextStyle(
-                              color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
+                              color: isSelected ? Colors.white : const Color(0xFF0B1B3F),
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700)),
                       Text(
@@ -920,12 +918,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: _useCustomPlan
-                      ? const Color(0xFF1C1C1E)
+                      ? const Color(0xFF0B1B3F)
                       : Colors.grey.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
-                        ? const Color(0xFF1C1C1E)
+                        ? const Color(0xFF0B1B3F)
                         : Colors.grey.withValues(alpha: 0.2),
                   ),
                 ),
@@ -1013,19 +1011,19 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
               decoration: BoxDecoration(
                 color: _endDate != null
-                    ? const Color(0xFF007AFF).withValues(alpha: 0.07)
+                    ? const Color(0xFF1F5AE6).withValues(alpha: 0.07)
                     : Colors.grey.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(2.5.w),
                 border: Border.all(
                   color: _endDate != null
-                      ? const Color(0xFF007AFF).withValues(alpha: 0.4)
+                      ? const Color(0xFF1F5AE6).withValues(alpha: 0.4)
                       : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
                 children: [
                   Icon(Icons.calendar_month_rounded,
-                      color: _endDate != null ? const Color(0xFF007AFF) : Colors.grey,
+                      color: _endDate != null ? const Color(0xFF1F5AE6) : Colors.grey,
                       size: 22),
                   SizedBox(width: 2.w),
                   Column(
@@ -1041,7 +1039,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
                             color: _endDate != null
-                                ? const Color(0xFF007AFF)
+                                ? const Color(0xFF1F5AE6)
                                 : Colors.grey),
                       ),
                     ],
@@ -1061,14 +1059,14 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF007AFF).withValues(alpha: 0.08),
+              color: const Color(0xFF1F5AE6).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF007AFF).withValues(alpha: 0.25)),
+              border: Border.all(color: const Color(0xFF1F5AE6).withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
                 const Icon(Icons.card_membership_rounded,
-                    color: Color(0xFF007AFF), size: 22),
+                    color: Color(0xFF1F5AE6), size: 22),
                 SizedBox(width: 2.w),
                 Expanded(
                   child: Text(
@@ -1076,7 +1074,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     '${_selectedPlan!['durationDays']} ${'day_unit'.tr(context)} · '
                     '${(_selectedPlan!['price'] as num?)?.toStringAsFixed(0) ?? '0'} JD',
                     style: TextStyle(
-                        color: const Color(0xFF007AFF),
+                        color: const Color(0xFF1F5AE6),
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600),
                   ),
@@ -1219,7 +1217,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(successMessage),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: const Color(0xFF12A150),
           ),
         );
       }
@@ -1268,7 +1266,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  color: Color(0xFF34C759),
+                  color: Color(0xFF12A150),
                   size: 64,
                 ),
               ),
@@ -1282,8 +1280,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   @override
   Widget build(BuildContext context) {
     final lightTextTheme = ThemeData.light().textTheme.apply(
-      bodyColor: const Color(0xFF1C1C1E),
-      displayColor: const Color(0xFF1C1C1E),
+      bodyColor: const Color(0xFF0B1B3F),
+      displayColor: const Color(0xFF0B1B3F),
     );
     return Theme(
       data: Theme.of(context).copyWith(
@@ -1302,12 +1300,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFF5F5F7),
+                      backgroundColor: const Color(0xFFEEF2F8),
                       fixedSize: Size(10.w, 10.w),
                     ),
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      color: Color(0xFF1C1C1E),
+                      color: Color(0xFF0B1B3F),
                     ),
                   ),
                   SizedBox(width: 2.w),
@@ -1320,7 +1318,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF1C1C1E),
+                        color: const Color(0xFF0B1B3F),
                       ),
                     ),
                   ),
@@ -1373,7 +1371,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                         _obscurePassword
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded,
-                        color: const Color(0xFF8E8E93),
+                        color: const Color(0xFF5B6B8C),
                       ),
                       onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword),
@@ -1390,7 +1388,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                           _isValidPhoneFormat(_phoneCtrl.text)
                       ? const Icon(
                           Icons.check_circle_rounded,
-                          color: Color(0xFF34C759),
+                          color: Color(0xFF12A150),
                         )
                       : null,
                   errorText: _phoneError,
@@ -1420,7 +1418,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       ).copyWith(
                         suffixIcon: const Icon(
                           Icons.person_rounded,
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF5B6B8C),
                           size: 20,
                         ),
                       ),
@@ -1608,21 +1606,21 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       horizontal: 4.w, vertical: 1.2.h),
                   margin: EdgeInsets.only(bottom: 1.5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
+                    color: const Color(0xFFB42318).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(3.w),
                     border: Border.all(
-                        color: const Color(0xFFFF3B30).withValues(alpha: 0.4)),
+                        color: const Color(0xFFB42318).withValues(alpha: 0.4)),
                   ),
                   child: Row(
                     children: [
                       const Icon(Icons.error_outline_rounded,
-                          color: Color(0xFFFF3B30), size: 18),
+                          color: Color(0xFFB42318), size: 18),
                       SizedBox(width: 2.w),
                       Expanded(
                         child: Text(
                           _errorText,
                           style: TextStyle(
-                              color: const Color(0xFFFF3B30),
+                              color: const Color(0xFFB42318),
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w600),
                         ),
@@ -1638,10 +1636,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       ? null
                       : () => _submit(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: Ax.orange,
+                    disabledBackgroundColor: Ax.fill,
+                    elevation: 0,
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
+                      borderRadius: NxRadius.mdAll,
                     ),
                   ),
                   child: _isLoading
@@ -1649,7 +1649,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                           width: 4.w,
                           height: 4.w,
                           child: const CircularProgressIndicator(
-                            color: Colors.white,
+                            color: Ax.ink,
                             strokeWidth: 2,
                           ),
                         )
@@ -1659,8 +1659,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                               : 'coach_register_player'.tr(context),
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            color: Ax.onOrange,
                           ),
                         ),
                 ),
@@ -1680,7 +1680,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         style: TextStyle(
           fontSize: 11.sp,
           fontWeight: FontWeight.w900,
-          color: const Color(0xFF8E8E93),
+          color: const Color(0xFF5B6B8C),
           letterSpacing: 0.8,
         ),
       ),
@@ -1759,7 +1759,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         decoration: _inputDec(label),
         child: Text(
           value == null ? 'coach_select_date'.tr(context) : _dateText(value),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF1C1C1E)),
+          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF0B1B3F)),
         ),
       ),
     );
@@ -1793,7 +1793,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
 
   TextStyle _fieldStyle() {
     return TextStyle(
-      color: const Color(0xFF1C1C1E),
+      color: const Color(0xFF0B1B3F),
       fontSize: 14.sp,
       fontWeight: FontWeight.w700,
     );
@@ -1803,7 +1803,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     return InputDecoration(
       hintText: hint,
       hintStyle: TextStyle(
-        color: const Color(0xFF8E8E93),
+        color: const Color(0xFF5B6B8C),
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
       ),
@@ -1812,19 +1812,19 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
+        borderSide: const BorderSide(color: Color(0xFFB9C4D8)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFBBBBC0)),
+        borderSide: const BorderSide(color: Color(0xFFB9C4D8)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF1F5AE6), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFFF3B30)),
+        borderSide: const BorderSide(color: Color(0xFFB42318)),
       ),
     );
   }
