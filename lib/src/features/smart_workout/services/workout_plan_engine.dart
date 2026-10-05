@@ -1079,17 +1079,96 @@ class WorkoutPlanEngine {
 
   static double _round2_5(double w) => (w / 2.5).round() * 2.5;
 
+  /// A cautious first working weight (kg) for an exercise the player has
+  /// never logged, from their body weight, level and sex — roughly what a
+  /// ~10-rep set should start at, rounded to what the gym has. 0 for
+  /// bodyweight moves and for anything this table doesn't know (the player
+  /// picks). It is a starting point to adjust, not a test.
+  ///
+  /// Fractions are of body weight for a beginner man; per hand for
+  /// dumbbells. Women ×0.65 upper body / ×0.8 lower body; intermediate ×1.3,
+  /// advanced ×1.6. Unknown body weight: 75 kg (men) / 60 kg (women).
+  static const Map<String, Map<String, double>> _startFractions = {
+    'squat': {'barbell': 0.5, 'machine': 1.0, 'smith machine': 0.45},
+    'hinge': {'barbell': 0.5, 'dumbbell': 0.2, 'trap bar': 0.6},
+    'flat_press': {'barbell': 0.45, 'dumbbell': 0.15, 'machine': 0.4,
+      'smith machine': 0.4},
+    'incline_press': {'barbell': 0.35, 'dumbbell': 0.12, 'machine': 0.35,
+      'smith machine': 0.35},
+    'decline_press': {'barbell': 0.45, 'dumbbell': 0.15, 'machine': 0.4},
+    'overhead_press': {'barbell': 0.3, 'dumbbell': 0.1, 'machine': 0.3},
+    'vertical_pull': {'cable': 0.5, 'machine': 0.5},
+    'row': {'cable': 0.45, 'machine': 0.45, 'barbell': 0.4,
+      'dumbbell': 0.18},
+    'curl': {'dumbbell': 0.06, 'barbell': 0.2, 'ez bar': 0.18,
+      'cable': 0.15, 'machine': 0.15},
+    'curl_neutral': {'dumbbell': 0.07, 'cable': 0.15},
+    'tri_pushdown': {'cable': 0.2},
+    'tri_overhead': {'dumbbell': 0.1, 'cable': 0.15},
+    'tri_skull': {'ez bar': 0.15, 'barbell': 0.15, 'dumbbell': 0.06},
+    'tri_extension': {'cable': 0.15, 'machine': 0.2, 'dumbbell': 0.06},
+    'lateral_raise': {'dumbbell': 0.04, 'cable': 0.03, 'machine': 0.1},
+    'front_raise': {'dumbbell': 0.05, 'cable': 0.05},
+    'rear_delt': {'cable': 0.12, 'machine': 0.2, 'dumbbell': 0.04},
+    'fly': {'dumbbell': 0.08, 'machine': 0.3, 'cable': 0.08},
+    'leg_extension': {'machine': 0.35},
+    'leg_curl': {'machine': 0.3},
+    'calf': {'machine': 0.6, 'smith machine': 0.6, 'dumbbell': 0.15},
+    'lunge': {'dumbbell': 0.1, 'barbell': 0.25},
+    'glute_bridge': {'barbell': 0.5, 'machine': 0.6},
+    'shrug': {'dumbbell': 0.25, 'barbell': 0.5},
+    'pullover': {'dumbbell': 0.12, 'cable': 0.2},
+  };
+
+  static const Set<String> _lowerBodyPatterns = {
+    'squat', 'hinge', 'leg_extension', 'leg_curl', 'calf', 'lunge',
+    'glute_bridge',
+  };
+
+  static double _startingWeight(
+    ExerciseModel ex,
+    String level,
+    TrainingProfile profile,
+  ) {
+    final eq = ex.equipmentRequired.trim().toLowerCase();
+    if (eq.isEmpty || eq == 'bodyweight' || eq == 'none') return 0;
+    final pattern = movementPatternOf(ex.name);
+    final fraction = _startFractions[pattern]?[eq];
+    if (fraction == null) return 0;
+    final female = profile._isFemale;
+    final body = profile.weight > 0 ? profile.weight : (female ? 60.0 : 75.0);
+    final sexFactor = !female
+        ? 1.0
+        : (_lowerBodyPatterns.contains(pattern) ? 0.8 : 0.65);
+    final levelFactor = switch (normalizeLevel(level)) {
+      'advanced' => 1.6,
+      'intermediate' => 1.3,
+      _ => 1.0,
+    };
+    final kg = body * fraction * sexFactor * levelFactor;
+    if (eq == 'dumbbell') {
+      // Dumbbells go up in 1–2 kg steps: whole kilos, at least 2.
+      return max(2, kg.round()).toDouble();
+    }
+    final rounded = _round2_5(kg);
+    if (eq == 'barbell') return max(20.0, rounded); // the empty bar
+    if (eq == 'ez bar') return max(10.0, rounded);
+    return max(2.5, rounded);
+  }
+
   /// Progressive-overload target weight from the player's history.
-  /// - No history yet  -> 0 (player establishes a baseline).
+  /// - No history yet  -> a cautious starting weight ([_startingWeight]).
   /// - Focal/compound  -> last best + one increment (a weight to beat).
   /// - Accessory       -> last best (maintain), reps drive the overload.
   static double _progressiveWeight(
-    String exerciseName,
+    ExerciseModel ex,
     Map<String, double> history,
-    bool focal,
-  ) {
-    final pr = history[exerciseName] ?? 0;
-    if (pr <= 0) return 0;
+    bool focal, {
+    String level = 'beginner',
+    TrainingProfile profile = TrainingProfile.none,
+  }) {
+    final pr = history[ex.name] ?? 0;
+    if (pr <= 0) return _startingWeight(ex, level, profile);
     return focal ? _round2_5(pr + 2.5) : _round2_5(pr);
   }
 
@@ -1101,6 +1180,7 @@ class WorkoutPlanEngine {
     String? muscle,
     Map<String, double> history = const {},
     bool focus = false,
+    TrainingProfile profile = TrainingProfile.none,
   }) {
     final baseSets = focal ? _focalSets(level) : _normalSets(level);
     return RoutineExercise(
@@ -1111,7 +1191,8 @@ class WorkoutPlanEngine {
           isolation: ex.mechanics.trim().toLowerCase() != 'compound'),
       restTime: _rest(level, goal, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
-      weight: _progressiveWeight(ex.name, history, focal),
+      weight: _progressiveWeight(ex, history, focal,
+          level: level, profile: profile),
     );
   }
 
@@ -1146,7 +1227,10 @@ class WorkoutPlanEngine {
       final exercises = <RoutineExercise>[];
       for (int k = 0; k < picks.length; k++) {
         exercises.add(_toRoutineExercise(picks[k], level, goal,
-            focal: k == 0, muscle: muscle, history: profile.history));
+            focal: k == 0,
+            muscle: muscle,
+            history: profile.history,
+            profile: profile));
       }
       out.add(RoutineModel(
         id: 'ql_${level}_${muscle.toLowerCase()}_$v',
@@ -1625,7 +1709,8 @@ class WorkoutPlanEngine {
                   focal: k == 0 && !weeklyOnly,
                   muscle: mg,
                   history: history,
-                  focus: focusMuscles.contains(mg)),
+                  focus: focusMuscles.contains(mg),
+                  profile: profile),
             );
           }
           if (chosen.isNotEmpty) coveredMuscles.add(mg);
@@ -1713,7 +1798,7 @@ class WorkoutPlanEngine {
         used.add(pick.name);
         compound[pick.name] = pick.mechanics.trim().toLowerCase() == 'compound';
         routineExercises[id]!.add(_toRoutineExercise(pick, level, goal,
-            focal: false, muscle: mg, history: history));
+            focal: false, muscle: mg, history: history, profile: profile));
         coveredMuscles.add(mg);
       }
     }
@@ -1845,7 +1930,8 @@ class WorkoutPlanEngine {
     final replacement = _toRoutineExercise(pick, level, profile.normalizedGoal,
         focal: idx == 0,
         muscle: poolMuscle[pick.name] ?? muscleKeys.first,
-        history: profile.history);
+        history: profile.history,
+        profile: profile);
     final newExercises = [...routine.exercises];
     newExercises[idx] = replacement;
     return routine.copyWith(exercises: newExercises);

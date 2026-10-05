@@ -231,6 +231,8 @@ class GeminiWorkoutService {
           sets: _clampSets((ex['sets'] as num?)?.toInt()),
           reps: _cleanReps(ex['reps'] as String?, level),
           restTime: _restForLevel(level),
+          // No made-up load: the model's default (60 kg) is not a suggestion.
+          weight: 0,
           // The catalog muscle it was offered under (what swapping and the
           // coach's views look exercises up by), not the free-text target.
           muscleGroup: muscleOf[model.name] ?? model.targetMuscleGroup,

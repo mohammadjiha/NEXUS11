@@ -476,9 +476,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final lastReps = rec?.lastReps ?? 0;
     // Progressive overload: bump only when last time was fully done.
     // The bump is one usual step in the lifter's unit: 2.5 kg or 5 lb.
-    final suggestedWeight = (rec?.lastReachedTarget ?? false)
-        ? lastWeight + _unit.stepKg
-        : lastWeight;
+    //
+    // Never done before, on the app's own plan: start from the plan's
+    // cautious estimate (body weight × level × the lift) instead of 0, for
+    // the player to adjust. Only for generated routines (gen_*): elsewhere
+    // the stored weight can be a model default, not a real suggestion.
+    final firstTime = lastWeight <= 0 &&
+        widget.routine.id.startsWith('gen_') &&
+        ex.weight > 0;
+    final suggestedWeight = firstTime
+        ? ex.weight
+        : (rec?.lastReachedTarget ?? false)
+            ? lastWeight + _unit.stepKg
+            : lastWeight;
     for (var set in _exerciseSets[i]!) {
       if (set['prevLoaded'] != true) {
         set['prevLoaded'] = true;
