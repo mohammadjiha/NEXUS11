@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -172,8 +173,10 @@ class _CoachWorkoutBuilderScreenState
     final ex = _exercises![i];
     final repsCtrl = TextEditingController(text: ex.reps);
     final nameCtrl = TextEditingController(text: ex.displayName ?? '');
+    // Typed in the coach's unit, saved in kg.
+    final unit = ref.read(weightUnitProvider);
     final weightCtrl =
-        TextEditingController(text: ex.weight > 0 ? ex.weight.toString() : '');
+        TextEditingController(text: ex.weight > 0 ? unit.show(ex.weight) : '');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -202,7 +205,7 @@ class _CoachWorkoutBuilderScreenState
               controller: weightCtrl,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                  labelText: _isAr ? 'الوزن (كغ)' : 'Weight (kg)'),
+                  labelText: _isAr ? 'الوزن (${unit.word})' : 'Weight (${unit.label})'),
             ),
           ],
         ),
@@ -225,7 +228,9 @@ class _CoachWorkoutBuilderScreenState
           name: ex.name,
           sets: ex.sets,
           reps: repsCtrl.text.trim().isEmpty ? ex.reps : repsCtrl.text.trim(),
-          weight: double.tryParse(weightCtrl.text.trim()) ?? ex.weight,
+          weight: weightCtrl.text.trim().isEmpty
+              ? ex.weight
+              : unit.parseToKg(weightCtrl.text),
           restTime: ex.restTime,
           note: ex.note,
           muscleGroup: ex.muscleGroup,
@@ -265,6 +270,7 @@ class _CoachWorkoutBuilderScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider); // redraw when kg|lb flips
     _seedIfNeeded();
     if (_exercises == null) {
       return const Scaffold(
@@ -292,6 +298,10 @@ class _CoachWorkoutBuilderScreenState
           style: Ax.title,
         ),
         iconTheme: const IconThemeData(color: Color(0xFF0B1B3F)),
+        actions: const [
+          Center(child: WeightUnitToggle()),
+          SizedBox(width: 12),
+        ],
       ),
       body: ListView(
         padding: EdgeInsets.all(NxSpace.gutter),
@@ -531,7 +541,7 @@ class _CoachWorkoutBuilderScreenState
                         ),
                       SizedBox(height: 0.3.h),
                       Text(
-                        '${ex.reps}${ex.muscleGroup != null ? ' · ${ex.muscleGroup}' : ''}${ex.weight > 0 ? ' · ${ex.weight}kg' : ''}',
+                        '${ex.reps}${ex.muscleGroup != null ? ' · ${ex.muscleGroup}' : ''}${ex.weight > 0 ? ' · ${ref.read(weightUnitProvider).withUnit(ex.weight)}' : ''}',
                         style: TextStyle(
                             fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
                       ),

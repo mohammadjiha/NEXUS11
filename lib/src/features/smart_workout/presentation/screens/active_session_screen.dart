@@ -29,6 +29,7 @@ import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../widgets/plate_calculator_sheet.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -161,9 +162,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     var kg = 0.0;
     for (final st in sets) {
       if (st['done'] != true) {
-        kg = double.tryParse(
-                (st['kgCtrl'] as TextEditingController).text.trim()) ??
-            0;
+        kg = _unit.parseToKg((st['kgCtrl'] as TextEditingController).text);
         break;
       }
     }
@@ -390,6 +389,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     }
   }
 
+  /// The unit weights are shown and typed in (saved as kg regardless).
+  WeightUnit get _unit => ref.read(weightUnitProvider);
+
+  /// kg | lb flipped mid-workout: every weight already typed is rewritten
+  /// in the new unit so it stays the same load.
+  void _convertAllFields(WeightUnit from, WeightUnit to) {
+    for (final sets in _exerciseSets.values) {
+      for (final st in sets) {
+        convertField(st['kgCtrl'] as TextEditingController, from, to);
+      }
+    }
+  }
+
   /// Pre-fills one exercise's sets from its last session: weight × reps as
   /// "previous", and a +2.5 kg suggestion when last time hit the target.
   void _prefillFromHistory(int i, Map<String, PersonalRecord> history) {
@@ -398,24 +410,22 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final lastWeight = rec?.lastWeight ?? 0.0;
     final lastReps = rec?.lastReps ?? 0;
     // Progressive overload: bump only when last time was fully done.
+    // The bump is one usual step in the lifter's unit: 2.5 kg or 5 lb.
     final suggestedWeight = (rec?.lastReachedTarget ?? false)
-        ? lastWeight + 2.5
+        ? lastWeight + _unit.stepKg
         : lastWeight;
-    final prevStr = lastWeight == 0.0
-        ? '-'
-        : lastWeight.toString().replaceAll(RegExp(r'\.0$'), '');
     for (var set in _exerciseSets[i]!) {
       if (set['prevLoaded'] != true) {
         set['prevLoaded'] = true;
-        // "prev" shows last session's actual weight × reps.
-        set['prev'] = lastReps > 0 && lastWeight > 0
-            ? '$prevStr×$lastReps'
-            : prevStr;
+        // "prev" shows last session's actual weight × reps. Kept as numbers
+        // (kg) and drawn in the current unit, so the kg|lb switch redraws it.
+        set['prevKg'] = lastWeight;
+        set['prevReps'] = lastReps;
+        set['prev'] = lastWeight == 0.0 ? '-' : 'kg';
         if ((set['kgCtrl'] as TextEditingController).text == '0' &&
             suggestedWeight > 0) {
-          (set['kgCtrl'] as TextEditingController).text = suggestedWeight
-              .toString()
-              .replaceAll(RegExp(r'\.0$'), '');
+          (set['kgCtrl'] as TextEditingController).text =
+              _unit.show(suggestedWeight);
         }
         if (lastReps > 0) {
           (set['repsCtrl'] as TextEditingController).text = '$lastReps';
@@ -766,7 +776,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         final skipped = sets[s]['skipped'] == true;
         logSets.add({
           'setIndex': s + 1,
-          'kg': (sets[s]['kgCtrl'] as TextEditingController).text,
+          // Always saved in kilograms, whatever unit was typed.
+          'kg': _unit.kgForStorage((sets[s]['kgCtrl'] as TextEditingController).text),
           'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
           // Reps left in the tank (0–5). The player types it in the "left"
           // column; it used to be thrown away here. It is the effort signal
@@ -835,9 +846,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       for (var set in sets) {
         if (set['done'] == true) {
           doneCount++;
-          final kg =
-              double.tryParse((set['kgCtrl'] as TextEditingController).text) ??
-              0.0;
+          final kg = _unit.parseToKg((set['kgCtrl'] as TextEditingController).text);
           final reps =
               int.tryParse((set['repsCtrl'] as TextEditingController).text) ?? 0;
           if (kg >= workWeight) {
@@ -1275,6 +1284,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider);
     // exerciseHistoryProvider is now watched via listenManual in initState —
     // mutations happen outside build() to avoid side-effects during rendering.
     final currentEx = _exercises[_currentExerciseIndex];
@@ -1880,18 +1890,18 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       child: Builder(
         builder: (context) {
           final doneCount = sets.where((s) => s['done'] == true).length;
-          int vol = 0;
+          // Volume in kg (decimals count — 82.5 used to read as 0), shown
+          // in the chosen unit.
+          double volKg = 0;
           for (final s in sets) {
             if (s['done'] == true) {
               final r =
                   int.tryParse((s['repsCtrl'] as TextEditingController).text) ??
                   0;
-              final w =
-                  int.tryParse((s['kgCtrl'] as TextEditingController).text) ??
-                  0;
-              vol += r * w;
+              volKg += r * _unit.parseToKg((s['kgCtrl'] as TextEditingController).text);
             }
           }
+          final vol = _unit.show(volKg);
 
           // Column widths, shared by the header and every row.
           final wBadge = 9.w;
@@ -1952,10 +1962,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       SizedBox(width: 1.8.w),
                       _statChip(
                         icon: Icons.fitness_center_rounded,
-                        text: '$vol ${'kg_upper'.tr(context).toLowerCase()}',
+                        text: '$vol ${_unit.label}',
                         fg: Ax.inkSoft,
                         bg: Ax.fill,
                       ),
+                      SizedBox(width: 1.8.w),
+                      // kg | lb — flips the whole table; typed values are
+                      // converted so they stay the same weight.
+                      WeightUnitToggle(onChanged: _convertAllFields),
                     ],
                   ),
                 ),
@@ -1971,7 +1985,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       SizedBox(width: gap),
                       colHead('reps_upper'.tr(context), flex: true),
                       SizedBox(width: gap),
-                      colHead('kg_upper'.tr(context), flex: true),
+                      colHead(_unit.label.toUpperCase(), flex: true),
                       SizedBox(width: gap),
                       colHead('rpe_upper'.tr(context), width: wLeft),
                       SizedBox(width: gap),
@@ -2133,9 +2147,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ? Ax.orangeText
                       : Ax.faint;
 
-                  final prevRaw = set['prev'] == '-'
-                      ? '-'
-                      : set['prev']?.toString() ?? '';
+                  final prevKg = (set['prevKg'] as num?)?.toDouble() ?? 0;
+                  final prevReps = (set['prevReps'] as num?)?.toInt() ?? 0;
+                  final prevRaw = prevKg <= 0
+                      ? (set['prev'] == '-' ? '-' : set['prev']?.toString() ?? '')
+                      : (prevReps > 0
+                            ? '${_unit.show(prevKg)}×$prevReps'
+                            : _unit.show(prevKg));
 
                   final rowChildren = Row(
                     children: [
@@ -2315,6 +2333,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           'done': false,
                           'skipped': false,
                           'prev': sets.last['prev'],
+                          'prevKg': sets.last['prevKg'],
+                          'prevReps': sets.last['prevReps'],
                           'prevLoaded': true,
                         });
                       });
@@ -2749,7 +2769,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       // The "reps × kg" run is isolated: Latin digits and "×" inside an
       // Arabic line are otherwise reordered by bidi.
       nextBadge =
-          '${L.t('Set ', 'جولة ')}${nextIdx + 1} · \u2066$reps × $kg\u2069 ${'kg_upper'.tr(context).toLowerCase()}';
+          '${L.t('Set ', 'جولة ')}${nextIdx + 1} · \u2066$reps × $kg\u2069 ${_unit.label}';
     } else if (_currentExerciseIndex < _exercises.length - 1) {
       nextTitle = _exercises[_currentExerciseIndex + 1].shownName;
       nextBadge = L.t('Next exercise', 'التمرين التالي');

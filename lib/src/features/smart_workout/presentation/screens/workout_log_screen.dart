@@ -8,6 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/workout_history_provider.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 
 /// "My Log" — the player's full workout history for the last 30 days, grouped
 /// newest-first. Each session expands to show every exercise with its logged
@@ -107,6 +108,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider); // redraw when kg|lb flips
     final history = ref.watch(workoutHistoryProvider);
     final now = DateTime.now();
     final cutoff = now.subtract(const Duration(days: 30));
@@ -567,7 +569,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                 final label = skipped
                     ? L.t('skipped', 'متخطّاة')
                     : weight > 0
-                        ? '$reps × ${kgRaw}${L.t('kg', 'كغم')}'
+                        ? '$reps × ${ref.read(weightUnitProvider).withUnit(weight)}'
                         : '$reps ${L.t('reps', 'عدّة')}';
 
                 return Container(

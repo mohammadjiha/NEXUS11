@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../models/routine_model.dart';
 import '../../providers/split_setup_provider.dart';
 
@@ -2099,7 +2100,7 @@ class _SplitSetupWizardScreenState
                                     ex.muscleGroup!.isNotEmpty)
                                   _muscleLabel(ex.muscleGroup!),
                                 if (ex.weight > 0)
-                                  '${ex.weight % 1 == 0 ? ex.weight.toStringAsFixed(0) : ex.weight.toStringAsFixed(1)} kg',
+                                  ref.read(weightUnitProvider).withUnit(ex.weight),
                               ].join('  ·  '),
                               style: TextStyle(
                                 fontSize: 12.sp,

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart';
@@ -364,8 +365,10 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
   }) {
     final setsCtrl = TextEditingController(text: '${initial?.sets ?? 3}');
     final repsCtrl = TextEditingController(text: initial?.reps ?? '10-12');
+    // Typed in the lifter's unit, kept in kg (see weight_unit.dart).
+    final unit = ref.read(weightUnitProvider);
     final weightCtrl = TextEditingController(
-      text: (initial?.weight ?? 20.0).toStringAsFixed(0),
+      text: unit.show(initial?.weight ?? 20.0),
     );
 
     return showModalBottomSheet<_ExerciseInput>(useSafeArea: true, 
@@ -430,7 +433,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
               controller: weightCtrl,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: _isAr ? 'الوزن (كغم)' : 'Weight (kg)',
+                labelText: _isAr ? 'الوزن (${unit.word})' : 'Weight (${unit.label})',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(2.5.w),
                 ),
@@ -445,7 +448,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                   final reps = repsCtrl.text.trim().isEmpty
                       ? '10-12'
                       : repsCtrl.text.trim();
-                  final weight = double.tryParse(weightCtrl.text.trim()) ?? 20.0;
+                  final typed = weightCtrl.text.trim();
+                  final weight = typed.isEmpty ? 20.0 : unit.parseToKg(typed);
                   Navigator.pop(ctx, _ExerciseInput(sets, reps, weight));
                 },
                 style: ElevatedButton.styleFrom(
@@ -473,6 +477,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider); // redraw weights when kg|lb flips
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -1135,7 +1140,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                   ),
                   SizedBox(height: 0.5.h),
                   Text(
-                    '${ex.sets} × ${ex.reps} · ${ex.weight.toStringAsFixed(0)} kg',
+                    '${ex.sets} × ${ex.reps} · ${ref.read(weightUnitProvider).withUnit(ex.weight)}',
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,

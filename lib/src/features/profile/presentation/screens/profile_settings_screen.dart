@@ -21,6 +21,7 @@ import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
@@ -332,6 +333,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
               onTap: () {
                 _showLanguageSheet(context, ref);
               },
+            ),
+            // Training weights in kg or lb — shown and typed in this unit,
+            // always saved in kg. The same switch sits on the workout screen.
+            _buildSettingsRow(
+              icon: Icons.fitness_center_rounded,
+              bg: Ax.fill,
+              iconColor: kBrandOrange,
+              label: L.t('Training weight unit', 'وحدة أوزان التمارين'),
+              trailing: const WeightUnitToggle(),
             ),
             _buildSettingsRow(
               icon: Icons.favorite_rounded,

@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -477,7 +478,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 padding: EdgeInsets.only(bottom: 0.3.h, right: 2.w),
                 child: Text(
                   '• ${e.name}  —  ${e.sets}×${e.reps}'
-                  '${e.weight > 0 ? ' · ${e.weight % 1 == 0 ? e.weight.toInt() : e.weight} kg' : ''}',
+                  '${e.weight > 0 ? ' · ${ref.read(weightUnitProvider).withUnit(e.weight)}' : ''}',
                   style: TextStyle(
                     fontSize: 15.sp,
                     color: const Color(0xFF0B1B3F),

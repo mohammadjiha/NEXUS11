@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../../core/widgets/skeleton.dart';
@@ -54,6 +55,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider); // redraw when kg|lb flips
     final player = widget.player;
     if (player == null) {
       return Scaffold(
@@ -107,6 +109,11 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           Text('monitoring'.tr(context), style: Ax.title),
           Row(
             children: [
+              // kg | lb for the training weights (body weight stays kg).
+              if (_currentTab == 1) ...[
+                const WeightUnitToggle(),
+                SizedBox(width: 2.w),
+              ],
               if (_currentTab == 3)
                 _circleButton(Icons.download_rounded, () {
                   final metricsAsync = ref.read(
@@ -932,7 +939,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 final reps = setMap['reps']?.toString() ?? '0';
                 final skipped = setMap['skipped'] == true;
                 return _EtSet(
-                  kg.isEmpty || kg == '0' ? '--' : '${kg}kg',
+                  kg.isEmpty || kg == '0'
+                      ? '--'
+                      : ref.read(weightUnitProvider).withUnit(double.tryParse(kg) ?? 0),
                   '×$reps',
                   skipped ? _EtState.skip : _EtState.active,
                 );
@@ -1048,7 +1057,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               List.generate(
                 exercise.sets,
                 (i) => _EtSet(
-                  exercise.weight > 0 ? '${exercise.weight}kg' : '--',
+                  exercise.weight > 0 ? ref.read(weightUnitProvider).withUnit(exercise.weight) : '--',
                   '×${exercise.reps}',
                   _EtState.wait,
                 ),
