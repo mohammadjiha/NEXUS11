@@ -49,8 +49,16 @@ class GeminiWorkoutService {
     try {
       final level = WorkoutPlanEngine.normalizeLevel(experienceLevel);
 
-      // 1. Flatten the catalog into level-appropriate candidates, numbered.
-      final candidates = _candidates(exerciseCatalog, level);
+      // 1. The candidates, numbered: the rule engine's own safe pools (level,
+      //    beginner blocks, body / age gate, never-for-anyone list), so the
+      //    AI can only pick what the rule engine itself would allow.
+      final safe = WorkoutPlanEngine.safeCandidates(
+        exerciseCatalog,
+        level,
+        profile: profile,
+      );
+      final candidates = [for (final c in safe) c.exercise];
+      final muscleOf = {for (final c in safe) c.exercise.name: c.muscle};
       if (candidates.length < 4) return ruleEngine();
 
       // 2. Ask Gemini for a structured plan (picking exercises by number).
@@ -70,6 +78,7 @@ class GeminiWorkoutService {
       final result = _buildFromResponse(
         raw: raw,
         candidates: candidates,
+        muscleOf: muscleOf,
         trainingDays: trainingDays,
         startDate: startDate,
         level: level,
@@ -83,30 +92,6 @@ class GeminiWorkoutService {
     } catch (_) {
       return ruleEngine();
     }
-  }
-
-  // ── Candidate list (level-filtered, flattened, numbered) ──────────────────
-  static List<ExerciseModel> _candidates(
-    Map<String, List<ExerciseModel>> catalog,
-    String level,
-  ) {
-    // Cumulative level ceiling: beginner→B, intermediate→B+I, advanced→all.
-    final allowed = <String>{'beginner'};
-    if (level == 'intermediate' || level == 'advanced') {
-      allowed.add('intermediate');
-    }
-    if (level == 'advanced') allowed.add('advanced');
-
-    final out = <ExerciseModel>[];
-    final seen = <String>{};
-    for (final list in catalog.values) {
-      for (final e in list) {
-        final lvl = e.experienceLevel.trim().toLowerCase();
-        if (lvl.isNotEmpty && !allowed.contains(lvl)) continue;
-        if (seen.add(e.name.toLowerCase())) out.add(e);
-      }
-    }
-    return out;
   }
 
   static String _splitLabel(String splitType) {
@@ -186,6 +171,7 @@ class GeminiWorkoutService {
   static WorkoutPlanResult? _buildFromResponse({
     required String raw,
     required List<ExerciseModel> candidates,
+    required Map<String, String> muscleOf,
     required List<String> trainingDays,
     required DateTime startDate,
     required String level,
@@ -225,7 +211,9 @@ class GeminiWorkoutService {
           sets: _clampSets((ex['sets'] as num?)?.toInt()),
           reps: _cleanReps(ex['reps'] as String?, level),
           restTime: _restForLevel(level),
-          muscleGroup: model.targetMuscleGroup,
+          // The catalog muscle it was offered under (what swapping and the
+          // coach's views look exercises up by), not the free-text target.
+          muscleGroup: muscleOf[model.name] ?? model.targetMuscleGroup,
         ));
       }
       if (exercises.isEmpty) continue;

@@ -972,6 +972,41 @@ class WorkoutPlanEngine {
     return filtered;
   }
 
+  /// The exercises an AI planner (Gemini) may choose from for this player:
+  /// each muscle's pool after EVERY gate the rule engine applies — level
+  /// ceiling, advanced-only types, beginner blocks, the body / age gate and
+  /// the never-for-anyone list — best-ranked first, at most [perMuscle] per
+  /// muscle, no name twice. Beginners get no Traps / Forearms, as in the
+  /// rule engine. Each entry carries the catalog muscle it came from.
+  static List<({ExerciseModel exercise, String muscle})> safeCandidates(
+    Map<String, List<ExerciseModel>> catalog,
+    String experienceLevel, {
+    TrainingProfile profile = TrainingProfile.none,
+    int perMuscle = 20,
+  }) {
+    final level = normalizeLevel(experienceLevel);
+    final out = <({ExerciseModel exercise, String muscle})>[];
+    final seen = <String>{};
+    for (final muscle in catalog.keys) {
+      if (level == 'beginner' && _weeklyOnceMuscles.contains(muscle)) {
+        continue;
+      }
+      final pool = _pool(catalog, muscle, level,
+          goal: profile.normalizedGoal,
+          seed: profile.seed,
+          highAdiposity: profile.isHighAdiposity,
+          age: profile.age);
+      var taken = 0;
+      for (final e in pool) {
+        if (taken >= perMuscle) break;
+        if (!seen.add(e.name.toLowerCase())) continue;
+        out.add((exercise: e, muscle: muscle));
+        taken++;
+      }
+    }
+    return out;
+  }
+
   static String _normalizeExpLevel(String raw) {
     final r = raw.trim().toLowerCase();
     if (r.startsWith('adv')) return 'Advanced';
