@@ -369,6 +369,41 @@ class WorkoutPlanEngine {
     }
   }
 
+  /// Training runs in blocks of [blockWeeks] weeks counted from the plan's
+  /// start: four building weeks, then a lighter (deload) week; each new
+  /// block changes the accessory exercises while the main lifts stay.
+  static const int blockWeeks = 5;
+
+  /// Where [now] falls: block number (0 = first), week inside it (0-based),
+  /// and whether it is the lighter week.
+  static ({int block, int week, bool deload}) blockOf(
+    DateTime? start,
+    DateTime now,
+  ) {
+    if (start == null) return (block: 0, week: 0, deload: false);
+    final days = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(start.year, start.month, start.day))
+        .inDays;
+    if (days < 0) return (block: 0, week: 0, deload: false);
+    final weeks = days ~/ 7;
+    final week = weeks % blockWeeks;
+    return (
+      block: weeks ~/ blockWeeks,
+      week: week,
+      deload: week == blockWeeks - 1,
+    );
+  }
+
+  /// The lighter week: ~40% fewer sets on every exercise (never below 2),
+  /// same exercises and weights — enough to keep the habit and the skill
+  /// while the body catches up.
+  static RoutineModel deloadRoutine(RoutineModel r) => r.copyWith(
+        exercises: [
+          for (final x in r.exercises)
+            x.copyWith(sets: max(2, (x.sets * 0.6).round())),
+        ],
+      );
+
   /// How many exercises fit a session of [minutes] at this level and goal:
   /// ~5 min of warm-up, then per exercise its sets × (~40 s of work + the
   /// rest this plan prescribes) plus a minute to set up. Never fewer than 3.
@@ -1529,6 +1564,7 @@ class WorkoutPlanEngine {
     TrainingProfile profile = TrainingProfile.none,
     int sessionMinutes = 0,
     List<String> focusMuscles = const [],
+    int block = 0,
   }) {
     if (exerciseCatalog.isEmpty || trainingDays.isEmpty) {
       return WorkoutPlanResult.empty;
@@ -1704,27 +1740,44 @@ class WorkoutPlanEngine {
             }
           }
 
-          // Pass 1: unused this week AND a movement pattern new to this day.
-          for (final e in pool) {
-            if (chosen.length >= count) break;
-            if (used.contains(e.name)) continue;
-            final p = movementPatternOf(e.name);
-            if (dayPatterns.contains(p)) continue;
-            chosen.add(e);
-            dayPatterns.add(p);
+          void fillFrom(List<ExerciseModel> source, int upTo) {
+            // Pass 1: unused this week AND a movement pattern new to today.
+            for (final e in source) {
+              if (chosen.length >= upTo) break;
+              if (used.contains(e.name) || chosen.contains(e)) continue;
+              final p = movementPatternOf(e.name);
+              if (dayPatterns.contains(p)) continue;
+              chosen.add(e);
+              dayPatterns.add(p);
+            }
+            // Pass 2: relax the pattern rule (muscle pool too thin).
+            for (final e in source) {
+              if (chosen.length >= upTo) break;
+              if (used.contains(e.name) || chosen.contains(e)) continue;
+              chosen.add(e);
+              dayPatterns.add(movementPatternOf(e.name));
+            }
+            // Pass 3: relax the weekly-dedupe rule as a last resort.
+            for (final e in source) {
+              if (chosen.length >= upTo) break;
+              if (!chosen.contains(e)) chosen.add(e);
+            }
           }
-          // Pass 2: relax the pattern rule (muscle pool too thin).
-          for (final e in pool) {
-            if (chosen.length >= count) break;
-            if (used.contains(e.name) || chosen.contains(e)) continue;
-            chosen.add(e);
-            dayPatterns.add(movementPatternOf(e.name));
-          }
-          // Pass 3: relax the weekly-dedupe rule as a last resort.
-          for (final e in pool) {
-            if (chosen.length >= count) break;
-            if (!chosen.contains(e)) chosen.add(e);
-          }
+
+          // The muscle's main lift comes from its steady pool, so it stays
+          // the same across training blocks; the rest come from a pool
+          // reshuffled each block (every 5 weeks), so the accessory work
+          // changes while the main lifts keep progressing.
+          fillFrom(pool, min(1, count));
+          final accessories = block <= 0
+              ? pool
+              : _pool(exerciseCatalog, mg, level,
+                  goal: goal,
+                  seed: (seed == 0 ? 1 : seed) ^ (block * 0x2545F491),
+                  highAdiposity: profile.isHighAdiposity,
+                  age: profile.age,
+                  avoid: profile);
+          fillFrom(accessories, count);
           for (int k = 0; k < chosen.length; k++) {
             used.add(chosen[k].name);
             compound[chosen[k].name] =

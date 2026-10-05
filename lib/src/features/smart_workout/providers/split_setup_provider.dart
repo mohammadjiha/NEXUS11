@@ -671,6 +671,8 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
     profile: profile,
     sessionMinutes: setupData.sessionMinutes,
     focusMuscles: setupData.focusMuscles,
+    block: WorkoutPlanEngine.blockOf(setupData.planStartDate, DateTime.now())
+        .block,
   );
 });
 
@@ -684,6 +686,25 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
   final base = ref.watch(workoutPlanResultProvider).routines;
   final mods = ref.watch(routineModificationsProvider).value ?? const {};
   final profile = ref.watch(trainingProfileProvider);
+  final out = _overlayPlan(ref, base, mods, profile);
+  // Every 5th week of a block is the lighter week: fewer sets everywhere,
+  // the player's own edits included.
+  final start = ref.watch(splitSetupDataProvider).value?.planStartDate;
+  if (!WorkoutPlanEngine.blockOf(start, DateTime.now()).deload) return out;
+  return {
+    for (final e in out.entries)
+      e.key: WorkoutPlanEngine.deloadRoutine(e.value),
+  };
+});
+
+/// The generated routines with the player's saved edits on top, and any
+/// exercise they took out of their plan swapped for the next-best one.
+Map<String, RoutineModel> _overlayPlan(
+  Ref ref,
+  Map<String, RoutineModel> base,
+  Map<String, RoutineModel> mods,
+  TrainingProfile profile,
+) {
   if (mods.isEmpty && !profile.hasExclusions) return base;
   final out = <String, RoutineModel>{...base};
   for (final id in base.keys) {
@@ -729,7 +750,7 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
     out[id] = r;
   }
   return out;
-});
+}
 
 /// Every routine a generated plan day might reference: the static asset catalog
 /// plus the dynamically generated, level-aware routines. Resolve

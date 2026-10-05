@@ -22,6 +22,7 @@ import '../../providers/week_pool_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
+import '../widgets/plan_block_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
@@ -155,6 +156,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
+
+                  // Own plan: where they are in the 5-week block (the lighter
+                  // week included), and a level-up offer when it's earned.
+                  const PlanBlockCard(),
 
                   // Suggestions from the player's own sessions — shown here only
                   // for a player without a coach (a coach decides for the rest).

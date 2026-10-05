@@ -190,6 +190,9 @@ final playerWorkoutPlanResultProvider =
     profile: profile,
     sessionMinutes: splitSetupData.sessionMinutes,
     focusMuscles: splitSetupData.focusMuscles,
+    block: WorkoutPlanEngine.blockOf(
+            splitSetupData.planStartDate, DateTime.now())
+        .block,
   );
 
   return Stream.value(result);
