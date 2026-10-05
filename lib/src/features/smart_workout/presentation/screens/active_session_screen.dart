@@ -217,76 +217,110 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       if (ok != true || !mounted) return;
     }
 
-    // Where the swap lives.
-    var always = false;
-    if (!_isCoachSession) {
-      final choice = await showModalBottomSheet<bool>(
-        context: context,
-        useSafeArea: true,
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-        ),
-        builder: (ctx) => Padding(
-          padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                L.t('Keep this swap?', 'التبديل لوين؟'),
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Ax.ink,
-                ),
-              ),
-              SizedBox(height: 0.6.h),
-              Text(
-                '${old.shownName}  ←  ${picked.localizedName(Localizations.localeOf(ctx).languageCode)}',
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-              ),
-              SizedBox(height: 2.h),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.fill,
-                  foregroundColor: Ax.ink,
-                  elevation: 0,
-                  padding: EdgeInsets.symmetric(vertical: 1.6.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                ),
-                child: Text(
-                  L.t('Today only', 'بس اليوم'),
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
-                ),
-              ),
-              SizedBox(height: 1.h),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
-                  foregroundColor: Ax.onOrange,
-                  elevation: 0,
-                  padding: EdgeInsets.symmetric(vertical: 1.6.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3.w),
-                  ),
-                ),
-                child: Text(
-                  L.t('Always, in my plan', 'دايماً بخطتي'),
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
-                ),
-              ),
-            ],
+    // Where the swap lives: today only, always in the player's own plan, or
+    // "it isn't at my gym" — which also keeps it out of their plan and adds
+    // their vote to the gym's list (enough votes hide it gym-wide). A coach's
+    // plan is the coach's: today only (the coach is told), or "not here".
+    Widget choiceButton(BuildContext ctx, String value, String label,
+            {required bool primary}) =>
+        ElevatedButton(
+          onPressed: () => Navigator.pop(ctx, value),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: primary ? Ax.orange : Ax.fill,
+            foregroundColor: primary ? Ax.onOrange : Ax.ink,
+            elevation: 0,
+            padding: EdgeInsets.symmetric(vertical: 1.6.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(3.w),
+            ),
           ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: primary ? FontWeight.w900 : FontWeight.w800,
+            ),
+          ),
+        );
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              L.t('Keep this swap?', 'التبديل لوين؟'),
+              style: TextStyle(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Text(
+              '${old.shownName}  ←  ${picked.localizedName(Localizations.localeOf(ctx).languageCode)}',
+              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            ),
+            SizedBox(height: 2.h),
+            choiceButton(ctx, 'today', L.t('Today only', 'بس اليوم'),
+                primary: false),
+            if (!_isCoachSession) ...[
+              SizedBox(height: 1.h),
+              choiceButton(
+                  ctx, 'always', L.t('Always, in my plan', 'دايماً بخطتي'),
+                  primary: true),
+            ],
+            SizedBox(height: 1.h),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(ctx, 'missing'),
+              icon: Icon(Icons.store_mall_directory_outlined, size: 16.sp),
+              label: Text(
+                L.t("It isn't at my gym", 'مش موجود بالنادي'),
+                style:
+                    TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Ax.inkSoft,
+                side: const BorderSide(color: Ax.line),
+                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Text(
+              _isCoachSession
+                  ? L.t(
+                      'Your coach is told. If enough members say the same, it leaves the plans the app makes at this gym.',
+                      'مدربك رح يعرف. وإذا كذا لاعب قالوا نفس الشي، بيطلع من الخطط اللي بيعملها التطبيق بالنادي.',
+                    )
+                  : L.t(
+                      'It leaves your plan for good (you can bring it back in Settings).',
+                      'بيطلع من خطتك دايماً (بترجّعه من الإعدادات).',
+                    ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: Ax.muted,
+                height: 1.4,
+              ),
+            ),
+          ],
         ),
-      );
-      if (choice == null || !mounted) return;
-      always = choice;
-    }
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final missing = choice == 'missing';
+    final always = choice == 'always' || (missing && !_isCoachSession);
 
     final replacement = RoutineExercise(
       name: picked.name,
@@ -324,16 +358,24 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     if (always) {
       _saveSwapToPlan(old.name, replacement);
     } else if (_isCoachSession) {
-      _notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name));
+      _notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name),
+          missing: missing);
     }
+    if (missing) _reportMissing(old.name);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            always
-                ? L.t('Swapped — saved in your plan', 'تبدّل وانحفظ بخطتك ✅')
-                : L.t('Swapped for today', 'تبدّل لليوم ✅'),
+            missing
+                ? (_isCoachSession
+                    ? L.t('Swapped for today — reported as not at the gym',
+                        'تبدّل لليوم، وانحسب إنه مش موجود بالنادي ✅')
+                    : L.t('Swapped — it won\'t come back in your plan',
+                        'تبدّل، وما رح يرجع بخطتك ✅'))
+                : always
+                    ? L.t('Swapped — saved in your plan', 'تبدّل وانحفظ بخطتك ✅')
+                    : L.t('Swapped for today', 'تبدّل لليوم ✅'),
           ),
         ),
       );
@@ -365,7 +407,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         );
   }
 
-  Future<void> _notifyCoachOfSwap(String from, String to) async {
+  /// "It isn't at my gym": out of the player's own plan for good, and one
+  /// vote on the gym's list. Best-effort, like the other side writes.
+  void _reportMissing(String exerciseName) {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final uid = me?.uid ?? ref.read(authStateProvider).asData?.value?.uid;
+    if (uid == null) return;
+    if (!_isCoachSession) {
+      unawaited(ref
+          .read(exercisePrefsRepositoryProvider)
+          .exclude(uid, exerciseName, reason: ExcludeReason.missing)
+          .catchError((Object _) {}));
+    }
+    final gymId = me?.gymId;
+    if (gymId != null && gymId.isNotEmpty) {
+      unawaited(
+          ref.read(gymMissingRepositoryProvider).vote(gymId, uid, exerciseName));
+    }
+  }
+
+  Future<void> _notifyCoachOfSwap(String from, String to,
+      {bool missing = false}) async {
     final me = ref.read(currentUserModelProvider).asData?.value;
     final coachUid = me?.assignedCoachUid;
     if (me == null || coachUid == null || coachUid.isEmpty) return;
@@ -378,7 +440,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           .collection('notifications')
           .add({
             'title': '🔁 بدّل تمريناً',
-            'body': '$who بدّل "$from" بـ "$to" بجلسة اليوم.',
+            'body': missing
+                ? '$who بدّل "$from" بـ "$to" بجلسة اليوم — مش موجود بالنادي.'
+                : '$who بدّل "$from" بـ "$to" بجلسة اليوم.',
             'type': 'workout_skip',
             'route': '/coach_monitoring',
             'read': false,

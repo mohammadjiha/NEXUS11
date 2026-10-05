@@ -507,7 +507,11 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   final prefs =
       ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
   final now = DateTime.now();
-  final excluded = prefs.excludedNames;
+  // …plus what enough members said isn't at this gym.
+  final excluded = {
+    ...prefs.excludedNames,
+    ...ref.watch(gymHiddenExerciseNamesProvider),
+  };
   final avoidPatterns = prefs.avoidPatterns(now);
   final avoidTokens = prefs.avoidTokens(now);
   return metrics != null

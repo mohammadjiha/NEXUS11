@@ -454,6 +454,32 @@ service cloud.firestore {
         allow read: if canManageGym() && gymId == currentUserGymId();
       }
 
+      // "Not at this gym": members report an exercise whose equipment isn't
+      // on the floor. Each member may only ADD their own uid to `voters`
+      // (one vote each, nobody else's, nothing removed). The app hides an
+      // exercise from the plans it makes in this gym once 3 members have
+      // voted. Staff (owner/admin/coach) can delete a report — "it's here".
+      match /missing_exercises/{slug} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create: if signedIn() && gymId == currentUserGymId() &&
+          request.resource.data.keys().hasOnly(['name', 'voters', 'updatedAt']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() > 0 &&
+          request.resource.data.name.size() <= 200 &&
+          request.resource.data.voters == [request.auth.uid];
+        allow update: if signedIn() && gymId == currentUserGymId() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['voters', 'updatedAt']) &&
+          request.resource.data.voters is list &&
+          !resource.data.voters.hasAny([request.auth.uid]) &&
+          request.resource.data.voters.hasAll(resource.data.voters) &&
+          request.resource.data.voters.hasAll([request.auth.uid]) &&
+          request.resource.data.voters.size() == resource.data.voters.size() + 1 &&
+          request.resource.data.voters.size() <= 500;
+        allow delete: if canManageGym() && gymId == currentUserGymId();
+      }
+
       // Private allow-list: an email must exist here before it can join this gym.
       // Doc id is the normalized email, for example player@example.com.
       match /memberEmails/{email} {

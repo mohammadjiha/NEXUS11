@@ -16,6 +16,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import 'admin_checkin_view.dart';
 import 'admin_subscription_plans_view.dart';
+import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.dart';
 import '../../../spotter/spotter_widgets.dart';
 import '../../../../core/design/nexus_athletic.dart';
 
@@ -58,6 +59,16 @@ class AdminMoreView extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(4.w),
                       ),
                       child: GymLocationTile(gymId: gymId),
+                    ),
+                  // Exercises members reported as not on the gym floor.
+                  if (gymId.isNotEmpty)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: GymMissingExercisesTile(gymId: gymId),
                     ),
                   SizedBox(height: 1.h),
                   _buildCoachesSection(

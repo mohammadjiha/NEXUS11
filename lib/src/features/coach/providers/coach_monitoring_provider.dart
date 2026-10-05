@@ -159,17 +159,23 @@ final playerWorkoutPlanResultProvider =
   final prefs = ref.watch(playerExercisePrefsProvider(playerId)).value ??
       ExercisePrefs.empty;
   final now = DateTime.now();
+  // The coach is in the player's gym, so the gym-wide "not here" list is
+  // the coach's own.
+  final excluded = {
+    ...prefs.excludedNames,
+    ...ref.watch(gymHiddenExerciseNamesProvider),
+  };
   final profile = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
           seed: playerId.hashCode,
           history: history,
-          excluded: prefs.excludedNames,
+          excluded: excluded,
           avoidPatterns: prefs.avoidPatterns(now),
           avoidTokens: prefs.avoidTokens(now))
       : TrainingProfile(
           seed: playerId.hashCode,
           history: history,
-          excluded: prefs.excludedNames,
+          excluded: excluded,
           avoidPatterns: prefs.avoidPatterns(now),
           avoidTokens: prefs.avoidTokens(now));
 

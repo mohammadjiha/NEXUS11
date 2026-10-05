@@ -272,3 +272,97 @@ class ExercisePrefsRepository {
 
 final exercisePrefsRepositoryProvider =
     Provider<ExercisePrefsRepository>((_) => const ExercisePrefsRepository());
+
+// ─────────────────────────────────────────────────────────────────────────────
+// "Not at this gym", for the whole gym.
+//
+// gyms/{gymId}/missing_exercises/{slug}: { name, voters: [uid…] }
+// Each member can add only their own vote (firestore.rules). Once
+// [kMissingVotesToHide] different members have said an exercise isn't on the
+// floor, every app-made plan in that gym leaves it out. Staff clear the votes
+// to bring it back.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const int kMissingVotesToHide = 3;
+
+class MissingExercise {
+  final String slug;
+  final String name;
+  final int votes;
+  final DateTime? updatedAt;
+
+  const MissingExercise({
+    required this.slug,
+    required this.name,
+    required this.votes,
+    this.updatedAt,
+  });
+
+  bool get hidden => votes >= kMissingVotesToHide;
+}
+
+CollectionReference<Map<String, dynamic>> _missingCol(String gymId) =>
+    FirebaseFirestore.instance
+        .collection('gyms')
+        .doc(gymId)
+        .collection('missing_exercises');
+
+/// Every "missing" report in the signed-in user's gym, most votes first.
+final gymMissingExercisesProvider =
+    StreamProvider<List<MissingExercise>>((ref) {
+  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  if (gymId == null || gymId.isEmpty) {
+    return Stream.value(const <MissingExercise>[]);
+  }
+  return _missingCol(gymId).snapshots().map((snap) {
+    final out = <MissingExercise>[];
+    for (final d in snap.docs) {
+      final data = d.data();
+      final name = data['name'];
+      if (name is! String || name.isEmpty) continue;
+      final voters = data['voters'];
+      final at = data['updatedAt'];
+      out.add(MissingExercise(
+        slug: d.id,
+        name: name,
+        votes: voters is List ? voters.length : 0,
+        updatedAt: at is Timestamp ? at.toDate() : null,
+      ));
+    }
+    out.sort((a, b) => b.votes.compareTo(a.votes));
+    return out;
+  }).handleError((Object _) {});
+});
+
+/// Lower-case names hidden for the whole gym.
+final gymHiddenExerciseNamesProvider = Provider<Set<String>>((ref) {
+  final list = ref.watch(gymMissingExercisesProvider).asData?.value ??
+      const <MissingExercise>[];
+  return {
+    for (final m in list)
+      if (m.hidden) m.name.toLowerCase(),
+  };
+});
+
+class GymMissingRepository {
+  const GymMissingRepository();
+
+  /// The signed-in member says [name] isn't at [gymId]. Voting twice is a
+  /// no-op (the rules refuse it; the error is swallowed).
+  Future<void> vote(String gymId, String uid, String name) async {
+    try {
+      await _missingCol(gymId).doc(exerciseSlug(name)).set({
+        'name': name,
+        'voters': FieldValue.arrayUnion([uid]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  /// Staff: "it IS here" — clears the votes so it comes back to plans.
+  Future<void> clear(String gymId, String slug) =>
+      _missingCol(gymId).doc(slug).delete();
+}
+
+final gymMissingRepositoryProvider =
+    Provider<GymMissingRepository>((_) => const GymMissingRepository());
