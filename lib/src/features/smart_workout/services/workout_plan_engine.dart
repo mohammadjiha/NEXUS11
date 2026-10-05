@@ -169,6 +169,8 @@ class WorkoutPlanResult {
 ///  * Every muscle group is trained at least once across the training week
 ///    (a gap-fill pass adds any muscle the split would otherwise miss).
 ///  * Sets / reps / rest scale with the player's level.
+///  * The big movers (Chest, Back, Legs) get their volume first; Traps and
+///    Forearms are trained once a week, at the end of a day.
 class WorkoutPlanEngine {
   /// Canonical Firebase MuscleGroup names.
   static const List<String> allMuscles = [
@@ -330,6 +332,144 @@ class WorkoutPlanEngine {
   /// Small assistance muscles never need a big slice of the day — cap them so
   /// the leftover volume flows to the big movers instead.
   static const Set<String> _accessoryMuscles = {'Traps', 'Forearms', 'Abs'};
+
+  /// The big movers. On a day that mixes muscles, each of these gets two
+  /// exercises before any smaller muscle gets its first.
+  static const List<String> _bigMuscles = ['Chest', 'Back', 'Legs'];
+
+  /// Trained ONCE a week, as the last exercise of one day. Rows, pulldowns,
+  /// presses and curls already work them hard, so a slot for them in every
+  /// session is volume taken from the muscles that need it.
+  static const List<String> _weeklyOnceMuscles = ['Traps', 'Forearms'];
+
+  /// Where a weekly-once muscle goes when no day of the split names it
+  /// (e.g. Forearms in a 4-day bro split): next to a muscle it works with.
+  static const Map<String, List<String>> _relatedMuscles = {
+    'Traps': ['Back', 'Shoulders'],
+    'Forearms': ['Biceps', 'Back'],
+  };
+
+  /// The ordered, de-duplicated muscle list of a day made of [cats].
+  static List<String> _musclesForCategories(List<String> cats) {
+    final muscles = <String>[];
+    for (final c in cats) {
+      for (final mg in (_categoryMuscles[c] ?? const <String>[])) {
+        if (!muscles.contains(mg)) muscles.add(mg);
+      }
+    }
+    return muscles;
+  }
+
+  /// Exercises per muscle for one day of a PRESET split, by priority:
+  ///  1. the big movers (Chest, Back, Legs) get up to two each;
+  ///  2. every other muscle gets one, Shoulders first;
+  ///  3. a weekly-once muscle hosted today gets its single exercise — even
+  ///     past [target], since it is that muscle's only one of the week;
+  ///  4. what is left of [target] goes round by round, big movers first.
+  /// A muscle may end at 0 when the target runs out before it; the week's
+  /// gap-fill then gives it an exercise on another day.
+  static List<int> _allocateDay(
+    List<String> muscles, {
+    required int target,
+    required int effCap,
+    required Set<String> weeklyToday,
+  }) {
+    final counts = List<int>.filled(muscles.length, 0);
+    var total = 0;
+    int limit(int m) {
+      final mg = muscles[m];
+      if (_weeklyOnceMuscles.contains(mg)) {
+        return weeklyToday.contains(mg) ? 1 : 0;
+      }
+      if (_accessoryMuscles.contains(mg)) return min(2, effCap);
+      return effCap;
+    }
+
+    bool grow(int m) {
+      if (counts[m] >= limit(m)) return false;
+      counts[m]++;
+      total++;
+      return true;
+    }
+
+    final big = <int>[];
+    final weekly = <int>[];
+    final shoulders = <int>[];
+    final rest = <int>[];
+    for (int m = 0; m < muscles.length; m++) {
+      final mg = muscles[m];
+      if (_bigMuscles.contains(mg)) {
+        big.add(m);
+      } else if (_weeklyOnceMuscles.contains(mg)) {
+        weekly.add(m);
+      } else if (mg == 'Shoulders') {
+        shoulders.add(m);
+      } else {
+        rest.add(m);
+      }
+    }
+    final smaller = [...shoulders, ...rest];
+
+    for (final m in big) {
+      while (counts[m] < 2 && total < target) {
+        if (!grow(m)) break;
+      }
+    }
+    for (final m in smaller) {
+      if (total < target) grow(m);
+    }
+    for (final m in weekly) {
+      grow(m);
+    }
+    final order = [...big, ...smaller];
+    var placed = true;
+    while (placed && total < target) {
+      placed = false;
+      for (final m in order) {
+        if (total < target && grow(m)) placed = true;
+      }
+    }
+    return counts;
+  }
+
+  /// Exercises per muscle for one CUSTOM day (Build My Own) — the even
+  /// split it has always used, so every muscle the player picked gets at
+  /// least one exercise.
+  static List<int> _allocateCustomDay(
+    List<String> muscles, {
+    required int target,
+    required int effCap,
+  }) {
+    final nMuscles = muscles.isEmpty ? 1 : muscles.length;
+    final base = (target ~/ nMuscles).clamp(1, effCap);
+    final remainder = (target - base * nMuscles).clamp(0, nMuscles);
+
+    // Accessory muscles (Traps/Forearms/Abs) stay small, and any leftover
+    // volume flows to the big movers.
+    final counts = List<int>.filled(muscles.length, 0);
+    for (int m = 0; m < muscles.length; m++) {
+      final want = base + (m < remainder ? 1 : 0);
+      counts[m] = _accessoryMuscles.contains(muscles[m])
+          ? min(want, 2)
+          : min(want, effCap);
+    }
+    int leftover = target - counts.fold(0, (a, b) => a + b);
+    int guard = 0;
+    while (leftover > 0 && guard < 12) {
+      bool placed = false;
+      for (int m = 0; m < muscles.length && leftover > 0; m++) {
+        if (_accessoryMuscles.contains(muscles[m])) continue;
+        if (counts[m] < effCap) {
+          counts[m]++;
+          leftover--;
+          placed = true;
+        }
+      }
+      if (!placed) break;
+      guard++;
+    }
+    return [for (final c in counts) c.clamp(1, effCap)];
+  }
 
   static int _focalSets(String level) {
     switch (normalizeLevel(level)) {
@@ -1126,7 +1266,30 @@ class WorkoutPlanEngine {
     // gap-fill pass can append to the right day later).
     final routineExercises = <String, List<RoutineExercise>>{};
     final List<WorkoutDay> plan = [];
-    final List<String> trainingRoutineIds = []; // for round-robin gap-fill
+    final List<String> trainingRoutineIds = []; // training days, in order
+    // Per generated routine id, the muscles its day is built from (so the
+    // gap-fill can put a missing muscle on a day that belongs to it).
+    final routineMuscles = <String, List<String>>{};
+
+    // Weekly-once muscles (Traps, Forearms): pick the ONE day each is
+    // trained — the first day of the split that names it, and a different
+    // day for each when the split allows. Not for custom: those days are
+    // the player's own and keep every muscle they chose.
+    final weeklyHost = <String, int>{};
+    if (!isCustom) {
+      final taken = <int>{};
+      for (final mg in _weeklyOnceMuscles) {
+        final candidates = <int>[
+          for (int d = 0; d < mapping.length; d++)
+            if (_musclesForCategories(mapping[d]).contains(mg)) d,
+        ];
+        if (candidates.isEmpty) continue; // the gap-fill places it
+        final free = candidates.where((d) => !taken.contains(d));
+        final host = free.isNotEmpty ? free.first : candidates.first;
+        weeklyHost[mg] = host;
+        taken.add(host);
+      }
+    }
 
     int dayCount = 0;
     for (int i = 0; i < 7; i++) {
@@ -1149,50 +1312,37 @@ class WorkoutPlanEngine {
           cats = List<String>.from(muscles);
         } else {
           cats = mapping[dayCount];
-          for (final c in cats) {
-            for (final mg in (_categoryMuscles[c] ?? const [])) {
-              if (!muscles.contains(mg)) muscles.add(mg);
-            }
-          }
+          muscles.addAll(_musclesForCategories(cats));
         }
         final title = isCustom
             ? _titleForCustom(muscles)
             : _titleForCategories(cats);
 
-        final nMuscles = muscles.isEmpty ? 1 : muscles.length;
+        // The weekly-once muscles trained on THIS day; one hosted on
+        // another day sits this one out.
+        final weeklyToday = <String>{
+          for (final e in weeklyHost.entries)
+            if (e.value == dayCount) e.key,
+        };
+        final active = isCustom
+            ? muscles.length
+            : muscles
+                .where((mg) =>
+                    !_weeklyOnceMuscles.contains(mg) ||
+                    weeklyToday.contains(mg))
+                .length;
+        final nMuscles = active == 0 ? 1 : active;
         // Focused days (1-2 muscles) may exceed the broad-day per-muscle cap,
         // but stay inside the evidence-based per-session ceiling for one
         // muscle (4-5 exercises) — more than that is junk volume.
         final effCap = nMuscles == 1
             ? _singleMuscleCap(level)
             : (nMuscles == 2 ? max(cap, 4) : cap);
-        final base = (target ~/ nMuscles).clamp(1, effCap);
-        final remainder = (target - base * nMuscles).clamp(0, nMuscles);
 
-        // Allocate per-muscle counts: accessory muscles (Traps/Forearms/Abs)
-        // stay small, and any leftover volume flows to the big movers.
-        final counts = List<int>.filled(muscles.length, 0);
-        for (int m = 0; m < muscles.length; m++) {
-          final want = base + (m < remainder ? 1 : 0);
-          counts[m] = _accessoryMuscles.contains(muscles[m])
-              ? min(want, 2)
-              : min(want, effCap);
-        }
-        int leftover = target - counts.fold(0, (a, b) => a + b);
-        int guard = 0;
-        while (leftover > 0 && guard < 12) {
-          bool placed = false;
-          for (int m = 0; m < muscles.length && leftover > 0; m++) {
-            if (_accessoryMuscles.contains(muscles[m])) continue;
-            if (counts[m] < effCap) {
-              counts[m]++;
-              leftover--;
-              placed = true;
-            }
-          }
-          if (!placed) break;
-          guard++;
-        }
+        final counts = isCustom
+            ? _allocateCustomDay(muscles, target: target, effCap: effCap)
+            : _allocateDay(muscles,
+                target: target, effCap: effCap, weeklyToday: weeklyToday);
 
         final exercises = <RoutineExercise>[];
         // Movement patterns already placed today: never program two
@@ -1201,7 +1351,11 @@ class WorkoutPlanEngine {
         final dayPatterns = <String>{};
         for (int m = 0; m < muscles.length; m++) {
           final mg = muscles[m];
-          final count = counts[m].clamp(1, effCap);
+          final count = counts[m];
+          if (count <= 0) continue; // no slot today (see _allocateDay)
+          // A weekly-once muscle is an add-on at the end of the day, not the
+          // day's anchor: normal sets, like the gap-fill's.
+          final weeklyOnly = !isCustom && _weeklyOnceMuscles.contains(mg);
           final pool = _pool(exerciseCatalog, mg, level,
               goal: goal,
               seed: seed,
@@ -1235,7 +1389,7 @@ class WorkoutPlanEngine {
             used.add(chosen[k].name);
             exercises.add(
               _toRoutineExercise(chosen[k], level, goal,
-                  focal: k == 0, muscle: mg, history: history),
+                  focal: k == 0 && !weeklyOnly, muscle: mg, history: history),
             );
           }
           if (chosen.isNotEmpty) coveredMuscles.add(mg);
@@ -1243,6 +1397,7 @@ class WorkoutPlanEngine {
 
         final routineId = 'gen_${level}_${dayCount}_${dayName.toLowerCase()}';
         routineExercises[routineId] = exercises;
+        routineMuscles[routineId] = muscles;
         trainingRoutineIds.add(routineId);
 
         plan.add(WorkoutDay(
@@ -1270,7 +1425,10 @@ class WorkoutPlanEngine {
     // ── Gap-fill: guarantee every muscle group is trained at least once. ──
     // Skipped for custom: there we respect exactly the muscles the player chose.
     if (!isCustom && trainingRoutineIds.isNotEmpty) {
-      int rr = 0;
+      List<String> daysWhere(bool Function(List<String> muscles) test) => [
+            for (final id in trainingRoutineIds)
+              if (test(routineMuscles[id] ?? const <String>[])) id,
+          ];
       for (final mg in allMuscles) {
         if (coveredMuscles.contains(mg)) continue;
         final pool = _pool(exerciseCatalog, mg, level,
@@ -1284,11 +1442,24 @@ class WorkoutPlanEngine {
           orElse: () => pool.first,
         );
         used.add(pick.name);
-        final id = trainingRoutineIds[rr % trainingRoutineIds.length];
+        // The day it lands on: one whose split already trains this muscle,
+        // else (Traps / Forearms) one that trains a neighbour of it, else
+        // any — and of those, the day with the fewest exercises so far.
+        var hosts = daysWhere((ms) => ms.contains(mg));
+        final related = _relatedMuscles[mg];
+        if (hosts.isEmpty && related != null) {
+          hosts = daysWhere((ms) => ms.any(related.contains));
+        }
+        if (hosts.isEmpty) hosts = trainingRoutineIds;
+        var id = hosts.first;
+        for (final h in hosts) {
+          if (routineExercises[h]!.length < routineExercises[id]!.length) {
+            id = h;
+          }
+        }
         routineExercises[id]!.add(_toRoutineExercise(pick, level, goal,
             focal: false, muscle: mg, history: history));
         coveredMuscles.add(mg);
-        rr++;
       }
     }
 
