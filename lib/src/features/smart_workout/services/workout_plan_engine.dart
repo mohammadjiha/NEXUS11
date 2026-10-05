@@ -50,6 +50,11 @@ class TrainingProfile {
   final Set<String> avoidPatterns;
   final Set<String> avoidTokens;
 
+  /// Per exercise, the LAST session's working weight (kg) and whether every
+  /// set reached the top of the rep range. Drives double progression: the
+  /// weight goes up one step only after the reps are all there.
+  final Map<String, ({double weight, bool reached})> last;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -63,6 +68,7 @@ class TrainingProfile {
     this.excluded = const {},
     this.avoidPatterns = const {},
     this.avoidTokens = const {},
+    this.last = const {},
   });
 
   static const TrainingProfile none = TrainingProfile();
@@ -99,6 +105,7 @@ class TrainingProfile {
     Set<String> excluded = const {},
     Set<String> avoidPatterns = const {},
     Set<String> avoidTokens = const {},
+    Map<String, ({double weight, bool reached})> last = const {},
   }) {
     return TrainingProfile(
       goal: m.goal,
@@ -113,6 +120,7 @@ class TrainingProfile {
       excluded: excluded,
       avoidPatterns: avoidPatterns,
       avoidTokens: avoidTokens,
+      last: last,
     );
   }
 
@@ -1156,7 +1164,18 @@ class WorkoutPlanEngine {
     return max(2.5, rounded);
   }
 
+  /// One step up for [equipment], in kg: a stack 5, a dumbbell 2, a bar 2.5.
+  static double _stepKgFor(String equipment) {
+    final eq = equipment.trim().toLowerCase();
+    if (eq == 'machine' || eq == 'cable' || eq == 'smith machine') return 5;
+    if (eq == 'dumbbell' || eq == 'kettle bells') return 2;
+    return 2.5;
+  }
+
   /// Progressive-overload target weight from the player's history.
+  /// - Last session known -> double progression: one step up (by the
+  ///   equipment's own step) only when every set reached the top of the rep
+  ///   range; otherwise the same weight, and the reps go up.
   /// - No history yet  -> a cautious starting weight ([_startingWeight]).
   /// - Focal/compound  -> last best + one increment (a weight to beat).
   /// - Accessory       -> last best (maintain), reps drive the overload.
@@ -1167,6 +1186,12 @@ class WorkoutPlanEngine {
     String level = 'beginner',
     TrainingProfile profile = TrainingProfile.none,
   }) {
+    final last = profile.last[ex.name];
+    if (last != null && last.weight > 0) {
+      return last.reached
+          ? last.weight + _stepKgFor(ex.equipmentRequired)
+          : last.weight;
+    }
     final pr = history[ex.name] ?? 0;
     if (pr <= 0) return _startingWeight(ex, level, profile);
     return focal ? _round2_5(pr + 2.5) : _round2_5(pr);

@@ -469,6 +469,20 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   /// Pre-fills one exercise's sets from its last session: weight × reps as
   /// "previous", and a +2.5 kg suggestion when last time hit the target.
+  /// "8-12" → 12, "10" → 10, "30-45 sec" → null.
+  static int? _repsTop(String reps) {
+    final m = RegExp(r'^\s*(\d+)\s*(?:-\s*(\d+))?\s*$').firstMatch(reps);
+    if (m == null) return null;
+    return int.tryParse(m.group(2) ?? m.group(1)!);
+  }
+
+  /// "8-12" → 8, "10" → 10, "30-45 sec" → null.
+  static int? _repsBottom(String reps) {
+    final m = RegExp(r'^\s*(\d+)\s*(?:-\s*(\d+))?\s*$').firstMatch(reps);
+    if (m == null) return null;
+    return int.tryParse(m.group(1)!);
+  }
+
   void _prefillFromHistory(int i, Map<String, PersonalRecord> history) {
     final ex = _exercises[i];
     final rec = history[ex.name];
@@ -484,11 +498,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final firstTime = lastWeight <= 0 &&
         widget.routine.id.startsWith('gen_') &&
         ex.weight > 0;
+    // The step is the equipment's own: a stack moves 5 kg / 10 lb, a
+    // dumbbell 2 kg / 5 lb, a bar 2.5 kg / 5 lb.
+    final equipment =
+        ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
+    final reached = rec?.lastReachedTarget ?? false;
     final suggestedWeight = firstTime
         ? ex.weight
-        : (rec?.lastReachedTarget ?? false)
-            ? lastWeight + _unit.stepKg
+        : reached
+            ? lastWeight + _unit.stepKgFor(equipment)
             : lastWeight;
+    // Reps to aim for: after a weight step, the bottom of the range; at the
+    // same weight, one more than last time (up to the top).
+    final bottom = _repsBottom(ex.reps);
+    final top = _repsTop(ex.reps);
+    final targetReps = lastReps <= 0
+        ? 0
+        : reached
+            ? (bottom ?? lastReps)
+            : (top == null
+                ? lastReps
+                : (lastReps + 1 > top ? top : lastReps + 1));
     for (var set in _exerciseSets[i]!) {
       if (set['prevLoaded'] != true) {
         set['prevLoaded'] = true;
@@ -502,8 +532,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           (set['kgCtrl'] as TextEditingController).text =
               _unit.show(suggestedWeight);
         }
-        if (lastReps > 0) {
-          (set['repsCtrl'] as TextEditingController).text = '$lastReps';
+        if (targetReps > 0) {
+          (set['repsCtrl'] as TextEditingController).text = '$targetReps';
         }
       }
     }
@@ -930,7 +960,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           }
         }
       }
-      final reachedTarget = doneCount == sets.length && sets.isNotEmpty;
+      // Reached = every set done AND every one at the top of the rep range
+      // ("8-12" → 12 each). That is when the weight should go up next time;
+      // short of it, the same weight comes back and the reps climb. A range
+      // that isn't numbers (e.g. "30-45 sec") counts sets only.
+      final top = _repsTop(ex.reps);
+      var allAtTop = true;
+      if (top != null) {
+        for (final set in sets) {
+          if (set['done'] != true) continue;
+          final r =
+              int.tryParse((set['repsCtrl'] as TextEditingController).text) ??
+                  0;
+          if (r < top) allAtTop = false;
+        }
+      }
+      final reachedTarget =
+          doneCount == sets.length && sets.isNotEmpty && allAtTop;
       if (workWeight > 0.0 || workReps > 0) {
         exerciseHistory.recordPerformance(
           ex.name,

@@ -547,6 +547,10 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   final history = {
     for (final e in records.entries) e.key: e.value.weight,
   };
+  final last = {
+    for (final e in records.entries)
+      e.key: (weight: e.value.lastWeight, reached: e.value.lastReachedTarget),
+  };
   final variant = ref.watch(splitSetupDataProvider).value?.planVariant ?? 0;
   // Golden-ratio mixing keeps consecutive variants well spread out.
   final seed = uid.hashCode ^ (variant * 0x9E3779B9);
@@ -567,13 +571,15 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
           history: history,
           excluded: excluded,
           avoidPatterns: avoidPatterns,
-          avoidTokens: avoidTokens)
+          avoidTokens: avoidTokens,
+          last: last)
       : TrainingProfile(
           seed: seed,
           history: history,
           excluded: excluded,
           avoidPatterns: avoidPatterns,
-          avoidTokens: avoidTokens);
+          avoidTokens: avoidTokens,
+          last: last);
 });
 
 /// A cached AI-generated plan tied to the exact setup that produced it. When

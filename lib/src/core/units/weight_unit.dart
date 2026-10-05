@@ -85,6 +85,20 @@ extension WeightUnitX on WeightUnit {
 
   /// The usual small plate/step in this unit, in kilograms: 2.5 kg or 5 lb.
   double get stepKg => this == WeightUnit.kg ? 2.5 : 5 * kKgPerLb;
+
+  /// The next step up for a given piece of equipment, in kilograms: a
+  /// machine or cable stack moves 5 kg / 10 lb, a dumbbell 2 kg / 5 lb (per
+  /// hand), a bar 2.5 kg / 5 lb.
+  double stepKgFor(String equipment) {
+    final eq = equipment.trim().toLowerCase();
+    if (eq == 'machine' || eq == 'cable' || eq == 'smith machine') {
+      return this == WeightUnit.kg ? 5 : 10 * kKgPerLb;
+    }
+    if (eq == 'dumbbell' || eq == 'kettle bells') {
+      return this == WeightUnit.kg ? 2 : 5 * kKgPerLb;
+    }
+    return stepKg;
+  }
 }
 
 /// 80.0 → "80", 82.5 → "82.5", 176.37 → "176.4".
