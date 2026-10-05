@@ -158,7 +158,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                   Expanded(
                     child: Text(
                       'Check-in data error: $e',
-                      style: TextStyle(color: _muted, fontSize: 9.sp),
+                      style: TextStyle(color: _muted, fontSize: 11.5.sp),
                     ),
                   ),
                 ]),
@@ -196,7 +196,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(L.t("Today's Attendance", 'حضور اليوم'),
-                                style: TextStyle(color: Colors.white54, fontSize: 10.sp)),
+                                style: TextStyle(color: Colors.white54, fontSize: 12.sp)),
                             Text(L.t('${checkins.length} checked in', 'حضر ${checkins.length}'),
                                 style: TextStyle(
                                     color: Colors.white,
@@ -209,7 +209,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                           _todayDate(),
                           style: TextStyle(
                               color: const Color(0xFF34C759),
-                              fontSize: 10.sp,
+                              fontSize: 12.sp,
                               fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -487,7 +487,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                           L.t('Automatic (location)', 'تلقائي من الموقع'),
                           style: TextStyle(
                             color: const Color(0xFF64A0FF),
-                            fontSize: 11.5.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

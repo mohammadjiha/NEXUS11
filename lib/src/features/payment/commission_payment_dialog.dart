@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'commission_service.dart';
+import '../../core/design/nexus_athletic.dart';
 
 // ─── Check if commission is enabled for a gym ────────────────────────────────
 Future<bool> _isCommissionEnabled(String gymId) async {
@@ -39,14 +40,14 @@ Future<bool> showCommissionPaymentDialog({
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Row(
         children: [
-          Icon(Icons.payment, color: Color(0xFF00E5FF)),
+          Icon(Icons.payment, color: Ax.orangeText),
           SizedBox(width: 8),
           Text('تأكيد الدفع',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
         ],
       ),
       content: Column(
@@ -56,7 +57,7 @@ Future<bool> showCommissionPaymentDialog({
           _infoRow('اشتراك اللاعب',
               '${roundedMonthly.toStringAsFixed(2)} د.أ × $months شهر'),
           _infoRow('إجمالي الاشتراك', '${total.toStringAsFixed(2)} د.أ'),
-          const Divider(color: Colors.white24),
+          const Divider(color: Ax.line),
           _infoRow('عمولة المنصة ($ratePercent%)',
               '${commission.toStringAsFixed(3)} د.أ',
               highlight: true),
@@ -64,12 +65,12 @@ Future<bool> showCommissionPaymentDialog({
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF2C2C2E),
+              color: Ax.fill,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Text(
               'أي رصيد متاح سيُخصم تلقائياً',
-              style: TextStyle(color: Colors.white60, fontSize: 12),
+              style: TextStyle(color: Ax.muted, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ),
@@ -83,7 +84,7 @@ Future<bool> showCommissionPaymentDialog({
         ElevatedButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00E5FF),
+            backgroundColor: Ax.orange,
             foregroundColor: Colors.black,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -144,14 +145,14 @@ Future<bool> showBulkCommissionPaymentDialog({
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Row(
         children: [
-          Icon(Icons.group_add, color: Color(0xFF00E5FF)),
+          Icon(Icons.group_add, color: Ax.orangeText),
           SizedBox(width: 8),
           Text('عمولة الاستيراد',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
         ],
       ),
       content: Column(
@@ -159,7 +160,7 @@ Future<bool> showBulkCommissionPaymentDialog({
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           _infoRow('عدد اللاعبين', '${players.length} لاعب'),
-          const Divider(color: Colors.white24),
+          const Divider(color: Ax.line),
           _infoRow('إجمالي العمولة',
               '${totalCommission.toStringAsFixed(3)} د.أ',
               highlight: true),
@@ -167,12 +168,12 @@ Future<bool> showBulkCommissionPaymentDialog({
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF2C2C2E),
+              color: Ax.fill,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Text(
               'أي رصيد متاح سيُخصم تلقائياً قبل الدفع',
-              style: TextStyle(color: Colors.white60, fontSize: 12),
+              style: TextStyle(color: Ax.muted, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ),
@@ -186,7 +187,7 @@ Future<bool> showBulkCommissionPaymentDialog({
         ElevatedButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00E5FF),
+            backgroundColor: Ax.orange,
             foregroundColor: Colors.black,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -267,7 +268,7 @@ Future<bool> _processPayment({
           SnackBar(
             content: Text(
                 'تم الدفع من رصيدك (${creditUsed.toStringAsFixed(3)} د.أ)'),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: Ax.good,
           ),
         );
       }
@@ -324,9 +325,9 @@ Future<void> _showError(BuildContext context, String message) {
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Colors.white,
       title: const Text('خطأ', style: TextStyle(color: Colors.red)),
-      content: Text(message, style: const TextStyle(color: Colors.white70)),
+      content: Text(message, style: const TextStyle(color: Ax.inkSoft)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -342,7 +343,7 @@ OverlayEntry _showLoading(BuildContext context) {
     builder: (_) => Container(
       color: Colors.black54,
       child: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF00E5FF))),
+          child: CircularProgressIndicator(color: Ax.orangeText)),
     ),
   );
   Overlay.of(context).insert(entry);
@@ -359,7 +360,7 @@ Widget _infoRow(String label, String value, {bool highlight = false}) {
           child: Text(
             value,
             style: TextStyle(
-              color: highlight ? const Color(0xFF00E5FF) : Colors.white,
+              color: highlight ? Ax.orangeText : Ax.ink,
               fontWeight: highlight ? FontWeight.bold : FontWeight.normal,
               fontSize: highlight ? 16 : 14,
             ),
@@ -367,7 +368,7 @@ Widget _infoRow(String label, String value, {bool highlight = false}) {
           ),
         ),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 13)),
+        Text(label, style: const TextStyle(color: Ax.muted, fontSize: 13)),
       ],
     ),
   );

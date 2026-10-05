@@ -323,7 +323,7 @@ class AdminOverviewView extends ConsumerWidget {
             child: Icon(icon, color: Ax.ink, size: NxIconSize.md),
           ),
           SizedBox(height: NxSpace.xxs * 0.5),
-          Text(label, style: NxType.caption.copyWith(fontSize: 10.5.sp, color: Ax.muted, fontWeight: NxType.emphasis)),
+          Text(label, style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Ax.muted, fontWeight: NxType.emphasis)),
         ],
       ),
     );
@@ -441,7 +441,7 @@ class AdminOverviewView extends ConsumerWidget {
               lbl,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: NxType.caption.copyWith(fontSize: 10.5.sp, color: Ax.onHeroMuted),
+              style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Ax.onHeroMuted),
             ),
           ],
         ),
@@ -857,7 +857,7 @@ class AdminOverviewView extends ConsumerWidget {
         Text(
           label,
           style: NxType.caption.copyWith(
-            fontSize: 10.5.sp,
+            fontSize: 12.5.sp,
             fontWeight: isNow ? NxType.strong : FontWeight.w600,
             color: isNow ? Ax.ink : Ax.muted,
           ),

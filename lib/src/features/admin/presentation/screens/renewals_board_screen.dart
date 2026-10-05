@@ -336,7 +336,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
                 maxLines: 2,
                 style: TextStyle(
                   color: Ax.inkSoft,
-                  fontSize: 11.5.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -475,7 +475,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
       text,
       style: TextStyle(
         color: colour,
-        fontSize: 11.5.sp,
+        fontSize: 13.sp,
         fontWeight: FontWeight.w800,
       ),
     ),

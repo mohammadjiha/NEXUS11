@@ -753,7 +753,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                         const CircularProgressIndicator(color: Ax.orangeText),
                         SizedBox(height: 2.h),
                         Text('جاري قراءة الملف...',
-                            style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                       ]),
                     )
                   : history.when(
@@ -796,7 +796,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                     Text('استيراد / تحديث لاعبين',
                       style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
                     if (_fileName != null)
-                      Text(_fileName!, style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                      Text(_fileName!, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                   ],
                 ),
               ),
@@ -1047,7 +1047,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   Icon(Icons.upload_file_rounded, color: Ax.ink, size: 14.sp),
                   SizedBox(width: 1.5.w),
                   Text('رفع ملف جديد',
-                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+                    style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
                 ]),
               ),
             ),
@@ -1203,7 +1203,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('أسماء مكررة', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
               Text('${widget.groups.length} اسم · $totalDupes سجل سيُحذف',
-                style: TextStyle(fontSize: 10.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
             ])),
             GestureDetector(
               onTap: () => Navigator.pop(context),
@@ -1230,7 +1230,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
               SizedBox(width: 2.w),
               Expanded(child: Text(
                 'سيتم الإبقاء على الأحدث ودمج بياناته، وحذف الباقي نهائياً',
-                style: TextStyle(fontSize: 10.sp, color: Ax.orangeText),
+                style: TextStyle(fontSize: 12.sp, color: Ax.orangeText),
               )),
             ]),
           ),
@@ -1266,7 +1266,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                           color: Ax.orange.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text('$count نسخ', style: TextStyle(fontSize: 9.sp, color: Ax.orangeText, fontWeight: FontWeight.w700)),
+                        child: Text('$count نسخ', style: TextStyle(fontSize: 11.5.sp, color: Ax.orangeText, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                   ),
@@ -1295,12 +1295,12 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                       ),
                       child: Row(children: [
                         Text(isKeep ? '✅ يُبقى' : '🗑 يُحذف',
-                          style: TextStyle(fontSize: 9.sp, color: isKeep ? Ax.goodText : Ax.danger)),
+                          style: TextStyle(fontSize: 11.5.sp, color: isKeep ? Ax.goodText : Ax.danger)),
                         SizedBox(width: 2.w),
                         Expanded(child: Text(
                           [?phone, ?plan, date]
                               .join(' · '),
-                          style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                          style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                         )),
                       ]),
@@ -1670,7 +1670,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
     Widget hCell(String t, double w) => SizedBox(
       width: w,
-      child: Text(t, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: Ax.muted),
+      child: Text(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.muted),
         maxLines: 1, overflow: TextOverflow.ellipsis),
     );
 
@@ -1679,7 +1679,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
       child: Text(t,
         maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 11.sp,
+          fontSize: 12.5.sp,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
           color: color ?? (bold ? Ax.ink : Ax.muted))),
     );
@@ -1833,7 +1833,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           child: _isUploading
               ? Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('جاري الرفع... $_uploadedCount / ${_pRows.length}',
-                    style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                   SizedBox(height: 1.h),
                   LinearProgressIndicator(
                     value: _pRows.isEmpty ? 0 : _uploadedCount / _pRows.length,
@@ -1867,7 +1867,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
   static Widget _stag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(6)),
-    child: Text(t, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: c)),
+    child: Text(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: c)),
   );
 }
 
@@ -2074,7 +2074,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text('سيتم الرفع عند الضغط على زر "رفع المعدّلين"',
-                    style: TextStyle(fontSize: 10.sp, color: Ax.orangeText)),
+                    style: TextStyle(fontSize: 12.sp, color: Ax.orangeText)),
                 ),
                 const SizedBox(height: 14),
                 field('الاسم الأول', firstCtrl),
@@ -2446,7 +2446,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                         child: Row(children: [
                           Expanded(
                             child: Text('❌ ${r.error ?? 'خطأ'}',
-                              style: TextStyle(fontSize: 10.sp, color: Ax.danger),
+                              style: TextStyle(fontSize: 12.sp, color: Ax.danger),
                               maxLines: 2, overflow: TextOverflow.ellipsis),
                           ),
                           GestureDetector(
@@ -2476,7 +2476,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
   static Widget _tag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-    child: Text(t, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: c)),
+    child: Text(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: c)),
   );
 
   static Widget _iconBtn({required IconData icon, required Color color, required String label, required VoidCallback onTap}) =>
@@ -2488,14 +2488,14 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
         child: Row(children: [
           Icon(icon, color: color, size: 13.sp),
           const SizedBox(width: 5),
-          Text(label, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: color)),
+          Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: color)),
         ]),
       ),
     );
 
   static Widget _th(String t, {int flex = 1}) => Expanded(
     flex: flex,
-    child: Text(t, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
+    child: Text(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
   );
 
   static Widget _tdw(String t, {int flex = 1, bool bold = false, Color? color}) => Expanded(

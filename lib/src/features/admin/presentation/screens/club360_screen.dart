@@ -211,7 +211,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             '${win['curStart']} → ${win['curEnd']} · compared with ${win['prevStart']} → ${win['prevEnd']}',
             '${win['curStart']} ← ${win['curEnd']} · مقارنة مع ${win['prevStart']} ← ${win['prevEnd']}',
           ),
-          style: TextStyle(color: _muted, fontSize: 11.5.sp),
+          style: TextStyle(color: _muted, fontSize: 13.sp),
         ),
         SizedBox(height: 1.4.h),
 
@@ -380,7 +380,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
     }
     return Text(
       text,
-      style: TextStyle(color: c, fontSize: 11.5.sp, fontWeight: FontWeight.w800),
+      style: TextStyle(color: c, fontSize: 13.sp, fontWeight: FontWeight.w800),
     );
   }
 
@@ -434,7 +434,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             if (foot != null)
               Text(
                 foot,
-                style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp),
+                style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
               ),
           ],
         ),
@@ -493,7 +493,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                   ),
                 ),
                 if (sub != null)
-                  Text(sub, style: TextStyle(color: _muted, fontSize: 11.5.sp)),
+                  Text(sub, style: TextStyle(color: _muted, fontSize: 13.sp)),
               ],
             ),
           ),
@@ -539,7 +539,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                             '${weeks[i]}',
                             style: TextStyle(
                               color: Ax.inkSoft,
-                              fontSize: 10.sp,
+                              fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -563,9 +563,9 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(L.t('12 weeks ago', 'قبل 12 أسبوع'),
-                style: TextStyle(color: _muted, fontSize: 10.5.sp)),
+                style: TextStyle(color: _muted, fontSize: 12.5.sp)),
             Text(L.t('this week', 'هالأسبوع'),
-                style: TextStyle(color: _muted, fontSize: 10.5.sp)),
+                style: TextStyle(color: _muted, fontSize: 12.5.sp)),
           ],
         ),
       ],
@@ -689,7 +689,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                   'نشاط المدربين بينعدّ من اليوم وطالع.')
               : L.t('Coach activity counted since $since.',
                   'نشاط المدربين بينعدّ من $since.'),
-          style: TextStyle(color: _muted, fontSize: 11.5.sp),
+          style: TextStyle(color: _muted, fontSize: 13.sp),
         ),
         SizedBox(height: 1.2.h),
         for (final c in coaches) _coachRow(c),
@@ -809,7 +809,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                         '${_n(acts, k)} ${_actionLabel(k)}',
                         style: TextStyle(
                           color: Ax.inkSoft,
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -843,7 +843,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 Text(
                   L.t('${_money(amount)} JD spent by members',
                       '${_money(amount)} د.أ صرفها الأعضاء'),
-                  style: TextStyle(color: _muted, fontSize: 11.5.sp),
+                  style: TextStyle(color: _muted, fontSize: 13.sp),
                 ),
               ],
             ),

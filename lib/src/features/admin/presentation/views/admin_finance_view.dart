@@ -672,7 +672,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   child: Center(
                     child: Text(
                       L.t('↓ Pull for more', '↓ اسحب للمزيد'),
-                      style: TextStyle(color: Ax.faint, fontSize: 11.sp),
+                      style: TextStyle(color: Ax.faint, fontSize: 12.5.sp),
                     ),
                   ),
                 ),
@@ -725,7 +725,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         SizedBox(width: 1.w),
         Text(label,
             style: TextStyle(
-                fontSize: 11.sp,
+                fontSize: 12.5.sp,
                 color: Ax.muted,
                 fontWeight: FontWeight.w600)),
       ],
@@ -774,7 +774,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         Text(
           label,
           style: TextStyle(
-            fontSize: 11.sp,
+            fontSize: 12.5.sp,
             fontWeight: isNow ? FontWeight.w800 : FontWeight.w600,
             color: isNow ? Ax.ink : Ax.muted,
           ),
@@ -796,7 +796,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           Text(
             '${revAmount.toStringAsFixed(0)} JD',
             style: TextStyle(
-              fontSize: 11.sp,
+              fontSize: 12.5.sp,
               color: Ax.goodText.withValues(alpha: isNow ? 1.0 : 0.6),
               fontWeight: FontWeight.w700,
             ),
@@ -932,7 +932,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             SizedBox(width: 3.w),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
-                  style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
               Text(value,
                   style: TextStyle(
                       fontSize: 14.sp,
@@ -1031,7 +1031,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 Text(
                   '${p.planName} · ${p.paymentMethod}',
                   style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.muted),
                 ),
               ],
@@ -1048,7 +1048,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               SizedBox(height: 0.2.h),
               Text(DateFormat('MMM d').format(p.date),
                   style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.faint)),
             ],
           ),
@@ -1100,7 +1100,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             Text(
               L.t('${remaining.toStringAsFixed(0)} JD due', 'مستحق ${remaining.toStringAsFixed(0)} JD'),
               style: TextStyle(
-                  fontSize: 11.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                   color: Ax.orangeText),
             ),
@@ -1186,7 +1186,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   padding: EdgeInsets.all(4.w),
                   child: Text(L.t('No expenses recorded.', 'لا توجد مصاريف مسجلة.'),
                       style: TextStyle(
-                          color: Ax.muted, fontSize: 11.sp)),
+                          color: Ax.muted, fontSize: 12.5.sp)),
                 )
               : Column(
                   children: expenses
@@ -1377,7 +1377,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   padding: EdgeInsets.all(4.w),
                   child: Text(
                     q.isEmpty ? L.t('No players.', 'لا يوجد لاعبون.') : L.t('No results for "$q"', 'لا يوجد نتائج لـ "$q"'),
-                    style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                    style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
                   ),
                 )
               : Column(
@@ -1711,7 +1711,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 0.5.h),
             Text(L.t('Period: $periodTitle', 'الفترة: $periodTitle'),
-                style: TextStyle(color: Ax.muted, fontSize: 11.sp)),
+                style: TextStyle(color: Ax.muted, fontSize: 12.5.sp)),
             SizedBox(height: 2.h),
             Row(
               children: [

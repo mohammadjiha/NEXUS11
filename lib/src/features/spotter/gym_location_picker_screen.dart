@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'spotter_service.dart';
+import '../../core/design/nexus_athletic.dart';
 
 /// The gym owner places the gym on a map and draws the circle members must
 /// be inside to ask for, or take, spot requests.
@@ -189,15 +190,15 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0F),
+        backgroundColor: Ax.ground,
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Ax.ink),
         title: Text(
           L.t('Gym location', 'موقع النادي'),
           style: TextStyle(
-            color: Colors.white,
+            color: Ax.ink,
             fontSize: 17.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -285,7 +286,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                                     'اضغط لتحريك المركز. الدائرة هي "جوّا النادي".'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: Ax.ink,
                               fontSize: 12.5.sp,
                               height: 1.35,
                             ),
@@ -307,7 +308,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                   ),
                 ),
                 Container(
-                  color: const Color(0xFF1C1C1E),
+                  color: Colors.white,
                   padding: EdgeInsets.fromLTRB(
                     5.w,
                     1.6.h,
@@ -322,7 +323,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                           Text(
                             L.t('Radius', 'نصف القطر'),
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: Ax.inkSoft,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
                             ),
@@ -331,7 +332,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                           Text(
                             L.t('${_radius.round()} m', '${_radius.round()} متر'),
                             style: TextStyle(
-                              color: Colors.white,
+                              color: Ax.ink,
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w900,
                             ),
@@ -354,7 +355,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _orange,
                             foregroundColor: _navy,
-                            disabledBackgroundColor: Colors.white12,
+                            disabledBackgroundColor: Ax.fill,
                             padding: EdgeInsets.symmetric(vertical: 1.6.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(3.5.w),

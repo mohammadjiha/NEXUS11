@@ -517,7 +517,7 @@ class AdminMoreView extends ConsumerWidget {
                         L.t('Tap + to invite a coach', 'اضغط + لدعوة مدرب'),
                         style: TextStyle(
                           color: Ax.muted,
-                          fontSize: 10.sp,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ],
@@ -753,7 +753,7 @@ class AdminMoreView extends ConsumerWidget {
             Text(
               lbl,
               style: TextStyle(
-                fontSize: 11.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
                 color: Ax.muted,
                 letterSpacing: 0.3,
@@ -993,7 +993,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 ),
                 subtitle: Text(
                   p.subscriptionPlan ?? L.t('No plan', 'بدون خطة'),
-                  style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                  style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
                 ),
                 onTap: () => Navigator.pop(ctx, p),
               );
@@ -1377,7 +1377,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 L.t('Demote to Player', 'تحويل إلى لاعب'),
                 style: TextStyle(
                   color: Colors.orange,
-                  fontSize: 11.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1441,7 +1441,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 9.sp,
+                fontSize: 11.5.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1475,7 +1475,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 'Tap "Assign Player" in the Info tab',
                 'اضغط "تعيين لاعب" من تبويب المعلومات',
               ),
-              style: TextStyle(color: Ax.muted, fontSize: 10.sp),
+              style: TextStyle(color: Ax.muted, fontSize: 12.sp),
             ),
           ],
         ),
@@ -2159,7 +2159,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
             '$email will no longer be able to join this gym.',
             'لن يتمكن $email من الانضمام إلى هذا النادي بعد الآن.',
           ),
-          style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp),
+          style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
         ),
         actions: [
           TextButton(
@@ -2274,7 +2274,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                 Text(
                   L.t('ADD INVITE', 'إضافة دعوة'),
                   style: TextStyle(
-                    fontSize: 9.sp,
+                    fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.muted,
                     letterSpacing: 0.5,
@@ -2284,12 +2284,12 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                 TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: Ax.ink, fontSize: 11.sp),
+                  style: TextStyle(color: Ax.ink, fontSize: 12.5.sp),
                   decoration: InputDecoration(
                     hintText: L.t('Email address', 'البريد الإلكتروني'),
                     hintStyle: TextStyle(
                       color: Ax.faint,
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                     ),
                     filled: true,
                     fillColor: Ax.fill,
@@ -2334,7 +2334,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                                 L.t('Invite', 'دعوة'),
                                 style: TextStyle(
                                   color: Ax.ink,
-                                  fontSize: 11.sp,
+                                  fontSize: 12.5.sp,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -2351,7 +2351,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
           Text(
             L.t('EXISTING INVITES', 'الدعوات الحالية'),
             style: TextStyle(
-              fontSize: 9.sp,
+              fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
               color: Ax.muted,
               letterSpacing: 0.5,
@@ -2372,7 +2372,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                   return Center(
                     child: Text(
                       L.t('No invites yet', 'لا توجد دعوات بعد'),
-                      style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                      style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
                     ),
                   );
                 }
@@ -2415,7 +2415,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                             child: Text(
                               role.toUpperCase(),
                               style: TextStyle(
-                                fontSize: 7.sp,
+                                fontSize: 11.sp,
                                 fontWeight: FontWeight.w800,
                                 color: roleColor,
                               ),
@@ -2427,7 +2427,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                               email,
                               style: TextStyle(
                                 color: Ax.ink,
-                                fontSize: 10.sp,
+                                fontSize: 12.sp,
                                 fontWeight: FontWeight.w600,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -2484,7 +2484,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 10.sp,
+            fontSize: 12.sp,
             fontWeight: FontWeight.w700,
             color: sel ? Color(0xFF6D28D9) : Ax.muted,
           ),
@@ -2789,7 +2789,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                     'Auto-generated — tap 🔄 to regenerate. SMS will open with credentials pre-filled.',
                     'مولّدة تلقائيًا — اضغط 🔄 لإعادة التوليد. ستفتح رسالة نصية ببيانات الدخول جاهزة.',
                   ),
-                  style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                  style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
                 ),
 
                 SizedBox(height: 3.h),

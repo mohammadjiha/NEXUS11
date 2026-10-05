@@ -303,14 +303,14 @@ class _CommissionHistoryScreenState
                   child: Text(statusLabel,
                       style: TextStyle(
                           color: statusColor,
-                          fontSize: 10.sp,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.bold)),
                 ),
                 // Invoice number
                 Text(inv.invoiceNumber,
                     style: TextStyle(
                         color: Ax.inkSoft,
-                        fontSize: 10.sp,
+                        fontSize: 12.sp,
                         fontFamily: 'monospace')),
               ],
             ),
@@ -359,14 +359,14 @@ class _CommissionHistoryScreenState
                   children: [
                     Text(dateStr,
                         style: TextStyle(
-                            color: Ax.muted, fontSize: 10.sp)),
+                            color: Ax.muted, fontSize: 12.sp)),
                     TextButton.icon(
                       onPressed: () => printCommissionInvoice(inv),
                       icon: const Icon(Icons.picture_as_pdf,
                           color: _cyan, size: 16),
                       label: Text('print_btn'.tr(context),
                           style: TextStyle(
-                              color: _cyan, fontSize: 10.sp)),
+                              color: _cyan, fontSize: 12.sp)),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
@@ -393,7 +393,7 @@ class _CommissionHistoryScreenState
           const SizedBox(width: 6),
           Expanded(
             child: Text(text,
-                style: TextStyle(color: color, fontSize: 10.5.sp),
+                style: TextStyle(color: color, fontSize: 12.5.sp),
                 overflow: TextOverflow.ellipsis),
           ),
         ],

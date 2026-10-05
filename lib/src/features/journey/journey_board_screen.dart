@@ -248,7 +248,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
             maxLines: 2,
             style: TextStyle(
               color: Ax.inkSoft,
-              fontSize: 10.5.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
               height: 1.2,
             ),
@@ -259,7 +259,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
               delta > 0 ? '+$delta' : '$delta',
               style: TextStyle(
                 color: _muted,
-                fontSize: 10.5.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -360,7 +360,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
               if (days != null && days > 0)
                 Text(
                   L.t('$days d at this stage', 'من $days يوم'),
-                  style: TextStyle(color: _muted, fontSize: 11.5.sp),
+                  style: TextStyle(color: _muted, fontSize: 13.sp),
                 ),
             ],
           ),
@@ -381,7 +381,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
                     r.text,
                     style: TextStyle(
                       color: c,
-                      fontSize: 11.5.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

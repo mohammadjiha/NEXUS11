@@ -504,7 +504,7 @@ class _MonthCalendar extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: _ink3,
-                              fontSize: 11.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700)),
                     ))
                 .toList(),

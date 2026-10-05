@@ -45,7 +45,7 @@ class _AdminSubscriptionPlansViewState
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w700)),
         content: Text(L.t('Delete "$planName"? This won\'t affect existing subscriptions.', 'حذف "$planName"؟ لن يؤثر هذا على الاشتراكات الحالية.'),
-            style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp)),
+            style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -131,7 +131,7 @@ class _AdminSubscriptionPlansViewState
                   SizedBox(height: 1.h),
                   Text(L.t('Tap + to add your first subscription plan', 'اضغط + لإضافة أول خطة اشتراك'),
                       style: TextStyle(
-                          color: Ax.faint, fontSize: 10.sp)),
+                          color: Ax.faint, fontSize: 12.sp)),
                 ],
               ),
             );

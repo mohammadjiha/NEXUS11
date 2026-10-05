@@ -183,7 +183,7 @@ class _AdminNotificationsViewState
                           child: Text(
                             '$unreadCount',
                             style: TextStyle(
-                                fontSize: 8.sp,
+                                fontSize: 11.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Ax.ink),
                           ),
@@ -348,7 +348,7 @@ class _AdminNotificationsViewState
                 SizedBox(height: 1.h),
                 TextField(
                   controller: _bodyController,
-                  style: TextStyle(fontSize: 11.sp, color: Ax.ink),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.ink),
                   maxLines: 3,
                   decoration: InputDecoration(
                     hintText: L.t('Write message...', 'اكتب الرسالة...'),
@@ -444,10 +444,10 @@ class _AdminNotificationsViewState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(u['name'] ?? '',
-                        style: TextStyle(color: Ax.ink, fontSize: 10.sp, fontWeight: FontWeight.w600)),
+                        style: TextStyle(color: Ax.ink, fontSize: 12.sp, fontWeight: FontWeight.w600)),
                     SizedBox(width: 1.w),
                     Text('(${u['role']})',
-                        style: TextStyle(color: Ax.muted, fontSize: 9.sp)),
+                        style: TextStyle(color: Ax.muted, fontSize: 11.5.sp)),
                     SizedBox(width: 1.5.w),
                     GestureDetector(
                       onTap: () => setState(() => _specificUsers.removeWhere((s) => s['uid'] == u['uid'])),
@@ -468,7 +468,7 @@ class _AdminNotificationsViewState
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
             hintText: 'ابحث باسم اللاعب أو الكوتش...',
-            hintStyle: TextStyle(color: Ax.muted, fontSize: 11.sp),
+            hintStyle: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
             prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted, size: 18),
             filled: true,
             fillColor: Ax.fill,
@@ -522,7 +522,7 @@ class _AdminNotificationsViewState
                           child: Text(
                             (u['name']?.isNotEmpty ?? false) ? u['name']![0].toUpperCase() : '?',
                             style: TextStyle(
-                              fontSize: 11.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
                               color: u['role'] == 'كوتش'
                                   ? Ax.orangeText
@@ -533,7 +533,7 @@ class _AdminNotificationsViewState
                         SizedBox(width: 3.w),
                         Expanded(
                           child: Text(u['name'] ?? '',
-                              style: TextStyle(color: Ax.ink, fontSize: 11.sp, fontWeight: FontWeight.w600)),
+                              style: TextStyle(color: Ax.ink, fontSize: 12.5.sp, fontWeight: FontWeight.w600)),
                         ),
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
@@ -548,7 +548,7 @@ class _AdminNotificationsViewState
                                 color: u['role'] == 'كوتش'
                                     ? Ax.orangeText
                                     : Ax.blueText,
-                                fontSize: 8.sp,
+                                fontSize: 11.sp,
                                 fontWeight: FontWeight.w700,
                               )),
                         ),
@@ -570,7 +570,7 @@ class _AdminNotificationsViewState
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 11.sp,
+          fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
           color: Ax.muted,
           letterSpacing: 0.4,
@@ -705,7 +705,7 @@ class _AdminNotificationsViewState
                 padding: EdgeInsets.symmetric(horizontal: 4.5.w),
                 child: Text(L.t('No sent notifications yet.', 'لا توجد إشعارات مرسلة بعد.'),
                     style:
-                        TextStyle(color: Ax.muted, fontSize: 11.sp)),
+                        TextStyle(color: Ax.muted, fontSize: 12.5.sp)),
               );
             }
             return Column(
@@ -853,7 +853,7 @@ class _AdminNotificationsViewState
                 Text(
                   L.t('System messages will appear here', 'ستظهر رسائل النظام هنا'),
                   style: TextStyle(
-                      color: Ax.muted, fontSize: 11.sp),
+                      color: Ax.muted, fontSize: 12.5.sp),
                 ),
               ],
             ),
@@ -1039,7 +1039,7 @@ class _MessageDetailSheet extends StatelessWidget {
                           color: Ax.blueText)),
                   Text(dateStr,
                       style: TextStyle(
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           color: Ax.muted)),
                 ],
               ),

@@ -860,7 +860,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             SizedBox(height: 0.5.h),
             Text(
               L.t('All players are in good standing', 'كل اللاعبين وضعهم سليم'),
-              style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+              style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
             ),
           ],
         ),
@@ -980,7 +980,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   '+ ${unpaid.length - 10} more',
                   '+ ${unpaid.length - 10} إضافي',
                 ),
-                style: TextStyle(color: Ax.muted, fontSize: 10.sp),
+                style: TextStyle(color: Ax.muted, fontSize: 12.sp),
               ),
             ),
           SizedBox(height: 1.5.h),
@@ -1114,7 +1114,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
               child: Text(
                 tag,
                 style: TextStyle(
-                  fontSize: 11.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                   color: tagColor,
                 ),
@@ -1176,7 +1176,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                 ),
                 subtitle: Text(
                   c.email,
-                  style: TextStyle(color: Ax.muted, fontSize: 9.sp),
+                  style: TextStyle(color: Ax.muted, fontSize: 11.5.sp),
                 ),
                 onTap: () => Navigator.pop(ctx, c),
               );
@@ -1723,7 +1723,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         ),
         content: Text(
           body,
-          style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp),
+          style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
         ),
         actions: [
           TextButton(
@@ -1852,7 +1852,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 ),
                 subtitle: Text(
                   c.email,
-                  style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                  style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
                 ),
                 onTap: () => Navigator.pop(ctx, c),
               );
@@ -2370,7 +2370,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             'Permanently delete "${name.isEmpty ? p.email : name}"?\n\nThe player\'s data will be removed from the system and this cannot be undone.',
             'هل أنت متأكد من حذف "${name.isEmpty ? p.email : name}" نهائياً؟\n\nسيتم حذف بيانات اللاعب من النظام ولا يمكن التراجع عن هذا الإجراء.',
           ),
-          style: TextStyle(color: Ax.inkSoft, fontSize: 11.sp),
+          style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
         ),
         actions: [
           TextButton(
@@ -3237,13 +3237,13 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
           loading: () => const SkeletonListPage(count: 6),
           error: (e, _) => Text(
             'Error: $e',
-            style: TextStyle(color: Colors.red, fontSize: 10.sp),
+            style: TextStyle(color: Colors.red, fontSize: 12.sp),
           ),
           data: (payments) {
             if (payments.isEmpty) {
               return Text(
                 'لا يوجد سجل مدفوعات',
-                style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+                style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
               );
             }
 
@@ -3712,7 +3712,7 @@ class _UpdateSubscriptionSheetState
                         name,
                         style: TextStyle(
                           color: Ax.ink,
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -3720,7 +3720,7 @@ class _UpdateSubscriptionSheetState
                         '$days يوم · ${price.toStringAsFixed(0)} JD',
                         style: TextStyle(
                           color: isSelected ? Ax.inkSoft : Ax.muted,
-                          fontSize: 9.sp,
+                          fontSize: 11.5.sp,
                         ),
                       ),
                     ],
@@ -3764,7 +3764,7 @@ class _UpdateSubscriptionSheetState
                       'مخصص',
                       style: TextStyle(
                         color: _useCustomPlan ? Ax.ink : Ax.muted,
-                        fontSize: 11.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -3823,7 +3823,7 @@ class _UpdateSubscriptionSheetState
                   '✓ تعبئة تلقائية · ${((_selectedPlan!['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} JD · ${_selectedPlan!['durationDays'] ?? 0} يوم',
                   style: TextStyle(
                     color: Ax.blueText,
-                    fontSize: 11.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -3858,7 +3858,7 @@ class _UpdateSubscriptionSheetState
                     children: [
                       Text(
                         'تاريخ انتهاء الاشتراك',
-                        style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
                       ),
                       Text(
                         DateFormat('dd MMM yyyy').format(_endDate!),
@@ -3884,7 +3884,7 @@ class _UpdateSubscriptionSheetState
                     'تلقائي',
                     style: TextStyle(
                       color: Ax.goodText,
-                      fontSize: 9.sp,
+                      fontSize: 11.5.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -4107,7 +4107,7 @@ class _UpdateSubscriptionSheetState
                         _errorText,
                         style: TextStyle(
                           color: Ax.danger,
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -4151,7 +4151,7 @@ class _UpdateSubscriptionSheetState
     text,
     style: TextStyle(
       color: Ax.muted,
-      fontSize: 10.sp,
+      fontSize: 12.sp,
       fontWeight: FontWeight.w600,
     ),
   );
@@ -4195,7 +4195,7 @@ class _UpdateSubscriptionSheetState
           children: [
             Text(
               label,
-              style: TextStyle(color: Ax.muted, fontSize: 11.sp),
+              style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
             ),
             SizedBox(height: 0.4.h),
             Text(
@@ -4394,7 +4394,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                         name,
                         style: TextStyle(
                           color: Ax.ink,
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -4402,7 +4402,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                         '$days يوم · ${price.toStringAsFixed(0)} JD',
                         style: TextStyle(
                           color: isSelected ? Ax.inkSoft : Ax.muted,
-                          fontSize: 9.sp,
+                          fontSize: 11.5.sp,
                         ),
                       ),
                     ],
@@ -4449,7 +4449,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                       'مخصص',
                       style: TextStyle(
                         color: _useCustomPlan ? Ax.ink : Ax.muted,
-                        fontSize: 11.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -4506,7 +4506,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   children: [
                     Text(
                       'تاريخ انتهاء الاشتراك',
-                      style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
                     ),
                     Text(
                       DateFormat('dd MMM yyyy').format(_endDate!),
@@ -4521,7 +4521,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 const Spacer(),
                 Text(
                   'تلقائي',
-                  style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -4576,7 +4576,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     children: [
                       Text(
                         'تاريخ انتهاء الاشتراك *',
-                        style: TextStyle(fontSize: 9.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
                       ),
                       Text(
                         _endDate != null
@@ -5244,7 +5244,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                         c.email,
                         style: TextStyle(
                           color: Ax.muted,
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                         ),
                       ),
                       onTap: () => Navigator.pop(ctx, c),
@@ -5491,7 +5491,7 @@ class _CredentialsDialog extends StatelessWidget {
               'Share these credentials with $name:',
               'شارك بيانات الدخول هذه مع $name:',
             ),
-            style: TextStyle(color: Ax.muted, fontSize: 10.sp),
+            style: TextStyle(color: Ax.muted, fontSize: 12.sp),
           ),
           const SizedBox(height: 12),
           _credRow(context, L.t('Email', 'البريد الإلكتروني'), email),
@@ -5523,7 +5523,7 @@ class _CredentialsDialog extends StatelessWidget {
                     ),
                     style: TextStyle(
                       color: Ax.orangeText,
-                      fontSize: 9.sp,
+                      fontSize: 11.5.sp,
                     ),
                   ),
                 ),

@@ -155,7 +155,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                 label,
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: 11.5.sp,
+                  fontSize: 13.sp,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   color: color,
                 ),
