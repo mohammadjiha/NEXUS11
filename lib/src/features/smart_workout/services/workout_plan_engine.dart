@@ -604,10 +604,26 @@ class WorkoutPlanEngine {
       } else if (days == 4) {
         split = 'ul';
       } else if (days == 5) {
-        split = 'bro_split';
+        // Upper / Lower / Push / Pull / Legs: every muscle twice a week.
+        // (A bro split hits each muscle once, and twice a week grows more.)
+        split = 'ul_ppl';
       } else {
         split = 'ppl';
       }
+    }
+
+    if (split == 'ul_ppl') {
+      if (days >= 5) {
+        return [
+          ['Upper Body'],
+          ['Lower Body'],
+          ['Push'],
+          ['Pull'],
+          ['Lower Body'],
+        ];
+      }
+      if (days >= 2) return [['Upper Body'], ['Lower Body']];
+      return [['Full Body']];
     }
 
     if (split == 'ppl') {
