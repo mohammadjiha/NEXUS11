@@ -28,6 +28,7 @@ import 'src/core/services/force_update_service.dart';
 import 'src/core/services/notification_service.dart';
 import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
+import 'src/core/units/weight_unit.dart';
 import 'src/core/widgets/app_error_boundary.dart';
 import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';
@@ -139,6 +140,9 @@ void main() async {
   // Local read, milliseconds — and the router's auth notifier reads it during
   // construction, so it must be ready before runApp.
   final sharedPrefs = await SharedPreferences.getInstance();
+  // kg | lb for training weights, known before any screen asks.
+  currentWeightUnit =
+      sharedPrefs.getString('weight_unit') == 'lb' ? WeightUnit.lb : WeightUnit.kg;
   globalSharedPrefs = sharedPrefs;
 
   runApp(

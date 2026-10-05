@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'progress_report_data.dart';
+import '../../core/units/weight_unit.dart';
 
 const _navy = PdfColor.fromInt(0xFF0B1B3F);
 const _orange = PdfColor.fromInt(0xFFF97316);
@@ -38,7 +39,11 @@ Future<void> shareProgressReportPdf({
   required String playerName,
   String gymName = '',
   String coachName = '',
+  /// Training weights in the reader's unit (body weight stays kg).
+  WeightUnit unit = WeightUnit.kg,
 }) async {
+  String tw(double kg) => unit.show(kg);
+  final tu = unit == WeightUnit.kg ? 'كغ' : 'باوند';
   final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Regular.ttf'));
   final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Bold.ttf'));
   final logo = pw.MemoryImage(
@@ -200,8 +205,8 @@ Future<void> shareProgressReportPdf({
                     stat('${r.activeWeeks}/${r.weeks}', 'أسابيع فيها تمرين'),
                     stat(completion == null ? '—' : '${(completion * 100).round()}%',
                         'الجولات المكتملة'),
-                    stat(r.volumeKg <= 0 ? '—' : _kg(r.volumeKg.roundToDouble()),
-                        'الحجم الكلي (كغ)'),
+                    stat(r.volumeKg <= 0 ? '—' : unit.fromKg(r.volumeKg).round().toString(),
+                        'الحجم الكلي ($tu)'),
                   ],
                 )
               : empty('ما في جلسات مسجّلة بهالشهر.'),
@@ -249,7 +254,7 @@ Future<void> shareProgressReportPdf({
                       for (final p in r.prs.take(6))
                         pw.Padding(
                           padding: const pw.EdgeInsets.only(bottom: 2),
-                          child: pw.Text('${p.name} — ${_kg(p.weight)} كغ',
+                          child: pw.Text('${p.name} — ${tw(p.weight)} $tu',
                               style: t(10.5)),
                         ),
                       pw.SizedBox(height: 8),
@@ -261,9 +266,11 @@ Future<void> shareProgressReportPdf({
                           for (final l in r.lifts.take(8))
                             [
                               l.name,
-                              '${_kg(l.best)} كغ',
-                              l.prevBest == null ? '—' : '${_kg(l.prevBest!)} كغ',
-                              l.gain == null ? '—' : _signed(l.gain!, unit: ' كغ'),
+                              '${tw(l.best)} $tu',
+                              l.prevBest == null ? '—' : '${tw(l.prevBest!)} $tu',
+                              l.gain == null
+                                  ? '—'
+                                  : '${l.gain! > 0 ? '+' : (l.gain! < 0 ? '−' : '')}${tw(l.gain!.abs())} $tu',
                             ],
                         ],
                         headerStyle: t(10, b: true, color: _muted),

@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/units/weight_unit.dart';
 
 /// Spotter Signal — «حدا يسنّدني؟».
 ///
@@ -339,7 +340,7 @@ class SpotRequest {
   String get summary => [
         spotHelpLabel(helpType),
         if (exercise.isNotEmpty) exercise,
-        if (weight > 0) '${weight.toString().replaceAll(RegExp(r'\.0$'), '')} ${L.t('kg', 'كغ')}',
+        if (weight > 0) '${currentWeightUnit.show(weight)} ${currentWeightUnit.word}',
       ].join(' · ');
 
   String get whereText => [

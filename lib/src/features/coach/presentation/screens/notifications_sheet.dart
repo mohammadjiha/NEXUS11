@@ -7,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -46,6 +47,7 @@ class NotificationsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final unit = ref.watch(weightUnitProvider);
     final notificationsAsync = ref.watch(notificationsProvider);
     final list = notificationsAsync.asData?.value ?? const [];
     final unread = list.where((n) => !n.read).length;
@@ -311,7 +313,12 @@ class NotificationsSheet extends ConsumerWidget {
                                   ),
                                   SizedBox(height: NxSpace.xxs * 0.5),
                                   Text(
-                                    note.body,
+                                    // Spot texts carry a weight written in
+                                    // kg on the server — shown in the
+                                    // reader's unit.
+                                    note.type.startsWith('spot')
+                                        ? convertKgText(note.body, unit)
+                                        : note.body,
                                     style: Ax.body.copyWith(
                                       color: Ax.inkSoft,
                                       height: 1.45,

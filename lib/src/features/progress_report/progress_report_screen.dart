@@ -10,6 +10,7 @@ import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'progress_report_data.dart';
 import 'progress_report_pdf.dart';
+import '../../core/units/weight_unit.dart';
 
 /// Progress Passport: one month of a player's progress — training, body,
 /// strength and the coach's note — shareable as a PDF.
@@ -59,8 +60,14 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
   static String _kg(double v) =>
       v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
 
+  /// A TRAINING weight (stored in kg) in the reader's unit. Body weight
+  /// and muscle mass stay in kg — they use [_kg].
+  String _tw(double kg) => ref.read(weightUnitProvider).show(kg);
+  String get _twUnit => ref.read(weightUnitProvider).word;
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(weightUnitProvider); // redraw training weights when kg|lb flips
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final player = widget.player ?? me;
     if (player == null) {
@@ -318,8 +325,10 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               ),
               SizedBox(width: 2.w),
               _stat(
-                r.volumeKg <= 0 ? '—' : _kg(r.volumeKg.roundToDouble()),
-                L.t('total volume (kg)', 'الحجم الكلي (كغ)'),
+                r.volumeKg <= 0
+                    ? '—'
+                    : ref.read(weightUnitProvider).fromKg(r.volumeKg).round().toString(),
+                L.t('total volume (${ref.read(weightUnitProvider).label})', 'الحجم الكلي ($_twUnit)'),
               ),
             ],
           ),
@@ -470,7 +479,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      '⁦${p.name}⁩ · ${_kg(p.weight)} ${L.t('kg', 'كغ')}',
+                      '⁦${p.name}⁩ · ${_tw(p.weight)} $_twUnit',
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w800,
@@ -496,7 +505,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     ),
                   ),
                   Text(
-                    '${_kg(l.best)} ${L.t('kg', 'كغ')}',
+                    '${_tw(l.best)} $_twUnit',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
@@ -508,7 +517,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     child: Text(
                       l.gain == null || l.gain == 0
                           ? ''
-                          : '${l.gain! > 0 ? '+' : '−'}${_kg(l.gain!.abs())}',
+                          : '${l.gain! > 0 ? '+' : '−'}${_tw(l.gain!.abs())}',
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: 12.5.sp,
@@ -643,6 +652,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   playerName: _name(player),
                   gymName: gymName,
                   coachName: player.assignedCoachName ?? '',
+                  unit: ref.read(weightUnitProvider),
                 );
               } catch (e) {
                 if (mounted) {

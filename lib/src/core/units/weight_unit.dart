@@ -23,6 +23,10 @@ import '../providers/shared_preferences_provider.dart';
 
 enum WeightUnit { kg, lb }
 
+/// The chosen unit, readable where there is no `ref` (model getters such as
+/// a spot request's one-line summary). Kept in step by [WeightUnitNotifier].
+WeightUnit currentWeightUnit = WeightUnit.kg;
+
 /// Exact, by definition.
 const double kKgPerLb = 0.45359237;
 
@@ -36,11 +40,11 @@ class WeightUnitNotifier extends Notifier<WeightUnit> {
   @override
   WeightUnit build() {
     final saved = ref.read(sharedPreferencesProvider).getString(_key);
-    return saved == 'lb' ? WeightUnit.lb : WeightUnit.kg;
+    return currentWeightUnit = saved == 'lb' ? WeightUnit.lb : WeightUnit.kg;
   }
 
   Future<void> set(WeightUnit u) async {
-    state = u;
+    state = currentWeightUnit = u;
     await ref.read(sharedPreferencesProvider).setString(_key, u.name);
   }
 }
@@ -156,4 +160,19 @@ class WeightUnitToggle extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Rewrites every "80 كغ" / "80 كغم" / "80 kg" inside a sentence into the
+/// chosen unit — for text written on the server in kilograms (plan
+/// suggestions, spot request notifications). Kilograms: unchanged.
+String convertKgText(String text, WeightUnit u) {
+  if (u == WeightUnit.kg || text.isEmpty) return text;
+  return text.replaceAllMapped(
+    RegExp(r'(\d+(?:[.,]\d+)?)\s*(كغم|كغ|kg)(?![a-zA-Z])'),
+    (m) {
+      final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
+      final ar = m.group(2) != 'kg';
+      return '${u.show(v)} ${ar ? 'باوند' : 'lb'}';
+    },
+  );
 }

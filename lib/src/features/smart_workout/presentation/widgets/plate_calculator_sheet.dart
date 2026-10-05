@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 
-class PlateCalculatorSheet extends StatefulWidget {
+/// Works in the lifter's unit: kilograms with 20/15/10 kg bars and 2.5 kg
+/// steps, or pounds with 45/35/25 lb bars and 5 lb steps. Pure arithmetic,
+/// nothing saved.
+class PlateCalculatorSheet extends ConsumerStatefulWidget {
   const PlateCalculatorSheet({super.key});
 
   static void show(BuildContext context) {
@@ -17,12 +22,18 @@ class PlateCalculatorSheet extends StatefulWidget {
   }
 
   @override
-  State<PlateCalculatorSheet> createState() => _PlateCalculatorSheetState();
+  ConsumerState<PlateCalculatorSheet> createState() => _PlateCalculatorSheetState();
 }
 
-class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
+class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
   double targetWeight = 100.0;
   double barWeight = 20.0;
+  WeightUnit? _unitShown;
+
+  static const _bars = {
+    WeightUnit.kg: [20.0, 15.0, 10.0],
+    WeightUnit.lb: [45.0, 35.0, 25.0],
+  };
 
   static String _kg(double v) =>
       v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
@@ -30,10 +41,20 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
   @override
   Widget build(BuildContext context) {
     // Basic calculation
+    final unit = ref.watch(weightUnitProvider);
+    // First open, or the unit was flipped: start from that unit's usual
+    // numbers (100 kg on a 20 kg bar / 225 lb on a 45 lb bar).
+    if (_unitShown != unit) {
+      _unitShown = unit;
+      targetWeight = unit == WeightUnit.kg ? 100.0 : 225.0;
+      barWeight = _bars[unit]!.first;
+    }
+    final step = unit == WeightUnit.kg ? 2.5 : 5.0;
+
     double plateWeight = (targetWeight - barWeight) / 2;
     if (plateWeight < 0) plateWeight = 0;
 
-    final kgLabel = L.t('kg', 'كغ');
+    final kgLabel = unit.word;
 
     return Container(
       decoration: BoxDecoration(
@@ -82,13 +103,20 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'plate_calculator'.tr(context),
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Ax.ink,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'plate_calculator'.tr(context),
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.ink,
+                            ),
+                          ),
+                        ),
+                        const WeightUnitToggle(),
+                      ],
                     ),
                     Text(
                       'target_weight_includes_bar'.tr(context),
@@ -177,7 +205,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'target_weight_kg'.tr(context),
+                    L.t('Target weight (${unit.label})', 'الوزن المطلوب (${unit.word})'),
                     style: TextStyle(
                       fontSize: 14.5.sp,
                       fontWeight: FontWeight.w800,
@@ -187,7 +215,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                 ),
                 _stepButton(
                   Icons.remove_rounded,
-                  () => setState(() => targetWeight -= 2.5),
+                  () => setState(() => targetWeight = (targetWeight - step).clamp(0, 2000).toDouble()),
                 ),
                 SizedBox(
                   width: 20.w,
@@ -203,7 +231,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                 ),
                 _stepButton(
                   Icons.add_rounded,
-                  () => setState(() => targetWeight += 2.5),
+                  () => setState(() => targetWeight += step),
                   primary: true,
                 ),
               ],
@@ -221,7 +249,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'bar_weight_kg'.tr(context),
+                  L.t('Bar weight (${unit.label})', 'وزن البار (${unit.word})'),
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w800,
@@ -237,7 +265,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                   ),
                   child: Row(
                     children: [
-                      for (final w in const [20.0, 15.0, 10.0])
+                      for (final w in _bars[unit]!)
                         Expanded(
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,

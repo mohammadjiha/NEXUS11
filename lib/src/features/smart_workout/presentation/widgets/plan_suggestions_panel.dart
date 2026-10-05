@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
@@ -180,9 +181,6 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
 
   PlanSuggestion get s => widget.suggestion;
 
-  static String _kg(num v) =>
-      v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
-
   (String, Color, Color, IconData) _badge() {
     switch (s.kind) {
       case 'weight_up':
@@ -215,7 +213,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
     final w = (v['weight'] as num?) ?? 0;
     final parts = <String>[
       if (sets != null && reps != null) '$sets × $reps',
-      if (w > 0) '${_kg(w)} ${L.t('kg', 'كغ')}',
+      if (w > 0) ref.read(weightUnitProvider).withUnit(w.toDouble()),
     ];
     return parts.join(' · ');
   }
@@ -374,7 +372,8 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
   Widget build(BuildContext context) {
     final (label, fg, bg, icon) = _badge();
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final reason = isAr ? s.reasonAr : s.reasonEn;
+    // Written on the server in kg — redrawn in the reader's unit.
+    final reason = convertKgText(isAr ? s.reasonAr : s.reasonEn, ref.watch(weightUnitProvider));
     final from = _describe(s.current);
     final to = _describe(s.proposed);
 

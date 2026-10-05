@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
+import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
@@ -240,8 +241,9 @@ class SpotRequestSheet extends ConsumerStatefulWidget {
 class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
   late final _exercise = TextEditingController(text: widget.exercise);
   late final _weight = TextEditingController(
+    // Typed in the lifter's unit; the request stores kilograms.
     text: widget.weight > 0
-        ? widget.weight.toString().replaceAll(RegExp(r'\.0$'), '')
+        ? currentWeightUnit.show(widget.weight)
         : '',
   );
   final _place = TextEditingController();
@@ -292,7 +294,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         uid: me.uid,
         firstName: (me.firstName ?? '').trim(),
         exercise: _exercise.text.trim(),
-        weight: double.tryParse(_weight.text.trim().replaceAll(',', '.')) ?? 0,
+        weight: currentWeightUnit.parseToKg(_weight.text),
         place: _place.text.trim(),
         helpType: _helpType,
         zone: _zone,
@@ -413,7 +415,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 style: Ax.body,
-                decoration: _dec(L.t('Weight (kg)', 'الوزن (كغ)')),
+                decoration: _dec(L.t('Weight (${currentWeightUnit.label})', 'الوزن (${currentWeightUnit.word})')),
               ),
             ),
             SizedBox(width: 3.w),

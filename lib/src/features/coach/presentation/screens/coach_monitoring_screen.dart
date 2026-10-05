@@ -1156,7 +1156,9 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   'sets_done_upper'.tr(context),
                 ),
                 _buildHeroStatDivider(),
-                _buildHeroStat(hasSession ? '--' : '0', 'volume_kg_upper'.tr(context)),
+                _buildHeroStat(hasSession ? '--' : '0',
+                    L.t('VOLUME (${ref.read(weightUnitProvider).label.toUpperCase()})',
+                        'الحجم (${ref.read(weightUnitProvider).word})')),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
                   hasSession ? '--' : '0',
