@@ -7,6 +7,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/exercise_media_provider.dart';
+import '../../providers/exercise_prefs_provider.dart';
 import '../../services/workout_plan_engine.dart';
 import 'exercise_video_sheet.dart';
 
@@ -49,8 +50,11 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
 
   /// Same muscle; same movement pattern first, then loadable equipment,
   /// then shorter (usually more standard) names.
+  /// Exercises the player took out of their plan (pain, not at the gym)
+  /// are not offered back as alternatives; search still finds them.
   List<ExerciseModel> _alternatives(
-      List<ExerciseModel> all, ExerciseModel? current) {
+      List<ExerciseModel> all, ExerciseModel? current,
+      {Set<String> excluded = const {}}) {
     final muscle = (current?.targetMuscleGroup ?? '').toLowerCase().trim();
     if (muscle.isEmpty) return const [];
     final pattern = WorkoutPlanEngine.movementPatternOf(
@@ -58,6 +62,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
     final same = all
         .where((e) =>
             e.name != current?.name &&
+            !excluded.contains(e.name.toLowerCase()) &&
             e.targetMuscleGroup.toLowerCase().trim() == muscle)
         .toList();
     int rank(ExerciseModel e) {
@@ -90,7 +95,10 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
       ]..sort((a, b) => b.$1.compareTo(a.$1));
       list = [for (final r in scored.take(40)) r.$2];
     } else {
-      list = _alternatives(all, current);
+      list = _alternatives(all, current,
+          excluded: ref.watch(exercisePrefsProvider).asData?.value
+                  .excludedNames ??
+              const <String>{});
     }
 
     return DraggableScrollableSheet(

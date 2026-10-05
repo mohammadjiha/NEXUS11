@@ -22,6 +22,8 @@ import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
+import '../../../smart_workout/providers/exercise_prefs_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
@@ -343,6 +345,21 @@ class ProfileSettingsScreen extends ConsumerWidget {
               label: L.t('Training weight unit', 'وحدة أوزان التمارين'),
               trailing: const WeightUnitToggle(),
             ),
+            // Exercises that left the app's plan (pain, not at the gym) and
+            // sore areas being rested — each can be brought back here.
+            Builder(builder: (context) {
+              final prefs = ref.watch(exercisePrefsProvider).asData?.value;
+              final n = (prefs?.excluded.length ?? 0) +
+                  (prefs?.activeRegions(DateTime.now()).length ?? 0);
+              return _buildSettingsRow(
+                icon: Icons.block_rounded,
+                bg: Ax.fill,
+                iconColor: kBrandOrange,
+                label: L.t('Taken out of my plan', 'تمارين شلتها من خطتي'),
+                val: n == 0 ? L.t('None', 'ولا إشي') : '$n',
+                onTap: () => ExcludedExercisesSheet.show(context),
+              );
+            }),
             _buildSettingsRow(
               icon: Icons.favorite_rounded,
               bg: Ax.fill,

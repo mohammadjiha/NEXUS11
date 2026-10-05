@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
+import '../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
 import '../../smart_workout/services/workout_plan_engine.dart';
@@ -153,10 +154,24 @@ final playerWorkoutPlanResultProvider =
   final metrics = ref.watch(playerBodyMetricsProvider(playerId)).value;
   final history =
       ref.watch(playerExerciseHistoryProvider(playerId)).value ?? const {};
+  // …and the player's own exclusions (pain, missing at the gym), so the
+  // coach sees the plan the player actually has.
+  final prefs = ref.watch(playerExercisePrefsProvider(playerId)).value ??
+      ExercisePrefs.empty;
+  final now = DateTime.now();
   final profile = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
-          seed: playerId.hashCode, history: history)
-      : TrainingProfile(seed: playerId.hashCode, history: history);
+          seed: playerId.hashCode,
+          history: history,
+          excluded: prefs.excludedNames,
+          avoidPatterns: prefs.avoidPatterns(now),
+          avoidTokens: prefs.avoidTokens(now))
+      : TrainingProfile(
+          seed: playerId.hashCode,
+          history: history,
+          excluded: prefs.excludedNames,
+          avoidPatterns: prefs.avoidPatterns(now),
+          avoidTokens: prefs.avoidTokens(now));
 
   final result = WorkoutPlanEngine.generate(
     experienceLevel: splitSetupData.experienceLevel,

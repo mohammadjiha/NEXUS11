@@ -10,6 +10,7 @@ import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
+import 'exercise_prefs_provider.dart';
 import 'routines_provider.dart';
 
 /// Stable notification ids for the weekly workout-reminder alarms — one slot
@@ -502,9 +503,26 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   final variant = ref.watch(splitSetupDataProvider).value?.planVariant ?? 0;
   // Golden-ratio mixing keeps consecutive variants well spread out.
   final seed = uid.hashCode ^ (variant * 0x9E3779B9);
+  // What the player took out of their plan, and sore areas being rested.
+  final prefs =
+      ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
+  final now = DateTime.now();
+  final excluded = prefs.excludedNames;
+  final avoidPatterns = prefs.avoidPatterns(now);
+  final avoidTokens = prefs.avoidTokens(now);
   return metrics != null
-      ? TrainingProfile.fromMetrics(metrics, seed: seed, history: history)
-      : TrainingProfile(seed: seed, history: history);
+      ? TrainingProfile.fromMetrics(metrics,
+          seed: seed,
+          history: history,
+          excluded: excluded,
+          avoidPatterns: avoidPatterns,
+          avoidTokens: avoidTokens)
+      : TrainingProfile(
+          seed: seed,
+          history: history,
+          excluded: excluded,
+          avoidPatterns: avoidPatterns,
+          avoidTokens: avoidTokens);
 });
 
 /// A cached AI-generated plan tied to the exact setup that produced it. When
@@ -603,11 +621,50 @@ final generatedPlanProvider = Provider<List<WorkoutDay>>((ref) {
 final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
   final base = ref.watch(workoutPlanResultProvider).routines;
   final mods = ref.watch(routineModificationsProvider).value ?? const {};
-  if (mods.isEmpty) return base;
+  final profile = ref.watch(trainingProfileProvider);
+  if (mods.isEmpty && !profile.hasExclusions) return base;
   final out = <String, RoutineModel>{...base};
   for (final id in base.keys) {
     final modified = mods[id];
     if (modified != null) out[id] = modified;
+  }
+  if (!profile.hasExclusions) return out;
+
+  // The engine already leaves excluded exercises out of what it builds, but
+  // not out of the player's own saved edits or a cached AI plan. Swap each
+  // one there for the next-best exercise of the same muscle (or drop it when
+  // there is none) — read-time only, nothing saved is rewritten.
+  final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? const {};
+  final level =
+      ref.watch(splitSetupDataProvider).value?.experienceLevel ?? 'beginner';
+  final used = <String>{
+    for (final r in out.values)
+      for (final e in r.exercises) e.name,
+  };
+  for (final id in out.keys.toList()) {
+    var r = out[id]!;
+    for (final name in [for (final e in r.exercises) e.name]) {
+      if (profile.allowsName(name)) continue;
+      final next = catalog.isEmpty
+          ? null
+          : WorkoutPlanEngine.replaceExercise(
+              routine: r,
+              exerciseName: name,
+              catalog: catalog,
+              experienceLevel: level,
+              profile: profile,
+              usedNames: used,
+            );
+      r = next ??
+          r.copyWith(exercises: [
+            for (final x in r.exercises)
+              if (x.name != name) x,
+          ]);
+      for (final x in r.exercises) {
+        used.add(x.name);
+      }
+    }
+    out[id] = r;
   }
   return out;
 });

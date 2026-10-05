@@ -19,6 +19,7 @@ import '../../models/routine_model.dart';
 import '../../providers/active_session_timer_provider.dart';
 import '../../providers/exercise_history_provider.dart';
 import '../../providers/exercise_media_provider.dart';
+import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/exercise_swap_sheet.dart';
@@ -898,6 +899,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     int? rating;
     final pain = <String>{};
     var painOpen = false;
+    // Where it hurt (a PainRegion id), asked only on the player's own plan.
+    String? painRegion;
 
     void leave(BuildContext ctx) {
       final saved = _savedSessionId;
@@ -911,6 +914,22 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 .saveFeedback(id, rating: r, painExercises: p);
           }
         });
+      }
+      // The player's own plan: an exercise that hurt leaves it (the next
+      // best one takes its place), and the sore area is rested for two
+      // weeks. A coach's plan stays the coach's call — they are told.
+      final uid = ref.read(authStateProvider).asData?.value?.uid;
+      if (!_isCoachSession && uid != null && pain.isNotEmpty) {
+        final prefs = ref.read(exercisePrefsRepositoryProvider);
+        final region = painRegion ?? '';
+        for (final name in pain) {
+          unawaited(prefs
+              .exclude(uid, name, reason: ExcludeReason.pain, region: region)
+              .catchError((Object _) {}));
+        }
+        if (region.isNotEmpty) {
+          unawaited(prefs.avoidRegion(uid, region).catchError((Object _) {}));
+        }
       }
       Navigator.pop(ctx);
       context.go('/dashboard');
@@ -1231,12 +1250,65 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ),
                   ],
                 ),
+                // Own plan: where did it hurt? Picking an area also rests
+                // the movements that load it for two weeks.
+                if (!_isCoachSession && pain.isNotEmpty) ...[
+                  SizedBox(height: 1.2.h),
+                  Text(
+                    L.t('Where did it hurt?', 'وين حسّيت الألم؟'),
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.ink,
+                    ),
+                  ),
+                  SizedBox(height: 0.8.h),
+                  Wrap(
+                    spacing: 1.6.w,
+                    runSpacing: 0.8.h,
+                    children: [
+                      for (final r in [
+                        ...kPainRegions.map((x) => (x.id, L.t(x.en, x.ar))),
+                        ('', L.t('Not sure', 'مش متأكد')),
+                      ])
+                        GestureDetector(
+                          onTap: () => setDialog(() => painRegion =
+                              (painRegion ?? '-') == r.$1 ? null : r.$1),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 2.8.w,
+                              vertical: 0.7.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: painRegion == r.$1 ? Ax.ink : Ax.fill,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              r.$2,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700,
+                                color: painRegion == r.$1
+                                    ? Colors.white
+                                    : Ax.inkSoft,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 SizedBox(height: 0.8.h),
                 Text(
-                  L.t(
-                    'Your coach will be told. If the pain is sharp or lasts, see a doctor.',
-                    'رح يوصل لمدربك. إذا الألم قوي أو مستمر راجع طبيب.',
-                  ),
+                  _isCoachSession
+                      ? L.t(
+                          'Your coach will be told. If the pain is sharp or lasts, see a doctor.',
+                          'رح يوصل لمدربك. إذا الألم قوي أو مستمر راجع طبيب.',
+                        )
+                      : L.t(
+                          'We\'ll take it out of your plan and put the next best exercise in its place. If you pick the area, we keep its exercises out for 2 weeks. You can bring them back in Settings. If the pain is sharp or lasts, see a doctor.',
+                          'رح نشيله من خطتك ونحط بداله أقرب تمرين. وإذا اخترت المنطقة، منبعّد تماريّنها أسبوعين. بترجّعهم من الإعدادات. إذا الألم قوي أو مستمر راجع طبيب.',
+                        ),
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w600,

@@ -41,6 +41,15 @@ class TrainingProfile {
   /// push the player's real numbers, so the plan keeps progressing over time.
   final Map<String, double> history;
 
+  /// Lower-case names of exercises the player took out of their plan (pain,
+  /// not at their gym, or just not wanted). Never picked again.
+  final Set<String> excluded;
+
+  /// Movement-pattern keys ([WorkoutPlanEngine.movementPatternOf]) and name
+  /// tokens kept out of the plan while a sore area rests.
+  final Set<String> avoidPatterns;
+  final Set<String> avoidTokens;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -51,9 +60,33 @@ class TrainingProfile {
     this.weight = 0,
     this.seed = 0,
     this.history = const {},
+    this.excluded = const {},
+    this.avoidPatterns = const {},
+    this.avoidTokens = const {},
   });
 
   static const TrainingProfile none = TrainingProfile();
+
+  /// Whether [e] may be put in this player's plan as far as their own
+  /// exclusions go (the safety gates are checked separately).
+  bool allows(ExerciseModel e) => allowsName(e.name);
+
+  /// [allows], by exercise name.
+  bool allowsName(String name) {
+    if (!hasExclusions) return true;
+    final n = name.toLowerCase();
+    if (excluded.contains(n)) return false;
+    if (avoidPatterns.contains(WorkoutPlanEngine.movementPatternOf(name))) {
+      return false;
+    }
+    for (final t in avoidTokens) {
+      if (n.contains(t)) return false;
+    }
+    return true;
+  }
+
+  bool get hasExclusions =>
+      excluded.isNotEmpty || avoidPatterns.isNotEmpty || avoidTokens.isNotEmpty;
 
   /// Builds a profile from the player's body-composition (InBody) metrics.
   /// [seed] should be stable per player (e.g. the user id hash) so the plan is
@@ -63,6 +96,9 @@ class TrainingProfile {
     BodyMetrics m, {
     required int seed,
     Map<String, double> history = const {},
+    Set<String> excluded = const {},
+    Set<String> avoidPatterns = const {},
+    Set<String> avoidTokens = const {},
   }) {
     return TrainingProfile(
       goal: m.goal,
@@ -74,6 +110,9 @@ class TrainingProfile {
       weight: m.weight,
       seed: seed,
       history: history,
+      excluded: excluded,
+      avoidPatterns: avoidPatterns,
+      avoidTokens: avoidTokens,
     );
   }
 
@@ -949,6 +988,7 @@ class WorkoutPlanEngine {
     int seed = 0,
     bool highAdiposity = false,
     int age = 0,
+    TrainingProfile avoid = TrainingProfile.none,
   }) {
     final allowed = _allowedExperienceLevels(level).toSet();
     final all = catalog[muscle] ?? const <ExerciseModel>[];
@@ -961,6 +1001,7 @@ class WorkoutPlanEngine {
         .where((e) => _passesBeginnerGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
+        .where(avoid.allows)
         .toList();
     final rnd = seed != 0 ? Random(seed ^ muscle.hashCode) : null;
     final scored = <ExerciseModel, double>{
@@ -995,7 +1036,7 @@ class WorkoutPlanEngine {
           goal: profile.normalizedGoal,
           seed: profile.seed,
           highAdiposity: profile.isHighAdiposity,
-          age: profile.age);
+          age: profile.age, avoid: profile);
       var taken = 0;
       for (final e in pool) {
         if (taken >= perMuscle) break;
@@ -1068,7 +1109,7 @@ class WorkoutPlanEngine {
         goal: goal,
         seed: profile.seed,
         highAdiposity: profile.isHighAdiposity,
-        age: profile.age);
+        age: profile.age, avoid: profile);
     if (pool.isEmpty) return const [];
 
     final maxVariants = (pool.length / perRoutine).floor().clamp(1, variants);
@@ -1116,6 +1157,7 @@ class WorkoutPlanEngine {
     bool compoundFirst = true,
     bool highAdiposity = false,
     int age = 0,
+    TrainingProfile avoid = TrainingProfile.none,
   }) {
     final allowed = _allowedExperienceLevels(level).toSet();
     final filtered = source
@@ -1125,6 +1167,7 @@ class WorkoutPlanEngine {
         .where((e) => _passesBeginnerGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
+        .where(avoid.allows)
         .toList();
     if (!compoundFirst) {
       if (seed != 0) filtered.shuffle(Random(seed));
@@ -1221,7 +1264,7 @@ class WorkoutPlanEngine {
               goal: goal,
               seed: seed,
               highAdiposity: profile.isHighAdiposity,
-              age: profile.age),
+              age: profile.age, avoid: profile),
           label: 'Glutes',
           level: level,
           goal: goal,
@@ -1243,7 +1286,7 @@ class WorkoutPlanEngine {
               seed: seed,
               compoundFirst: false,
               highAdiposity: profile.isHighAdiposity,
-              age: profile.age),
+              age: profile.age, avoid: profile),
           label: 'Cardio',
           level: level,
           goal: goal,
@@ -1259,7 +1302,7 @@ class WorkoutPlanEngine {
             variants: variants,
             history: profile.history,
             highAdiposity: profile.isHighAdiposity,
-            age: profile.age);
+            age: profile.age, avoid: profile);
       default:
         if (catalog.containsKey(category)) {
           return buildMuscleOptions(
@@ -1284,6 +1327,7 @@ class WorkoutPlanEngine {
     Map<String, double> history = const {},
     bool highAdiposity = false,
     int age = 0,
+    TrainingProfile avoid = TrainingProfile.none,
   }) {
     const groups = [
       'Legs',
@@ -1303,7 +1347,8 @@ class WorkoutPlanEngine {
             goal: 'fat_loss',
             seed: seed == 0 ? 0 : seed + v,
             highAdiposity: highAdiposity,
-            age: age);
+            age: age,
+            avoid: avoid);
         if (pool.isEmpty) continue;
         final pick = pool.firstWhere(
           (e) => !used.contains(e.name),
@@ -1499,7 +1544,7 @@ class WorkoutPlanEngine {
               goal: goal,
               seed: seed,
               highAdiposity: profile.isHighAdiposity,
-              age: profile.age);
+              age: profile.age, avoid: profile);
           if (pool.isEmpty) continue;
 
           final chosen = <ExerciseModel>[];
@@ -1601,7 +1646,7 @@ class WorkoutPlanEngine {
             goal: goal,
             seed: seed,
             highAdiposity: profile.isHighAdiposity,
-            age: profile.age);
+            age: profile.age, avoid: profile);
         if (pool.isEmpty) continue;
         final pick = pool.firstWhere(
           (e) => !used.contains(e.name),
@@ -1725,7 +1770,7 @@ class WorkoutPlanEngine {
           goal: profile.normalizedGoal,
           seed: seed,
           highAdiposity: profile.isHighAdiposity,
-          age: profile.age)) {
+          age: profile.age, avoid: profile)) {
         if (poolMuscle.containsKey(e.name)) continue;
         poolMuscle[e.name] = mk;
         pool.add(e);
