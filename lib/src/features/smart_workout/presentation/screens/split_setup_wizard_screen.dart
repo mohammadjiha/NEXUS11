@@ -1622,7 +1622,111 @@ class _SplitSetupWizardScreenState
           SizedBox(height: 2.h),
           _buildSessionTimeCard(),
           SizedBox(height: 2.h),
+          _buildFocusMusclesCard(),
+          SizedBox(height: 2.h),
           _buildReminderTimeCard(context),
+        ],
+      ),
+    );
+  }
+
+  // ─── Focus muscles ──────────────────────────────────────────────────────────
+
+  /// "Anything you want to bring up?" — up to two muscles. On the days that
+  /// train them they get an extra exercise and an extra set. Optional.
+  Widget _buildFocusMusclesCard() {
+    final setupData =
+        ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
+    final picked = setupData.focusMuscles;
+    const muscles = [
+      'Chest', 'Back', 'Shoulders', 'Legs', 'Biceps', 'Triceps', 'Abs',
+    ];
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.8.w),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: Ax.line, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: BoxDecoration(
+                  color: Ax.goodBg,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.trending_up_rounded,
+                  size: 18.sp,
+                  color: Ax.goodText,
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isAr
+                          ? 'في عضلة بدك تركّز عليها؟'
+                          : 'A muscle you want to bring up?',
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      _isAr
+                          ? 'اختياري، لحد عضلتين. بتاخد تمرين وجولة زيادة بالأيام اللي بتتمرّن فيها.'
+                          : 'Optional, up to two. They get an extra exercise and set on the days that train them.',
+                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.4.h),
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.h,
+            children: [
+              for (final mg in muscles)
+                GestureDetector(
+                  onTap: () => ref
+                      .read(splitSetupDataProvider.notifier)
+                      .toggleFocusMuscle(mg),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 3.6.w,
+                      vertical: 0.9.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: picked.contains(mg) ? Ax.ink : Ax.fill,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      _muscleLabel(mg),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            picked.contains(mg) ? Colors.white : Ax.inkSoft,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -434,6 +434,7 @@ class WorkoutPlanEngine {
     required Set<String> weeklyToday,
     required bool beginner,
     Map<String, int> weekCounts = const {},
+    List<String> focus = const [],
   }) {
     final counts = List<int>.filled(muscles.length, 0);
     var total = 0;
@@ -486,6 +487,11 @@ class WorkoutPlanEngine {
       while (counts[m] < bigFirst && total < target) {
         if (!grow(m)) break;
       }
+    }
+    // Focus muscles (the player's pick): one exercise more, ahead of the
+    // other smaller muscles.
+    for (int m = 0; m < muscles.length; m++) {
+      if (focus.contains(muscles[m]) && total < target) grow(m);
     }
     // Least-trained-this-week first; ties keep the priority order.
     final firstPass = [...smaller]..sort((a, b) {
@@ -1094,10 +1100,13 @@ class WorkoutPlanEngine {
     required bool focal,
     String? muscle,
     Map<String, double> history = const {},
+    bool focus = false,
   }) {
+    final baseSets = focal ? _focalSets(level) : _normalSets(level);
     return RoutineExercise(
       name: ex.name,
-      sets: focal ? _focalSets(level) : _normalSets(level),
+      // A focus muscle (the player wants it to grow) gets one more set.
+      sets: focus ? min(baseSets + 1, 5) : baseSets,
       reps: _reps(level, goal, focal,
           isolation: ex.mechanics.trim().toLowerCase() != 'compound'),
       restTime: _rest(level, goal, focal),
@@ -1410,6 +1419,7 @@ class WorkoutPlanEngine {
     Map<String, List<String>> customDayMuscles = const {},
     TrainingProfile profile = TrainingProfile.none,
     int sessionMinutes = 0,
+    List<String> focusMuscles = const [],
   }) {
     if (exerciseCatalog.isEmpty || trainingDays.isEmpty) {
       return WorkoutPlanResult.empty;
@@ -1540,7 +1550,8 @@ class WorkoutPlanEngine {
                 effCap: effCap,
                 weeklyToday: weeklyToday,
                 beginner: beginner,
-                weekCounts: weekCounts);
+                weekCounts: weekCounts,
+                focus: focusMuscles);
 
         // Which turn of this kind of day it is: 1st, 3rd… = A, 2nd, 4th… = B.
         final daySig = muscles.join('+');
@@ -1611,7 +1622,10 @@ class WorkoutPlanEngine {
                 chosen[k].mechanics.trim().toLowerCase() == 'compound';
             exercises.add(
               _toRoutineExercise(chosen[k], level, goal,
-                  focal: k == 0 && !weeklyOnly, muscle: mg, history: history),
+                  focal: k == 0 && !weeklyOnly,
+                  muscle: mg,
+                  history: history,
+                  focus: focusMuscles.contains(mg)),
             );
           }
           if (chosen.isNotEmpty) coveredMuscles.add(mg);

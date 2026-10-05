@@ -189,6 +189,7 @@ final playerWorkoutPlanResultProvider =
     customDayMuscles: splitSetupData.customDayMuscles,
     profile: profile,
     sessionMinutes: splitSetupData.sessionMinutes,
+    focusMuscles: splitSetupData.focusMuscles,
   );
 
   return Stream.value(result);

@@ -168,6 +168,11 @@ class SplitSetupData {
   /// gets fewer exercises — the big movers keep theirs first.
   final int sessionMinutes;
 
+  /// Up to two muscles the player wants to bring up (catalog MuscleGroup
+  /// names, e.g. 'Shoulders'). On days that train them they get an extra
+  /// exercise ahead of the other smaller muscles, and an extra set each.
+  final List<String> focusMuscles;
+
   SplitSetupData({
     this.daysPerWeek = 4,
     this.splitType = '',
@@ -180,6 +185,7 @@ class SplitSetupData {
     this.reminderMinute,
     this.planVariant = 0,
     this.sessionMinutes = 0,
+    this.focusMuscles = const [],
   });
 
   SplitSetupData copyWith({
@@ -195,6 +201,7 @@ class SplitSetupData {
     bool clearReminder = false,
     int? planVariant,
     int? sessionMinutes,
+    List<String>? focusMuscles,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -209,6 +216,7 @@ class SplitSetupData {
           clearReminder ? null : (reminderMinute ?? this.reminderMinute),
       planVariant: planVariant ?? this.planVariant,
       sessionMinutes: sessionMinutes ?? this.sessionMinutes,
+      focusMuscles: focusMuscles ?? this.focusMuscles,
     );
   }
 
@@ -225,6 +233,7 @@ class SplitSetupData {
       'reminderMinute': reminderMinute,
       'planVariant': planVariant,
       'sessionMinutes': sessionMinutes,
+      'focusMuscles': focusMuscles,
     };
   }
 
@@ -259,6 +268,10 @@ class SplitSetupData {
       reminderMinute: json['reminderMinute'] as int?,
       planVariant: json['planVariant'] as int? ?? 0,
       sessionMinutes: (json['sessionMinutes'] as num?)?.toInt() ?? 0,
+      focusMuscles: (json['focusMuscles'] as List<dynamic>?)
+              ?.whereType<String>()
+              .toList() ??
+          const [],
     );
   }
 }
@@ -436,6 +449,21 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _saveData(data);
   }
 
+  /// Focus muscles: tap to add / remove; at most two (adding a third drops
+  /// the oldest).
+  void toggleFocusMuscle(String muscle) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final list = [...current.focusMuscles];
+    if (!list.remove(muscle)) {
+      list.add(muscle);
+      if (list.length > 2) list.removeAt(0);
+    }
+    final data = current.copyWith(focusMuscles: list);
+    state = AsyncData(data);
+    _saveData(data);
+  }
+
   /// Custom split only: toggle a muscle group on/off for a given weekday.
   void toggleCustomMuscle(String day, String muscle) {
     final current =
@@ -561,7 +589,7 @@ class AiWorkoutPlan {
 String _planSignature(SplitSetupData d) =>
     '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
     '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
-    '${d.sessionMinutes}';
+    '${d.sessionMinutes}|${d.focusMuscles.join(',')}';
 
 /// Holds the current AI plan (null = use the rule engine).
 final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
@@ -591,6 +619,7 @@ Future<void> generateAiWorkoutPlan(WidgetRef ref) async {
       customDayMuscles: setup.customDayMuscles,
       profile: profile,
       sessionMinutes: setup.sessionMinutes,
+      focusMuscles: setup.focusMuscles,
     );
     ref.read(aiWorkoutPlanProvider.notifier).state =
         AiWorkoutPlan(_planSignature(setup), result);
@@ -635,6 +664,7 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
     customDayMuscles: setupData.customDayMuscles,
     profile: profile,
     sessionMinutes: setupData.sessionMinutes,
+    focusMuscles: setupData.focusMuscles,
   );
 });
 
