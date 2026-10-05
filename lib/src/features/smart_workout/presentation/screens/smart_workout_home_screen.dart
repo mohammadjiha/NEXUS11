@@ -26,6 +26,7 @@ import '../widgets/plan_block_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
+import '../widgets/weekly_volume_card.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../spotter/spotter_widgets.dart';
@@ -160,6 +161,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // Own plan: where they are in the 5-week block (the lighter
                   // week included), and a level-up offer when it's earned.
                   const PlanBlockCard(),
+
+                  // Sets per muscle this week vs the plan, on the useful
+                  // range for the player's level.
+                  const WeeklyVolumeCard(),
 
                   // Suggestions from the player's own sessions — shown here only
                   // for a player without a coach (a coach decides for the rest).
