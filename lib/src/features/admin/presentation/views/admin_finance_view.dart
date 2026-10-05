@@ -71,10 +71,80 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   DateTime?  _customFrom;
   DateTime?  _customTo;
 
-  // ── Infinite scroll for payments list ────────────────────────────────────
-  int _visibleCount = 10;
+  // ── Lists grow five at a time ────────────────────────────────────────────
+  //
+  // Every list on this screen (plans, payments, expiring, expenses, players)
+  // starts with five rows and adds five more as you scroll near the end — or
+  // with the «عرض 5 كمان» row under it. A gym with hundreds of players used
+  // to build every row at once, which is what made the screen stutter.
+  // Only what is DRAWN is paged; the totals and sums still count everyone.
+  static const _step = 5;
+  int _plansShown = _step;
+  int _visibleCount = _step; // payments
+  int _expiringShown = _step;
+  int _expensesShown = _step;
+  int _playersShown = _step;
   bool _loadingMore = false;
   final ScrollController _paymentsScroll = ScrollController();
+
+  // Set while building, read when the user nears the end of a tab.
+  int _plansTotal = 0, _paymentsTotal = 0, _expiringTotal = 0, _expensesTotal = 0, _playersTotal = 0;
+
+  /// Near the bottom of a tab: give the first list in it that still has
+  /// rows five more.
+  void _growTab(int tab) {
+    if (_loadingMore) return;
+    bool grew = false;
+    setState(() {
+      if (tab == 0) {
+        if (_plansShown < _plansTotal) {
+          _plansShown += _step; grew = true;
+        } else if (_visibleCount < _paymentsTotal) {
+          _visibleCount += _step; grew = true;
+        } else if (_expiringShown < _expiringTotal) {
+          _expiringShown += _step; grew = true;
+        }
+      } else if (tab == 1) {
+        if (_expensesShown < _expensesTotal) { _expensesShown += _step; grew = true; }
+      } else {
+        if (_playersShown < _playersTotal) { _playersShown += _step; grew = true; }
+      }
+    });
+    if (!grew) return;
+    _loadingMore = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadingMore = false);
+  }
+
+  /// Wraps a tab's list so scrolling near its end loads five more.
+  Widget _paged(int tab, Widget list) {
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: (n) {
+        if (n.metrics.extentAfter < 300) _growTab(tab);
+        return false;
+      },
+      child: list,
+    );
+  }
+
+  /// The row under a cut list: how many are left, and a tap for five more —
+  /// for when the list is too short to scroll.
+  Widget _moreRow(int shown, int total, VoidCallback onTap) {
+    if (shown >= total) return const SizedBox.shrink();
+    final left = total - shown;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 1.6.h),
+        child: Center(
+          child: Text(
+            L.t('Show ${left < _step ? left : _step} more · $left left',
+                'عرض ${left < _step ? left : _step} كمان · باقي $left'),
+            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.blueText),
+          ),
+        ),
+      ),
+    );
+  }
 
   // ── Players search ────────────────────────────────────────────────────────
   final TextEditingController _playerSearchCtrl = TextEditingController();
@@ -84,28 +154,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   void initState() {
     super.initState();
     _tab = TabController(length: 3, vsync: this);
-    _paymentsScroll.addListener(_onPaymentsScroll);
-  }
-
-  void _onPaymentsScroll() {
-    if (_loadingMore) return;
-    if (_paymentsScroll.position.pixels >=
-        _paymentsScroll.position.maxScrollExtent - 200) {
-      _loadingMore = true;
-      setState(() => _visibleCount += 10);
-      // Reset flag after frame so list can grow first
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _loadingMore = false);
-      });
-    }
   }
 
   @override
   void dispose() {
     _tab.dispose();
-    _paymentsScroll
-      ..removeListener(_onPaymentsScroll)
-      ..dispose();
+    _paymentsScroll.dispose();
     _playerSearchCtrl.dispose();
     super.dispose();
   }
@@ -273,7 +327,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             children: _PFilter.values.map((f) {
               final sel = _pFilter == f;
               return GestureDetector(
-                onTap: () => setState(() { _pFilter = f; _visibleCount = 10; }),
+                onTap: () => setState(() {
+                  _pFilter = f;
+                  _plansShown = _step;
+                  _visibleCount = _step;
+                  _expiringShown = _step;
+                }),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   margin: EdgeInsets.only(right: 2.w),
@@ -583,6 +642,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     // Paginate — show only first _visibleCount items
     final filtered = allFiltered.take(_visibleCount).toList();
     final hasMore = allFiltered.length > _visibleCount;
+    _paymentsTotal = allFiltered.length;
 
     // Group by calendar day
     final Map<String, List<PaymentRecord>> byDay = {};
@@ -596,6 +656,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       final d = p.subscriptionEnd!.difference(now).inDays;
       return d >= 0 && d <= 7;
     }).toList();
+    _expiringTotal = expiring.length;
+    _plansTotal = planMap.length;
+    final planTotal = planMap.values.fold(0.0, (s, v) => s + v);
 
     // ── Weekly chart (last 7 days) ────────────────────────────────────────
     final dailyRevenue  = _computeWeekly(payments, now);
@@ -603,7 +666,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     final chartMax = [...dailyRevenue, ...dailyExpenses]
         .fold(0.0, (m, s) => s > m ? s : m);
 
-    return ListView(
+    return _paged(0, ListView(
       controller: _paymentsScroll,
       padding: EdgeInsets.only(bottom: 12.h, top: 1.h),
       children: [
@@ -640,11 +703,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             icon: '📋',
             title: L.t('Revenue by Plan', 'الإيرادات حسب الخطة'),
             child: Column(
-              children: planMap.entries.map((e) {
-                final total = planMap.values.fold(0.0, (s, v) => s + v);
-                final pct = total == 0 ? 0.0 : (e.value / total * 100);
-                return _buildPlanRow(e.key, e.value, pct);
-              }).toList(),
+              children: [
+                ...planMap.entries.take(_plansShown).map((e) {
+                  final pct = planTotal == 0 ? 0.0 : (e.value / planTotal * 100);
+                  return _buildPlanRow(e.key, e.value, pct);
+                }),
+                _moreRow(_plansShown, planMap.length, () => setState(() => _plansShown += _step)),
+              ],
             ),
           ),
 
@@ -667,15 +732,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 ...byDay.entries.map((entry) =>
                     _buildDayGroup(entry.key, entry.value)),
               if (hasMore)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 2.h),
-                  child: Center(
-                    child: Text(
-                      L.t('↓ Pull for more', '↓ اسحب للمزيد'),
-                      style: TextStyle(color: Ax.faint, fontSize: 12.5.sp),
-                    ),
-                  ),
-                ),
+                _moreRow(_visibleCount, allFiltered.length, () => setState(() => _visibleCount += _step)),
             ],
           ),
         ),
@@ -687,17 +744,20 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             icon: '⚠️',
             title: L.t('Expiring This Week (${expiring.length})', 'تنتهي هذا الأسبوع (${expiring.length})'),
             child: Column(
-              children: expiring.map((p) {
-                final name =
-                    '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
-                final days = p.subscriptionEnd!.difference(now).inDays;
-                return _buildExpiringRow(
-                    name, days, p.amountRemaining ?? 0, p.phone);
-              }).toList(),
+              children: [
+                ...expiring.take(_expiringShown).map((p) {
+                  final name =
+                      '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
+                  final days = p.subscriptionEnd!.difference(now).inDays;
+                  return _buildExpiringRow(
+                      name, days, p.amountRemaining ?? 0, p.phone);
+                }),
+                _moreRow(_expiringShown, expiring.length, () => setState(() => _expiringShown += _step)),
+              ],
             ),
           ),
       ],
-    );
+    ));
   }
 
   Widget _legendRow() {
@@ -1130,8 +1190,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           (catTotals[cat] ?? 0) + ((e['amount'] as num?)?.toDouble() ?? 0);
     }
     final totalExp = catTotals.values.fold(0.0, (s, v) => s + v);
+    _expensesTotal = expenses.length;
 
-    return ListView(
+    return _paged(1, ListView(
       padding: EdgeInsets.only(bottom: 12.h, top: 1.h),
       children: [
         GestureDetector(
@@ -1189,13 +1250,14 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                           color: Ax.muted, fontSize: 12.5.sp)),
                 )
               : Column(
-                  children: expenses
-                      .map((e) => _buildExpenseRow(e, gymId))
-                      .toList(),
+                  children: [
+                    ...expenses.take(_expensesShown).map((e) => _buildExpenseRow(e, gymId)),
+                    _moreRow(_expensesShown, expenses.length, () => setState(() => _expensesShown += _step)),
+                  ],
                 ),
         ),
       ],
-    );
+    ));
   }
 
   Widget _buildExpCatRow(
@@ -1331,8 +1393,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             final phone = (p.phone ?? '').toLowerCase();
             return name.contains(q) || phone.contains(q);
           }).toList();
+    _playersTotal = displayed.length;
 
-    return ListView(
+    return _paged(2, ListView(
       padding: EdgeInsets.only(bottom: 12.h, top: 1.h),
       children: [
         // ── Search bar ──────────────────────────────────────────────────────
@@ -1341,7 +1404,10 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           child: TextField(
             controller: _playerSearchCtrl,
             style: TextStyle(fontSize: 13.sp, color: Ax.ink),
-            onChanged: (v) => setState(() => _playerQuery = v),
+            onChanged: (v) => setState(() {
+              _playerQuery = v;
+              _playersShown = _step; // a new search starts from the top
+            }),
             decoration: InputDecoration(
               hintText: L.t('Search player...', 'ابحث عن لاعب...'),
               hintStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
@@ -1351,7 +1417,10 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   ? GestureDetector(
                       onTap: () {
                         _playerSearchCtrl.clear();
-                        setState(() => _playerQuery = '');
+                        setState(() {
+                          _playerQuery = '';
+                          _playersShown = _step;
+                        });
                       },
                       child: Icon(Icons.close,
                           color: Ax.muted, size: 16.sp),
@@ -1371,7 +1440,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
 
         _sectionCard(
           icon: '👥',
-          title: 'Player Payment Status (${displayed.length}/${players.length})',
+          title: L.t('Player payments (${displayed.length}/${players.length})',
+              'دفعات اللاعبين (${displayed.length}/${players.length})'),
           child: displayed.isEmpty
               ? Padding(
                   padding: EdgeInsets.all(4.w),
@@ -1381,13 +1451,14 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   ),
                 )
               : Column(
-                  children: displayed
-                      .map((p) => _buildPlayerFinanceRow(p, gymId, adminUid))
-                      .toList(),
+                  children: [
+                    ...displayed.take(_playersShown).map((p) => _buildPlayerFinanceRow(p, gymId, adminUid)),
+                    _moreRow(_playersShown, displayed.length, () => setState(() => _playersShown += _step)),
+                  ],
                 ),
         ),
       ],
-    );
+    ));
   }
 
   Widget _buildPlayerFinanceRow(UserModel p, String gymId, String adminUid) {

@@ -45,6 +45,68 @@ class AdminPlayersView extends ConsumerStatefulWidget {
 class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
   bool _searchOpen = false;
   String _searchQuery = '';
+
+  // ── Lists grow five at a time ────────────────────────────────────────────
+  //
+  // Every list here starts with five rows and adds five more as you scroll
+  // near its end (or with «عرض 5 كمان» under it). The counts in titles and
+  // chips still count everyone. A new filter or search starts again at five.
+  static const _step = 5;
+  final Map<String, int> _shown = {};
+  final Map<String, int> _totals = {};
+  String _pageKey = '';
+  bool _growing = false;
+
+  int _cap(String key) => _shown[key] ?? _step;
+
+  /// The first [_cap] rows of [list], remembering its full length.
+  Iterable<T> _page<T>(String key, List<T> list) {
+    _totals[key] = list.length;
+    return list.take(_cap(key));
+  }
+
+  void _more(String key) => setState(() => _shown[key] = _cap(key) + _step);
+
+  /// Near the end of a tab: five more in the first of [keys] that has more.
+  void _growFirst(List<String> keys) {
+    if (_growing) return;
+    for (final k in keys) {
+      if (_cap(k) < (_totals[k] ?? 0)) {
+        _growing = true;
+        _more(k);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _growing = false);
+        return;
+      }
+    }
+  }
+
+  Widget _paged(List<String> keys, Widget list) => NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) {
+          if (n.metrics.extentAfter < 300) _growFirst(keys);
+          return false;
+        },
+        child: list,
+      );
+
+  Widget _moreRow(String key) {
+    final total = _totals[key] ?? 0;
+    final shown = _cap(key);
+    if (shown >= total) return const SizedBox.shrink();
+    final left = total - shown;
+    return InkWell(
+      onTap: () => _more(key),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 1.6.h),
+        child: Center(
+          child: Text(
+            L.t('Show ${left < _step ? left : _step} more · $left left',
+                'عرض ${left < _step ? left : _step} كمان · باقي $left'),
+            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.blueText),
+          ),
+        ),
+      ),
+    );
+  }
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
@@ -63,6 +125,13 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
 
     final filter = ref.watch(adminPlayerFilterProvider);
     final tabIndex = ref.watch(adminPlayerTabProvider);
+
+    // A new filter, search or tab starts every list again at five.
+    final pageKey = '$filter|$_searchQuery|$tabIndex';
+    if (pageKey != _pageKey) {
+      _pageKey = pageKey;
+      _shown.clear();
+    }
 
     var filtered = _applyFilter(players, filter);
     if (_searchQuery.isNotEmpty) {
@@ -526,12 +595,14 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
           ),
         );
       }
-      return ListView.builder(
+      final rows = _page('all', players).toList();
+      return _paged(['all'], ListView.builder(
         padding: EdgeInsets.only(top: 1.h, bottom: 12.h),
-        itemCount: players.length,
-        itemBuilder: (ctx, i) =>
-            _buildPlayerRow(context, ref, players[i], gymId),
-      );
+        itemCount: rows.length + 1,
+        itemBuilder: (ctx, i) => i < rows.length
+            ? _buildPlayerRow(context, ref, rows[i], gymId)
+            : _moreRow('all'),
+      ));
     } else if (tabIndex == 1) {
       return _buildPerformanceTab(players);
     } else {
@@ -867,7 +938,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
       );
     }
 
-    return ListView(
+    return _paged(['expired', 'expiring', 'unpaid', 'noCoach', 'suspended'], ListView(
       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
       children: [
         // ── Summary chips ──────────────────────────────────────────────────
@@ -886,12 +957,12 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   '${expiringSoon.length} Expiring',
                   '${expiringSoon.length} ينتهي قريباً',
                 ),
-                Ax.orange,
+                Ax.orangeText,
               ),
             if (unpaid.isNotEmpty)
               _issueChip(
                 L.t('${unpaid.length} Unpaid', '${unpaid.length} غير مدفوع'),
-                Ax.warnBg,
+                Ax.warn,
               ),
             if (noCoach.isNotEmpty)
               _issueChip(
@@ -899,7 +970,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                   '${noCoach.length} No Coach',
                   '${noCoach.length} بدون كوتش',
                 ),
-                Ax.blue,
+                Ax.blueText,
               ),
             if (suspended.isNotEmpty)
               _issueChip(
@@ -919,16 +990,17 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             L.t('🔴 EXPIRED SUBSCRIPTIONS', '🔴 اشتراكات منتهية'),
             expired.length,
           ),
-          ...expired.map(
+          ..._page('expired', expired).map(
             (p) => _issuePlayerRow(
               p,
               L.t(
                 '${p.subscriptionEnd!.difference(now).inDays.abs()}d ago',
                 'قبل ${p.subscriptionEnd!.difference(now).inDays.abs()} يوم',
               ),
-              Ax.orange,
+              Ax.danger,
             ),
           ),
+          _moreRow('expired'),
           SizedBox(height: 1.5.h),
         ],
 
@@ -938,7 +1010,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             L.t('🟠 EXPIRING IN ≤ 7 DAYS', '🟠 تنتهي خلال ≤ 7 أيام'),
             expiringSoon.length,
           ),
-          ...expiringSoon.map((p) {
+          ..._page('expiring', expiringSoon).map((p) {
             final days = p.subscriptionEnd!.difference(now).inDays;
             return _issuePlayerRow(
               p,
@@ -948,9 +1020,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                       'in $days day${days == 1 ? '' : 's'}',
                       'خلال $days يوم',
                     ),
-              Ax.orange,
+              Ax.orangeText,
             );
           }),
+          _moreRow('expiring'),
           SizedBox(height: 1.5.h),
         ],
 
@@ -960,8 +1033,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             L.t('💰 UNPAID BALANCES', '💰 مبالغ غير مدفوعة'),
             unpaid.length,
           ),
-          ...unpaid
-              .take(10)
+          ..._page('unpaid', unpaid)
               .map(
                 (p) => _issuePlayerRow(
                   p,
@@ -969,20 +1041,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                     '${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD owed',
                     'عليه ${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD',
                   ),
-                  Ax.warnBg,
+                  Ax.warn,
                 ),
               ),
-          if (unpaid.length > 10)
-            Padding(
-              padding: EdgeInsets.only(left: 2.w, bottom: 0.5.h),
-              child: Text(
-                L.t(
-                  '+ ${unpaid.length - 10} more',
-                  '+ ${unpaid.length - 10} إضافي',
-                ),
-                style: TextStyle(color: Ax.muted, fontSize: 12.sp),
-              ),
-            ),
+          _moreRow('unpaid'),
           SizedBox(height: 1.5.h),
         ],
 
@@ -992,14 +1054,15 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             L.t('👤 NO COACH ASSIGNED', '👤 بدون كوتش معيّن'),
             noCoach.length,
           ),
-          ...noCoach.map(
+          ..._page('noCoach', noCoach).map(
             (p) => _issuePlayerRow(
               p,
               L.t('Assign +', 'تعيين +'),
-              Ax.blue,
+              Ax.blueText,
               onTap: () => _showAssignCoachDialog(context, p, gymId),
             ),
           ),
+          _moreRow('noCoach'),
           SizedBox(height: 1.5.h),
         ],
 
@@ -1009,13 +1072,14 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             L.t('⛔ SUSPENDED ACCOUNTS', '⛔ حسابات موقوفة'),
             suspended.length,
           ),
-          ...suspended.map(
+          ..._page('suspended', suspended).map(
             (p) =>
                 _issuePlayerRow(p, L.t('Suspended', 'موقوف'), Ax.muted),
           ),
+          _moreRow('suspended'),
         ],
       ],
-    );
+    ));
   }
 
   Widget _issueChip(String label, Color color) {
