@@ -27,6 +27,7 @@ class GeminiWorkoutService {
     required DateTime startDate,
     Map<String, List<String>> customDayMuscles = const {},
     TrainingProfile profile = TrainingProfile.none,
+    int sessionMinutes = 0,
   }) async {
     WorkoutPlanResult ruleEngine() => WorkoutPlanEngine.generate(
           experienceLevel: experienceLevel,
@@ -37,6 +38,7 @@ class GeminiWorkoutService {
           startDate: startDate,
           customDayMuscles: customDayMuscles,
           profile: profile,
+          sessionMinutes: sessionMinutes,
         );
 
     // Build-My-Own is fully manual; and guard against empty inputs.
@@ -68,6 +70,10 @@ class GeminiWorkoutService {
         splitType: splitType,
         candidates: candidates,
         profile: profile,
+        maxPerDay: sessionMinutes > 0
+            ? WorkoutPlanEngine.exercisesForMinutes(
+                sessionMinutes, level, profile.normalizedGoal)
+            : 0,
       );
       // Short timeout: if Gemini is slow, fall back to the instant rule engine
       // rather than making the player wait. (GeminiProxy's own timeout is 120s,
@@ -117,6 +123,7 @@ class GeminiWorkoutService {
     required String splitType,
     required List<ExerciseModel> candidates,
     required TrainingProfile profile,
+    int maxPerDay = 0,
   }) {
     final b = StringBuffer();
     b.writeln(
@@ -156,7 +163,12 @@ class GeminiWorkoutService {
     b.writeln();
     b.writeln('RULES:');
     b.writeln('- Exactly $days training days.');
-    b.writeln('- 4 to 7 exercises per day.');
+    if (maxPerDay > 0) {
+      b.writeln('- Each session must fit the athlete\'s time: at most '
+          '$maxPerDay exercises per day.');
+    } else {
+      b.writeln('- 4 to 7 exercises per day.');
+    }
     b.writeln('- Order each day compound-first, then isolation.');
     b.writeln('- NEVER repeat the same exercise number anywhere in the week.');
     b.writeln('- Only use exercise numbers from the list above.');

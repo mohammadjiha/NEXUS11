@@ -163,6 +163,11 @@ class SplitSetupData {
   /// the whole setup wizard.
   final int planVariant;
 
+  /// How long the player has for a session, in minutes (30 / 45 / 60 / 90).
+  /// 0 = no limit: the level's usual number of exercises. A shorter session
+  /// gets fewer exercises — the big movers keep theirs first.
+  final int sessionMinutes;
+
   SplitSetupData({
     this.daysPerWeek = 4,
     this.splitType = '',
@@ -174,6 +179,7 @@ class SplitSetupData {
     this.reminderHour,
     this.reminderMinute,
     this.planVariant = 0,
+    this.sessionMinutes = 0,
   });
 
   SplitSetupData copyWith({
@@ -188,6 +194,7 @@ class SplitSetupData {
     int? reminderMinute,
     bool clearReminder = false,
     int? planVariant,
+    int? sessionMinutes,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -201,6 +208,7 @@ class SplitSetupData {
       reminderMinute:
           clearReminder ? null : (reminderMinute ?? this.reminderMinute),
       planVariant: planVariant ?? this.planVariant,
+      sessionMinutes: sessionMinutes ?? this.sessionMinutes,
     );
   }
 
@@ -216,6 +224,7 @@ class SplitSetupData {
       'reminderHour': reminderHour,
       'reminderMinute': reminderMinute,
       'planVariant': planVariant,
+      'sessionMinutes': sessionMinutes,
     };
   }
 
@@ -249,6 +258,7 @@ class SplitSetupData {
       reminderHour: json['reminderHour'] as int?,
       reminderMinute: json['reminderMinute'] as int?,
       planVariant: json['planVariant'] as int? ?? 0,
+      sessionMinutes: (json['sessionMinutes'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -417,6 +427,15 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _saveData(data);
   }
 
+  /// Session length in minutes (0 = no limit).
+  void setSessionMinutes(int minutes) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final data = current.copyWith(sessionMinutes: minutes);
+    state = AsyncData(data);
+    _saveData(data);
+  }
+
   /// Custom split only: toggle a muscle group on/off for a given weekday.
   void toggleCustomMuscle(String day, String muscle) {
     final current =
@@ -541,7 +560,8 @@ class AiWorkoutPlan {
 
 String _planSignature(SplitSetupData d) =>
     '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
-    '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}';
+    '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
+    '${d.sessionMinutes}';
 
 /// Holds the current AI plan (null = use the rule engine).
 final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
@@ -570,6 +590,7 @@ Future<void> generateAiWorkoutPlan(WidgetRef ref) async {
       startDate: setup.planStartDate ?? DateTime.now(),
       customDayMuscles: setup.customDayMuscles,
       profile: profile,
+      sessionMinutes: setup.sessionMinutes,
     );
     ref.read(aiWorkoutPlanProvider.notifier).state =
         AiWorkoutPlan(_planSignature(setup), result);
@@ -613,6 +634,7 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
     startDate: setupData.planStartDate ?? DateTime.now(),
     customDayMuscles: setupData.customDayMuscles,
     profile: profile,
+    sessionMinutes: setupData.sessionMinutes,
   );
 });
 

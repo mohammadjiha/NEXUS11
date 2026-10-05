@@ -1620,7 +1620,109 @@ class _SplitSetupWizardScreenState
             '. I\'ll auto-adjust weights weekly based on your performance and recovery score. You can edit any day anytime.',
           ),
           SizedBox(height: 2.h),
+          _buildSessionTimeCard(),
+          SizedBox(height: 2.h),
           _buildReminderTimeCard(context),
+        ],
+      ),
+    );
+  }
+
+  // ─── Session length ─────────────────────────────────────────────────────────
+
+  /// "How long is a session?" — 30 / 45 / 60 / 90 minutes, or no limit.
+  /// A shorter session gets fewer exercises (the big movers keep theirs
+  /// first); the week above redraws as soon as one is picked.
+  Widget _buildSessionTimeCard() {
+    final setupData =
+        ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
+    final current = setupData.sessionMinutes;
+    const options = [30, 45, 60, 90, 0];
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.8.w),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: Ax.line, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: BoxDecoration(
+                  color: Ax.blueBg,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Icon(
+                  Icons.timer_outlined,
+                  size: 18.sp,
+                  color: Ax.blueText,
+                ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isAr ? 'كم وقت عندك بالجلسة؟' : 'How long is a session?',
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      _isAr
+                          ? 'وقت أقل = تمارين أقل، والعضلات الكبيرة بتاخد حقها أول.'
+                          : 'Less time = fewer exercises; the big muscles keep theirs first.',
+                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.4.h),
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.h,
+            children: [
+              for (final m in options)
+                GestureDetector(
+                  onTap: () => ref
+                      .read(splitSetupDataProvider.notifier)
+                      .setSessionMinutes(m),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 3.6.w,
+                      vertical: 0.9.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: current == m ? Ax.ink : Ax.fill,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      m == 0
+                          ? (_isAr ? 'بلا حد' : 'No limit')
+                          : (_isAr ? '$m د' : '$m min'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: current == m ? Colors.white : Ax.inkSoft,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

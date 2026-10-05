@@ -361,6 +361,17 @@ class WorkoutPlanEngine {
     }
   }
 
+  /// How many exercises fit a session of [minutes] at this level and goal:
+  /// ~5 min of warm-up, then per exercise its sets × (~40 s of work + the
+  /// rest this plan prescribes) plus a minute to set up. Never fewer than 3.
+  static int exercisesForMinutes(int minutes, String level, String goal) {
+    final sets = (_focalSets(level) + _normalSets(level)) / 2;
+    final perSet = 40 + _rest(level, goal, false);
+    final perExercise = sets * perSet / 60 + 1;
+    final n = ((minutes - 5) / perExercise).round();
+    return max(3, n);
+  }
+
   /// Max exercises on a SINGLE-muscle day (bro split). 4-8 hard sets per
   /// muscle per session is where per-session gains plateau — 4-5 exercises
   /// × 3-4 sets already covers it; 6+ is junk volume.
@@ -468,8 +479,11 @@ class WorkoutPlanEngine {
     }
     final smaller = [...shoulders, ...rest];
 
+    // Two each for the big movers — unless the day is so short (a 30-minute
+    // session) that two each would leave nothing else: then one each first.
+    final bigFirst = target >= 2 * big.length + 1 ? 2 : 1;
     for (final m in big) {
-      while (counts[m] < 2 && total < target) {
+      while (counts[m] < bigFirst && total < target) {
         if (!grow(m)) break;
       }
     }
@@ -1395,6 +1409,7 @@ class WorkoutPlanEngine {
     required DateTime startDate,
     Map<String, List<String>> customDayMuscles = const {},
     TrainingProfile profile = TrainingProfile.none,
+    int sessionMinutes = 0,
   }) {
     if (exerciseCatalog.isEmpty || trainingDays.isEmpty) {
       return WorkoutPlanResult.empty;
@@ -1413,7 +1428,12 @@ class WorkoutPlanEngine {
     }
     mapping = mapping.take(trainingDays.length).toList();
 
-    final target = _dayTarget(level);
+    // The day's exercise count: the level's usual, or fewer when the
+    // player's session is short.
+    final target = sessionMinutes > 0
+        ? min(_dayTarget(level),
+            exercisesForMinutes(sessionMinutes, level, goal))
+        : _dayTarget(level);
     final cap = _perMuscleCap(level);
     final used = <String>{}; // exercise names already placed this week (dedupe)
     final coveredMuscles = <String>{};

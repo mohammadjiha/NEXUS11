@@ -188,6 +188,7 @@ final playerWorkoutPlanResultProvider =
     startDate: splitSetupData.planStartDate ?? DateTime.now(),
     customDayMuscles: splitSetupData.customDayMuscles,
     profile: profile,
+    sessionMinutes: splitSetupData.sessionMinutes,
   );
 
   return Stream.value(result);
