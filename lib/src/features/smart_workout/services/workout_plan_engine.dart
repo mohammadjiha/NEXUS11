@@ -170,6 +170,10 @@ class WorkoutPlanResult {
 ///    (a gap-fill pass adds any muscle the split would otherwise miss) —
 ///    except Traps and Forearms for beginners, whose rows, pulldowns and
 ///    presses already work them.
+///  * Beginners repeat their lifts: a big muscle's main lift is the same
+///    every time it comes round in the week, and a day that recurs runs as
+///    A / B / A — so what they log is on the same movements and progress
+///    shows.
 ///  * A day never goes past its level's exercise count; only the gap-fill
 ///    may add ONE more, and only for a main muscle.
 ///  * Sets / reps / rest scale with the player's level.
@@ -1319,6 +1323,16 @@ class WorkoutPlanEngine {
       }
     }
 
+    // Beginners (preset splits): repeat the lifts so progress is visible.
+    //  * anchors — a big muscle's main lift, reused every time that muscle
+    //    is trained this week;
+    //  * abPicks — what an A day (or a B day) of a recurring day chose for
+    //    each muscle, reused on the next A (or B) day.
+    final repeatLifts = beginner && !isCustom;
+    final anchors = <String, ExerciseModel>{};
+    final abPicks = <String, List<ExerciseModel>>{};
+    final daySeen = <String, int>{};
+
     int dayCount = 0;
     for (int i = 0; i < 7; i++) {
       final date = startDate.add(Duration(days: i));
@@ -1376,6 +1390,12 @@ class WorkoutPlanEngine {
                 beginner: beginner,
                 weekCounts: weekCounts);
 
+        // Which turn of this kind of day it is: 1st, 3rd… = A, 2nd, 4th… = B.
+        final daySig = muscles.join('+');
+        final turn = daySeen[daySig] ?? 0;
+        daySeen[daySig] = turn + 1;
+        final abVariant = turn.isEven ? 'A' : 'B';
+
         final exercises = <RoutineExercise>[];
         // Movement patterns already placed today: never program two
         // near-identical movements in one session (e.g. two flat presses) —
@@ -1395,8 +1415,24 @@ class WorkoutPlanEngine {
               age: profile.age);
           if (pool.isEmpty) continue;
 
-          // Pass 1: unused this week AND a movement pattern new to this day.
           final chosen = <ExerciseModel>[];
+          // Beginners: start from what this day chose last time (A or B),
+          // or at least the muscle's main lift of the week.
+          final abKey = '$daySig|$abVariant|$mg';
+          if (repeatLifts) {
+            for (final e in abPicks[abKey] ?? const <ExerciseModel>[]) {
+              if (chosen.length >= count) break;
+              chosen.add(e);
+              dayPatterns.add(movementPatternOf(e.name));
+            }
+            final anchor = anchors[mg];
+            if (chosen.isEmpty && anchor != null) {
+              chosen.add(anchor);
+              dayPatterns.add(movementPatternOf(anchor.name));
+            }
+          }
+
+          // Pass 1: unused this week AND a movement pattern new to this day.
           for (final e in pool) {
             if (chosen.length >= count) break;
             if (used.contains(e.name)) continue;
@@ -1426,6 +1462,12 @@ class WorkoutPlanEngine {
           }
           if (chosen.isNotEmpty) coveredMuscles.add(mg);
           weekCounts[mg] = (weekCounts[mg] ?? 0) + chosen.length;
+          if (repeatLifts && chosen.isNotEmpty) {
+            abPicks.putIfAbsent(abKey, () => List.of(chosen));
+            if (_bigMuscles.contains(mg)) {
+              anchors.putIfAbsent(mg, () => chosen.first);
+            }
+          }
         }
 
         final routineId = 'gen_${level}_${dayCount}_${dayName.toLowerCase()}';
