@@ -459,6 +459,40 @@ class WorkoutPlanEngine {
     return counts;
   }
 
+  /// The order a day is trained in: multi-joint lifts first while the
+  /// player is fresh, big muscles before small ones, then isolation work,
+  /// then abs, and Traps/Forearms last. Ties keep the order they were
+  /// picked in. [compound] maps an exercise name to whether it is a
+  /// compound movement.
+  static List<RoutineExercise> _orderDay(
+    List<RoutineExercise> list,
+    Map<String, bool> compound,
+  ) {
+    int group(RoutineExercise e) {
+      final mg = e.muscleGroup ?? '';
+      if (_weeklyOnceMuscles.contains(mg)) return 3;
+      if (mg == 'Abs') return 2;
+      return (compound[e.name] ?? false) ? 0 : 1;
+    }
+
+    int tier(RoutineExercise e) {
+      final mg = e.muscleGroup ?? '';
+      if (_bigMuscles.contains(mg)) return 0;
+      if (mg == 'Shoulders') return 1;
+      return 2;
+    }
+
+    final idx = [for (int i = 0; i < list.length; i++) i];
+    idx.sort((a, b) {
+      final g = group(list[a]).compareTo(group(list[b]));
+      if (g != 0) return g;
+      final t = tier(list[a]).compareTo(tier(list[b]));
+      if (t != 0) return t;
+      return a.compareTo(b);
+    });
+    return [for (final i in idx) list[i]];
+  }
+
   /// Exercises per muscle for one CUSTOM day (Build My Own) — the even
   /// split it has always used, so every muscle the player picked gets at
   /// least one exercise.
@@ -1329,6 +1363,8 @@ class WorkoutPlanEngine {
     //  * abPicks — what an A day (or a B day) of a recurring day chose for
     //    each muscle, reused on the next A (or B) day.
     final repeatLifts = beginner && !isCustom;
+    // Exercise name → compound movement? (for the day's training order).
+    final compound = <String, bool>{};
     final anchors = <String, ExerciseModel>{};
     final abPicks = <String, List<ExerciseModel>>{};
     final daySeen = <String, int>{};
@@ -1455,6 +1491,8 @@ class WorkoutPlanEngine {
           }
           for (int k = 0; k < chosen.length; k++) {
             used.add(chosen[k].name);
+            compound[chosen[k].name] =
+                chosen[k].mechanics.trim().toLowerCase() == 'compound';
             exercises.add(
               _toRoutineExercise(chosen[k], level, goal,
                   focal: k == 0 && !weeklyOnly, muscle: mg, history: history),
@@ -1543,6 +1581,7 @@ class WorkoutPlanEngine {
           }
         }
         used.add(pick.name);
+        compound[pick.name] = pick.mechanics.trim().toLowerCase() == 'compound';
         routineExercises[id]!.add(_toRoutineExercise(pick, level, goal,
             focal: false, muscle: mg, history: history));
         coveredMuscles.add(mg);
@@ -1560,7 +1599,7 @@ class WorkoutPlanEngine {
         routineName: wd.title,
         description:
             'Auto-generated for ${_levelLabel(level)} • ${wd.categories.join(' · ')}',
-        exercises: routineExercises[id] ?? const [],
+        exercises: _orderDay(routineExercises[id] ?? const [], compound),
       );
     }
 
