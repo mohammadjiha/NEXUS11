@@ -795,12 +795,19 @@ class GymLocationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Light: it sits on the admin panel's white card now (was white text
+    // for the old dark panel — invisible on white).
     return ListTile(
-      leading: const Icon(Icons.location_on_rounded, color: Colors.white70),
+      leading: Container(
+        width: 10.w,
+        height: 10.w,
+        decoration: BoxDecoration(color: Ax.blueBg, borderRadius: BorderRadius.circular(12)),
+        child: const Icon(Icons.location_on_rounded, color: Ax.blueText),
+      ),
       title: Text(
         L.t('Gym location (spot requests)', 'موقع النادي (طلبات المساندة)'),
         style: TextStyle(
-          color: Colors.white,
+          color: Ax.ink,
           fontSize: 14.5.sp,
           fontWeight: FontWeight.w700,
         ),
@@ -808,9 +815,9 @@ class GymLocationTile extends StatelessWidget {
       subtitle: Text(
         L.t('Set it on the map — members must be inside the circle',
             'حدّده على الخريطة — اللاعب لازم يكون جوّا الدائرة'),
-        style: TextStyle(color: Colors.white54, fontSize: 12.sp),
+        style: TextStyle(color: Ax.muted, fontSize: 12.sp),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Ax.faint),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => GymLocationPickerScreen(gymId: gymId),

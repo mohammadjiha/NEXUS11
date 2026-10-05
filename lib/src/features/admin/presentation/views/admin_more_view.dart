@@ -586,29 +586,14 @@ class AdminMoreView extends ConsumerWidget {
       ),
       child: Container(
         margin: EdgeInsets.only(left: 4.w, right: 4.w, bottom: 1.5.h),
+        // One colour all round. A rounded border whose sides differ in
+        // colour is something Flutter refuses to paint — the card came out
+        // blank. Active / suspended is the dot on the avatar instead.
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: Ax.line,
-              width: 0.5,
-            ),
-            right: BorderSide(
-              color: Ax.line,
-              width: 0.5,
-            ),
-            bottom: BorderSide(
-              color: Ax.line,
-              width: 0.5,
-            ),
-            left: BorderSide(
-              color: isActive
-                  ? Ax.good
-                  : Ax.orange,
-              width: 4,
-            ),
-          ),
+          border: Border.all(color: isActive ? Ax.line : Ax.orange.withValues(alpha: 0.5)),
           borderRadius: BorderRadius.circular(4.w),
+          boxShadow: Ax.cardShadow,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
