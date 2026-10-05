@@ -1313,7 +1313,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     // Expired outranks the manual isActive flag: the account is already
     // auto-blocked, so it must not render with the green "active" border.
     final borderColor = player.isSubscriptionExpired
-        ? Ax.fill
+        ? Ax.muted
         : isExpiring
             ? Ax.orange
             : (player.isActive
@@ -1401,14 +1401,14 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                       )
                                     : (player.isActive
                                           ? L.t('Active', 'نشط')
-                                          : 'Suspended'),
+                                          : L.t('Suspended', 'موقوف')),
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   color: isExpiring
                                       ? Ax.orangeText
                                       : (player.isActive
-                                            ? Ax.fill
-                                            : Ax.orange),
+                                            ? Ax.goodText
+                                            : Ax.danger),
                                 ),
                               ),
                               SizedBox(height: 0.2.h),
@@ -1469,7 +1469,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: badgeColor,
+                                    color: isExpiring ? Ax.orangeText : Ax.blueText,
                                   ),
                                 ),
                               ),
