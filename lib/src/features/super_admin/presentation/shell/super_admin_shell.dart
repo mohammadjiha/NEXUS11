@@ -16,6 +16,7 @@ import 'sa_content_screens.dart';
 import 'sa_gym_screen.dart';
 import 'sa_pro_requests_screen.dart';
 import 'sa_support_screens.dart';
+import 'sa_trophy_recompute_sheet.dart';
 import 'sa_kitchen_review_screen.dart';
 import 'sa_kitchen_screen.dart';
 import 'sa_ui.dart';
@@ -723,6 +724,13 @@ Expanded(child: ListView(
                   icon: Icons.fact_check_rounded,
                   title: 'الموافقات',
                   onTap: () => _push(context, const SuperAdminConsentsScreen()),
+                ),
+                SaTile(
+                  icon: Icons.emoji_events_rounded,
+                  title: 'إعادة حساب الكؤوس',
+                  subtitle: 'كؤوس كل اللاعبين من سجلّهم بالقواعد الجديدة',
+                  color: Ax.orangeText,
+                  onTap: () => SaTrophyRecomputeSheet.show(context),
                 ),
               ]),
               const SaSectionTitle('المحتوى'),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,81 +8,63 @@ import '../presentation/widgets/trophy_animation_dialog.dart';
 
 final trophyServiceProvider = Provider<TrophyService>((ref) => TrophyService());
 
+/// Shows the trophy animation when the SERVER awards trophies.
+///
+/// The app no longer writes trophies itself. It used to (awardTrophiesOnce),
+/// which let a player farm them: tick a few sets, tap Finish, repeat — up to
+/// 35 a time with no daily limit. Now the Cloud Functions decide
+/// (onWorkoutSessionCreated / onNutritionDayFinished, see TROPHY in
+/// functions/index.js) and write a receipt to users/{uid}/trophyAwards/{id}.
+/// This waits for that receipt and plays the animation with the real amount —
+/// or plays nothing when the server decided it didn't count (a second workout
+/// the same day, a 5-minute session).
 class TrophyService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  Future<void> awardTrophies({
-    required BuildContext context,
-    required String uid,
-    required int amount,
-    required String reason,
-  }) async {
-    try {
-      // 1. Update Firestore
-      // lastTrophyAwardAt must be bumped in the same write — see
-      // firestore.rules trophyFieldsValid()/trophyCooldownPassed(), which
-      // caps how much/how often a player can move their own trophies/cups
-      // (closes a direct leaderboard-manipulation vector: without this,
-      // hasOnly() only restricted which fields could change, not the value,
-      // so a player could set trophies to any number in one write).
-      await _firestore.collection('users').doc(uid).update({
-        'trophies': FieldValue.increment(amount),
-        'cups': FieldValue.increment(amount),
-        'lastTrophyAwardAt': FieldValue.serverTimestamp(),
-      });
+  /// Award ids, matching the server: one per workout session, one per
+  /// nutrition day.
+  static String workoutAwardId(String sessionId) => 'w_$sessionId';
+  static String nutritionAwardId(String dateKey) => 'n_$dateKey';
 
-      // 2. Show Animation Overlay
-      if (context.mounted) {
-        TrophyAnimationOverlay.show(context, amount, reason);
-      }
-    } catch (e) {
-      debugPrint('Error awarding trophies: $e');
-    }
-  }
-
-  Future<bool> awardTrophiesOnce({
+  /// Waits up to [timeout] for the award [awardId], then shows it if it paid
+  /// anything. Fire-and-forget; never throws.
+  Future<void> showWhenAwarded({
     required BuildContext context,
     required String uid,
     required String awardId,
-    required int amount,
     required String reason,
+    Duration timeout = const Duration(seconds: 25),
   }) async {
+    final ref = _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('trophyAwards')
+        .doc(awardId);
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
+    final done = Completer<int?>();
+    final timer = Timer(timeout, () {
+      if (!done.isCompleted) done.complete(null);
+    });
     try {
-      final safeAwardId = awardId.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-      final userRef = _firestore.collection('users').doc(uid);
-      final awardRef = userRef.collection('trophyAwards').doc(safeAwardId);
-
-      final wasAwarded = await _firestore.runTransaction<bool>((
-        transaction,
-      ) async {
-        final awardSnapshot = await transaction.get(awardRef);
-        if (awardSnapshot.exists) return false;
-
-        transaction.set(awardRef, {
-          'id': safeAwardId,
-          'amount': amount,
-          'reason': reason,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-        // See firestore.rules trophyFieldsValid() — lastTrophyAwardAt must be
-        // bumped alongside any trophies/cups change or the whole write is
-        // rejected.
-        transaction.update(userRef, {
-          'trophies': FieldValue.increment(amount),
-          'cups': FieldValue.increment(amount),
-          'lastTrophyAwardAt': FieldValue.serverTimestamp(),
-        });
-        return true;
-      });
-
-      if (wasAwarded && context.mounted) {
+      sub = ref.snapshots().listen(
+        (snap) {
+          if (!snap.exists || done.isCompleted) return;
+          final amount = (snap.data()?['amount'] as num?)?.toInt() ?? 0;
+          done.complete(amount);
+        },
+        onError: (Object _) {
+          if (!done.isCompleted) done.complete(null);
+        },
+      );
+      final amount = await done.future;
+      if (amount != null && amount > 0 && context.mounted) {
         TrophyAnimationOverlay.show(context, amount, reason);
       }
-
-      return wasAwarded;
     } catch (e) {
-      debugPrint('Error awarding trophies once: $e');
-      return false;
+      debugPrint('TrophyService: $e');
+    } finally {
+      timer.cancel();
+      await sub?.cancel();
     }
   }
 }

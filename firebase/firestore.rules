@@ -129,9 +129,7 @@ service cloud.firestore {
              request.time > userData.lastActivityLogAt + duration.value(secs, 's');
     }
 
-    /// Guards trophies/cups — see trophyFieldsValid() below for why these two
-    /// fields need their own cooldown+bound instead of just being in
-    /// selfEditableFields() unconstrained.
+    /// No longer used: trophies are server-awarded only (trophyFieldsValid()).
     function trophyCooldownPassed(uid, secs) {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       return !('lastTrophyAwardAt' in userData) ||
@@ -685,6 +683,12 @@ service cloud.firestore {
       return ['proFoodScan', 'proFormCheck', 'proAiCoachPlan'];
     }
 
+    // Score fields only the server writes (see trophyFieldsValid()).
+    function gamificationUserFields() {
+      return ['trophies', 'cups', 'trophyLevel', 'strengthPoints',
+              'trophyDay', 'trophyWeek', 'trophyWeekWorkouts'];
+    }
+
     function selfEditableFields() {
       return [
         'updatedAt',
@@ -703,7 +707,8 @@ service cloud.firestore {
         'pendingDeviceId', 'deviceChangeRequested', 'deviceChangeRequestedAt',
         'phone2FAPending',
         'temporaryPasswordSet', 'temporaryPassword',
-        'trophies', 'cups',
+        // trophies / cups are NOT here any more: only the Cloud Functions
+        // award them (see TROPHY in functions/index.js).
         // Community moderation (App Store 1.2): the user's own block list.
         // Self-editable — only ever contains other UIDs to hide from this
         // user's own feed; can't affect anyone else's data.
@@ -730,38 +735,19 @@ service cloud.firestore {
         // only thing a player can do with it is send themselves FEWER
         // notifications, never more, and never anyone else's.
         'nudgesEnabled',
-        // Bumped by trophy_service.dart alongside any trophies/cups change —
-        // see trophyFieldsValid()/trophyCooldownPassed() below. Same
-        // reasoning as the two fields above: only ever a real server
-        // timestamp, so it can only make trophy farming harder, not easier.
-        'lastTrophyAwardAt',
       ];
     }
 
-    // Bounds the two fields above that selfEditableFields() can't constrain
-    // by itself: trophies and cups. Requires any change to be a small,
-    // positive, rate-limited increase — matches how trophy_service.dart's
-    // awardTrophiesOnce() actually awards points today (10-35 per event, at
-    // most a small handful of times per day) — while rejecting the "set my
-    // own trophies to 999999999" write a modified client could otherwise
-    // send in one shot. A legitimate awardTrophiesOnce() call must also bump
-    // lastTrophyAwardAt to request.time in the same write (see
-    // trophy_service.dart), which both proves the timestamp isn't forged and
-    // gives trophyCooldownPassed() something real to rate-limit against.
+    // Was: a bounded, rate-limited increase the phone could write itself
+    // (awardTrophiesOnce). That bound still let a player farm up to 35 per
+    // finished session. The phone no longer writes these at all.
     function trophyFieldsValid(uid) {
-      let affected = request.resource.data.diff(resource.data).affectedKeys();
-      let touchesTrophies = affected.hasAny(['trophies', 'cups']);
-      let oldTrophies = ('trophies' in resource.data) ? resource.data.trophies : 0;
-      let newTrophies = ('trophies' in request.resource.data) ? request.resource.data.trophies : oldTrophies;
-      let oldCups = ('cups' in resource.data) ? resource.data.cups : 0;
-      let newCups = ('cups' in request.resource.data) ? request.resource.data.cups : oldCups;
-      return !touchesTrophies || (
-        newTrophies >= oldTrophies && (newTrophies - oldTrophies) <= 50 &&
-        newCups >= oldCups && (newCups - oldCups) <= 50 &&
-        affected.hasAny(['lastTrophyAwardAt']) &&
-        request.resource.data.lastTrophyAwardAt == request.time &&
-        trophyCooldownPassed(uid, 5)
-      );
+      // Trophies, level and strength points are awarded only by the Cloud
+      // Functions (onWorkoutSessionCreated, onNutritionDayFinished,
+      // superAdminRecomputeTrophies). A player's own write may never move
+      // them — when the phone wrote them, they could be farmed.
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(gamificationUserFields());
     }
 
     // Guards the two cooldown-timestamp fields added to selfEditableFields()
@@ -1249,7 +1235,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId) &&
         request.resource.data.gymId == resource.data.gymId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(proUserFields());
+          .hasAny(proUserFields().concat(gamificationUserFields()));
 
       // Delete any member of their gym.
       allow delete: if canAdminGym() && isSameGym(resource.data.gymId);
@@ -1268,7 +1254,7 @@ service cloud.firestore {
         resource.data.role == 'player' &&
         request.resource.data.gymId == resource.data.gymId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(proUserFields());
+          .hasAny(proUserFields().concat(gamificationUserFields()));
 
       allow delete: if canManageGym() &&
         isSameGym(resource.data.gymId) &&
@@ -1550,11 +1536,13 @@ service cloud.firestore {
         allow delete: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      // Receipts of trophies the server awarded. Read-only for everyone but
+      // the super admin: the app only watches them to play the animation.
       match /trophyAwards/{awardId} {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above — blocked while suspended/frozen/expired.
-        allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
-        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // Payments — player can read their own; coach/admin can read + write.

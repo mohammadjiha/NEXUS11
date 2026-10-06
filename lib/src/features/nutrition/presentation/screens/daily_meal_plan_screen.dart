@@ -168,7 +168,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     // beside the providers rather than here.
     invalidateNutritionHistory(ref);
 
-    await _syncProgressToCloud();
+    await _syncProgressToCloud(finished: true);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -185,15 +185,14 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
         ),
       );
 
+      // +5 trophies, decided by the server once per day (half the plan's
+      // calories eaten) — this only shows the animation when it pays.
       final user = ref.read(currentUserModelProvider).asData?.value;
       if (user != null) {
-        ref
-            .read(trophyServiceProvider)
-            .awardTrophiesOnce(
+        ref.read(trophyServiceProvider).showWhenAwarded(
               context: context,
               uid: user.uid,
-              awardId: 'nutrition_finish_${_planId}_$_todayDateStr',
-              amount: 10,
+              awardId: TrophyService.nutritionAwardId(_todayDateStr),
               reason: 'completed_daily_meals'.tr(context),
             );
       }
@@ -324,7 +323,9 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     _syncProgressToCloud();
   }
 
-  Future<void> _syncProgressToCloud() async {
+  /// [finished] stamps the day as finished — what the server's trophy for a
+  /// nutrition day waits for (onNutritionDayFinished).
+  Future<void> _syncProgressToCloud({bool finished = false}) async {
     final cKcal = _getConsumedCalories();
     final cP = _getConsumedProtein();
     final cC = _getConsumedCarbs();
@@ -348,8 +349,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               'fatTarget': widget.template.macros.fat,
               'fatCurrent': cF,
               'totalCaloriesTarget': tKcal,
+              'caloriesCurrent': cKcal,
               'workoutFocus': 'Standard Plan',
               'syncedAt': FieldValue.serverTimestamp(),
+              if (finished) 'finishedAt': FieldValue.serverTimestamp(),
             }, SetOptions(merge: true));
       }
     } catch (_) {}

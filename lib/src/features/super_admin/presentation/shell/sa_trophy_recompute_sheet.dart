@@ -1,0 +1,189 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/material.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+
+/// Rebuilds every player's trophies from their own history with the current
+/// rules (superAdminRecomputeTrophies). Preview first — it writes nothing —
+/// then apply.
+class SaTrophyRecomputeSheet extends StatefulWidget {
+  const SaTrophyRecomputeSheet({super.key});
+
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        ),
+        builder: (_) => const SaTrophyRecomputeSheet(),
+      );
+
+  @override
+  State<SaTrophyRecomputeSheet> createState() => _SaTrophyRecomputeSheetState();
+}
+
+class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
+  bool _busy = false;
+  Map<String, dynamic>? _result;
+
+  Future<void> _run({required bool dryRun}) async {
+    if (!dryRun) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('تطبيق الحساب الجديد؟'),
+          content: const Text(
+            'كؤوس كل اللاعبين رح تنكتب من جديد حسب تمارينهم المسجّلة '
+            'وبالقواعد الجديدة. ما في رجوع عنها.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('طبّق'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable(
+            'superAdminRecomputeTrophies',
+            options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
+          )
+          .call<Map<String, dynamic>>({'dryRun': dryRun});
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _result = Map<String, dynamic>.from(res.data);
+      });
+      if (!dryRun) AppSnackbar.success(context, 'تم — الكؤوس انحسبت من جديد');
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      AppSnackbar.error(context, e.message ?? 'صار خطأ');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      AppSnackbar.error(context, 'صار خطأ');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _result;
+    final top = (r?['top'] as List?)?.cast<Map>() ?? const <Map>[];
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 2.h),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: 80.h),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('إعادة حساب الكؤوس', style: Ax.title),
+                SizedBox(height: 0.8.h),
+                Text(
+                  'بيعيد حساب كؤوس كل لاعب من تمارينه وأيام تغذيته المسجّلة '
+                  'بالقواعد الجديدة: تمرين واحد باليوم (١٥ دقيقة و٦ جولات) = ١٠ '
+                  '+٥ إذا خلّصه، رقم قياسي حقيقي +٥ (أقصى ٢)، ٣ تمارين '
+                  'بالأسبوع +١٠، ويوم تغذية +٥. المعاينة ما بتغيّر شي.',
+                  style: Ax.caption.copyWith(height: 1.6),
+                ),
+                SizedBox(height: 2.h),
+                if (r != null) ...[
+                  Container(
+                    padding: EdgeInsets.all(4.w),
+                    decoration: BoxDecoration(
+                      color: Ax.fill,
+                      borderRadius: BorderRadius.circular(4.w),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r['dryRun'] == true ? 'معاينة (ما انكتب شي)' : 'تم التطبيق',
+                          style: Ax.heading.copyWith(
+                            color: r['dryRun'] == true ? Ax.orangeText : Ax.goodText,
+                          ),
+                        ),
+                        SizedBox(height: 1.h),
+                        _kv('اللاعبين', '${r['players']}'),
+                        _kv('رح يتغيّر رصيدهم', '${r['changed']}'),
+                        _kv('مجموع الكؤوس قبل', '${r['beforeTotal']}'),
+                        _kv('مجموع الكؤوس بعد', '${r['afterTotal']}'),
+                        if (top.isNotEmpty) ...[
+                          SizedBox(height: 1.2.h),
+                          Text('أكبر التغييرات', style: Ax.caption),
+                          SizedBox(height: 0.6.h),
+                          for (final c in top)
+                            _kv(
+                              '${c['name']}',
+                              '${c['before']} ← ${c['after']}',
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                ],
+                if (_busy)
+                  const Center(child: CircularProgressIndicator(color: Ax.orange))
+                else ...[
+                  OutlinedButton(
+                    onPressed: () => _run(dryRun: true),
+                    child: const Text('معاينة'),
+                  ),
+                  SizedBox(height: 1.h),
+                  FilledButton(
+                    onPressed:
+                        r != null && r['dryRun'] == true ? () => _run(dryRun: false) : null,
+                    style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+                    child: Text(
+                      r != null && r['dryRun'] == true
+                          ? 'طبّق على الكل'
+                          : 'اعمل معاينة أول',
+                      style: const TextStyle(color: Ax.onOrange),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _kv(String k, String v) => Padding(
+        padding: EdgeInsets.symmetric(vertical: 0.3.h),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                k,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Ax.body,
+              ),
+            ),
+            SizedBox(width: 2.w),
+            Text(v, style: Ax.body.copyWith(fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+}

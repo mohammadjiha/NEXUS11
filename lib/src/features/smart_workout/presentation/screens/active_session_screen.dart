@@ -989,24 +989,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       }
     }
 
+    // Trophies are decided by the server once the session is saved (one
+    // counted workout a day, at least 15 minutes and 6 sets — see TROPHY in
+    // functions/index.js); this only plays the animation when it pays.
     final user = ref.read(currentUserModelProvider).asData?.value;
-    if (user != null && _completedSets > 0) {
-      // Points: 10 base + 1 per completed set (up to 20 from sets) + 5 bonus if all done
-      final setBonus = _completedSets.clamp(0, 20);
-      final allDoneBonus = (_completedSets == _totalSets && _totalSets > 0)
-          ? 5
-          : 0;
-      final totalPoints = 10 + setBonus + allDoneBonus;
-
-      ref
-          .read(trophyServiceProvider)
-          .awardTrophiesOnce(
-            context: context,
-            uid: user.uid,
-            awardId: 'workout_${widget.routine.id}_${session.timestampIso}',
-            amount: totalPoints,
-            reason: 'crushed_workout_session'.tr(context),
-          );
+    final saved = _savedSessionId;
+    if (user != null && _completedSets > 0 && saved != null) {
+      final reason = 'crushed_workout_session'.tr(context);
+      final trophies = ref.read(trophyServiceProvider);
+      saved.then((id) {
+        if (id == null || !context.mounted) return;
+        trophies.showWhenAwarded(
+          context: context,
+          uid: user.uid,
+          awardId: TrophyService.workoutAwardId(id),
+          reason: reason,
+        );
+      });
     }
 
     _showWorkoutCompletedOverlay(context);
