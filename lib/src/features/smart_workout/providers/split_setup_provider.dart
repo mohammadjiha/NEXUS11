@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -173,6 +175,15 @@ class SplitSetupData {
   /// exercise ahead of the other smaller muscles, and an extra set each.
   final List<String> focusMuscles;
 
+  /// When the current 5-week training block run began. Set when the setup
+  /// wizard is finished, and — for a player who set up before blocks
+  /// existed — the first time the app sees their setup, so nobody lands on
+  /// a lighter week out of the blue on the day of the update.
+  final DateTime? blockStart;
+
+  /// What the block count runs from.
+  DateTime? get blockAnchor => blockStart ?? planStartDate;
+
   SplitSetupData({
     this.daysPerWeek = 4,
     this.splitType = '',
@@ -186,6 +197,7 @@ class SplitSetupData {
     this.planVariant = 0,
     this.sessionMinutes = 0,
     this.focusMuscles = const [],
+    this.blockStart,
   });
 
   SplitSetupData copyWith({
@@ -202,6 +214,7 @@ class SplitSetupData {
     int? planVariant,
     int? sessionMinutes,
     List<String>? focusMuscles,
+    DateTime? blockStart,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -217,6 +230,7 @@ class SplitSetupData {
       planVariant: planVariant ?? this.planVariant,
       sessionMinutes: sessionMinutes ?? this.sessionMinutes,
       focusMuscles: focusMuscles ?? this.focusMuscles,
+      blockStart: blockStart ?? this.blockStart,
     );
   }
 
@@ -234,6 +248,7 @@ class SplitSetupData {
       'planVariant': planVariant,
       'sessionMinutes': sessionMinutes,
       'focusMuscles': focusMuscles,
+      'blockStart': blockStart?.toIso8601String(),
     };
   }
 
@@ -272,6 +287,9 @@ class SplitSetupData {
               ?.whereType<String>()
               .toList() ??
           const [],
+      blockStart: json['blockStart'] is String
+          ? DateTime.tryParse(json['blockStart'] as String)
+          : null,
     );
   }
 }
@@ -294,7 +312,13 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final sub = docRef.snapshots().listen((snap) {
       final data = snap.data()?['setupData'];
       if (data is Map<String, dynamic>) {
-        final setupData = SplitSetupData.fromJson(data);
+        var setupData = SplitSetupData.fromJson(data);
+        // Keep a block start this session already settled on while the
+        // write that stores it is still on its way back.
+        if (setupData.blockStart == null) {
+          setupData =
+              setupData.copyWith(blockStart: state.value?.blockStart);
+        }
         state = AsyncData(setupData.planStartDate == null
             ? setupData.copyWith(planStartDate: DateTime.now())
             : setupData);
@@ -309,10 +333,18 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final doc = await docRef.get();
     final data = doc.data()?['setupData'];
     if (data is Map<String, dynamic>) {
-      final setupData = SplitSetupData.fromJson(data);
-      return setupData.planStartDate == null
-          ? setupData.copyWith(planStartDate: DateTime.now())
-          : setupData;
+      var setupData = SplitSetupData.fromJson(data);
+      if (setupData.planStartDate == null) {
+        setupData = setupData.copyWith(planStartDate: DateTime.now());
+      }
+      // Set up before training blocks existed: their first block starts
+      // now, not back at the old plan start (which could put them straight
+      // into a lighter week).
+      if (setupData.blockStart == null) {
+        setupData = setupData.copyWith(blockStart: DateTime.now());
+        unawaited(_saveData(setupData));
+      }
+      return setupData;
     }
     return SplitSetupData(planStartDate: DateTime.now());
   }
@@ -506,7 +538,8 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
   void setPlanStartDate(DateTime date) {
     final current =
         state.value ?? SplitSetupData(planStartDate: DateTime.now());
-    final data = current.copyWith(planStartDate: date);
+    // A new plan is a new training block.
+    final data = current.copyWith(planStartDate: date, blockStart: date);
     state = AsyncData(data);
     _saveData(data);
   }
@@ -671,7 +704,7 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
     profile: profile,
     sessionMinutes: setupData.sessionMinutes,
     focusMuscles: setupData.focusMuscles,
-    block: WorkoutPlanEngine.blockOf(setupData.planStartDate, DateTime.now())
+    block: WorkoutPlanEngine.blockOf(setupData.blockAnchor, DateTime.now())
         .block,
   );
 });
@@ -689,7 +722,7 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
   final out = _overlayPlan(ref, base, mods, profile);
   // Every 5th week of a block is the lighter week: fewer sets everywhere,
   // the player's own edits included.
-  final start = ref.watch(splitSetupDataProvider).value?.planStartDate;
+  final start = ref.watch(splitSetupDataProvider).value?.blockAnchor;
   if (!WorkoutPlanEngine.blockOf(start, DateTime.now()).deload) return out;
   return {
     for (final e in out.entries)

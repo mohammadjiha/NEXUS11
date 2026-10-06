@@ -63,7 +63,7 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
       return const SizedBox.shrink();
     }
     final now = DateTime.now();
-    final pos = WorkoutPlanEngine.blockOf(start, now);
+    final pos = WorkoutPlanEngine.blockOf(setup.blockAnchor, now);
 
     // Level-up: long enough on the plan, and trained often enough.
     final level = WorkoutPlanEngine.normalizeLevel(setup.experienceLevel);
