@@ -130,16 +130,22 @@ final playerTrainingProfileProvider =
     ...prefs.excludedNames,
     ...ref.watch(gymHiddenExerciseNamesProvider),
   };
+  // The same seed the player's app uses — including their "rebuild my plan"
+  // count. With the id alone, a player who had rebuilt their plan saw one
+  // set of exercises and their coach another.
+  final variant =
+      ref.watch(playerSplitSetupProvider(playerId)).value?.planVariant ?? 0;
+  final seed = playerId.hashCode ^ (variant * 0x9E3779B9);
   return metrics != null
       ? TrainingProfile.fromMetrics(metrics,
-          seed: playerId.hashCode,
+          seed: seed,
           history: history,
           excluded: excluded,
           avoidPatterns: prefs.avoidPatterns(now),
           avoidTokens: prefs.avoidTokens(now),
           last: last)
       : TrainingProfile(
-          seed: playerId.hashCode,
+          seed: seed,
           history: history,
           excluded: excluded,
           avoidPatterns: prefs.avoidPatterns(now),
