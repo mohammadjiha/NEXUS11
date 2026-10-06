@@ -15,6 +15,7 @@ import '../../../core/services/device_id_service.dart';
 
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
+import '../../wearables/steps/step_service.dart';
 
 // ── Login brute-force lockout ────────────────────────────────────────────────
 //
@@ -691,6 +692,10 @@ class AuthRepository {
       }
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
+    // The background step counter belongs to the player who was signed in;
+    // the next account on this phone may be a coach. It starts again from
+    // the player's home screen.
+    await StepBackground.stop();
     await _auth.signOut();
   }
 

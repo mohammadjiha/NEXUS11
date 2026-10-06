@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../steps/step_state.dart';
+import '../steps/step_store.dart';
+import '../steps/step_tracker.dart';
 import 'health_service.dart';
-import 'steps_history_store.dart';
 
 /// Bridges the on-device HealthKit/Health Connect data (only readable on
 /// the player's own phone) to Firestore, so a coach can see a player's
@@ -33,13 +35,14 @@ class HealthSyncService {
     final sleep = await healthService.getLastNightSleep();
     final kcal = await healthService.getTodayActiveEnergy();
 
-    // Steps: the watch's figure, or what this phone's own sensor counted
-    // today if that is higher — the same number the player sees.
+    // Steps: the same figure the player sees (the step counter, lifted by
+    // Health when a watch counted more).
     final now = DateTime.now();
-    final day = StepsHistoryStore.dayKey(now);
+    final day = stepDayKey(now);
     var steps = await healthService.getTodaySteps();
-    final local = (await StepsHistoryStore.instance.read())[day] ?? 0;
-    if (local > steps) steps = local;
+    final counted = await StepTracker.instance.todayNow();
+    if (counted > steps) steps = counted;
+    final goal = (await StepStore.loadConfig()).goal;
 
     if (heartRate == null &&
         samples.isEmpty &&
@@ -56,6 +59,7 @@ class HealthSyncService {
       'activityDay': day,
       'stepsToday': steps,
       'activeKcalToday': kcal,
+      'stepGoal': goal,
       'heartRateBpm': ?heartRate,
       'heartRateSamples': samples
           .map((s) => {'t': Timestamp.fromDate(s.time), 'v': s.bpm})

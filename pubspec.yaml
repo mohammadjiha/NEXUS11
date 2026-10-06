@@ -65,6 +65,9 @@ dependencies:
   # step data — see PedometerService for why that is the common case on
   # Android.
   pedometer: ^4.0.1
+  # Counts steps with the app closed (Android foreground service; iOS
+  # background refresh). See lib/src/features/wearables/steps/.
+  flutter_foreground_task: ^11.0.3
   permission_handler: ^12.0.3
   camera: ^0.12.0+1
   google_mlkit_pose_detection: ^0.14.1

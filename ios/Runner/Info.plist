@@ -61,6 +61,12 @@
 			<string>fetch</string>
 			<string>remote-notification</string>
 		</array>
+		<!-- Background refresh used by the step counter (flutter_foreground_task)
+		     to check today's steps and send walking reminders. -->
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>com.pravera.flutter_foreground_task.refresh</string>
+		</array>
 		<key>UIMainStoryboardFile</key>
 		<string>Main</string>
 		<key>UISupportedInterfaceOrientations</key>

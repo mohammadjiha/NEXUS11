@@ -66,7 +66,7 @@ final fitnessScoreProvider = Provider<FitnessScore>((ref) {
     _bpmAxis(bpm),
     _waterAxis(waterMl, waterGoalMl),
     _sleepAxis(sleep),
-    _stepsAxis(steps),
+    _stepsAxis(steps, ref.watch(stepGoalProvider)),
   ];
 
   final measured = axes.where((a) => a.hasData).toList();
@@ -214,9 +214,10 @@ AxisScore _sleepAxis(SleepSummary? sleep) {
   );
 }
 
-/// The familiar 10,000-step goal. Linear, capped — walking 20,000 is good but
-/// it doesn't make the rest of the radar better.
-AxisScore _stepsAxis(int? steps) {
+/// The player's own daily goal (10,000 unless they changed it). Linear,
+/// capped — walking twice the goal is good but it doesn't make the rest of
+/// the radar better.
+AxisScore _stepsAxis(int? steps, int goal) {
   if (steps == null || steps <= 0) {
     return const AxisScore(axis: ScoreAxis.steps, ratio: null, display: '--');
   }
@@ -224,7 +225,7 @@ AxisScore _stepsAxis(int? steps) {
     axis: ScoreAxis.steps,
     // The same goal the steps detail ring fills against, so the two cannot
     // disagree about what "100%" means.
-    ratio: (steps / kDailyStepGoal).clamp(0.0, 1.0).toDouble(),
+    ratio: (steps / goal).clamp(0.0, 1.0).toDouble(),
     display: '$steps',
   );
 }

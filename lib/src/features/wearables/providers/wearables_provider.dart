@@ -1,9 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
+import '../../../core/providers/shared_preferences_provider.dart';
 import '../services/health_service.dart';
 import '../services/health_sync_service.dart';
-import '../services/pedometer_service.dart';
 import '../services/steps_history_store.dart';
+import '../steps/step_service.dart';
+import '../steps/step_state.dart';
+import '../steps/step_store.dart';
+import '../steps/step_tracker.dart';
+
+export '../steps/step_state.dart'
+    show StepConfig, kDefaultStepGoal, kMaxStepGoal, kMinStepGoal;
 
 /// Whether the player has granted Apple Health / Health Connect permissions
 /// this session. Set by the connect screen the moment access is confirmed;
@@ -21,86 +29,79 @@ final heartRateProvider = FutureProvider<int?>((ref) async {
   return healthService.getLatestHeartRate();
 });
 
-/// Today's steps — LIVE.
+/// Today's steps — LIVE, and right.
 ///
-/// A StreamProvider, not a FutureProvider. That single word is what was wrong:
-/// a FutureProvider computes once and caches the answer for the life of the
-/// provider, so the screen showed whatever the sensor happened to say the first
-/// time it was opened and then never moved again. Walking did nothing.
-/// Reopening the screen did nothing either — the cache outlives the route.
+/// All the work is in StepTracker (steps/step_tracker.dart): on Android it
+/// shows what the background counter sends the instant it sends it (or
+/// listens to the sensor itself when that is switched off); on iPhone it is
+/// "steps since midnight" straight from the motion chip. Either way the
+/// figure includes the hours the app was closed, and Apple Health / Health
+/// Connect lift it when a watch counted more.
 ///
-/// Health FIRST, then the sensor: a watch counts steps taken while the phone
-/// sits on a desk, and Apple Health already aggregates the iPhone's own sensor.
-/// But Health is a one-shot read, so once it has answered, this keeps listening
-/// to the phone's pedometer and emits whenever it ticks.
-///
-/// HIGHEST WINS, not latest. Both sources are running totals for the same day,
-/// so a smaller number arriving later means one of them lost data — not that
-/// the player un-walked. Latest-wins would let the counter visibly jump
-/// backwards.
-final stepsProvider = StreamProvider<int>((ref) async* {
-  var best = 0;
-  var bestDay = StepsHistoryStore.dayKey(DateTime.now());
-
-  try {
-    best = await healthService.getTodaySteps();
-  } catch (_) {
-    // Health unavailable is not an error worth failing the whole stream over;
-    // the sensor below is the fallback that exists precisely for this.
-  }
-
-  // What this phone already counted today. The provider is restarted when
-  // the app comes back to the foreground (to pick up new watch steps); for
-  // a player whose steps exist ONLY on the phone sensor, starting from the
-  // Health figure alone would show a smaller number until their next step.
-  final local = (await StepsHistoryStore.instance.read())[bestDay] ?? 0;
-  if (local > best) best = local;
-
-  if (best > 0) {
-    await StepsHistoryStore.instance.record(DateTime.now(), best);
-  }
-  // Emit immediately either way, so the UI leaves its loading state even on a
-  // phone that will not report a step until the player physically moves.
-  yield best;
-
-  // The sensor can emit once per FOOTFALL. Writing the history blob on each
-  // one would re-encode a year of daily rows to disk every step the player
-  // takes, so persistence is throttled. Nothing is lost by waiting: every
-  // value is a running total for today and the store keeps the highest, so
-  // one write a minute records exactly what a write per step would have.
-  var lastPersist = DateTime.now();
-  const persistEvery = Duration(seconds: 60);
-
-  await for (final fromSensor in PedometerService.instance.todayStepsStream()) {
-    // Past midnight the sensor starts again from 0. Without this the running
-    // maximum stayed on YESTERDAY's total, and the counter showed it as
-    // today's until the player out-walked their whole previous day.
-    final today = StepsHistoryStore.dayKey(DateTime.now());
-    if (today != bestDay) {
-      bestDay = today;
-      best = 0;
-    }
-    if (fromSensor <= best) continue;
-    best = fromSensor;
-
-    // The SCREEN updates on every tick — only the disk write is throttled.
-    yield best;
-
-    final now = DateTime.now();
-    if (now.difference(lastPersist) >= persistEvery) {
-      lastPersist = now;
-      await StepsHistoryStore.instance.record(now, best);
-    }
-  }
+/// It replaced a version that set "today starts here" at the first reading
+/// after the app was opened — so every step before that was lost, which is
+/// why the steps screen could sit on 0 at the end of a day of walking.
+final stepsProvider = StreamProvider<int>((ref) {
+  return StepTracker.instance.watchToday();
 });
 
-/// The step goal every ratio and ring on the screen is measured against.
-///
-/// 10,000 is a convention, not a clinical threshold — it comes from a 1960s
-/// Japanese pedometer's brand name. It is kept because it is the number
-/// players already expect, and it lives here so the radar axis and the detail
-/// ring cannot drift apart.
-const int kDailyStepGoal = 10000;
+/// Kept for code that needs a default before settings load.
+const int kDailyStepGoal = kDefaultStepGoal;
+
+/// The player's step settings: goal, background counting, walking alerts.
+final stepConfigProvider = NotifierProvider<StepConfigNotifier, StepConfig>(
+  StepConfigNotifier.new,
+);
+
+class StepConfigNotifier extends Notifier<StepConfig> {
+  @override
+  StepConfig build() =>
+      StepStore.configFrom(ref.read(sharedPreferencesProvider));
+
+  Future<void> _apply(StepConfig next) async {
+    state = next;
+    await StepStore.saveConfig(next);
+    // The background counter re-reads its settings (goal on the ongoing
+    // notification, alerts on/off) the moment they change.
+    StepBackground.send(<String, Object>{'cmd': 'config'});
+  }
+
+  Future<void> setGoal(int goal) =>
+      _apply(state.copyWith(goal: goal.clamp(kMinStepGoal, kMaxStepGoal)));
+
+  Future<void> setAlerts(bool on) => _apply(state.copyWith(alerts: on));
+
+  /// Keeps the background counter's language in step with the app's.
+  Future<void> setLang(String code) async {
+    final lang = code == 'en' ? 'en' : 'ar';
+    if (lang != state.lang) await _apply(state.copyWith(lang: lang));
+  }
+
+  /// Turns counting-with-the-app-closed on or off. Returns whether it is
+  /// running afterwards.
+  Future<bool> setBackground(bool on) async {
+    await _apply(state.copyWith(background: on));
+    if (!on) {
+      await StepBackground.stop();
+      ref.invalidate(stepsProvider);
+      return false;
+    }
+    await StepTracker.instance.ensureBackground();
+    ref.invalidate(stepsProvider);
+    return StepBackground.isRunning();
+  }
+}
+
+/// The daily step goal every ring, bar and ratio is measured against.
+final stepGoalProvider = Provider<int>((ref) {
+  return ref.watch(stepConfigProvider).goal;
+});
+
+/// Whether the background counter is running right now.
+final stepBackgroundRunningProvider = FutureProvider<bool>((ref) {
+  ref.watch(stepConfigProvider);
+  return StepBackground.isRunning();
+});
 
 /// Steps per day over the last [days] days, newest last.
 ///

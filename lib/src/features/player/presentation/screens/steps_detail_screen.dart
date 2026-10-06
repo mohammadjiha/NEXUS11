@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -63,6 +64,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     final steps = stepsAsync.asData?.value ?? 0;
     final metrics = ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
     final watchKcal = ref.watch(activeEnergyProvider).asData?.value ?? 0;
+    final goal = ref.watch(stepGoalProvider);
+    final cfg = ref.watch(stepConfigProvider);
 
     final estimate = _StepEstimate.from(
       steps: steps,
@@ -88,15 +91,17 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _ring(steps),
+                      _ring(steps, goal),
                       SizedBox(height: 3.h),
-                      _headline(steps, stepsAsync.isLoading),
+                      _headline(steps, stepsAsync.isLoading, goal),
                       SizedBox(height: 3.h),
                       _tiles(estimate, watchKcal),
                       SizedBox(height: 1.6.h),
                       _estimateNote(estimate, watchKcal),
                       SizedBox(height: 3.h),
-                      _statsCard(steps),
+                      _settingsCard(context, cfg),
+                      SizedBox(height: 3.h),
+                      _statsCard(steps, goal),
                     ],
                   ),
                 ),
@@ -143,8 +148,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               ),
             ),
           ),
-          // Balances the back button so the title stays centred. The reference
-          // puts a settings gear here; there is nothing for it to open.
+          // Balances the back button so the title stays centred. The goal
+          // and the counting switches live in a card on the page itself.
           SizedBox(width: 11.w),
         ],
       ),
@@ -153,8 +158,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
 
   // ── Ring ────────────────────────────────────────────────────────────────────
 
-  Widget _ring(int steps) {
-    final progress = (steps / kDailyStepGoal).clamp(0.0, 1.0).toDouble();
+  Widget _ring(int steps, int goal) {
+    final progress = (steps / goal).clamp(0.0, 1.0).toDouble();
 
     return Center(
       child: SizedBox(
@@ -173,7 +178,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 // over target instead of looking identical to exactly 10,000.
                 overflow: NexusPalette.ink,
                 overflowProgress:
-                    ((steps - kDailyStepGoal) / kDailyStepGoal).clamp(0.0, 1.0),
+                    ((steps - goal) / goal).clamp(0.0, 1.0),
                 strokeWidth: 5.w,
               ),
             ),
@@ -199,8 +204,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
 
   // ── Headline ────────────────────────────────────────────────────────────────
 
-  Widget _headline(int steps, bool loading) {
-    final pct = ((steps / kDailyStepGoal) * 100).round();
+  Widget _headline(int steps, bool loading, int goal) {
+    final pct = ((steps / goal) * 100).round();
 
     return Column(
       children: [
@@ -222,8 +227,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         Text(
           steps > 0
               ? L.t(
-                  '$pct% of your ${_grouped(kDailyStepGoal)} step goal',
-                  '$pct% من هدفك ${_grouped(kDailyStepGoal)} خطوة',
+                  '$pct% of your ${_grouped(goal)} step goal',
+                  '$pct% من هدفك ${_grouped(goal)} خطوة',
                 )
               : L.t('total steps', 'إجمالي الخطوات'),
           textAlign: TextAlign.center,
@@ -369,9 +374,298 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     );
   }
 
+  // ── Settings: goal, background counting, alerts ─────────────────────────────
+
+  Widget _settingsCard(BuildContext context, StepConfig cfg) {
+    final notifier = ref.read(stepConfigProvider.notifier);
+
+    Widget divider() =>
+        const Divider(height: 1, thickness: 0.6, color: kMdLine);
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(5.w),
+        border: Border.all(color: kMdLine, width: 0.8),
+      ),
+      child: Column(
+        children: [
+          _settingRow(
+            icon: Icons.flag_rounded,
+            title: L.t('Daily goal', 'هدفك اليومي'),
+            subtitle: L.t(
+              '${_grouped(cfg.goal)} steps',
+              '${_grouped(cfg.goal)} خطوة',
+            ),
+            trailing: Text(
+              L.t('Change', 'تعديل'),
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w800,
+                color: Ax.orangeText,
+              ),
+            ),
+            onTap: () => _pickGoal(context, cfg.goal),
+          ),
+          divider(),
+          _settingRow(
+            icon: Icons.notifications_active_rounded,
+            title: L.t('Count with the app closed', 'العدّ والتطبيق مسكّر'),
+            subtitle: Platform.isAndroid
+                ? L.t(
+                    'An ongoing notification shows your steps live',
+                    'إشعار ثابت بيبيّن خطواتك لحظة بلحظة',
+                  )
+                : L.t(
+                    'Your iPhone counts on its own; we check in the background',
+                    'الآيفون بيعدّ لحاله، ونحنا منتابع بالخلفية',
+                  ),
+            trailing: Switch.adaptive(
+              value: cfg.background,
+              activeTrackColor: kBrandOrange,
+              onChanged: (on) async {
+                final running = await notifier.setBackground(on);
+                if (on && !running && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        L.t(
+                          'Allow "Physical activity" and notifications for Nexus in settings, then try again.',
+                          'اسمح لنكسس بـ«النشاط البدني» والإشعارات من الإعدادات وجرّب مرة ثانية.',
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+          divider(),
+          _settingRow(
+            icon: Icons.campaign_rounded,
+            title: L.t('Walking alerts', 'تنبيهات المشي'),
+            subtitle: L.t(
+              'Halfway, goal reached, 8 pm reminder, sitting too long',
+              'نص الطريق، وصلت هدفك، تذكير ٨ المسا، قاعد كتير',
+            ),
+            trailing: Switch.adaptive(
+              value: cfg.alerts,
+              activeTrackColor: kBrandOrange,
+              onChanged: (on) => notifier.setAlerts(on),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _settingRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Widget trailing,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 1.4.h),
+        child: Row(
+          children: [
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: BoxDecoration(
+                color: kMdFill,
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 15.sp, color: kMdInk),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: kMdInk,
+                    ),
+                  ),
+                  SizedBox(height: 0.2.h),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w500,
+                      color: kMdMuted,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 2.w),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Bottom sheet: common goals as chips, plus −/+ in steps of 500.
+  Future<void> _pickGoal(BuildContext context, int current) async {
+    const presets = [5000, 6000, 7500, 8000, 10000, 12000, 15000, 20000];
+    var value = current;
+
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          void bump(int by) => setSheet(
+            () => value = (value + by).clamp(kMinStepGoal, kMaxStepGoal),
+          );
+
+          Widget round(IconData icon, VoidCallback onTap) => Pressable(
+            onTap: onTap,
+            child: Container(
+              width: 12.w,
+              height: 12.w,
+              decoration: const BoxDecoration(
+                color: kMdFill,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 18.sp, color: kMdInk),
+            ),
+          );
+
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 2.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    L.t('Your daily step goal', 'هدفك اليومي للخطوات'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      color: kMdInk,
+                    ),
+                  ),
+                  SizedBox(height: 2.4.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      round(Icons.remove_rounded, () => bump(-500)),
+                      SizedBox(width: 6.w),
+                      Text(
+                        _grouped(value),
+                        style: TextStyle(
+                          fontSize: 30.sp,
+                          fontWeight: FontWeight.w900,
+                          color: kMdInk,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      round(Icons.add_rounded, () => bump(500)),
+                    ],
+                  ),
+                  SizedBox(height: 2.4.h),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 2.w,
+                    runSpacing: 1.h,
+                    children: [
+                      for (final p in presets)
+                        Pressable(
+                          onTap: () => setSheet(() => value = p),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 3.6.w,
+                              vertical: 1.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: value == p ? kMdInk : kMdFill,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              _grouped(p),
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: value == p ? Colors.white : kMdInk,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 1.6.h),
+                  Text(
+                    L.t(
+                      'Not sure? 7,000–10,000 a day is a solid target for most adults.',
+                      'مش متأكد؟ ٧٬٠٠٠ – ١٠٬٠٠٠ خطوة باليوم هدف ممتاز لأغلب الناس.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      color: kMdMuted,
+                      height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: 2.4.h),
+                  SizedBox(
+                    height: 6.4.h,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(ctx).pop(value),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kBrandOrange,
+                        foregroundColor: Ax.onOrange,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                      child: Text(
+                        L.t('Save goal', 'احفظ الهدف'),
+                        style: TextStyle(
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    if (!mounted) return;
+    if (picked != null && picked != current) {
+      await ref.read(stepConfigProvider.notifier).setGoal(picked);
+    }
+  }
+
   // ── Stats ───────────────────────────────────────────────────────────────────
 
-  Widget _statsCard(int liveSteps) {
+  Widget _statsCard(int liveSteps, int goal) {
     final historyAsync = ref.watch(stepsHistoryProvider(_days));
 
     return Container(
@@ -408,7 +702,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 ),
               ),
             ),
-            data: (history) => _chart(history, liveSteps),
+            data: (history) => _chart(history, liveSteps, goal),
           ),
         ],
       ),
@@ -459,12 +753,12 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     );
   }
 
-  Widget _chart(Map<String, int> rawHistory, int liveSteps) {
+  Widget _chart(Map<String, int> rawHistory, int liveSteps, int goal) {
     final now = DateTime.now();
 
     // Today's bar comes from the LIVE count, not from the stored history.
     //
-    // The store is written at most once a minute (see stepsProvider), so
+    // The store is written every 20 seconds at most (see StepTracker), so
     // without this the chart's last bar would visibly lag the big number
     // above it — two figures for the same day, disagreeing on screen.
     final history = Map<String, int>.from(rawHistory);
@@ -499,7 +793,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       children: [
         SizedBox(
           height: 18.h,
-          child: _StepBars(bars: bars, goal: kDailyStepGoal),
+          child: _StepBars(bars: bars, goal: goal),
         ),
         SizedBox(height: 2.h),
         Row(

@@ -35,23 +35,27 @@ class StepsHistoryStore {
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
-  Map<String, int>? _cache;
-
+  // No in-memory cache, and a reload() before every read: the background
+  // step service writes this from its own isolate, and a cached copy here
+  // would both hide its days from the chart and overwrite them on the next
+  // write. The blob is a few kilobytes; reading it fresh is cheap.
   Future<Map<String, int>> read() async {
-    if (_cache != null) return _cache!;
     try {
       final prefs = await SharedPreferences.getInstance();
+      try {
+        await prefs.reload();
+      } catch (_) {}
       final raw = prefs.getString(_kKey);
-      if (raw == null) return _cache = <String, int>{};
+      if (raw == null) return <String, int>{};
 
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return _cache = decoded.map(
+      return decoded.map(
         (k, v) => MapEntry(k, (v as num).toInt()),
       );
     } catch (e) {
       // A corrupt blob is not worth crashing a chart over.
       debugPrint('StepsHistoryStore: could not read history: $e');
-      return _cache = <String, int>{};
+      return <String, int>{};
     }
   }
 
@@ -61,11 +65,13 @@ class StepsHistoryStore {
   /// grow through the day, so a smaller number arriving later means the source
   /// changed or lost data — not that the player un-walked. Last-wins would let
   /// one bad read at 11pm erase a real day.
-  Future<void> record(DateTime day, int steps) async {
+  Future<void> record(DateTime day, int steps) => recordKey(dayKey(day), steps);
+
+  /// [record] for a day already given as its 'YYYY-MM-DD' key.
+  Future<void> recordKey(String key, int steps) async {
     if (steps <= 0) return;
 
     final history = Map<String, int>.from(await read());
-    final key = dayKey(day);
     final existing = history[key] ?? 0;
     if (steps <= existing) return;
 
@@ -79,7 +85,6 @@ class StepsHistoryStore {
       }
     }
 
-    _cache = history;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kKey, jsonEncode(history));

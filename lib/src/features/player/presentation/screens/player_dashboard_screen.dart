@@ -42,13 +42,15 @@ import '../../../../features/smart_workout/providers/split_setup_provider.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../../features/wearables/providers/wearables_provider.dart'
-    show WearableRefresh;
+    show WearableRefresh, stepConfigProvider, stepGoalProvider, stepsProvider;
 import '../../../../features/wearables/services/health_sync_service.dart';
+import '../../../../features/wearables/steps/step_tracker.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
+import 'steps_detail_screen.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../spotter/auto_attendance.dart';
 
@@ -272,6 +274,17 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     }
   }
 
+  /// Starts the background step counter (if the player has it on) and keeps
+  /// its notification language in step with the app's. When it starts just
+  /// now, the live steps figure switches over to it.
+  Future<void> _bootSteps() async {
+    try {
+      await ref.read(stepConfigProvider.notifier).setLang(L.isAr ? 'ar' : 'en');
+      final started = await StepTracker.instance.ensureBackground();
+      if (started && mounted) ref.invalidate(stepsProvider);
+    } catch (_) {}
+  }
+
   /// Watch data: push a fresh snapshot for the coach and re-read the numbers
   /// on screen. A no-op unless a watch is linked, and throttled inside
   /// syncIfDue, so resuming the app ten times a minute costs nothing.
@@ -298,6 +311,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _attendanceSighting();
       if (mounted) _refreshWatch();
+      if (mounted) _bootSteps();
     });
     // AI Tracking daily auto-analysis: runs at most once per day (no-op if
     // today's analysis already exists) and fires a local alert notification
@@ -1206,6 +1220,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             ],
           ),
         ),
+        SizedBox(height: NxSpace.sm),
+
+        // ── Steps today — live ─────────────────────────────────────────────
+        // Its own widget, so a step only redraws this card, not the section.
+        const _StepsTodayCard(),
         SizedBox(height: NxSpace.sm),
 
         // ── Week total — one wide card ─────────────────────────────────────
@@ -2461,6 +2480,117 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 /// Values arrive oldest-first. The Y scale is the window's own min..max, not
 /// zero-based: body weight varies by a couple of kilos against a value near
 /// 80, so a zero-based axis would render every history as a flat line.
+/// Today's steps on the home page, updating as the player walks.
+class _StepsTodayCard extends ConsumerWidget {
+  const _StepsTodayCard();
+
+  static String _grouped(int n) {
+    final s = n.abs().toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+      buf.write(s[i]);
+    }
+    return buf.toString();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final steps = ref.watch(stepsProvider).asData?.value ?? 0;
+    final goal = ref.watch(stepGoalProvider);
+    final progress = goal > 0 ? (steps / goal).clamp(0.0, 1.0) : 0.0;
+    final reached = steps >= goal;
+    final left = goal - steps;
+
+    return Pressable(
+      scale: 0.98,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const StepsDetailScreen()),
+      ),
+      child: Container(
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: _cardDecoration,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 14.w,
+              height: 14.w,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: progress.toDouble(),
+                      strokeWidth: 5,
+                      backgroundColor: _kFill,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        kBrandOrange,
+                      ),
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                  Icon(
+                    Icons.directions_walk_rounded,
+                    size: NxIconSize.sm,
+                    color: _kInk,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: NxSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    L.t('Steps today', 'خطوات اليوم'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _label,
+                  ),
+                  SizedBox(height: NxSpace.xxs),
+                  Text.rich(
+                    TextSpan(
+                      text: _grouped(steps),
+                      style: _number,
+                      children: [
+                        TextSpan(text: ' / ${_grouped(goal)}', style: _unit),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: NxSpace.xxs),
+                  Text(
+                    reached
+                        ? L.t('Goal reached — nice work', 'وصلت هدفك — شغل نظيف')
+                        : L.t(
+                            '${_grouped(left)} to go',
+                            'باقيلك ${_grouped(left)} خطوة',
+                          ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _label.copyWith(
+                      color: reached ? _kOnline : _kMuted,
+                      fontWeight: reached ? NxType.strong : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: NxIconSize.xs * 0.8,
+              color: _kMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _WeightLinePainter extends CustomPainter {
   _WeightLinePainter({required this.values, required this.color});
 

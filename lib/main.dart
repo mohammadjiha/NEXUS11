@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -144,6 +145,10 @@ void main() async {
   currentWeightUnit =
       sharedPrefs.getString('weight_unit') == 'lb' ? WeightUnit.lb : WeightUnit.kg;
   globalSharedPrefs = sharedPrefs;
+
+  // The channel the background step counter talks to the app through. Must
+  // exist before any screen listens for it.
+  FlutterForegroundTask.initCommunicationPort();
 
   runApp(
     ProviderScope(
