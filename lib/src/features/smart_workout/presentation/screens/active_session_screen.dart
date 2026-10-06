@@ -493,10 +493,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     //
     // Never done before, on the app's own plan: start from the plan's
     // cautious estimate (body weight × level × the lift) instead of 0, for
-    // the player to adjust. Only for generated routines (gen_*): elsewhere
-    // the stored weight can be a model default, not a real suggestion.
+    // the player to adjust. Only for generated routines (gen_*) and Quick Log
+    // (custom_*): elsewhere the stored weight can be a model default.
     final firstTime = lastWeight <= 0 &&
-        widget.routine.id.startsWith('gen_') &&
+        (widget.routine.id.startsWith('gen_') ||
+            // Quick Log: engine options, or a weight the player typed.
+            widget.routine.id.startsWith('custom_')) &&
         ex.weight > 0;
     // The step is the equipment's own: a stack moves 5 kg / 10 lb, a
     // dumbbell 2 kg / 5 lb, a bar 2.5 kg / 5 lb.

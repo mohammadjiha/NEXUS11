@@ -9,9 +9,7 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart';
-import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/routine_model.dart';
-import '../../providers/exercise_history_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
@@ -275,9 +273,13 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
         final routine = _routineLookup[id];
         if (routine != null && routine.category == mg) {
           combined.addAll(
-            routine.exercises.map(
-              (e) => e.muscleGroup != null ? e : e.copyWith(muscleGroup: mg),
-            ),
+            routine.exercises.map((e) {
+              var x = e.muscleGroup != null ? e : e.copyWith(muscleGroup: mg);
+              // A static fallback routine's weight is a model default, not a
+              // suggestion: start it from the player's own history instead.
+              if (!routine.id.startsWith('ql_')) x = x.copyWith(weight: 0);
+              return x;
+            }),
           );
         }
       }
@@ -322,8 +324,16 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     );
     if (selected == null || !mounted) return;
     final locale = _isAr ? 'ar' : 'en';
+    // Start the weight field from what the plan would suggest for this
+    // exercise (last session, or a cautious first weight), not a flat 20.
+    final suggested = WorkoutPlanEngine.suggestedWeight(
+      selected,
+      level: ref.read(splitSetupDataProvider).value?.experienceLevel ?? '',
+      profile: ref.read(trainingProfileProvider),
+    );
     final details = await _promptSetsRepsWeight(
       selected.localizedName(locale),
+      suggestedKg: suggested > 0 ? suggested : null,
     );
     if (details == null || !mounted) return;
     setState(() {
@@ -333,7 +343,11 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       );
       list.add(
         RoutineExercise(
-          name: selected.localizedName(locale),
+          // The library name, so the session links to the player's history,
+          // their weekly sets and their exclusions; the localized name is
+          // what they see.
+          name: selected.name,
+          displayName: selected.localizedName(locale),
           sets: details.sets,
           reps: details.reps,
           weight: details.weight,
@@ -348,7 +362,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     int index,
     RoutineExercise ex,
   ) async {
-    final details = await _promptSetsRepsWeight(ex.name, initial: ex);
+    final details = await _promptSetsRepsWeight(ex.shownName, initial: ex);
     if (details == null || !mounted) return;
     setState(() {
       _manualExercises[mg]![index] = ex.copyWith(
@@ -362,13 +376,14 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
   Future<_ExerciseInput?> _promptSetsRepsWeight(
     String exerciseName, {
     RoutineExercise? initial,
+    double? suggestedKg,
   }) {
     final setsCtrl = TextEditingController(text: '${initial?.sets ?? 3}');
     final repsCtrl = TextEditingController(text: initial?.reps ?? '10-12');
     // Typed in the lifter's unit, kept in kg (see weight_unit.dart).
     final unit = ref.read(weightUnitProvider);
     final weightCtrl = TextEditingController(
-      text: unit.show(initial?.weight ?? 20.0),
+      text: unit.show(initial?.weight ?? suggestedKg ?? 20.0),
     );
 
     return showModalBottomSheet<_ExerciseInput>(useSafeArea: true, 
@@ -853,17 +868,10 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     final msRoutines = ref.watch(msRoutinesProvider).value ?? const [];
     final catalog = catalogAsync.value;
 
-    // Personalize options by the player's InBody metrics + seed + lifting
-    // history (progressive overload).
-    final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
-    final metrics = ref.watch(bodyMetricsProvider).asData?.value;
-    final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
-    final history = {
-      for (final e in records.entries) e.key: e.value.weight,
-    };
-    final profile = metrics != null
-        ? TrainingProfile.fromMetrics(metrics, seed: uid.hashCode, history: history)
-        : TrainingProfile(seed: uid.hashCode, history: history);
+    // The same profile the player's plan uses: InBody metrics, lifting
+    // history (last session + best), the exercises they took out of their
+    // plan (pain, not at the gym) and the gym's hidden list.
+    final profile = ref.watch(trainingProfileProvider);
 
     if (_selectedMuscles.isEmpty) {
       return Padding(
@@ -1131,7 +1139,7 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    ex.name,
+                    ex.shownName,
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,

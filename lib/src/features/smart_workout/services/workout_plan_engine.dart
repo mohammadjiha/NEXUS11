@@ -1199,6 +1199,18 @@ class WorkoutPlanEngine {
     return max(2.5, rounded);
   }
 
+  /// The weight (kg) the plan would suggest for [ex] next time: one step up
+  /// after a session that hit every target, the same weight otherwise, or a
+  /// cautious first weight when it has never been logged. For screens that
+  /// add a single exercise by hand (Quick Log).
+  static double suggestedWeight(
+    ExerciseModel ex, {
+    required String level,
+    TrainingProfile profile = TrainingProfile.none,
+  }) =>
+      _progressiveWeight(ex, profile.history, true,
+          level: level, profile: profile);
+
   /// One step up for [equipment], in kg: a stack 5, a dumbbell 2, a bar 2.5.
   static double _stepKgFor(String equipment) {
     final eq = equipment.trim().toLowerCase();
@@ -1367,6 +1379,7 @@ class WorkoutPlanEngine {
     int? restOverride,
     int? setsOverride,
     Map<String, double> history = const {},
+    TrainingProfile profile = TrainingProfile.none,
   }) {
     if (pool.isEmpty) return const [];
     final maxVariants = (pool.length / perRoutine).floor().clamp(1, variants);
@@ -1390,7 +1403,10 @@ class WorkoutPlanEngine {
           ));
         } else {
           exercises.add(_toRoutineExercise(picks[k], level, goal,
-              focal: k == 0, muscle: label, history: history));
+              focal: k == 0,
+              muscle: label,
+              history: history,
+              profile: profile));
         }
       }
       out.add(RoutineModel(
@@ -1439,6 +1455,7 @@ class WorkoutPlanEngine {
           variants: variants,
           perRoutine: perRoutine,
           history: profile.history,
+          profile: profile,
         );
       case 'Cardio':
         final all = <ExerciseModel>[];
@@ -1524,7 +1541,7 @@ class WorkoutPlanEngine {
         used.add(pick.name);
         // Fat-loss style reps/rest regardless of the player's stated goal.
         exercises.add(_toRoutineExercise(pick, level, 'fat_loss',
-            focal: false, muscle: mg, history: history));
+            focal: false, muscle: mg, history: history, profile: avoid));
       }
       if (exercises.isEmpty) continue;
       out.add(RoutineModel(
