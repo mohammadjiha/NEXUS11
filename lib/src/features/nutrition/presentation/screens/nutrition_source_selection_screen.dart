@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -41,8 +43,32 @@ class _NutritionSourceSelectionScreenState
     widget.navigatorKey.currentState!.pushNamed(path);
   }
 
-  void _applyPlan() {
-    final path = _routes[_selected];
+  /// The AI coach plan is PRO: unlocked per player or for a whole gym by the
+  /// super admin (see proFeatureProvider).
+  bool get _aiOpen => ref.read(proFeatureProvider(ProFeature.aiCoachPlan));
+
+  /// What is actually selected. 'ai' is the default, but a player without
+  /// the plan can't be left on it — they would tap "continue" into a lock.
+  String _effectiveSelection(bool aiOpen, bool hasCoach) {
+    if (_selected == 'ai' && !aiOpen) return hasCoach ? 'coach' : 'build';
+    return _selected;
+  }
+
+  Future<void> _applyPlan() async {
+    final hasCoach = (ref
+                .read(currentUserModelProvider)
+                .asData
+                ?.value
+                ?.assignedCoachName ??
+            '')
+        .trim()
+        .isNotEmpty;
+    final selected = _effectiveSelection(_aiOpen, hasCoach);
+    if (selected == 'ai' && !_aiOpen) {
+      await ProLockSheet.show(context, ProFeature.aiCoachPlan);
+      return;
+    }
+    final path = _routes[selected];
     if (path != null) _navigate(path);
   }
 
@@ -55,7 +81,10 @@ class _NutritionSourceSelectionScreenState
         ? '${L.t('By Coach ', 'من المدرب ')}$coachName'
         : L.t('From your assigned coach', 'من مدرّبك المعتمد');
 
-    final selectedName = switch (_selected) {
+    final aiOpen = ref.watch(proFeatureProvider(ProFeature.aiCoachPlan));
+    final selection = _effectiveSelection(aiOpen, coachName.isNotEmpty);
+
+    final selectedName = switch (selection) {
       'coach' => 'coach_plan'.tr(context),
       'build' => 'build_my_own'.tr(context),
       _ => 'ai_coach_plan'.tr(context),
@@ -100,7 +129,7 @@ class _NutritionSourceSelectionScreenState
                           ),
                           first: true,
                         ),
-                        _buildFeaturedCard(context),
+                        _buildFeaturedCard(context, selection, aiOpen),
                         SizedBox(height: NxSpace.sm),
                         IntrinsicHeight(
                           child: Row(
@@ -108,6 +137,7 @@ class _NutritionSourceSelectionScreenState
                             children: [
                               Expanded(
                                 child: _buildOptionCard(
+                                  selection: selection,
                                   source: 'coach',
                                   icon: const AppIcon(
                                     AppIcons.coachPlan,
@@ -121,6 +151,7 @@ class _NutritionSourceSelectionScreenState
                               SizedBox(width: NxSpace.sm),
                               Expanded(
                                 child: _buildOptionCard(
+                                  selection: selection,
                                   source: 'build',
                                   icon: const AppIcon(
                                     AppIcons.customPlan,
@@ -407,13 +438,19 @@ class _NutritionSourceSelectionScreenState
         : null,
   );
 
-  // Featured AI card — the recommendation, and a full-width row.
-  Widget _buildFeaturedCard(BuildContext context) {
-    final selected = _selected == 'ai';
+  // Featured AI card — the recommendation, and a full-width row. PRO: when
+  // the player does not have it, the card shows a PRO lock instead of the
+  // radio, and tapping it explains how to get it rather than selecting it.
+  Widget _buildFeaturedCard(BuildContext context, String selection, bool open) {
+    final selected = open && selection == 'ai';
     return Pressable(
       scale: 0.98,
       onTap: () {
         HapticFeedback.selectionClick();
+        if (!open) {
+          ProLockSheet.show(context, ProFeature.aiCoachPlan);
+          return;
+        }
         setState(() => _selected = 'ai');
       },
       child: AnimatedContainer(
@@ -435,7 +472,9 @@ class _NutritionSourceSelectionScreenState
                   // The recommendation is a label ABOVE the title, not a pill
                   // competing with the radio for the same corner.
                   Text(
-                    L.t('RECOMMENDED', 'موصى به'),
+                    open
+                        ? L.t('RECOMMENDED', 'موصى به')
+                        : L.t('PRO · ask to unlock', 'PRO · اطلب تفعيلها'),
                     style: NxType.caption.copyWith(
                       fontWeight: NxType.strong,
                       color: Ax.orangeText,
@@ -476,12 +515,36 @@ class _NutritionSourceSelectionScreenState
               ),
             ),
             SizedBox(width: NxSpace.xs),
-            _radio(selected),
+            open ? _radio(selected) : _proBadge(),
           ],
         ),
       ),
     );
   }
+
+  /// Where the radio would be, for a plan the player hasn't unlocked.
+  Widget _proBadge() => Container(
+    padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
+    decoration: BoxDecoration(
+      color: Ax.ink,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.lock_rounded, size: 11.sp, color: Ax.orange),
+        SizedBox(width: 1.w),
+        Text(
+          'PRO',
+          style: NxType.caption.copyWith(
+            fontWeight: NxType.strong,
+            color: Colors.white,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _macroDot(String label, Color dot) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -504,12 +567,13 @@ class _NutritionSourceSelectionScreenState
 
   // Option card (vertical): icon tile, title, subtitle, the same radio.
   Widget _buildOptionCard({
+    required String selection,
     required String source,
     required Widget icon,
     required String title,
     required String subtitle,
   }) {
-    final selected = _selected == source;
+    final selected = selection == source;
     return Pressable(
       scale: 0.98,
       onTap: () {

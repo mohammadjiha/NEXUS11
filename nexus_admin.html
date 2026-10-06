@@ -2415,6 +2415,10 @@ function renderUsers() {
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proFoodScan===true?'var(--green)':'var(--text2)'}">
             ${x.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
           </button>
+          <button onclick="toggleProFeature('${x.uid}','proAiCoachPlan',${x.proAiCoachPlan===true})" title="خطة المدرب الذكي (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proAiCoachPlan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proAiCoachPlan===true?'var(--green)':'var(--text2)'}">
+            ${x.proAiCoachPlan===true?'🤖 ✓':'🤖 ✗'}
+          </button>
           <button onclick="toggleUserAds('${x.uid}',${x.adsDisabled===true})" title="إظهار/إيقاف الإعلانات لهذا المستخدم"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${x.adsDisabled===true?'var(--red)':'var(--text2)'}">
             ${x.adsDisabled===true?'🚫 إعلانات':'📺 إعلانات'}
@@ -4049,6 +4053,7 @@ async function toggleUser(uid, currentlyActive) {
 const PRO_FIELDS = {
   proFormCheck: {label:'تحليل الأداء بالكاميرا', icon:'🏋️'},
   proFoodScan:  {label:'تصوير الأكل وحساب السعرات', icon:'🍽️'},
+  proAiCoachPlan: {label:'خطة المدرب الذكي', icon:'🤖'},
 };
 
 async function toggleProFeature(uid, field, currentlyOn) {
@@ -4465,6 +4470,11 @@ function renderGyms() {
             title="تصوير الأكل للنادي كله (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proFoodScan===true?'var(--green)':'var(--text2)'}">
             ${g.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
+          </button>
+          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proAiCoachPlan',${g.proAiCoachPlan===true})"
+            title="خطة المدرب الذكي للنادي كله (Pro)"
+            style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proAiCoachPlan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proAiCoachPlan===true?'var(--green)':'var(--text2)'}">
+            ${g.proAiCoachPlan===true?'🤖 ✓':'🤖 ✗'}
           </button>
           <button onclick="event.stopPropagation();toggleGymAds('${gid}',${g.adsDisabled===true})"
             title="إيقاف/إرجاع الإعلانات لكل أعضاء هذا النادي"

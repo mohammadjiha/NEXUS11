@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
 import 'ai_coach_plan_screen.dart';
@@ -72,7 +74,11 @@ class _NutritionFlowCoordinatorState extends ConsumerState<NutritionFlowCoordina
             }
             break;
           case '/ai_coach':
-            page = AiCoachPlanScreen(navigatorKey: _navigatorKey);
+            // PRO. Gated HERE, not only on the selection card: the tab
+            // reopens the last flow the player used, so someone who had
+            // the AI plan before it became PRO (or whose access was turned
+            // off) would otherwise land straight in it.
+            page = _AiCoachGate(navigatorKey: _navigatorKey);
             break;
           case '/coach_plan':
             page = CoachPlanScreen(navigatorKey: _navigatorKey);
@@ -120,5 +126,26 @@ class _NutritionFlowCoordinatorState extends ConsumerState<NutritionFlowCoordina
         );
       },
     );
+  }
+}
+
+/// The AI coach plan for players who have it; the plan picker (where the
+/// card shows a PRO lock) for everyone else.
+class _AiCoachGate extends ConsumerWidget {
+  const _AiCoachGate({required this.navigatorKey});
+
+  final GlobalKey<NavigatorState> navigatorKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // While the profile is still loading the answer is "not yet known" —
+    // wait for it rather than flash the picker at someone who has it.
+    if (ref.watch(currentUserModelProvider).isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (ref.watch(proFeatureProvider(ProFeature.aiCoachPlan))) {
+      return AiCoachPlanScreen(navigatorKey: navigatorKey);
+    }
+    return NutritionSourceSelectionScreen(navigatorKey: navigatorKey);
   }
 }

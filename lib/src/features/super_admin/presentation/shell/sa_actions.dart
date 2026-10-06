@@ -59,7 +59,10 @@ class SaActions {
   /// pending request for it approved.
   static Future<void> setFlag(String uid, String field, bool value) async {
     await update(uid, {field: value});
-    if (value && (field == 'proFoodScan' || field == 'proFormCheck')) {
+    if (value &&
+        (field == 'proFoodScan' ||
+            field == 'proFormCheck' ||
+            field == 'proAiCoachPlan')) {
       final req = _db.collection('proRequests').doc('${uid}_$field');
       final s = await req.get();
       if (s.exists) {

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/auth_repository.dart';
 
-/// The two paid features, and the one place that decides whether a player has
+/// The paid features, and the one place that decides whether a player has
 /// them.
 ///
 /// WHY THIS IS A PROVIDER AND NOT A CHECK IN EACH SCREEN
@@ -22,6 +22,9 @@ enum ProFeature {
 
   /// Record yourself lifting, get the movement scored.
   formCheck,
+
+  /// The AI coach's daily meal plan in the nutrition tab.
+  aiCoachPlan,
 }
 
 extension ProFeatureFields on ProFeature {
@@ -29,6 +32,7 @@ extension ProFeatureFields on ProFeature {
   String get field => switch (this) {
         ProFeature.foodScan => 'proFoodScan',
         ProFeature.formCheck => 'proFormCheck',
+        ProFeature.aiCoachPlan => 'proAiCoachPlan',
       };
 
   String labelFor(bool isAr) => switch (this) {
@@ -36,6 +40,8 @@ extension ProFeatureFields on ProFeature {
           isAr ? 'تصوير الأكل وحساب السعرات' : 'AI Food Scan',
         ProFeature.formCheck =>
           isAr ? 'تحليل أدائك بالكاميرا' : 'AI Form Check',
+        ProFeature.aiCoachPlan =>
+          isAr ? 'خطة المدرب الذكي' : 'AI Coach Plan',
       };
 }
 
@@ -66,6 +72,7 @@ final proFeatureProvider = Provider.family<bool, ProFeature>((ref, feature) {
   final perPlayer = switch (feature) {
     ProFeature.foodScan => user.proFoodScan,
     ProFeature.formCheck => user.proFormCheck,
+    ProFeature.aiCoachPlan => user.proAiCoachPlan,
   };
   if (perPlayer) return true;
 

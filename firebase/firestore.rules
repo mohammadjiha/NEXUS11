@@ -419,8 +419,9 @@ service cloud.firestore {
       // The null guards keep create and delete behaving exactly as before:
       // `resource` is null on create and `request.resource` is null on delete,
       // and reading .data off either would error, which reads as a denial.
-      // proFoodScan / proFormCheck are excluded for the same reason as
-      // adsDisabled: they are the gym-wide unlock for the two paid features,
+      // proFoodScan / proFormCheck / proAiCoachPlan are excluded for the same
+      // reason as adsDisabled: they are the gym-wide unlock for the paid
+      // features,
       // and an owner who can flip them will, which gives the whole gym for
       // free what the super admin sells. Super admin still passes via the
       // isSuperAdmin() branch above.
@@ -428,7 +429,8 @@ service cloud.firestore {
         (request.resource == null || resource == null ||
          !request.resource.data.diff(resource.data)
             .affectedKeys().hasAny(['adsDisabled',
-                                    'proFoodScan', 'proFormCheck']));
+                                    'proFoodScan', 'proFormCheck',
+                                    'proAiCoachPlan']));
 
       // Owner PII (email, etc.) — NEVER put these on the parent /gyms doc,
       // which is publicly listable above. Super admin only; nothing in the
@@ -676,6 +678,13 @@ service cloud.firestore {
     // phone2FAPending is self-writable for the same pre-existing, documented
     // reason as before (see the update rule below) — both arming and
     // clearing it happen client-side with no Cloud Function step today.
+    // Per-player PRO unlocks. Only the super admin writes them (it passes via
+    // isSuperAdmin()); a gym admin or coach who could set them would hand
+    // their members the paid features for free.
+    function proUserFields() {
+      return ['proFoodScan', 'proFormCheck', 'proAiCoachPlan'];
+    }
+
     function selfEditableFields() {
       return [
         'updatedAt',
@@ -1234,10 +1243,13 @@ service cloud.firestore {
         request.resource.data.role in ['player', 'coach'] &&
         request.resource.data.gymId == currentUserGymId();
 
-      // Full update (subscription, role, status, everything).
+      // Full update (subscription, role, status, everything) — except the
+      // PRO unlocks, which only the super admin sells and switches on.
       allow update: if canAdminGym() &&
         isSameGym(resource.data.gymId) &&
-        request.resource.data.gymId == resource.data.gymId;
+        request.resource.data.gymId == resource.data.gymId &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(proUserFields());
 
       // Delete any member of their gym.
       allow delete: if canAdminGym() && isSameGym(resource.data.gymId);
@@ -1254,7 +1266,9 @@ service cloud.firestore {
       allow update: if canManageGym() &&
         isSameGym(resource.data.gymId) &&
         resource.data.role == 'player' &&
-        request.resource.data.gymId == resource.data.gymId;
+        request.resource.data.gymId == resource.data.gymId &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(proUserFields());
 
       allow delete: if canManageGym() &&
         isSameGym(resource.data.gymId) &&

@@ -144,6 +144,22 @@ Expanded(child: CustomScrollView(
                   (v) => _run(() => SaActions.updateGym(_id, {'adsDisabled': v}))),
             ]),
 
+            // Gym-wide PRO: one switch opens the feature for every member,
+            // instead of turning it on player by player. A player also has
+            // it if their own switch is on (see proFeatureProvider).
+            const SaSectionTitle('ميزات PRO للنادي كامل'),
+            SaCard(children: [
+              _switch('خطة المدرب الذكي', 'لكل لاعبين النادي',
+                  g['proAiCoachPlan'] == true,
+                  (v) => _run(() => SaActions.updateGym(_id, {'proAiCoachPlan': v}))),
+              _switch('ماسح الطعام', 'لكل لاعبين النادي',
+                  g['proFoodScan'] == true,
+                  (v) => _run(() => SaActions.updateGym(_id, {'proFoodScan': v}))),
+              _switch('فاحص الأداء', 'لكل لاعبين النادي',
+                  g['proFormCheck'] == true,
+                  (v) => _run(() => SaActions.updateGym(_id, {'proFormCheck': v}))),
+            ]),
+
             const SaSectionTitle('أدوات'),
             SaCard(children: [
               SaTile(

@@ -134,7 +134,9 @@ SaHero(
           child: Wrap(spacing: 2.w, runSpacing: 0.8.h, children: [
             if (!active) const SaPill('موقوف', color: Colors.white),
             if (frozen) const SaPill('مجمّد', color: Colors.white),
-            if (u['proFoodScan'] == true || u['proFormCheck'] == true)
+            if (u['proFoodScan'] == true ||
+                u['proFormCheck'] == true ||
+                u['proAiCoachPlan'] == true)
               const SaPill('PRO', color: Ax.orange),
             if ((u['email'] as String? ?? '').isNotEmpty)
               SaPill('⁦${u['email']}⁩', color: Ax.onHeroMuted),
@@ -258,6 +260,9 @@ Expanded(child: ListView(
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proFoodScan', v))),
                 _switch('فاحص الأداء (PRO)', null, u['proFormCheck'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proFormCheck', v))),
+                _switch('خطة المدرب الذكي (PRO)', 'خطة الأكل اليومية بالتغذية',
+                    u['proAiCoachPlan'] == true,
+                    (v) => _run(context, () => SaActions.setFlag(uid, 'proAiCoachPlan', v))),
                 _switch('إيقاف الإعلانات', null, u['adsDisabled'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'adsDisabled', v))),
               ]),

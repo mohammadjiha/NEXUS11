@@ -158,7 +158,10 @@ class _HomeTab extends ConsumerWidget {
       return d != null && d.isAfter(now);
     }).length;
     final pro = users
-        .where((u) => u['proFoodScan'] == true || u['proFormCheck'] == true)
+        .where((u) =>
+            u['proFoodScan'] == true ||
+            u['proFormCheck'] == true ||
+            u['proAiCoachPlan'] == true)
         .length;
     final frozen = users.where((u) => u['isFrozen'] == true).length;
 
@@ -411,7 +414,11 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
       case 'frozen':
         if (u['isFrozen'] != true) return false;
       case 'pro':
-        if (u['proFoodScan'] != true && u['proFormCheck'] != true) return false;
+        if (u['proFoodScan'] != true &&
+            u['proFormCheck'] != true &&
+            u['proAiCoachPlan'] != true) {
+          return false;
+        }
     }
     if (_q.isEmpty) return true;
     final s = '${saUserName(u)} ${u['email'] ?? ''} ${u['phone'] ?? ''}'

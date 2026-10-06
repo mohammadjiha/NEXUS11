@@ -130,6 +130,11 @@ class UserModel {
   /// AI camera form analysis: recording yourself lifting and being scored.
   final bool proFormCheck;
 
+  /// The AI coach's daily meal plan (nutrition tab). Read-only here — only
+  /// the super admin sets it, so it is deliberately NOT in toMap(): a client
+  /// save of the whole profile must never be able to write it.
+  final bool proAiCoachPlan;
+
   /// Ad-free for THIS player, set by the super admin from the web panel.
   ///
   /// Deliberately absent from firestore.rules' selfEditableFields(), so a
@@ -233,6 +238,7 @@ class UserModel {
     this.commissionPaid,
     this.proFoodScan = false,
     this.proFormCheck = false,
+    this.proAiCoachPlan = false,
     this.adsDisabled = false,
     this.blockedUsers = const [],
     this.allergies = '',
@@ -382,6 +388,7 @@ class UserModel {
         commissionPaid: (map['commissionPaid'] as num?)?.toDouble(),
         proFoodScan: map['proFoodScan'] as bool? ?? false,
         proFormCheck: map['proFormCheck'] as bool? ?? false,
+        proAiCoachPlan: map['proAiCoachPlan'] as bool? ?? false,
         // Absent on every account created before this shipped, and absent
         // means "shows ads" — the safe default is the revenue-preserving one.
         adsDisabled: map['adsDisabled'] as bool? ?? false,
@@ -492,6 +499,7 @@ class UserModel {
     String? freezeReason,
     bool? proFoodScan,
     bool? proFormCheck,
+    bool? proAiCoachPlan,
     bool? adsDisabled,
     List<String>? blockedUsers,
     String? allergies,
@@ -555,6 +563,7 @@ class UserModel {
       freezeReason: freezeReason ?? this.freezeReason,
       proFoodScan: proFoodScan ?? this.proFoodScan,
       proFormCheck: proFormCheck ?? this.proFormCheck,
+      proAiCoachPlan: proAiCoachPlan ?? this.proAiCoachPlan,
       adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       allergies: allergies ?? this.allergies,

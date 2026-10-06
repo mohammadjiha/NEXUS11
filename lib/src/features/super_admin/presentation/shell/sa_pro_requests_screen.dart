@@ -25,6 +25,7 @@ final _saProRequestsProvider =
 const _featureAr = {
   'proFoodScan': 'ماسح الطعام',
   'proFormCheck': 'فاحص الأداء',
+  'proAiCoachPlan': 'خطة المدرب الذكي',
 };
 
 String _ago(DateTime? d) {
