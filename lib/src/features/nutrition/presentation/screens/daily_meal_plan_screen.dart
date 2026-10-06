@@ -502,6 +502,19 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             //
             // Removed from the bar at your request. The code that did it is
             // gone with it, so nothing else reaches that reset any more.
+            //
+            // Supplements, one tap from the plan being eaten. They used to be
+            // reachable only from the first nutrition screen, and a player on
+            // an active plan has no way back there short of resetting the
+            // plan — so logging "took my creatine" meant leaving nutrition.
+            // Pushed on the nutrition tab's own navigator: back returns here.
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/supplements'),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(end: 1.5.w),
+                child: _roundAction(Icons.medication_rounded),
+              ),
+            ),
             GestureDetector(
               onTap: () async {
                 NutritionSettingsSheet.show(context, Navigator.of(context));
