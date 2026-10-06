@@ -214,7 +214,7 @@ class HealthService {
           [type],
           permissions: const [HealthDataAccess.READ],
         );
-        if (ok == true) return true;
+        if (ok ?? false) return true;
       } catch (_) {}
     }
     await _setLinked(false);
@@ -266,7 +266,7 @@ class HealthService {
         // The plugin warns requestAuthorization can hang when everything is
         // already granted — ask first, and only show the sheet if needed.
         final has = await _health.hasPermissions(types, permissions: perms);
-        allGranted = has == true ||
+        allGranted = (has ?? false) ||
             await _health.requestAuthorization(types, permissions: perms);
       } catch (e) {
         debugPrint('HealthService: Health Connect authorization failed: $e');

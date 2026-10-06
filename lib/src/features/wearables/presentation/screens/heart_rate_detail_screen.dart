@@ -6,9 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 /// Real heart-rate detail — no simulated values. The "live" number is the
 /// most recent actual reading from Apple Health / Health Connect,

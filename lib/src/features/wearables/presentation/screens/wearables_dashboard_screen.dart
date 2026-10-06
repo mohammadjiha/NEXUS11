@@ -4,11 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
-import '../../../../core/design/nexus_athletic.dart';
 import 'heart_rate_detail_screen.dart';
 
 /// Real heart-rate, sleep, steps and active-calorie data pulled from Apple

@@ -278,7 +278,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Ax.line),
+                        side: const BorderSide(color: Ax.line),
                         padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 4.w),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(3.w)),
