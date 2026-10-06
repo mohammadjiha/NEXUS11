@@ -256,7 +256,7 @@ class NexusApp extends ConsumerWidget {
         AdManager().updateCachedUser(next.asData?.value);
       },
       // Without this a failure on the user stream is swallowed whole: the ad
-      // manager keeps whatever user it last cached, and nothing anywhere says
+      // manager keeps whatever user it last cached, and nothing anywhere saysFUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions
       // the stream stopped.
       onError: (error, stack) =>
           debugPrint('main: currentUserModelProvider stream error: $error'),

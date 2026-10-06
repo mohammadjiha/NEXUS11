@@ -27,6 +27,10 @@ class ProLockSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, ProFeature feature) {
     return showModalBottomSheet<void>(
       context: context,
+      // The root navigator, so the sheet opens ABOVE the app's floating tab
+      // bar. From a tab's own navigator (nutrition, workout) it opened
+      // underneath it, and the bar covered the buttons.
+      useRootNavigator: true,
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.white,
