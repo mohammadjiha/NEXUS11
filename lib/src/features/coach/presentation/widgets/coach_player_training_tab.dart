@@ -135,7 +135,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
     String dayTitle,
   ) {
     // Resolve the level-aware generated routine for this plan day.
-    final generated = ref.watch(playerGeneratedRoutinesProvider(player.uid));
+    final generated = ref.watch(playerShownRoutinesProvider(player.uid));
     final RoutineModel? routine = generated[routineId];
     if (routine == null) return const SizedBox();
     {

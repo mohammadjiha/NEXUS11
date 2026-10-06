@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
+import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
@@ -79,6 +80,73 @@ final playerExerciseHistoryProvider =
   });
 });
 
+// 2c. The player's full lifting records (best AND last session, with whether
+// the last one hit every target) — what the player's own plan progresses
+// from, so the coach's view shows the same suggested weights.
+final playerPersonalRecordsProvider =
+    StreamProvider.family<Map<String, PersonalRecord>, String>(
+        (ref, playerId) {
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(playerId)
+      .collection('exerciseHistory')
+      .doc('personal_records')
+      .snapshots()
+      .map((snapshot) {
+    final records = snapshot.data()?['records'];
+    final out = <String, PersonalRecord>{};
+    if (records is Map<String, dynamic>) {
+      records.forEach((name, value) {
+        if (value is Map<String, dynamic>) {
+          out[name] = PersonalRecord.fromJson(value);
+        }
+      });
+    }
+    return out;
+  });
+});
+
+/// The player's training profile exactly as their own app builds it: body
+/// metrics, best and last weights, their exclusions (pain, not at the gym)
+/// and the gym's hidden list. Seeded by the player id like the player's.
+final playerTrainingProfileProvider =
+    Provider.family<TrainingProfile, String>((ref, playerId) {
+  final metrics = ref.watch(playerBodyMetricsProvider(playerId)).value;
+  final records =
+      ref.watch(playerPersonalRecordsProvider(playerId)).value ?? const {};
+  final history = {
+    for (final e in records.entries) e.key: e.value.weight,
+  };
+  final last = {
+    for (final e in records.entries)
+      e.key: (weight: e.value.lastWeight, reached: e.value.lastReachedTarget),
+  };
+  final prefs = ref.watch(playerExercisePrefsProvider(playerId)).value ??
+      ExercisePrefs.empty;
+  final now = DateTime.now();
+  // The coach is in the player's gym, so the gym-wide "not here" list is
+  // the coach's own.
+  final excluded = {
+    ...prefs.excludedNames,
+    ...ref.watch(gymHiddenExerciseNamesProvider),
+  };
+  return metrics != null
+      ? TrainingProfile.fromMetrics(metrics,
+          seed: playerId.hashCode,
+          history: history,
+          excluded: excluded,
+          avoidPatterns: prefs.avoidPatterns(now),
+          avoidTokens: prefs.avoidTokens(now),
+          last: last)
+      : TrainingProfile(
+          seed: playerId.hashCode,
+          history: history,
+          excluded: excluded,
+          avoidPatterns: prefs.avoidPatterns(now),
+          avoidTokens: prefs.avoidTokens(now),
+          last: last);
+});
+
 // Helper: Player Base + Modified Routines — real-time stream
 final playerRoutinesProvider = StreamProvider.family<List<RoutineModel>, String>((ref, playerId) async* {
   // Load base routines from JSON once (static asset)
@@ -148,36 +216,8 @@ final playerWorkoutPlanResultProvider =
 
   if (catalog.isEmpty) return Stream.value(WorkoutPlanResult.empty);
 
-  // Same personalization the player sees: profile from their InBody metrics +
-  // lifting history (progressive overload), seeded by the player id so the
-  // coach's view matches the player's plan exactly.
-  final metrics = ref.watch(playerBodyMetricsProvider(playerId)).value;
-  final history =
-      ref.watch(playerExerciseHistoryProvider(playerId)).value ?? const {};
-  // …and the player's own exclusions (pain, missing at the gym), so the
-  // coach sees the plan the player actually has.
-  final prefs = ref.watch(playerExercisePrefsProvider(playerId)).value ??
-      ExercisePrefs.empty;
-  final now = DateTime.now();
-  // The coach is in the player's gym, so the gym-wide "not here" list is
-  // the coach's own.
-  final excluded = {
-    ...prefs.excludedNames,
-    ...ref.watch(gymHiddenExerciseNamesProvider),
-  };
-  final profile = metrics != null
-      ? TrainingProfile.fromMetrics(metrics,
-          seed: playerId.hashCode,
-          history: history,
-          excluded: excluded,
-          avoidPatterns: prefs.avoidPatterns(now),
-          avoidTokens: prefs.avoidTokens(now))
-      : TrainingProfile(
-          seed: playerId.hashCode,
-          history: history,
-          excluded: excluded,
-          avoidPatterns: prefs.avoidPatterns(now),
-          avoidTokens: prefs.avoidTokens(now));
+  // Same personalization the player sees (see playerTrainingProfileProvider).
+  final profile = ref.watch(playerTrainingProfileProvider(playerId));
 
   final result = WorkoutPlanEngine.generate(
     experienceLevel: splitSetupData.experienceLevel,
@@ -191,7 +231,7 @@ final playerWorkoutPlanResultProvider =
     sessionMinutes: splitSetupData.sessionMinutes,
     focusMuscles: splitSetupData.focusMuscles,
     block: WorkoutPlanEngine.blockOf(
-            splitSetupData.planStartDate, DateTime.now())
+            splitSetupData.blockAnchor, DateTime.now())
         .block,
   );
 
@@ -241,13 +281,28 @@ final playerGeneratedRoutinesProvider =
   final mods =
       ref.watch(playerRoutineModificationsProvider(playerId)).value ??
           const <String, RoutineModel>{};
-  if (mods.isEmpty) return Map<String, RoutineModel>.from(base);
-  final out = <String, RoutineModel>{...base};
-  for (final id in base.keys) {
-    final modified = mods[id];
-    if (modified != null) out[id] = modified;
-  }
-  return out;
+  // The player's edits on top, and their excluded exercises swapped out —
+  // the same overlay the player's own app applies.
+  return Map<String, RoutineModel>.from(overlayPlanRoutines(
+    base: base,
+    mods: mods,
+    profile: ref.watch(playerTrainingProfileProvider(playerId)),
+    catalog: ref.watch(firebaseExerciseCatalogProvider).value ?? const {},
+    level: ref.watch(playerSplitSetupProvider(playerId)).value?.experienceLevel ??
+        'beginner',
+  ));
+});
+
+/// What the player actually trains this week: [playerGeneratedRoutinesProvider]
+/// with the lighter week applied (fewer sets) when their block is on it.
+/// For SHOWING the plan; the coach's plan builder copies the full-size
+/// routines instead, so a lighter week never leaks into a coach plan.
+final playerShownRoutinesProvider =
+    Provider.family<Map<String, RoutineModel>, String>((ref, playerId) {
+  return deloadIfLighterWeek(
+    ref.watch(playerGeneratedRoutinesProvider(playerId)),
+    ref.watch(playerSplitSetupProvider(playerId)).value?.blockAnchor,
+  );
 });
 
 // 3. Routine Provider — today's routine, updates in real-time
@@ -271,7 +326,7 @@ final playerRoutineProvider =
 
   if (today == null || today.isRest) return Stream.value([]);
   if (today.assignedRoutineId == null) return Stream.value([]);
-  final generated = ref.watch(playerGeneratedRoutinesProvider(playerId));
+  final generated = ref.watch(playerShownRoutinesProvider(playerId));
   final match = generated[today.assignedRoutineId];
   return Stream.value(match != null ? [match] : []);
 });

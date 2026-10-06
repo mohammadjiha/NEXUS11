@@ -697,7 +697,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
       selectedRoutine = coachPlan
           ?.routineFor(weekdays[_selectedWorkoutDate.weekday - 1]);
     } else if (planDay?.assignedRoutineId != null) {
-      final generated = ref.read(playerGeneratedRoutinesProvider(player.uid));
+      final generated = ref.read(playerShownRoutinesProvider(player.uid));
       selectedRoutine = generated[planDay!.assignedRoutineId];
     }
     if (selectedRoutine != null) {

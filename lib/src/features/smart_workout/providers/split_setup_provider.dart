@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import '../../../core/services/reminder_defaults.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../gym/models/exercise_model.dart';
 import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../models/routine_model.dart';
@@ -719,25 +720,46 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
   final base = ref.watch(workoutPlanResultProvider).routines;
   final mods = ref.watch(routineModificationsProvider).value ?? const {};
   final profile = ref.watch(trainingProfileProvider);
-  final out = _overlayPlan(ref, base, mods, profile);
+  final out = overlayPlanRoutines(
+    base: base,
+    mods: mods,
+    profile: profile,
+    catalog: ref.watch(firebaseExerciseCatalogProvider).value ?? const {},
+    level:
+        ref.watch(splitSetupDataProvider).value?.experienceLevel ?? 'beginner',
+  );
   // Every 5th week of a block is the lighter week: fewer sets everywhere,
   // the player's own edits included.
   final start = ref.watch(splitSetupDataProvider).value?.blockAnchor;
-  if (!WorkoutPlanEngine.blockOf(start, DateTime.now()).deload) return out;
+  return deloadIfLighterWeek(out, start);
+});
+
+/// [routines] as they are on a building week, or with fewer sets on every
+/// exercise when [blockAnchor] puts today in the lighter week of a block.
+Map<String, RoutineModel> deloadIfLighterWeek(
+  Map<String, RoutineModel> routines,
+  DateTime? blockAnchor,
+) {
+  if (!WorkoutPlanEngine.blockOf(blockAnchor, DateTime.now()).deload) {
+    return routines;
+  }
   return {
-    for (final e in out.entries)
+    for (final e in routines.entries)
       e.key: WorkoutPlanEngine.deloadRoutine(e.value),
   };
-});
+}
 
 /// The generated routines with the player's saved edits on top, and any
 /// exercise they took out of their plan swapped for the next-best one.
-Map<String, RoutineModel> _overlayPlan(
-  Ref ref,
-  Map<String, RoutineModel> base,
-  Map<String, RoutineModel> mods,
-  TrainingProfile profile,
-) {
+/// Shared by the player's app and the coach's view of that player, so both
+/// show the same plan.
+Map<String, RoutineModel> overlayPlanRoutines({
+  required Map<String, RoutineModel> base,
+  required Map<String, RoutineModel> mods,
+  required TrainingProfile profile,
+  required Map<String, List<ExerciseModel>> catalog,
+  required String level,
+}) {
   if (mods.isEmpty && !profile.hasExclusions) return base;
   final out = <String, RoutineModel>{...base};
   for (final id in base.keys) {
@@ -750,9 +772,6 @@ Map<String, RoutineModel> _overlayPlan(
   // not out of the player's own saved edits or a cached AI plan. Swap each
   // one there for the next-best exercise of the same muscle (or drop it when
   // there is none) — read-time only, nothing saved is rewritten.
-  final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? const {};
-  final level =
-      ref.watch(splitSetupDataProvider).value?.experienceLevel ?? 'beginner';
   final used = <String>{
     for (final r in out.values)
       for (final e in r.exercises) e.name,
