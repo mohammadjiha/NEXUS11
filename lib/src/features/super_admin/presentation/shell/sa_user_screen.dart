@@ -14,6 +14,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
+import 'sa_transfer_sheet.dart';
 import 'sa_ui.dart';
 
 /// One person, with everything the Super Admin can do to them.
@@ -188,6 +189,16 @@ Expanded(child: ListView(
                     onTap: () => frozen
                         ? _run(context, () => SaActions.unfreeze(uid, gymId))
                         : _freeze(context, gymId, end),
+                  ),
+                // Move to another gym, subscription and all (one server
+                // call: superAdminTransferPlayer).
+                if (isPlayer)
+                  SaTile(
+                    icon: Icons.swap_horiz_rounded,
+                    color: Ax.orangeText,
+                    title: 'نقل لنادي ثاني',
+                    subtitle: 'مع اشتراكه وتواريخه، أو بدونه',
+                    onTap: () => SaTransferSheet.show(context, u),
                   ),
               ]),
 
