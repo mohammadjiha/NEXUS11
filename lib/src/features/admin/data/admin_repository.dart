@@ -6,7 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/subscription_freeze_service.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/utils/subscription_dates.dart';
 import '../../user/models/user_model.dart';
 
 // ─── Payment Record ───────────────────────────────────────────────────────────
@@ -559,11 +561,12 @@ class AdminRepository {
 
     final batch = _firestore.batch();
 
-    // 1. Update the user's subscription fields
+    // 1. Update the user's subscription fields. The end is the last second
+    // of its day (see subscription_dates.dart) — a picked date is midnight.
     batch.update(_firestore.collection('users').doc(playerUid), {
       'subscriptionPlan': plan,
       'subscriptionStart': Timestamp.fromDate(startDate),
-      'subscriptionEnd': Timestamp.fromDate(endDate),
+      'subscriptionEnd': subscriptionEndTimestamp(endDate),
       'totalAmount': totalAmount,
       'amountPaid': amountPaid,
       'amountRemaining': remaining,
@@ -591,7 +594,7 @@ class AdminRepository {
         'paymentMethod': paymentMethod,
         'paymentDate': FieldValue.serverTimestamp(),
         'startDate': Timestamp.fromDate(startDate),
-        'endDate': Timestamp.fromDate(endDate),
+        'endDate': subscriptionEndTimestamp(endDate),
         'durationDays': endDate.difference(startDate).inDays,
         'registeredBy': registeredByUid,
         'gymId': gymId,
@@ -1193,70 +1196,30 @@ class AdminRepository {
 
   // ── Subscription Freeze ────────────────────────────────────────────────────
 
-  /// Freeze a player's subscription and immediately extend the end date.
+  /// Freeze a player's subscription: the end date moves out by [freezeDays]
+  /// and the player is locked out until the freeze is lifted or runs out.
+  /// [currentSubscriptionEnd] is no longer used — the end is read from the
+  /// stored document inside a transaction (see SubscriptionFreezeService).
   Future<void> freezePlayerSubscription({
     required String gymId,
     required String playerUid,
     required int freezeDays,
     required String reason,
-    required DateTime currentSubscriptionEnd,
-  }) async {
-    final newEnd = currentSubscriptionEnd.add(Duration(days: freezeDays));
-    final batch = _firestore.batch();
-    final userRef = _firestore.collection('users').doc(playerUid);
-    batch.update(userRef, {
-      'isFrozen': true,
-      'frozenAt': FieldValue.serverTimestamp(),
-      'freezeDays': freezeDays,
-      'freezeReason': reason.trim(),
-      'subscriptionEnd': Timestamp.fromDate(newEnd),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    DateTime? currentSubscriptionEnd,
+  }) =>
+      SubscriptionFreezeService.freeze(
+        uid: playerUid,
+        gymId: gymId,
+        days: freezeDays,
+        reason: reason,
+      );
 
-    // Keep the gym member mirror in sync for coach/admin member lists.
-    final memberRef = _firestore
-        .collection('gyms')
-        .doc(gymId)
-        .collection('members')
-        .doc(playerUid);
-    batch.update(memberRef, {
-      'isFrozen': true,
-      'freezeDays': freezeDays,
-      'freezeReason': reason.trim(),
-      'subscriptionEnd': Timestamp.fromDate(newEnd),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    await batch.commit();
-  }
-
-  /// Unfreeze a player without adding days again. Freeze already extended it.
+  /// Lift a freeze now. Days of it not used come back off the end date.
   Future<void> unfreezePlayerSubscription({
     required String gymId,
     required String playerUid,
-  }) async {
-    final batch = _firestore.batch();
-    final userRef = _firestore.collection('users').doc(playerUid);
-    batch.update(userRef, {
-      'isFrozen': false,
-      'frozenAt': FieldValue.delete(),
-      'freezeDays': FieldValue.delete(),
-      'freezeReason': FieldValue.delete(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    final memberRef = _firestore
-        .collection('gyms')
-        .doc(gymId)
-        .collection('members')
-        .doc(playerUid);
-    batch.update(memberRef, {
-      'isFrozen': false,
-      'frozenAt': FieldValue.delete(),
-      'freezeDays': FieldValue.delete(),
-      'freezeReason': FieldValue.delete(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    await batch.commit();
-  }
+  }) =>
+      SubscriptionFreezeService.unfreeze(uid: playerUid, gymId: gymId);
 
   // ── Add Coach (full — creates Firebase Auth account immediately) ──────────
 
@@ -1472,7 +1435,7 @@ class AdminRepository {
           ? Timestamp.fromDate(subscriptionStart)
           : null,
       'subscriptionEnd': subscriptionEnd != null
-          ? Timestamp.fromDate(subscriptionEnd)
+          ? subscriptionEndTimestamp(subscriptionEnd)
           : null,
       'totalAmount': totalAmount ?? 0.0,
       'amountPaid': amountPaid ?? 0.0,

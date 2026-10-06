@@ -2149,10 +2149,15 @@ class RenewSubscriptionSheet extends ConsumerStatefulWidget {
   /// true  → Edit mode: pre-fills current start/end, uses editSubscription()
   /// false → Renew mode: starts after current end, uses renewSubscription()
   final bool isEditMode;
+
+  /// The super admin renews without the gym's commission step (that payment
+  /// is the gym's, not the platform's).
+  final bool skipCommission;
   const RenewSubscriptionSheet({
     super.key,
     required this.player,
     this.isEditMode = false,
+    this.skipCommission = false,
   });
 
   @override
@@ -2239,7 +2244,7 @@ class _RenewSubscriptionSheetState
       context: context,
       initialDate: _startDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      lastDate: DateTime(2100),
     );
     if (picked != null) {
       setState(() {
@@ -2254,7 +2259,7 @@ class _RenewSubscriptionSheetState
       context: context,
       initialDate: _endDate,
       firstDate: _startDate,
-      lastDate: DateTime(2030),
+      lastDate: DateTime(2100),
     );
     if (picked != null) setState(() => _endDate = picked);
   }
@@ -2784,7 +2789,7 @@ class _RenewSubscriptionSheetState
                             ? _totalAmount / months
                             : _totalAmount;
                         if (!context.mounted) return;
-                        final commissionPaid =
+                        final commissionPaid = widget.skipCommission ||
                             await showCommissionPaymentDialog(
                               context: context,
                               monthlyPrice: monthlyPrice,
@@ -2798,6 +2803,10 @@ class _RenewSubscriptionSheetState
                         if (!commissionPaid) return;
                         // ─────────────────────────────────────────────
 
+                        // A refused or failed write used to escape as an
+                        // uncaught error: the sheet just sat there and the
+                        // player stayed locked out with nobody told why.
+                        try {
                         if (widget.isEditMode) {
                           // Edit mode: SET-based update, only records payment if new money paid
                           await coachRepo.editSubscription(
@@ -2827,6 +2836,15 @@ class _RenewSubscriptionSheetState
                             coachUid: coachUid,
                             playerName: playerName,
                           );
+                        }
+                        } catch (e) {
+                          messenger.showSnackBar(SnackBar(
+                            content: Text(L.t(
+                              'Could not save: $e',
+                              'ما انحفظ: $e',
+                            )),
+                          ));
+                          return;
                         }
                         if (!mounted) return;
                         navigator.pop();
@@ -4051,7 +4069,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
       context: context,
       initialDate: _startDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      lastDate: DateTime(2100),
       builder: (ctx, child) => Theme(data: ThemeData.dark(), child: child!),
     );
     if (picked != null) setState(() => _startDate = picked);

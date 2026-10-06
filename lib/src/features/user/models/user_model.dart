@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 
+import '../../../core/utils/subscription_dates.dart' as subscription_dates;
+
 // Normalizes any phone number to E.164 Jordan format (+962XXXXXXXXX) before
 // it's ever persisted. Without this, numbers get stored in whatever raw
 // shape the user/admin typed them ("0791234567", "791234567",
@@ -157,8 +159,18 @@ class UserModel {
   final int pendingPlanSuggestions;
   final DateTime? lastPainFlagAt;
 
+  /// Over once its end day is over (an end saved at midnight counts as the
+  /// whole of that day) — the same rule the router and the rules use.
   bool get isSubscriptionExpired =>
-      subscriptionEnd != null && subscriptionEnd!.isBefore(DateTime.now());
+      subscription_dates.isSubscriptionOver(subscriptionEnd);
+
+  /// Frozen AND the freeze still running: a freeze lifts by itself once
+  /// frozenAt + freezeDays has passed. [isFrozen] is the stored flag.
+  bool get isFreezeActive => subscription_dates.isFreezeActive(
+        isFrozen: isFrozen,
+        frozenAt: frozenAt,
+        freezeDays: freezeDays,
+      );
 
   UserModel({
     required this.uid,

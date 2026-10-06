@@ -283,7 +283,15 @@ service cloud.firestore {
     function accountUsable(uid) {
       let userData = get(/databases/$(database)/documents/users/$(uid)).data;
       let suspended = ('isActive' in userData) && userData.isActive == false;
-      let frozen = ('isFrozen' in userData) && userData.isFrozen == true;
+      // A freeze lifts by itself once frozenAt + freezeDays has passed —
+      // the app reads it the same way, and a daily server job then clears
+      // the flag. With no length on record it lasts until unfrozen.
+      let frozen = ('isFrozen' in userData) && userData.isFrozen == true &&
+                   !(('frozenAt' in userData) && userData.frozenAt is timestamp &&
+                     ('freezeDays' in userData) && userData.freezeDays is int &&
+                     userData.freezeDays > 0 &&
+                     request.time >= userData.frozenAt +
+                                     duration.value(userData.freezeDays, 'd'));
       // `is timestamp` is NOT redundant. Some user documents carry
       // subscriptionEnd as an ISO STRING ("2026-09-21") rather than a
       // Timestamp — UserModel._parseDate() accepts both, so the app never
@@ -296,9 +304,14 @@ service cloud.firestore {
       // expired". That is the safe failure mode for a locked-out member, but
       // it also means expiry is NOT enforced for those documents. The data
       // still has to be repaired; see the audit query in the deploy notes.
+      //
+      // End dates are saved as the last second of their day; ones saved at
+      // midnight (the old way) count as the whole of that day in the app.
+      // So the server allows one day past the stored instant: the app locks
+      // the player out on the exact day, and this is the backstop behind it.
       let expired = ('subscriptionEnd' in userData) &&
                     userData.subscriptionEnd is timestamp &&
-                    request.time >= userData.subscriptionEnd;
+                    request.time >= userData.subscriptionEnd + duration.value(1, 'd');
       return !suspended && !frozen && !expired;
     }
 

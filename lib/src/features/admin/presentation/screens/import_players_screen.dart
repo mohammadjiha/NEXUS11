@@ -14,6 +14,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../payment/commission_payment_dialog.dart';
 import '../../data/admin_repository.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/subscription_dates.dart';
 
 // ─── Upsert row ───────────────────────────────────────────────────────────────
 // One row covers both "create new" and "update existing".
@@ -2172,7 +2173,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
             if (row.weight            != null) 'weight':            row.weight,
             if (row.height            != null) 'height':            row.height,
             if (row.subscriptionStart != null) 'subscriptionStart': Timestamp.fromDate(row.subscriptionStart!),
-            if (row.subscriptionEnd   != null) 'subscriptionEnd':   Timestamp.fromDate(row.subscriptionEnd!),
+            if (row.subscriptionEnd   != null) 'subscriptionEnd':   subscriptionEndTimestamp(row.subscriptionEnd!),
           };
           await repo.updatePlayerFields(r.playerId!, fields);
           setState(() {

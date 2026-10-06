@@ -6637,3 +6637,100 @@ exports.deleteMealVendor = functions
 
     return { success: true, ...report, ordersKept: orders.data().count };
   });
+
+// ─── subscriptionMaintenance ──────────────────────────────────────────────────
+// Daily, just after midnight Asia/Amman. Two clean-ups that the app and the
+// security rules already allow for, made permanent in the data:
+//
+//  1. A freeze whose frozenAt + freezeDays has passed is lifted — isFrozen
+//     false and the freeze fields cleared, on the user AND the gym's member
+//     mirror — and the player is told their subscription is running again.
+//     (The app and the rules already stop treating it as frozen at that
+//     moment; this clears the flag so every list shows the truth too.)
+//
+//  2. A subscriptionEnd stored as a date STRING ("2026-09-21") — which the
+//     rules cannot compare to a time, so it never expired — becomes a
+//     Timestamp at the last second of that day in Amman, the same way the
+//     app now saves every end date.
+function _endOfAmmanDay(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || "").trim());
+  if (!m) return null;
+  // Jordan is on UTC+3 all year round.
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T23:59:59+03:00`);
+  return isNaN(d.getTime()) ? null : admin.firestore.Timestamp.fromDate(d);
+}
+
+exports.subscriptionMaintenance = functions
+  .runWith({ timeoutSeconds: 540, memory: "512MB" })
+  .pubsub.schedule("5 0 * * *")
+  .timeZone("Asia/Amman")
+  .onRun(async (_context) => {
+    const db = getFirestore();
+    const now = Date.now();
+    const snap = await db.collection("users").where("role", "==", "player").get();
+
+    let batch = db.batch();
+    let ops = 0;
+    const flush = async () => {
+      if (ops > 0) { await batch.commit(); batch = db.batch(); ops = 0; }
+    };
+    let unfrozen = 0;
+    let fixedDates = 0;
+
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      if (d.isDeleted === true) continue;
+      const updates = {};
+
+      // 1. A freeze that has run its days.
+      const frozenAtMs = d.frozenAt && typeof d.frozenAt.toMillis === "function"
+        ? d.frozenAt.toMillis() : null;
+      const days = Number(d.freezeDays) || 0;
+      if (d.isFrozen === true && frozenAtMs != null && days > 0 &&
+          now >= frozenAtMs + days * 86400000) {
+        updates.isFrozen = false;
+        updates.frozenAt = FieldValue.delete();
+        updates.freezeDays = FieldValue.delete();
+        updates.freezeReason = FieldValue.delete();
+      }
+
+      // 2. An end date stored as text.
+      if (typeof d.subscriptionEnd === "string") {
+        const ts = _endOfAmmanDay(d.subscriptionEnd);
+        if (ts) updates.subscriptionEnd = ts;
+      }
+
+      if (Object.keys(updates).length === 0) continue;
+      updates.updatedAt = FieldValue.serverTimestamp();
+      batch.update(doc.ref, updates);
+      ops++;
+
+      // The member mirror, only when there is one — never create a stray row.
+      if (typeof d.gymId === "string" && d.gymId) {
+        const mirrorRef = db.collection("gyms").doc(d.gymId)
+          .collection("members").doc(doc.id);
+        const mirror = await mirrorRef.get();
+        if (mirror.exists) {
+          batch.set(mirrorRef, updates, { merge: true });
+          ops++;
+        }
+      }
+
+      if (updates.isFrozen === false) {
+        unfrozen++;
+        batch.set(doc.ref.collection("notifications").doc(), {
+          title: "▶️ رجع اشتراكك",
+          body: "خلص التجميد، وصار فيك ترجع تتمرّن وتستعمل التطبيق عادي.",
+          type: "subscription_unfrozen",
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        ops++;
+      }
+      if (updates.subscriptionEnd) fixedDates++;
+      if (ops >= 450) await flush();
+    }
+    await flush();
+    console.log(`subscriptionMaintenance: unfrozen=${unfrozen} fixedDates=${fixedDates}`);
+    return null;
+  });

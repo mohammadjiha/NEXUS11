@@ -8,6 +8,9 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
+    show RenewSubscriptionSheet;
+import '../../../user/models/user_model.dart';
 import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
@@ -56,7 +59,12 @@ class SaUserScreen extends ConsumerWidget {
       await f();
       if (context.mounted) AppSnackbar.auto(context, ok);
     } catch (e) {
-      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      // A StateError carries a message meant for the screen (e.g. "the
+      // subscription has ended — renew it first"); show just that.
+      if (context.mounted) {
+        AppSnackbar.auto(
+            context, 'ما زبط: ${e is StateError ? e.message : e}');
+      }
     }
   }
 
@@ -202,12 +210,24 @@ Expanded(child: ListView(
                               ? Ax.danger
                               : null),
                       SizedBox(height: 1.h),
+                      // A new period (from the current end, or today if it
+                      // has ended) with its own renewal payment — the same
+                      // sheet the gym's coach and admin use, minus the gym's
+                      // commission step.
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => _renew(context, u),
+                          child: const Text('تجديد الاشتراك'),
+                        ),
+                      ),
+                      SizedBox(height: 0.6.h),
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: () =>
                               _editSubscription(context, ref, u, gymId, me?.uid ?? ''),
-                          child: const Text('تعديل الاشتراك / تسجيل دفعة'),
+                          child: const Text('تعديل الاشتراك الحالي / تسجيل دفعة'),
                         ),
                       ),
                     ],
@@ -456,6 +476,19 @@ Expanded(child: ListView(
           () => SaActions.editProfile(uid, gymId,
               firstName: f.text, lastName: l.text, phone: p.text));
     }
+  }
+
+  void _renew(BuildContext context, Map<String, dynamic> u) {
+    showModalBottomSheet<void>(
+      useSafeArea: true,
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => RenewSubscriptionSheet(
+        player: UserModel.fromMap({...u, 'uid': uid}),
+        skipCommission: true,
+      ),
+    );
   }
 
   Future<void> _freeze(BuildContext context, String? gymId, DateTime? end) async {

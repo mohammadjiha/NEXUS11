@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../../../../core/services/subscription_freeze_service.dart';
+
 /// Every write the in-app Super Admin makes on a person or a gym.
 ///
 /// All of them are allowed by firestore.rules only for a super admin (the
@@ -41,28 +43,17 @@ class SaActions {
           gymId: gymId,
           mirror: {'status': active ? 'active' : 'suspended'});
 
+  /// The same freeze the gym admin uses (SubscriptionFreezeService): the
+  /// end moves out by [days], read from the stored document; an ended
+  /// subscription can't be frozen. [currentEnd] is no longer used.
   static Future<void> freeze(String uid, String? gymId,
-      {required int days, required String reason, DateTime? currentEnd}) {
-    final end = (currentEnd ?? DateTime.now()).add(Duration(days: days));
-    final f = {
-      'isFrozen': true,
-      'frozenAt': FieldValue.serverTimestamp(),
-      'freezeDays': days,
-      'freezeReason': reason.trim(),
-      'subscriptionEnd': Timestamp.fromDate(end),
-    };
-    return update(uid, f, gymId: gymId, mirror: f);
-  }
+          {required int days, required String reason, DateTime? currentEnd}) =>
+      SubscriptionFreezeService.freeze(
+          uid: uid, gymId: gymId, days: days, reason: reason);
 
-  static Future<void> unfreeze(String uid, String? gymId) {
-    final f = {
-      'isFrozen': false,
-      'frozenAt': FieldValue.delete(),
-      'freezeDays': FieldValue.delete(),
-      'freezeReason': FieldValue.delete(),
-    };
-    return update(uid, f, gymId: gymId, mirror: f);
-  }
+  /// Lifts the freeze; days of it not used come back off the end date.
+  static Future<void> unfreeze(String uid, String? gymId) =>
+      SubscriptionFreezeService.unfreeze(uid: uid, gymId: gymId);
 
   /// PRO features and the ad switch. Turning a PRO feature on also marks any
   /// pending request for it approved.

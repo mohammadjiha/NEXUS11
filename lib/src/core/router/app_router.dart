@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../main.dart' as app_main;
 import '../../core/utils/role_utils.dart';
+import '../../core/utils/subscription_dates.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
@@ -119,12 +120,20 @@ class _AuthChangeNotifier extends ChangeNotifier {
               final newGymId      = (data?['gymId'] as String?)?.trim();
               final newPhone      = (data?['phone'] as String?)?.trim();
               final newSuspended  = data?['isActive'] == false;
-              final newFrozen     = data?['isFrozen'] as bool? ?? false;
-              // Subscription expiry — only relevant for player role
-              final subEndTs = data?['subscriptionEnd'];
-              final newSubExpired = subEndTs is Timestamp
-                  ? subEndTs.toDate().isBefore(DateTime.now())
-                  : false;
+              // Frozen only while the freeze is still running: it lifts by
+              // itself once frozenAt + freezeDays has passed, even if nobody
+              // pressed "unfreeze" (the rules read it the same way).
+              final newFrozen     = _freezeOn(data);
+              // Subscription expiry — only relevant for player role. Read as
+              // a Timestamp OR a date string (some old documents store it as
+              // "2026-09-21", which used to count as never expiring), and an
+              // end at exactly midnight counts as the whole of that day.
+              final newSubExpired = _subscriptionOver(data);
+              // Re-check by itself the moment the subscription or the freeze
+              // runs out — otherwise an open app only noticed on the next
+              // document change or the next launch.
+              _lastUserData = data;
+              _armLockTimer(data);
               // Legal consent — every user must accept terms/privacy once.
               final newTermsAccepted =
                   data?['termsAccepted'] as bool? ?? false;
@@ -263,6 +272,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _gymSub?.cancel();
         _gymSub = null;
         _currentGymId = null;
+        _lockTimer?.cancel();
+        _lockTimer = null;
+        _lastUserData = null;
         // Reset with the listener, or the flag outlives the sign-out: sign out
         // of an ad-free gym and into a paying one on the same device, and the
         // second player would be ad-free until their own gym doc arrived.
@@ -298,6 +310,69 @@ class _AuthChangeNotifier extends ChangeNotifier {
 
   late final StreamSubscription<User?> _sub;
   StreamSubscription<DocumentSnapshot>? _roleSub;
+
+  // ── Subscription / freeze timing ─────────────────────────────────────────
+  Map<String, dynamic>? _lastUserData;
+  Timer? _lockTimer;
+
+  static bool _freezeOn(Map<String, dynamic>? data) => isFreezeActive(
+        isFrozen: data?['isFrozen'] == true,
+        frozenAt: parseSubscriptionDate(data?['frozenAt']),
+        freezeDays: (data?['freezeDays'] as num?)?.toInt() ?? 0,
+      );
+
+  static bool _subscriptionOver(Map<String, dynamic>? data) =>
+      isSubscriptionOver(parseSubscriptionDate(data?['subscriptionEnd']));
+
+  /// Arms one timer for the next moment a lock can change by itself: the
+  /// subscription ending, or a running freeze running out.
+  void _armLockTimer(Map<String, dynamic>? data) {
+    _lockTimer?.cancel();
+    _lockTimer = null;
+    if (data == null) return;
+    final now = DateTime.now();
+    final moments = <DateTime>[];
+    final end = parseSubscriptionDate(data['subscriptionEnd']);
+    if (end != null) {
+      final e = effectiveSubscriptionEnd(end);
+      if (e.isAfter(now)) moments.add(e);
+    }
+    if (_freezeOn(data)) {
+      final until = freezeEndsAt(
+        parseSubscriptionDate(data['frozenAt']),
+        (data['freezeDays'] as num?)?.toInt() ?? 0,
+      );
+      if (until != null && until.isAfter(now)) moments.add(until);
+    }
+    if (moments.isEmpty) return;
+    moments.sort();
+    // A second past the moment, so the comparison has clearly flipped.
+    final wait = moments.first.difference(now) + const Duration(seconds: 1);
+    _lockTimer = Timer(wait, _recheckLocks);
+  }
+
+  /// The timer fired: recompute the time-based locks from the last snapshot.
+  void _recheckLocks() {
+    final data = _lastUserData;
+    if (data == null) return;
+    final isPlayerRole =
+        (data['role'] as String?)?.toLowerCase() == 'player';
+    var changed = false;
+    if (isPlayerRole) {
+      final frozen = _freezeOn(data);
+      if (frozen != _userFrozen) {
+        _userFrozen = frozen;
+        changed = true;
+      }
+      final expired = _subscriptionOver(data);
+      if (expired != _subscriptionExpired) {
+        _subscriptionExpired = expired;
+        changed = true;
+      }
+    }
+    _armLockTimer(data);
+    if (changed) notifyListeners();
+  }
   StreamSubscription<DocumentSnapshot>? _gymSub;
   String? _role;
   String? _currentGymId;
@@ -420,6 +495,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _sub.cancel();
     _roleSub?.cancel();
     _gymSub?.cancel();
+    _lockTimer?.cancel();
     super.dispose();
   }
 }

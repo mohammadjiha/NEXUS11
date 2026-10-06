@@ -293,7 +293,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         !AppRole.isPrivileged(role)) {
       final userModel = ref.read(currentUserModelProvider).asData?.value;
       if (userModel != null) {
-        if (userModel.isFrozen) {
+        if (userModel.isFreezeActive) {
           context.go('/account_frozen');
           return;
         }

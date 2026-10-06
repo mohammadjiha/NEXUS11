@@ -21,6 +21,8 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/data/coach_repository.dart';
+import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
+    show RenewSubscriptionSheet;
 import '../../../coach/presentation/screens/members_management_screen.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
@@ -1607,8 +1609,8 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       final confirm = await _confirm(
         L.t('Unfreeze Subscription?', 'إلغاء تجميد الاشتراك؟'),
         L.t(
-          'The freeze will be removed. The subscription end date was already extended when the freeze started.',
-          'سيتم إلغاء التجميد. تم تمديد تاريخ نهاية الاشتراك عند بدء التجميد.',
+          'The player can use the app again. Freeze days not used come back off the end date (the freeze added them all when it started).',
+          'اللاعب رح يرجع يقدر يستعمل التطبيق. أيام التجميد اللي ما استعملها بتنشال من نهاية الاشتراك (التجميد كان زادها كلها لما بلّش).',
         ),
       );
       if (!confirm) return;
@@ -1622,7 +1624,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         if (mounted) Navigator.pop(context);
         _snack(L.t('Subscription unfrozen', 'تم إلغاء تجميد الاشتراك'));
       } catch (e) {
-        _snack('Error: $e');
+        _snack(e is StateError ? e.message : 'Error: $e');
       } finally {
         if (mounted) setState(() => _loading = false);
       }
@@ -1695,6 +1697,12 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     children: ['travel', 'injury', 'personal', 'other'].map((
                       r,
                     ) {
+                      const labels = {
+                        'travel': 'سفر',
+                        'injury': 'إصابة',
+                        'personal': 'ظرف شخصي',
+                        'other': 'غير هيك',
+                      };
                       return GestureDetector(
                         onTap: () => setDlg(() => reason = r),
                         child: Container(
@@ -1709,9 +1717,9 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            r,
+                            L.t(r, labels[r] ?? r),
                             style: TextStyle(
-                              color: Ax.ink,
+                              color: reason == r ? Colors.white : Ax.ink,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1764,7 +1772,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
             ),
           );
         } catch (e) {
-          _snack('Error: $e');
+          _snack(e is StateError ? e.message : 'Error: $e');
         } finally {
           if (mounted) setState(() => _loading = false);
         }
@@ -1988,6 +1996,24 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 MediaQuery.of(ctx).viewPadding.bottom),
         child: AddPlayerForm(player: widget.player),
       ),
+    );
+  }
+
+  // ── Renew Subscription ────────────────────────────────────────────────────────
+
+  /// A NEW period: starts when the current one ends (or today, if it already
+  /// has), with its own price and a 'renewal' payment for what is paid now.
+  /// "Edit subscription" below changes the CURRENT period — renewing through
+  /// it used to count the new money against the old total and record no
+  /// payment, and a plan chip there started from the old start date.
+  /// The same sheet the coach uses, so a renewal is the same from both.
+  void _showRenewSubscription() {
+    showModalBottomSheet(
+      useSafeArea: true,
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => RenewSubscriptionSheet(player: widget.player),
     );
   }
 
@@ -2277,6 +2303,33 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             ],
                           ),
                           SizedBox(height: 2.h),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 6.h,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Ax.orange,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(3.w),
+                                ),
+                              ),
+                              onPressed: _showRenewSubscription,
+                              icon: const Icon(
+                                Icons.autorenew_rounded,
+                                color: Ax.onOrange,
+                              ),
+                              label: Text(
+                                L.t('Renew Subscription', 'تجديد الاشتراك'),
+                                style: TextStyle(
+                                  color: Ax.onOrange,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 1.2.h),
                           SizedBox(
                             width: double.infinity,
                             height: 6.h,
@@ -4243,7 +4296,7 @@ class _UpdateSubscriptionSheetState
           context: context,
           initialDate: date,
           firstDate: DateTime(2020),
-          lastDate: DateTime(2030),
+          lastDate: DateTime(2100),
           builder: (ctx, child) => Theme(data: ThemeData.light(), child: child!),
         );
         if (picked != null) onPick(picked);

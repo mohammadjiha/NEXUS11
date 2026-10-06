@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../user/models/user_model.dart';
 import '../models/payment_record.dart';
@@ -315,7 +316,7 @@ class CoachRepository {
         createdAt: now,
         updatedAt: now,
         subscriptionStart: input.subscriptionStart,
-        subscriptionEnd: end,
+        subscriptionEnd: subscriptionEndOfDay(end),
         totalAmount: input.totalAmount,
         amountPaid: input.amountPaid,
         amountRemaining: amountRemaining,
@@ -383,7 +384,7 @@ class CoachRepository {
         'assignedCoachName': coachName,
         'subscriptionPlan': input.subscriptionPlan,
         'subscriptionStart': Timestamp.fromDate(input.subscriptionStart),
-        'subscriptionEnd': Timestamp.fromDate(end),
+        'subscriptionEnd': subscriptionEndTimestamp(end),
         'totalAmount': input.totalAmount,
         'discountAmount': input.discountAmount,
         'amountPaid': input.amountPaid,
@@ -586,7 +587,7 @@ class CoachRepository {
       'discountAmount': input.discountAmount,
       'paymentMethod': input.paymentMethod,
       'subscriptionStart': Timestamp.fromDate(input.subscriptionStart),
-      'subscriptionEnd': Timestamp.fromDate(end),
+      'subscriptionEnd': subscriptionEndTimestamp(end),
       'totalAmount': input.totalAmount,
       'amountPaid': input.amountPaid,
       'amountRemaining': amountRemaining,
@@ -620,7 +621,7 @@ class CoachRepository {
       'assignedCoachName': coachName,
       'subscriptionPlan': input.subscriptionPlan,
       'subscriptionStart': Timestamp.fromDate(input.subscriptionStart),
-      'subscriptionEnd': Timestamp.fromDate(end),
+      'subscriptionEnd': subscriptionEndTimestamp(end),
       'totalAmount': input.totalAmount,
       'discountAmount': input.discountAmount,
       'amountPaid': input.amountPaid,
@@ -724,7 +725,7 @@ class CoachRepository {
       'paymentMethod': input.paymentMethod,
       'paymentDate': FieldValue.serverTimestamp(),
       'startDate': Timestamp.fromDate(input.subscriptionStart),
-      'endDate': Timestamp.fromDate(endDate),
+      'endDate': subscriptionEndTimestamp(endDate),
       'durationDays': endDate.difference(input.subscriptionStart).inDays,
       'createdBy': actorUid,
     };
@@ -943,7 +944,7 @@ class CoachRepository {
     batch.update(userRef, {
       'subscriptionPlan': planName,
       'subscriptionStart': Timestamp.fromDate(startDate),
-      'subscriptionEnd': Timestamp.fromDate(endDate),
+      'subscriptionEnd': subscriptionEndTimestamp(endDate),
       'totalAmount': totalAmount,
       'amountPaid': amountPaid,
       'amountRemaining': amountRemaining,
@@ -965,7 +966,7 @@ class CoachRepository {
       'paymentMethod': paymentMethod,
       'paymentDate': FieldValue.serverTimestamp(),
       'startDate': Timestamp.fromDate(startDate),
-      'endDate': Timestamp.fromDate(endDate),
+      'endDate': subscriptionEndTimestamp(endDate),
       'durationDays': endDate.difference(startDate).inDays,
       'playerUid': uid,
       if (playerName.isNotEmpty) 'playerName': playerName,
@@ -1065,7 +1066,7 @@ class CoachRepository {
     batch.update(userRef, {
       'subscriptionPlan': planName,
       'subscriptionStart': Timestamp.fromDate(startDate),
-      'subscriptionEnd': Timestamp.fromDate(endDate),
+      'subscriptionEnd': subscriptionEndTimestamp(endDate),
       'totalAmount': totalAmount,
       'amountPaid': amountPaid,
       'amountRemaining': remaining,
@@ -1087,7 +1088,7 @@ class CoachRepository {
         'paymentMethod': paymentMethod,
         'paymentDate': FieldValue.serverTimestamp(),
         'startDate': Timestamp.fromDate(startDate),
-        'endDate': Timestamp.fromDate(endDate),
+        'endDate': subscriptionEndTimestamp(endDate),
         'durationDays': endDate.difference(startDate).inDays,
         if (gymId.isNotEmpty) 'gymId': gymId,
         if (coachUid.isNotEmpty) 'registeredBy': coachUid,
