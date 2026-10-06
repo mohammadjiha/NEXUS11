@@ -568,7 +568,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   Expanded(
                     child: ListView.builder(
                       padding: EdgeInsets.only(
-                        bottom: 16.h,
+                        bottom: 19.h,
                       ), // padding to scroll past the floating button
                       itemCount: widget.template.meals.length,
                       itemBuilder: (context, index) {
@@ -588,7 +588,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 bottom: 0,
                 child: IgnorePointer(
                   child: Container(
-                    height: 20.h,
+                    height: 23.h,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -604,11 +604,11 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 ),
               ),
               PositionedDirectional(
-                // Clears the app's persistent nav bar. Lower than the 10.5.h
-                // the other nutrition screens use: those sit on a plain page,
-                // while this one has a long scrolling list behind it, and the
-                // extra gap read as a hole rather than as breathing room.
-                bottom: 8.5.h,
+                // Clears the app's floating nav bar with a clear gap — at
+                // 8.5.h the button sat on the bar's top edge on taller
+                // phones and the two read as one block. Same height as the
+                // other nutrition screens.
+                bottom: 11.h,
                 start: 5.w,
                 end: 5.w,
                 child: GestureDetector(
