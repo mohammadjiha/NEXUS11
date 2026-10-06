@@ -2,13 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'health_service.dart';
+import 'steps_history_store.dart';
 
 /// Bridges the on-device HealthKit/Health Connect data (only readable on
 /// the player's own phone) to Firestore, so a coach can see a player's
 /// heart rate + sleep from the player's profile on a different device.
 /// There's no background sync — this runs whenever the player opens the
-/// wearables screen or taps "sync now", so "last updated" always reflects
-/// the last time the player's app was actually open.
+/// wearables screen or taps "sync now", and (once a watch is linked) each
+/// time the app comes to the foreground, at most every 15 minutes — so
+/// "last updated" always reflects the last time the player's app was open.
 class HealthSyncService {
   static final _db = FirebaseFirestore.instance;
 
@@ -29,12 +31,31 @@ class HealthSyncService {
     final heartRate = await healthService.getLatestHeartRate();
     final samples = await healthService.getHeartRateSamples();
     final sleep = await healthService.getLastNightSleep();
+    final kcal = await healthService.getTodayActiveEnergy();
 
-    if (heartRate == null && samples.isEmpty && sleep == null) {
+    // Steps: the watch's figure, or what this phone's own sensor counted
+    // today if that is higher — the same number the player sees.
+    final now = DateTime.now();
+    final day = StepsHistoryStore.dayKey(now);
+    var steps = await healthService.getTodaySteps();
+    final local = (await StepsHistoryStore.instance.read())[day] ?? 0;
+    if (local > steps) steps = local;
+
+    if (heartRate == null &&
+        samples.isEmpty &&
+        sleep == null &&
+        steps <= 0 &&
+        kcal <= 0) {
       return false;
     }
 
     await doc.set({
+      // Steps and calories are TODAY's running totals, so they carry the
+      // day they belong to — a coach looking tomorrow morning must not read
+      // yesterday's count as today's.
+      'activityDay': day,
+      'stepsToday': steps,
+      'activeKcalToday': kcal,
       'heartRateBpm': ?heartRate,
       'heartRateSamples': samples
           .map((s) => {'t': Timestamp.fromDate(s.time), 'v': s.bpm})
@@ -52,6 +73,28 @@ class HealthSyncService {
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
 
+    return true;
+  }
+
+  static DateTime? _lastAutoSync;
+
+  /// The automatic sync: only for a player who has linked a watch, and at
+  /// most once every [every]. Returns true when it actually ran (whether or
+  /// not it found anything), so the caller knows to refresh its readers.
+  static Future<bool> syncIfDue({
+    Duration every = const Duration(minutes: 15),
+  }) async {
+    final now = DateTime.now();
+    final last = _lastAutoSync;
+    if (last != null && now.difference(last) < every) return false;
+    _lastAutoSync = now;
+    if (!await healthService.wasLinked()) return false;
+    try {
+      await syncNow();
+    } catch (_) {
+      // Offline, or a rule refused the write — the readers are still worth
+      // refreshing locally.
+    }
     return true;
   }
 

@@ -99,8 +99,8 @@ class AppLocalizations {
           'Most watches (Apple Watch, Samsung, Garmin, Fitbit, Wear OS...) automatically upload their data to ',
       'wearables_connect_desc_p2': ' via their own app. Connect ',
       'wearables_connect_desc_p3':
-          ' here so we can get your heart rate and sleep directly.',
-      'wearables_heart_sleep_subtitle': 'Heart rate & sleep',
+          ' here so we can get your heart rate, sleep, steps and calories directly.',
+      'wearables_heart_sleep_subtitle': 'Heart rate, sleep, steps & calories',
       'wearables_reconnect_permissions': 'Reconnect / Permissions',
       'wearables_connect_prefix': 'Connect ',
       'wearables_permission_denied':
@@ -115,6 +115,14 @@ class AppLocalizations {
           'allow it to write steps, heart rate and sleep into Health '
           'Connect, then open it once to sync.',
       'wearables_continue_to_dashboard': 'Continue to Health Dashboard',
+      'wearables_hc_missing_title': 'Health Connect is needed',
+      'wearables_hc_missing_desc':
+          'Your watch app sends its data to Health Connect, and this phone '
+          'doesn\'t have it yet (or it needs an update). Install it from the '
+          'Play Store, then come back and tap connect.',
+      'wearables_hc_install': 'Install Health Connect',
+      'wearables_steps_today': 'Steps today',
+      'wearables_active_kcal': 'Active calories',
       'sync_updated': 'Updated',
       'sync_no_new_data': 'No new data found — check permissions',
       'health_dashboard_title': 'Health Dashboard',
@@ -2366,8 +2374,8 @@ class AppLocalizations {
       'wearables_connect_desc_p1':
           'أغلب الساعات (Apple Watch, Samsung, Garmin, Fitbit, Wear OS...) ترفع بياناتها تلقائياً لتطبيق ',
       'wearables_connect_desc_p2': ' عبر تطبيقها الخاص. اربط ',
-      'wearables_connect_desc_p3': ' هون عشان نقدر نجيب ضربات قلبك ونومك مباشرة.',
-      'wearables_heart_sleep_subtitle': 'ضربات القلب والنوم',
+      'wearables_connect_desc_p3': ' هون عشان نقدر نجيب نبضك ونومك وخطواتك وسعراتك مباشرة.',
+      'wearables_heart_sleep_subtitle': 'النبض والنوم والخطوات والسعرات',
       'wearables_reconnect_permissions': 'إعادة الربط / الصلاحيات',
       'wearables_connect_prefix': 'ربط ',
       'wearables_permission_denied':
@@ -2381,6 +2389,13 @@ class AppLocalizations {
           'Health Connect لسّا فاضي. افتح تطبيق ساعتك واسمحله يكتب الخطوات '
           'والنبض والنوم في Health Connect، وبعدها افتحه مرّة ليزامن.',
       'wearables_continue_to_dashboard': 'المتابعة للوحة الصحة',
+      'wearables_hc_missing_title': 'لازم تطبيق Health Connect',
+      'wearables_hc_missing_desc':
+          'تطبيق ساعتك بيبعت بياناته لـ Health Connect، وهالجهاز ما فيه لسّا '
+          '(أو بدّه تحديث). نزّله من Play Store وارجع اضغط ربط.',
+      'wearables_hc_install': 'تنزيل Health Connect',
+      'wearables_steps_today': 'خطوات اليوم',
+      'wearables_active_kcal': 'سعرات الحركة',
       'sync_updated': 'تم التحديث',
       'sync_no_new_data': 'ما لقينا بيانات جديدة — تأكد من الصلاحيات',
       'health_dashboard_title': 'لوحة الصحة',

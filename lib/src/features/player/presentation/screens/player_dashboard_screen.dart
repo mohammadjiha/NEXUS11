@@ -41,6 +41,9 @@ import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
+import '../../../../features/wearables/providers/wearables_provider.dart'
+    show WearableRefresh;
+import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../providers/dashboard_providers.dart';
@@ -263,7 +266,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _attendanceSighting();
+    if (state == AppLifecycleState.resumed) {
+      _attendanceSighting();
+      _refreshWatch();
+    }
+  }
+
+  /// Watch data: push a fresh snapshot for the coach and re-read the numbers
+  /// on screen. A no-op unless a watch is linked, and throttled inside
+  /// syncIfDue, so resuming the app ten times a minute costs nothing.
+  Future<void> _refreshWatch() async {
+    final ran = await HealthSyncService.syncIfDue();
+    if (ran && mounted) ref.refreshWearableReads();
   }
 
   @override
@@ -283,6 +297,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _attendanceSighting();
+      if (mounted) _refreshWatch();
     });
     // AI Tracking daily auto-analysis: runs at most once per day (no-op if
     // today's analysis already exists) and fires a local alert notification

@@ -32,5 +32,27 @@
 	     ================================================================== -->
 	<key>aps-environment</key>
 	<string>development</string>
+
+	<!-- ==================================================================
+	     HealthKit entitlement.
+
+	     Missing until now. Without it HealthKit refuses every request from
+	     the app: no permission sheet appears, nothing can be read, and the
+	     watch screen can only ever say "no data" — on every iPhone,
+	     whatever the player allowed.
+
+	     Like push above, this file alone is not enough: the HealthKit
+	     capability must also be enabled on the App ID in the Apple
+	     Developer portal (Identifiers > the app > HealthKit), and the
+	     provisioning profile regenerated so it carries it. Codemagic's
+	     fetch-signing-files will then pick up the new profile.
+
+	     The access array is empty on purpose: it is only for clinical
+	     health records, which the app does not read.
+	     ================================================================== -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
 </dict>
 </plist>

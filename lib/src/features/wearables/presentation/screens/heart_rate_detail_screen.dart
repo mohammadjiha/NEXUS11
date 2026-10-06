@@ -8,7 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
-import '../../services/health_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 
 /// Real heart-rate detail — no simulated values. The "live" number is the
 /// most recent actual reading from Apple Health / Health Connect,
@@ -23,12 +23,20 @@ class HeartRateDetailScreen extends ConsumerStatefulWidget {
 
 class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
   Timer? _refreshTimer;
+  int _ticks = 0;
 
   @override
   void initState() {
     super.initState();
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       ref.invalidate(heartRateProvider);
+      // The chart and low/avg/high used to stay on the values from when the
+      // screen opened while the big number kept moving. A full 24h re-read
+      // every 2 minutes keeps them in step without hammering the store.
+      if (++_ticks % 4 == 0) {
+        ref.invalidate(heartRateSamplesProvider);
+        ref.invalidate(heartRateRangeProvider);
+      }
     });
   }
 
@@ -41,9 +49,9 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Ax.ground,
         elevation: 0,
         centerTitle: true,
         leading: AppBackButton(onPressed: () => Navigator.pop(context)),
@@ -52,7 +60,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
             letterSpacing: -0.3,
           ),
         ),
@@ -74,28 +82,17 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
 
   Widget _buildHero(BuildContext context, WidgetRef ref) {
     final hrAsync = ref.watch(heartRateProvider);
-    final samplesAsync = ref.watch(heartRateSamplesProvider);
-
-    final samples = samplesAsync.asData?.value ?? const <HeartRateSample>[];
-    int? minV, maxV;
-    double avgV = 0;
-    if (samples.isNotEmpty) {
-      final values = samples.map((s) => s.bpm).toList();
-      minV = values.reduce((a, b) => a < b ? a : b);
-      maxV = values.reduce((a, b) => a > b ? a : b);
-      avgV = values.reduce((a, b) => a + b) / values.length;
-    }
+    // From every reading in the window — the chart's list is thinned out and
+    // would understate the high and overstate the low.
+    final range = ref.watch(heartRateRangeProvider).asData?.value;
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       padding: EdgeInsets.all(4.4.w),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
-        ),
+        color: Ax.danger,
         borderRadius: BorderRadius.circular(5.5.w),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,9 +141,9 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildHeroStat(minV?.toString() ?? '--', 'today_low'.tr(context)),
-              _buildHeroStat(samples.isNotEmpty ? avgV.round().toString() : '--', 'average_label'.tr(context)),
-              _buildHeroStat(maxV?.toString() ?? '--', 'today_high'.tr(context)),
+              _buildHeroStat(range?.min.toString() ?? '--', 'today_low'.tr(context)),
+              _buildHeroStat(range?.avg.toString() ?? '--', 'average_label'.tr(context)),
+              _buildHeroStat(range?.max.toString() ?? '--', 'today_high'.tr(context)),
             ],
           ),
         ],
@@ -178,21 +175,21 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Ax.surface,
         borderRadius: BorderRadius.circular(4.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'heart_rate_today'.tr(context),
-            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
+            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink),
           ),
           SizedBox(height: 0.5.h),
           Text(
             'last_24_hours'.tr(context),
-            style: TextStyle(fontSize: 11.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 11.sp, color: Ax.muted),
           ),
           SizedBox(height: 2.h),
           samplesAsync.when(
@@ -203,7 +200,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                   child: Center(
                     child: Text(
                       'no_hr_data_today'.tr(context),
-                      style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                      style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                     ),
                   ),
                 );
@@ -218,12 +215,12 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: samples.map((s) {
                         final color = s.bpm > 141
-                            ? const Color(0xFFFF3B30)
+                            ? Ax.danger
                             : s.bpm > 100
-                                ? const Color(0xFFFF9500)
+                                ? Ax.orange
                                 : s.bpm > 70
-                                    ? const Color(0xFF007AFF)
-                                    : const Color(0xFF34C759);
+                                    ? Ax.blue
+                                    : Ax.good;
                         return Expanded(
                           child: Padding(
                             padding: EdgeInsets.symmetric(horizontal: 0.3.w),
@@ -244,9 +241,9 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(DateFormat('h:mm a').format(samples.first.time),
-                          style: TextStyle(fontSize: 10.sp, color: const Color(0xFFC7C7CC))),
+                          style: TextStyle(fontSize: 10.sp, color: Ax.muted)),
                       Text(DateFormat('h:mm a').format(samples.last.time),
-                          style: TextStyle(fontSize: 10.sp, color: const Color(0xFFC7C7CC))),
+                          style: TextStyle(fontSize: 10.sp, color: Ax.muted)),
                     ],
                   ),
                 ],
@@ -255,10 +252,10 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
             loading: () => const Center(
                 child: Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
-              child: CircularProgressIndicator(color: Color(0xFFFF3B30)),
+              child: CircularProgressIndicator(color: Ax.danger),
             )),
             error: (_, _) => Text('hr_data_error'.tr(context),
-                style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
           ),
         ],
       ),

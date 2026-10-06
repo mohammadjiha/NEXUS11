@@ -1397,6 +1397,23 @@ class _CoachPlayerDetailScreenState
           final updatedAt = data['updatedAt'];
           final bedtime = data['bedtime'];
           final wakeTime = data['wakeTime'];
+          // Today's running totals, stamped with the day they belong to.
+          final steps = (data['stepsToday'] as num?)?.toInt() ?? 0;
+          final activeKcal = (data['activeKcalToday'] as num?)?.toInt() ?? 0;
+          final activityDay = data['activityDay'] as String?;
+          final now = DateTime.now();
+          final todayKey =
+              '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+              '${now.day.toString().padLeft(2, '0')}';
+          // A count from an earlier day is labelled with that day, never
+          // passed off as today's.
+          String activityLabel(String what) {
+            if (activityDay == null || activityDay == todayKey) {
+              return '$what اليوم';
+            }
+            final d = DateTime.tryParse(activityDay);
+            return d == null ? what : '$what ${DateFormat('d MMM').format(d)}';
+          }
 
           String? lastSynced;
           if (updatedAt != null) {
@@ -1538,6 +1555,32 @@ class _CoachPlayerDetailScreenState
                   },
                 ),
               ],
+              if (steps > 0 || activeKcal > 0) ...[
+                SizedBox(height: 1.5.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _healthStat(
+                        icon: Icons.directions_walk_rounded,
+                        color: const Color(0xFF1F5AE6),
+                        label: activityLabel('خطوات'),
+                        value: steps > 0
+                            ? NumberFormat.decimalPattern().format(steps)
+                            : '--',
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: _healthStat(
+                        icon: Icons.local_fire_department_rounded,
+                        color: const Color(0xFFC2410C),
+                        label: activityLabel('سعرات الحركة'),
+                        value: activeKcal > 0 ? '$activeKcal kcal' : '--',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           );
         },
@@ -1548,6 +1591,46 @@ class _CoachPlayerDetailScreenState
             style: TextStyle(fontSize: 14.sp, color: Colors.grey),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _healthStat({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: const Color(0xFFE3E9F3), width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 16),
+          SizedBox(height: 1.h),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFF0B1B3F),
+              letterSpacing: -0.5,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF5B6B8C),
+            ),
+          ),
+        ],
       ),
     );
   }

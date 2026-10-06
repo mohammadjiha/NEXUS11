@@ -6,9 +6,16 @@ import '../services/pedometer_service.dart';
 import '../services/steps_history_store.dart';
 
 /// Whether the player has granted Apple Health / Health Connect permissions
-/// this session. Not persisted — re-checked each app launch by attempting
-/// requestPermissions() again (the OS remembers the actual grant either way).
+/// this session. Set by the connect screen the moment access is confirmed;
+/// [wearableLinkedProvider] is the remembered-across-launches answer.
 final connectedWearableProvider = StateProvider<bool>((ref) => false);
+
+/// Whether a watch was linked on this phone before — remembered across app
+/// launches, and on Android re-checked against Health Connect (which reports
+/// a revoked grant honestly). See HealthService.isLinked.
+final wearableLinkedProvider = FutureProvider<bool>((ref) async {
+  return healthService.isLinked();
+});
 
 final heartRateProvider = FutureProvider<int?>((ref) async {
   return healthService.getLatestHeartRate();
@@ -33,6 +40,7 @@ final heartRateProvider = FutureProvider<int?>((ref) async {
 /// backwards.
 final stepsProvider = StreamProvider<int>((ref) async* {
   var best = 0;
+  var bestDay = StepsHistoryStore.dayKey(DateTime.now());
 
   try {
     best = await healthService.getTodaySteps();
@@ -40,6 +48,13 @@ final stepsProvider = StreamProvider<int>((ref) async* {
     // Health unavailable is not an error worth failing the whole stream over;
     // the sensor below is the fallback that exists precisely for this.
   }
+
+  // What this phone already counted today. The provider is restarted when
+  // the app comes back to the foreground (to pick up new watch steps); for
+  // a player whose steps exist ONLY on the phone sensor, starting from the
+  // Health figure alone would show a smaller number until their next step.
+  final local = (await StepsHistoryStore.instance.read())[bestDay] ?? 0;
+  if (local > best) best = local;
 
   if (best > 0) {
     await StepsHistoryStore.instance.record(DateTime.now(), best);
@@ -57,6 +72,14 @@ final stepsProvider = StreamProvider<int>((ref) async* {
   const persistEvery = Duration(seconds: 60);
 
   await for (final fromSensor in PedometerService.instance.todayStepsStream()) {
+    // Past midnight the sensor starts again from 0. Without this the running
+    // maximum stayed on YESTERDAY's total, and the counter showed it as
+    // today's until the player out-walked their whole previous day.
+    final today = StepsHistoryStore.dayKey(DateTime.now());
+    if (today != bestDay) {
+      bestDay = today;
+      best = 0;
+    }
     if (fromSensor <= best) continue;
     best = fromSensor;
 
@@ -128,6 +151,11 @@ final heartRateSamplesProvider = FutureProvider<List<HeartRateSample>>((ref) asy
   return healthService.getHeartRateSamples();
 });
 
+/// Low / average / high over the last 24h, from every reading.
+final heartRateRangeProvider = FutureProvider<HeartRateRange?>((ref) async {
+  return healthService.getHeartRateRange();
+});
+
 final sleepSummaryProvider = FutureProvider<SleepSummary?>((ref) async {
   return healthService.getLastNightSleep();
 });
@@ -145,3 +173,23 @@ final playerHealthMetricsStreamProvider =
     StreamProvider.family<Map<String, dynamic>?, String>((ref, uid) {
   return HealthSyncService.metricsStreamFor(uid);
 });
+
+/// Re-reads every watch-derived number on the next watch.
+///
+/// The readers above are FutureProviders: each computes once and is then
+/// cached for the life of the app. So the heart rate, sleep and calories on
+/// the home screen were whatever the watch had said at launch — a player who
+/// left the app open in the background all day came back to the morning's
+/// numbers. Called when the app returns to the foreground (throttled by
+/// HealthSyncService.syncIfDue) and by the watch screen's sync button.
+extension WearableRefresh on WidgetRef {
+  void refreshWearableReads() {
+    invalidate(heartRateProvider);
+    invalidate(heartRateSamplesProvider);
+    invalidate(heartRateRangeProvider);
+    invalidate(sleepSummaryProvider);
+    invalidate(activeEnergyProvider);
+    invalidate(stepsProvider);
+    invalidate(wearableLinkedProvider);
+  }
+}

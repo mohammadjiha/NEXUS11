@@ -41,6 +41,10 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
     });
     try {
       final result = await healthService.requestAccess();
+      if (!mounted) return;
+      // The link is remembered by the service (granted, or — on Android —
+      // allowed but still empty); the screen's own copy follows it.
+      ref.invalidate(wearableLinkedProvider);
       if (result != HealthAccess.granted) {
         setState(() {
           _connecting = false;
@@ -51,8 +55,10 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
       // Kick off a first sync right away so the dashboard has something to
       // show immediately instead of a blank state.
       await HealthSyncService.syncNow();
-      ref.read(connectedWearableProvider.notifier).state = true;
       if (!mounted) return;
+      ref.read(connectedWearableProvider.notifier).state = true;
+      // Home-screen numbers were read before access existed; read them again.
+      ref.refreshWearableReads();
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const WearablesDashboardScreen()),
@@ -67,9 +73,19 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
     }
   }
 
+  Future<void> _installHealthConnect() async {
+    await healthService.installHealthConnect();
+    // Back from the store: clear the notice so the next tap re-checks.
+    if (mounted) setState(() => _result = null);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final connected = ref.watch(connectedWearableProvider);
+    // Connected this session, or linked on an earlier launch (and, on
+    // Android, still allowed). The latter used to be forgotten on every cold
+    // start, so the screen always offered to connect from scratch.
+    final connected = ref.watch(connectedWearableProvider) ||
+        (ref.watch(wearableLinkedProvider).asData?.value ?? false);
     return Scaffold(
       backgroundColor: Ax.ground,
       appBar: AppBar(
@@ -226,6 +242,47 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       'wearables_permission_denied'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.sp, color: Ax.danger),
+                    ),
+                  ],
+                  if (_result == HealthAccess.needsHealthConnect) ...[
+                    SizedBox(height: 1.5.h),
+                    Text(
+                      'wearables_hc_missing_title'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    SizedBox(height: 0.6.h),
+                    Text(
+                      'wearables_hc_missing_desc'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.6,
+                        color: Ax.muted,
+                      ),
+                    ),
+                    SizedBox(height: 1.2.h),
+                    OutlinedButton.icon(
+                      onPressed: _installHealthConnect,
+                      icon: Icon(Icons.download_rounded, size: 16.sp, color: Ax.ink),
+                      label: Text(
+                        'wearables_hc_install'.tr(context),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.ink,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Ax.line),
+                        padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 4.w),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(3.w)),
+                      ),
                     ),
                   ],
                   if (_result == HealthAccess.noData) ...[

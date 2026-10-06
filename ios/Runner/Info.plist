@@ -89,7 +89,7 @@
 		<key>NSMotionUsageDescription</key>
 		<string>Nexus counts your daily steps using the phone's motion sensor, so your step goal works without a watch.</string>
 		<key>NSHealthShareUsageDescription</key>
-		<string>Nexus reads your health data (steps, heart rate, calories) to track your fitness progress.</string>
+		<string>Nexus reads your health data (steps, heart rate, sleep, active calories) to track your fitness progress and share it with your coach.</string>
 		<key>NSHealthUpdateUsageDescription</key>
 		<string>Nexus saves your workout data to Apple Health to keep your fitness records in sync.</string>
 		<!-- NSBluetoothAlwaysUsageDescription removed alongside the Android

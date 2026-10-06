@@ -32,10 +32,21 @@ class PedometerService {
   static const _kBaselineKey = 'pedometer_day_baseline';
   static const _kBaselineDateKey = 'pedometer_day_baseline_date';
 
+  bool _askedThisRun = false;
+
   /// Android needs the runtime permission; iOS gates Core Motion behind
   /// NSMotionUsageDescription and prompts on first read.
+  ///
+  /// Asked at most once per app run. The steps stream is now restarted each
+  /// time the app comes back to the foreground (to pick up new watch data),
+  /// and calling request() every time would put the same dialog back in
+  /// front of a player who had just said no.
   Future<bool> ensurePermission() async {
     if (!Platform.isAndroid) return true;
+    if (_askedThisRun) {
+      return (await Permission.activityRecognition.status).isGranted;
+    }
+    _askedThisRun = true;
     final status = await Permission.activityRecognition.request();
     return status.isGranted;
   }

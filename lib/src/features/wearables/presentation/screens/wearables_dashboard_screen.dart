@@ -8,9 +8,11 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import 'heart_rate_detail_screen.dart';
 
-/// Real heart-rate + sleep data pulled from Apple Health / Health Connect.
+/// Real heart-rate, sleep, steps and active-calorie data pulled from Apple
+/// Health / Health Connect.
 /// Opening this screen (or tapping the sync button) also pushes a snapshot
 /// to Firestore so the player's coach can see the same numbers from the
 /// player's profile.
@@ -36,10 +38,16 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
   Future<void> _sync({bool showFeedback = true}) async {
     if (_syncing) return;
     setState(() => _syncing = true);
-    final ok = await HealthSyncService.syncNow();
-    ref.invalidate(heartRateProvider);
-    ref.invalidate(heartRateSamplesProvider);
-    ref.invalidate(sleepSummaryProvider);
+    var ok = false;
+    try {
+      ok = await HealthSyncService.syncNow();
+    } catch (_) {
+      // Offline or refused — still re-read what is on the phone.
+    }
+    if (!mounted) return;
+    // Every reader, not just heart rate and sleep: steps and calories were
+    // left on their first value no matter how often sync was tapped.
+    ref.refreshWearableReads();
     if (mounted) {
       setState(() => _syncing = false);
       if (showFeedback) {
@@ -55,9 +63,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Ax.ground,
         elevation: 0,
         centerTitle: true,
         leading: AppBackButton(onPressed: () => Navigator.pop(context)),
@@ -66,7 +74,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
             letterSpacing: -0.3,
           ),
         ),
@@ -76,9 +84,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 ? SizedBox(
                     width: 16.sp,
                     height: 16.sp,
-                    child: const CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1C1C1E)),
+                    child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.ink),
                   )
-                : Icon(Icons.sync_rounded, color: const Color(0xFF1C1C1E), size: 18.sp),
+                : Icon(Icons.sync_rounded, color: Ax.ink, size: 18.sp),
             onPressed: _syncing ? null : () => _sync(),
           ),
         ],
@@ -93,6 +101,8 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
             children: [
               SizedBox(height: 1.h),
               _buildHeartRateCard(context, ref),
+              SizedBox(height: 1.5.h),
+              _buildActivityRow(context, ref),
               SizedBox(height: 1.5.h),
               _buildSleepCard(context, ref),
             ],
@@ -115,12 +125,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         margin: EdgeInsets.symmetric(horizontal: 4.4.w),
         padding: EdgeInsets.all(4.4.w),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
-          ),
+          color: Ax.danger,
           borderRadius: BorderRadius.circular(5.5.w),
+          boxShadow: Ax.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,6 +199,103 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
     );
   }
 
+  /// Steps and active calories today — the same figures the home screen
+  /// shows (watch first, phone sensor as the fallback for steps).
+  Widget _buildActivityRow(BuildContext context, WidgetRef ref) {
+    final steps = ref.watch(stepsProvider).asData?.value;
+    final kcal = ref.watch(activeEnergyProvider).asData?.value ?? 0;
+    final fmt = NumberFormat.decimalPattern();
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+      child: Row(
+        children: [
+          Expanded(
+            child: _statTile(
+              icon: Icons.directions_walk_rounded,
+              color: Ax.blueText,
+              label: 'wearables_steps_today'.tr(context),
+              // 0 is shown as "--": not measured yet is not "no steps".
+              value: (steps ?? 0) > 0 ? fmt.format(steps) : '--',
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: _statTile(
+              icon: Icons.local_fire_department_rounded,
+              color: Ax.orangeText,
+              label: 'wearables_active_kcal'.tr(context),
+              value: kcal > 0 ? fmt.format(kcal) : '--',
+              unit: 'kcal',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statTile({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required String value,
+    String? unit,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Ax.surface,
+        borderRadius: BorderRadius.circular(4.5.w),
+        boxShadow: Ax.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 16.sp),
+              SizedBox(width: 1.5.w),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Ax.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Ax.ink,
+                    letterSpacing: -0.6,
+                    height: 1,
+                  ),
+                ),
+              ),
+              if (unit != null && value != '--') ...[
+                SizedBox(width: 1.w),
+                Text(unit, style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSleepCard(BuildContext context, WidgetRef ref) {
     final sleepAsync = ref.watch(sleepSummaryProvider);
 
@@ -199,9 +303,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       padding: EdgeInsets.all(4.4.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Ax.surface,
         borderRadius: BorderRadius.circular(4.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +319,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: Ax.ink,
                 ),
               ),
             ],
@@ -226,7 +330,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               if (sleep == null) {
                 return Text(
                   'no_sleep_data'.tr(context),
-                  style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                 );
               }
               final h = sleep.totalAsleep.inMinutes ~/ 60;
@@ -238,11 +342,11 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                   }[sleep.quality] ??
                   sleep.quality;
               final qualityColor = {
-                    'excellent': const Color(0xFF34C759),
-                    'good': const Color(0xFFFF9500),
-                    'poor': const Color(0xFFFF3B30),
+                    'excellent': Ax.goodText,
+                    'good': Ax.orangeText,
+                    'poor': Ax.danger,
                   }[sleep.quality] ??
-                  const Color(0xFF8E8E93);
+                  Ax.muted;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -254,7 +358,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                         style: TextStyle(
                           fontSize: 30.sp,
                           fontWeight: FontWeight.w900,
-                          color: const Color(0xFF1C1C1E),
+                          color: Ax.ink,
                           letterSpacing: -1,
                           height: 1,
                         ),
@@ -281,9 +385,9 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('${'bedtime_label'.tr(context)}${DateFormat('h:mm a').format(sleep.bedtime!)}',
-                            style: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF8E8E93))),
+                            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                         Text('${'wake_time_label'.tr(context)}${DateFormat('h:mm a').format(sleep.wakeTime!)}',
-                            style: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF8E8E93))),
+                            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                       ],
                     ),
                   ],
@@ -295,11 +399,11 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                       spacing: 3.w,
                       runSpacing: 0.5.h,
                       children: [
-                        _sleepStageLegend('sleep_stage_deep'.tr(context), sleep.deep, const Color(0xFF1C1C1E)),
+                        _sleepStageLegend('sleep_stage_deep'.tr(context), sleep.deep, Ax.ink),
                         _sleepStageLegend('REM', sleep.rem, const Color(0xFF5B3FBF)),
-                        _sleepStageLegend('sleep_stage_light'.tr(context), sleep.light, const Color(0xFF8E8E93)),
+                        _sleepStageLegend('sleep_stage_light'.tr(context), sleep.light, Ax.faint),
                         if (sleep.awake > Duration.zero)
-                          _sleepStageLegend('sleep_stage_awake'.tr(context), sleep.awake, const Color(0xFFFF3B30)),
+                          _sleepStageLegend('sleep_stage_awake'.tr(context), sleep.awake, Ax.danger),
                       ],
                     ),
                   ],
@@ -312,7 +416,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               child: CircularProgressIndicator(color: Color(0xFF5B3FBF)),
             )),
             error: (_, _) => Text('sleep_data_error'.tr(context),
-                style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93))),
+                style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
           ),
         ],
       ),
@@ -330,17 +434,17 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         child: Row(
           children: [
             if (sleep.deep > Duration.zero)
-              Expanded(flex: flexOf(sleep.deep), child: Container(color: const Color(0xFF1C1C1E))),
+              Expanded(flex: flexOf(sleep.deep), child: Container(color: Ax.ink)),
             if (sleep.rem > Duration.zero)
               Expanded(flex: flexOf(sleep.rem), child: Container(color: const Color(0xFF5B3FBF))),
             if (sleep.light > Duration.zero)
               Expanded(
                   flex: flexOf(sleep.light),
-                  child: Container(color: const Color(0xFF8E8E93).withValues(alpha: 0.4))),
+                  child: Container(color: Ax.faint)),
             if (sleep.awake > Duration.zero)
               Expanded(
                   flex: flexOf(sleep.awake),
-                  child: Container(color: const Color(0xFFFF3B30).withValues(alpha: 0.6))),
+                  child: Container(color: Ax.danger.withValues(alpha: 0.6))),
           ],
         ),
       ),
@@ -356,7 +460,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         SizedBox(width: 1.w),
         Text('$label ${h > 0 ? '${h}h ' : ''}${m}m',
-            style: TextStyle(fontSize: 11.sp, color: const Color(0xFF6E6E73))),
+            style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
       ],
     );
   }
