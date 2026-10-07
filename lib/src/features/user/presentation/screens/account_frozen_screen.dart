@@ -1,188 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/subscription_dates.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../widgets/account_block_layout.dart';
 
 class AccountFrozenScreen extends ConsumerWidget {
   const AccountFrozenScreen({super.key});
 
+  /// An ice blue light enough to read on the navy hero.
+  static const _iceOnHero = Color(0xFF8DB4FF);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserModelProvider).asData?.value;
-    final freezeDays = user?.freezeDays ?? 0;
-    final freezeReason = user?.freezeReason ?? '';
-    final frozenAt = user?.frozenAt;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final freezeReason = user?.freezeReason?.trim() ?? '';
+    // When it lifts by itself: frozenAt + freezeDays (null = until the gym
+    // lifts it).
+    final until = freezeEndsAt(user?.frozenAt, user?.freezeDays ?? 0);
+    // Whole days left, counting today; at least 1 while this screen shows
+    // (the router lets the player through the moment it ends).
+    final daysLeft = until == null
+        ? null
+        : (until.difference(DateTime.now()).inHours / 24).ceil().clamp(1, 9999);
 
-    // تاريخ انتهاء التجميد = frozenAt + freezeDays
-    DateTime? freezeUntil;
-    if (frozenAt != null && freezeDays > 0) {
-      freezeUntil = frozenAt.add(Duration(days: freezeDays));
-    }
-
-    final untilStr = freezeUntil != null
-        ? DateFormat('MMMM d, yyyy').format(freezeUntil)
-        : null;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // ── Icon ─────────────────────────────────────────────────────
-              Container(
-                width: 28.w,
-                height: 28.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF5BA8FF).withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
+    return AccountBlockLayout(
+      icon: Icons.ac_unit_rounded,
+      accent: _iceOnHero,
+      badge: L.t('Membership', 'الاشتراك'),
+      title: L.t('Your membership is on hold', 'اشتراكك مجمّد'),
+      message: freezeReason.isNotEmpty
+          ? L.t('Reason: $freezeReason', 'السبب: $freezeReason')
+          : L.t(
+              'Your gym has put your membership on hold for a while.',
+              'النادي جمّد اشتراكك لفترة.',
+            ),
+      heroExtra: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (daysLeft != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$daysLeft',
+                  style: NxType.numeral.copyWith(color: Colors.white),
                 ),
-                child: Icon(
-                  Icons.ac_unit_rounded,
-                  size: 14.w,
-                  color: const Color(0xFF5BA8FF),
+                SizedBox(width: NxSpace.xs),
+                Text(
+                  daysLeft == 1
+                      ? L.t('day left', 'يوم باقي')
+                      : L.t('days left', 'أيام باقية'),
+                  style: NxType.heading.copyWith(color: Ax.onHeroMuted),
                 ),
-              ),
-              SizedBox(height: 4.h),
-
-              // ── Title ─────────────────────────────────────────────────────
-              Text(
-                'Subscription Frozen ❄️',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 1.5.h),
-
-              // ── Until date ────────────────────────────────────────────────
-              if (untilStr != null)
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 5.w,
-                    vertical: 1.2.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF5BA8FF).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(3.w),
-                    border: Border.all(
-                      color: const Color(0xFF5BA8FF).withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today_rounded,
-                        color: const Color(0xFF5BA8FF),
-                        size: 13.sp,
-                      ),
-                      SizedBox(width: 2.w),
-                      Text(
-                        'Frozen until $untilStr',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF5BA8FF),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              SizedBox(height: 2.5.h),
-
-              // ── Description ───────────────────────────────────────────────
-              Text(
-                'Your gym subscription is temporarily frozen'
-                '${freezeReason.isNotEmpty ? ' due to: $freezeReason' : ''}.'
-                '\n\nYour subscription end date has been extended for the frozen days.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: Colors.white54,
-                  height: 1.6,
-                ),
-              ),
-
-              SizedBox(height: 4.h),
-
-              // ── Info box ──────────────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(4.w),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      color: Colors.white38,
-                      size: 14.sp,
-                    ),
-                    SizedBox(width: 3.w),
-                    Expanded(
-                      child: Text(
-                        'To unfreeze your account early, contact your gym admin.',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Colors.white38,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: 4.h),
-
-              // ── Sign out ──────────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => runSignOutWithLoader(
-                    context: context,
-                    message: 'logging_out'.tr(context),
-                    signOut: () =>
-                        ref.read(authControllerProvider.notifier).signOut(),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.15),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                  ),
-                  child: Text(
-                    'Sign Out',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white38,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
+            SizedBox(height: NxSpace.sm),
+          ],
+          AccountBlockChip(
+            icon: Icons.event_available_rounded,
+            text: until != null
+                ? '${L.t('Back on ', 'بيرجع يشتغل ')}${accountBlockDate(until, isAr)}'
+                : L.t('Until the gym lifts it', 'لحد ما النادي يفك التجميد'),
+          ),
+        ],
+      ),
+      steps: [
+        AccountBlockStep(
+          Icons.event_repeat_rounded,
+          L.t(
+            'The frozen days are added to the end of your membership — you lose none.',
+            'أيام التجميد انضافت لآخر اشتراكك، فما بتخسر ولا يوم.',
           ),
         ),
+        AccountBlockStep(
+          Icons.lock_open_rounded,
+          L.t(
+            'It lifts by itself on the last day and the app opens straight away.',
+            'التجميد بينفك لحاله بآخر يوم، والتطبيق بيفتح مباشرة.',
+          ),
+        ),
+        AccountBlockStep(
+          Icons.support_agent_rounded,
+          L.t(
+            'Want it lifted early? Contact the gym.',
+            'بدك تفك التجميد بكير؟ تواصل مع إدارة النادي.',
+          ),
+        ),
+      ],
+      onSignOut: () => runSignOutWithLoader(
+        context: context,
+        message: 'logging_out'.tr(context),
+        signOut: () => ref.read(authControllerProvider.notifier).signOut(),
       ),
     );
   }

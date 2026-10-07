@@ -1,81 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../widgets/account_block_layout.dart';
 
 class AccountSuspendedScreen extends ConsumerWidget {
   const AccountSuspendedScreen({super.key});
 
+  /// A red light enough to read on the navy hero (the page's danger red is
+  /// for white backgrounds and all but disappears on navy).
+  static const _redOnHero = Color(0xFFFF8A80);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FB),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(6.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.block_rounded,
-                size: 25.w,
-                color: const Color(0xFFFF3B30),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                'account_suspended'.tr(context),
-                style: TextStyle(
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFF1C1C1E),
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Text(
-                'account_suspended_desc'.tr(context),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF8E8E93),
-                  height: 1.5,
-                ),
-              ),
-              SizedBox(height: 6.h),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => runSignOutWithLoader(
-                    context: context,
-                    message: 'logging_out'.tr(context),
-                    signOut: () =>
-                        ref.read(authControllerProvider.notifier).signOut(),
-                    onDone: () => context.go('/login'),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
-                    padding: EdgeInsets.symmetric(vertical: 2.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                  ),
-                  child: Text(
-                    'logout'.tr(context),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return AccountBlockLayout(
+      icon: Icons.block_rounded,
+      accent: _redOnHero,
+      badge: L.t('Account', 'الحساب'),
+      title: L.t('Your account is paused', 'حسابك موقوف'),
+      message: L.t(
+        'The management has paused your account, so the app is unavailable for now.',
+        'الإدارة أوقفت حسابك، فالتطبيق مش متاح إلك هلأ.',
+      ),
+      steps: [
+        AccountBlockStep(
+          Icons.support_agent_rounded,
+          L.t(
+            'Contact the gym to find out why and get it back.',
+            'تواصل مع إدارة النادي تعرف السبب وترجّع حسابك.',
           ),
         ),
+        AccountBlockStep(
+          Icons.lock_open_rounded,
+          L.t(
+            'Once it is reactivated the app opens by itself.',
+            'أول ما يرجع يتفعّل، التطبيق بيفتح لحاله.',
+          ),
+        ),
+        AccountBlockStep(
+          Icons.verified_user_outlined,
+          L.t(
+            'Your workouts and progress are kept.',
+            'تمارينك وتقدّمك محفوظين.',
+          ),
+        ),
+      ],
+      onSignOut: () => runSignOutWithLoader(
+        context: context,
+        message: 'logging_out'.tr(context),
+        signOut: () => ref.read(authControllerProvider.notifier).signOut(),
+        onDone: () => context.go('/login'),
       ),
     );
   }

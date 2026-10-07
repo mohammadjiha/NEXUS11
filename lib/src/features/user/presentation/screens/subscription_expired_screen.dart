@@ -1,126 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/logout_loader.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../widgets/account_block_layout.dart';
 
 class SubscriptionExpiredScreen extends ConsumerWidget {
   const SubscriptionExpiredScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // ── Icon ──────────────────────────────────────────────────────
-              Container(
-                width: 28.w,
-                height: 28.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.timer_off_rounded,
-                  size: 14.w,
-                  color: const Color(0xFFFF9500),
-                ),
-              ),
-              SizedBox(height: 4.h),
+    final user = ref.watch(currentUserModelProvider).asData?.value;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final end = user?.subscriptionEnd;
+    final coach = user?.assignedCoachName?.trim() ?? '';
 
-              // ── Title ─────────────────────────────────────────────────────
-              Text(
-                'subscription_expired_title'.tr(context),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
+    return AccountBlockLayout(
+      icon: Icons.timer_off_rounded,
+      accent: Ax.orange,
+      badge: L.t('Membership', 'الاشتراك'),
+      title: L.t('Your membership has ended', 'اشتراكك انتهى'),
+      message: L.t(
+        'Renew it to get back to your workouts and your plan.',
+        'جدّد اشتراكك عشان ترجع لتمارينك وخطتك.',
+      ),
+      heroExtra: end == null
+          ? null
+          : AccountBlockChip(
+              icon: Icons.event_busy_rounded,
+              text:
+                  '${L.t('Ended ', 'انتهى ')}${accountBlockDate(end, isAr)}',
+            ),
+      steps: [
+        AccountBlockStep(
+          Icons.support_agent_rounded,
+          coach.isNotEmpty
+              ? L.t(
+                  'Ask your coach $coach or the gym to renew it.',
+                  'كلّم مدربك $coach أو إدارة النادي لتجديد الاشتراك.',
+                )
+              : L.t(
+                  'Ask the gym to renew it.',
+                  'كلّم إدارة النادي لتجديد الاشتراك.',
                 ),
-              ),
-              SizedBox(height: 2.h),
-
-              // ── Description ───────────────────────────────────────────────
-              Text(
-                'subscription_expired_desc'.tr(context),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  color: Colors.white54,
-                  height: 1.6,
-                ),
-              ),
-              SizedBox(height: 3.h),
-
-              // ── Info box ──────────────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(4.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9500).withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(
-                      color: const Color(0xFFFF9500).withValues(alpha: 0.2)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded,
-                        color: const Color(0xFFFF9500), size: 18.sp),
-                    SizedBox(width: 3.w),
-                    Expanded(
-                      child: Text(
-                        'renew_contact_gym'.tr(context),
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: const Color(0xFFFF9500).withValues(alpha: 0.8),
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 4.h),
-
-              // ── Sign out ──────────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => runSignOutWithLoader(
-                    context: context,
-                    message: 'logging_out'.tr(context),
-                    signOut: () =>
-                        ref.read(authControllerProvider.notifier).signOut(),
-                    onDone: () => context.go('/onboarding_gym'),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                  ),
-                  child: Text(
-                    'logout'.tr(context),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white38,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        ),
+        AccountBlockStep(
+          Icons.lock_open_rounded,
+          L.t(
+            'Once it is renewed the app opens by itself — no need to sign out.',
+            'أول ما يتجدد، التطبيق بيفتح لحاله — ما في داعي تطلع من حسابك.',
           ),
         ),
+        AccountBlockStep(
+          Icons.verified_user_outlined,
+          L.t(
+            'Your workouts, measurements and progress are all kept.',
+            'تمارينك وقياساتك وتقدّمك كلها محفوظة.',
+          ),
+        ),
+      ],
+      onSignOut: () => runSignOutWithLoader(
+        context: context,
+        message: 'logging_out'.tr(context),
+        signOut: () => ref.read(authControllerProvider.notifier).signOut(),
+        onDone: () => context.go('/onboarding_gym'),
       ),
     );
   }
