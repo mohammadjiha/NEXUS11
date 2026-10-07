@@ -89,6 +89,7 @@ class AccountBlockLayout extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _hero(),
+                    ..._membership(context, ref),
                     SizedBox(height: NxSpace.xl),
                     Text(L.t('Get in touch', 'تواصل'), style: Ax.heading),
                     SizedBox(height: NxSpace.sm),
@@ -253,6 +254,147 @@ class AccountBlockLayout extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  // ── Your membership — and what is still owed ──────────────────────────────
+  //
+  // The same fields the dashboard notice and Settings › Subscription read
+  // (plan, start, end, amountPaid, amountRemaining on the user document) —
+  // display only. What is owed leads, in the warning tint, because it is
+  // usually the first thing standing between the player and a renewal.
+  // Nothing on record at all → no section.
+  List<Widget> _membership(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+    if (me == null) return const [];
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final plan = me.subscriptionPlan?.trim() ?? '';
+    final start = me.subscriptionStart;
+    final end = me.subscriptionEnd;
+    final paid = me.amountPaid ?? 0;
+    final owes = me.amountRemaining ?? 0;
+
+    final rows = <(String, String, Color?)>[
+      if (plan.isNotEmpty) (L.t('Plan', 'الباقة'), plan, null),
+      if (start != null) (L.t('Start', 'البداية'), accountBlockDate(start, isAr), null),
+      if (end != null) (L.t('End', 'النهاية'), accountBlockDate(end, isAr), null),
+      if (paid > 0 || owes > 0) (L.t('Paid', 'المدفوع'), _money(paid, isAr), null),
+      if (paid > 0 || owes > 0)
+        (
+          L.t('Remaining', 'المتبقي'),
+          _money(owes, isAr),
+          owes > 0 ? Ax.warn : Ax.goodText,
+        ),
+    ];
+    if (rows.isEmpty && owes <= 0) return const [];
+
+    return [
+      SizedBox(height: NxSpace.xl),
+      Text(L.t('Your membership', 'اشتراكك'), style: Ax.heading),
+      SizedBox(height: NxSpace.sm),
+      Container(
+        decoration: Ax.card,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (owes > 0)
+              Container(
+                padding: EdgeInsets.all(NxSpace.md),
+                color: Ax.warnBg,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10.w,
+                      height: 10.w,
+                      decoration: BoxDecoration(
+                        color: Ax.warn.withValues(alpha: 0.12),
+                        borderRadius: NxRadius.mdAll,
+                      ),
+                      child: Icon(
+                        Icons.payments_outlined,
+                        color: Ax.warn,
+                        size: NxIconSize.sm,
+                      ),
+                    ),
+                    SizedBox(width: NxSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L.t('Outstanding balance', 'عليك مستحقات'),
+                            style: Ax.body.copyWith(
+                              color: Ax.warn,
+                              fontWeight: NxType.strong,
+                            ),
+                          ),
+                          SizedBox(height: NxSpace.xxs),
+                          Text(
+                            L.t(
+                              'Pay it at the reception or to your coach.',
+                              'بتدفعها عند الاستقبال أو لمدربك.',
+                            ),
+                            style: Ax.caption.copyWith(color: Ax.warn),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: NxSpace.sm),
+                    // The amount, big — the one number on this card.
+                    Text(
+                      _money(owes, isAr),
+                      style: NxType.title.copyWith(color: Ax.warn),
+                    ),
+                  ],
+                ),
+              ),
+            if (rows.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: NxSpace.md,
+                  vertical: NxSpace.xs,
+                ),
+                child: Column(
+                  children: [
+                    for (int i = 0; i < rows.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, thickness: 1, color: Ax.line),
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
+                        child: Row(
+                          children: [
+                            Text(rows[i].$1, style: Ax.caption),
+                            SizedBox(width: NxSpace.sm),
+                            Expanded(
+                              child: Text(
+                                rows[i].$2,
+                                textAlign: TextAlign.end,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Ax.body.copyWith(
+                                  fontWeight: NxType.strong,
+                                  color: rows[i].$3 ?? Ax.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  /// "25 د.أ" / "25.50 JD": whole amounts without decimals, others with two
+  /// (the values come from additions, so a raw double could print noise).
+  static String _money(double v, bool isAr) {
+    final n = v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(2);
+    return isAr ? '$n د.أ' : '$n JD';
   }
 
   // ── Get in touch ──────────────────────────────────────────────────────────
