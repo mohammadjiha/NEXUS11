@@ -566,6 +566,14 @@ class WorkoutPlanEngine {
   /// then abs, and Traps/Forearms last. Ties keep the order they were
   /// picked in. [compound] maps an exercise name to whether it is a
   /// compound movement.
+  /// [_orderDay], for plans built outside this engine (the Gemini plan),
+  /// so every plan the player gets is trained in the same order.
+  static List<RoutineExercise> orderDay(
+    List<RoutineExercise> list,
+    Map<String, bool> compound,
+  ) =>
+      _orderDay(list, compound);
+
   static List<RoutineExercise> _orderDay(
     List<RoutineExercise> list,
     Map<String, bool> compound,
@@ -845,6 +853,13 @@ class WorkoutPlanEngine {
   /// ORDER MATTERS: specific tokens must precede generic ones
   /// ('romanian deadlift' before 'deadlift', 'preacher curl' before 'curl').
   static const Map<String, double> _evidenceTiers = {
+    // ── Name spellings the generic tokens below get wrong. The catalog
+    // writes "Lat Pull Down" (two words), which no token matched, so the
+    // most standard back lift scored like an unknown one and lost to every
+    // row; a "Leg Press Calf Raise" matched 'leg press' and scored as a
+    // squat; a straight-arm pull down is a lat isolation, not a pull down.
+    'calf raise': 2.2, 'straight arm': 1.2, 'straight-arm': 1.2,
+    'lat pull down': 3.0, 'pull down': 2.2,
     // ── S tier: best stimulus-to-fatigue, loadable, joint-friendly.
     'bench press': 3.0, 'chest press': 3.0,
     'lat pulldown': 3.0, 'pull up': 3.0, 'chin up': 3.0,
@@ -863,7 +878,7 @@ class WorkoutPlanEngine {
     'arnold press': 2.2, 'face pull': 2.2, 'rear delt': 2.2,
     'reverse fly': 2.2, 'fly': 2.2, 'dip': 2.2,
     'leg extension': 2.2, 'split squat': 2.2, 'lunge': 2.2, 'step up': 2.2,
-    'stiff leg': 2.2, 'calf raise': 2.2, 'glute bridge': 2.2,
+    'stiff leg': 2.2, 'glute bridge': 2.2,
     'hammer curl': 2.2, 'skullcrusher': 2.2, 'skull crusher': 2.2,
     'pushdown': 2.2, 'push down': 2.2, 'tricep extension': 2.2,
     'shrug': 2.2, 'wrist curl': 2.2, 'farmer': 2.2,
@@ -884,6 +899,9 @@ class WorkoutPlanEngine {
   /// stimulus benefit (scientific consensus, not popularity).
   static const List<String> _avoidTierTokens = [
     'behind the neck', 'guillotine', 'bench dip',
+    // The same lifts as the catalog also spells them ("Behind Neck Lat Pull
+    // Down", "Close Grip Press Behind-The-Neck").
+    'behind neck', 'behind-the-neck',
   ];
 
   static bool _isAvoidTier(ExerciseModel e) {
@@ -908,6 +926,18 @@ class WorkoutPlanEngine {
   /// near-interchangeable (flat DB press vs Smith bench press), so a single
   /// session should not contain two of them. ORDER MATTERS (specific first).
   static const Map<String, String> _movementPatternTokens = {
+    // ── Ahead of everything: words that decide the pattern whatever else
+    // the name says. A calf raise done on the leg press is a calf raise; a
+    // straight-arm pull down is not a pull down; a rear-delt / reverse fly
+    // is not a chest fly (it blocked the chest fly, and the other way
+    // round); an "Incline Bench … Row" or a "Rope Crossover … Row" is a row,
+    // not an incline press or a fly — which had let three rows into one day.
+    'calf': 'calf',
+    'straight arm': 'straight_arm', 'straight-arm': 'straight_arm',
+    'upright row': 'upright_row',
+    'face pull': 'rear_delt', 'rear delt': 'rear_delt',
+    'reverse fly': 'rear_delt',
+    'row': 'row',
     'incline bench': 'incline_press', 'incline press': 'incline_press',
     'incline chest': 'incline_press', 'incline dumbbell bench': 'incline_press',
     'split squat': 'lunge', 'lunge': 'lunge', 'step up': 'lunge',
@@ -916,12 +946,10 @@ class WorkoutPlanEngine {
     'floor press': 'flat_press', 'push up': 'flat_press',
     'pec deck': 'fly', 'crossover': 'fly', 'fly': 'fly',
     'pullover': 'pullover',
-    'pulldown': 'vertical_pull', 'pull up': 'vertical_pull',
-    'chin up': 'vertical_pull',
-    'shrug': 'shrug', 'upright row': 'upright_row',
-    'face pull': 'rear_delt', 'rear delt': 'rear_delt',
-    'reverse fly': 'rear_delt',
-    'row': 'row',
+    'pulldown': 'vertical_pull', 'pull down': 'vertical_pull',
+    'pull up': 'vertical_pull', 'pull-up': 'vertical_pull',
+    'chin up': 'vertical_pull', 'chin-up': 'vertical_pull',
+    'shrug': 'shrug',
     'shoulder press': 'overhead_press', 'overhead press': 'overhead_press',
     'military press': 'overhead_press', 'arnold press': 'overhead_press',
     'lateral raise': 'lateral_raise', 'front raise': 'front_raise',
@@ -930,7 +958,7 @@ class WorkoutPlanEngine {
     'good morning': 'hinge', 'pull through': 'hinge',
     'back extension': 'hinge', 'hyperextension': 'hinge',
     'hip thrust': 'glute_bridge', 'glute bridge': 'glute_bridge',
-    'leg extension': 'leg_extension', 'leg curl': 'leg_curl', 'calf': 'calf',
+    'leg extension': 'leg_extension', 'leg curl': 'leg_curl',
     'hammer curl': 'curl_neutral', 'reverse curl': 'curl_reverse',
     'wrist': 'wrist', 'curl': 'curl',
     'pushdown': 'tri_pushdown', 'push down': 'tri_pushdown',
@@ -947,6 +975,15 @@ class WorkoutPlanEngine {
   /// never block each other.
   static String movementPatternOf(String name) {
     final padded = ' ${name.toLowerCase()} ';
+    // A close-grip press is one triceps lift whatever its angle (flat,
+    // incline, decline, Smith): one of them per day. Under the press
+    // patterns, "Close Grip Bench Press" and "Decline Close Grip Bench
+    // Press" counted as different movements, and a push day got both on
+    // top of the chest presses.
+    if ((padded.contains('close grip') || padded.contains('close-grip')) &&
+        padded.contains(' press')) {
+      return 'close_grip_press';
+    }
     for (final entry in _movementPatternTokens.entries) {
       final t = entry.key;
       final needle = t.contains(' ') ? t : ' $t';
@@ -958,6 +995,9 @@ class WorkoutPlanEngine {
   /// Coordination/complexity friction — soft penalty (heavier for beginners).
   static const List<String> _complexityTokens = [
     'single leg', 'single arm', 'one arm', 'one leg', 'alternating',
+    // …and as the catalog also writes them ("One-Arm Seated Cable Row"),
+    // which slipped past the spaced forms.
+    'single-leg', 'single-arm', 'one-arm', 'one-leg',
     'isometric', 'partial', 'banded', 'chain', 'eccentric',
     'stability ball', 'swiss ball', 'bosu', 'valslide',
   ];
@@ -974,11 +1014,98 @@ class WorkoutPlanEngine {
         .contains(e.equipmentRequired.trim().toLowerCase())) {
       return false;
     }
-    final n = e.name.toLowerCase();
+    // Padded, so a token with a trailing space ('pause ') also matches at
+    // the end of a name and ' dip' matches the word, not "dipper".
+    final n = ' ${e.name.toLowerCase()} ';
     for (final t in _beginnerBlockedTokens) {
       if (n.contains(t)) return false;
     }
+    if (!n.contains('assisted')) {
+      for (final t in _beginnerBodyweightBlocks) {
+        if (n.contains(t)) return false;
+      }
+    }
     return true;
+  }
+
+  /// Bodyweight lifts most new players cannot do for a set of 8 yet: pull
+  /// ups, chin ups, dips. The catalog tags them "Beginner", and a beginner
+  /// plan opened the back with a wide-grip chin up and gave the triceps a
+  /// dip. Their assisted versions (machine / band) stay allowed — that is
+  /// how a beginner builds up to them. Beginners only.
+  static const List<String> _beginnerBodyweightBlocks = [
+    'pull up', 'pull-up', 'pullup', 'chin up', 'chin-up', 'chinup', ' dip',
+  ];
+
+  /// Variants that are skill or impact work, not hypertrophy lifts: jumps
+  /// and the snatch grip. They were reaching intermediate plans ("Barbell
+  /// Split Squat With Jump", "Snatch Grip Romanian Deadlift"); advanced
+  /// players keep them. Strength pools only — cardio keeps its jump rope.
+  static const List<String> _nonAdvancedBlockedTokens = [
+    ' jump', 'snatch grip', 'snatch-grip',
+  ];
+
+  static bool _passesNonAdvancedGate(ExerciseModel e, String level) {
+    if (normalizeLevel(level) == 'advanced') return true;
+    final n = ' ${e.name.toLowerCase()} ';
+    for (final t in _nonAdvancedBlockedTokens) {
+      if (n.contains(t)) return false;
+    }
+    return true;
+  }
+
+  /// What a muscle's FIRST exercise of the day may be: its main lift — a
+  /// standard multi-joint movement the session is built around and the
+  /// heaviest thing the player does while fresh. Only these four muscles
+  /// have one; the rest open with whatever ranks best.
+  static const Map<String, Set<String>> _mainLiftPatterns = {
+    'Chest': {'flat_press', 'incline_press'},
+    'Back': {'vertical_pull', 'row'},
+    'Shoulders': {'overhead_press'},
+    'Legs': {'squat'},
+  };
+
+  /// Variants that make a movement a poor main lift even when its pattern
+  /// fits: odd grips and angles, one side at a time, attachments, add-ons,
+  /// partial ranges, technique-heavy squats. Fine later in the day.
+  static const List<String> _oddVariantTokens = [
+    'decline', 'wide grip', 'wide-grip', 'reverse grip', 'reverse-grip',
+    'close grip', 'close-grip', 'underhand', 'overhand', 'straight arm',
+    'one arm', 'one-arm', 'single arm', 'single-arm', 'one leg', 'one-leg',
+    'single leg', 'single-leg', 'alternating', 'rope', 'crossover',
+    'jump', 'snatch', 'deficit', 'paused', 'pause ', 'tempo', 'pin ',
+    'board', 'floor', 'band', 'chain', 'isometric', 'partial', 'eccentric',
+    'kneeling', 'stability ball', 'swiss ball', 'bosu', 'twist', 'squeeze',
+    'with ', 'to neck', 'calf', 'quarter', 'half ', 'speed', 'wall ',
+    'frog', 'plie', 'prisoner', 'pistol', 'sissy', 'zercher', 'cossack',
+    'skater', 'counterbalanced', 'overhead squat', 'overhead banded',
+    'anderson', 'feet forward',
+  ];
+
+  /// Equipment a main lift is done with: something that can be loaded up
+  /// week after week. Bodyweight only for pull ups / chin ups.
+  static const Set<String> _mainLiftEquipment = {
+    'barbell', 'dumbbell', 'machine', 'cable', 'ez bar', 'trap bar',
+    'smith machine',
+  };
+
+  static bool _isOddVariant(ExerciseModel e) {
+    final n = ' ${e.name.toLowerCase()} ';
+    return _oddVariantTokens.any(n.contains);
+  }
+
+  /// Whether [e] may open [muscle]'s work for the day (see
+  /// [_mainLiftPatterns]).
+  static bool _isMainLift(String muscle, ExerciseModel e) {
+    final patterns = _mainLiftPatterns[muscle];
+    if (patterns == null) return false;
+    if (e.mechanics.trim().toLowerCase() != 'compound') return false;
+    final pattern = movementPatternOf(e.name);
+    if (!patterns.contains(pattern)) return false;
+    if (_isOddVariant(e)) return false;
+    final eq = e.equipmentRequired.trim().toLowerCase();
+    return _mainLiftEquipment.contains(eq) ||
+        (pattern == 'vertical_pull' && eq == 'bodyweight');
   }
 
   /// How suitable this equipment is for the player's level. Beginners are
@@ -1062,6 +1189,7 @@ class WorkoutPlanEngine {
         .where((e) => !_isAvoidTier(e))
         .where((e) => _passesSafetyGate(e, level))
         .where((e) => _passesBeginnerGate(e, level))
+        .where((e) => _passesNonAdvancedGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .where(avoid.allows)
@@ -1139,6 +1267,9 @@ class WorkoutPlanEngine {
     'incline_press': {'barbell': 0.35, 'dumbbell': 0.12, 'machine': 0.35,
       'smith machine': 0.35},
     'decline_press': {'barbell': 0.45, 'dumbbell': 0.15, 'machine': 0.4},
+    'close_grip_press': {'barbell': 0.4, 'dumbbell': 0.13, 'machine': 0.35,
+      'smith machine': 0.35, 'ez bar': 0.3},
+    'straight_arm': {'cable': 0.15},
     'overhead_press': {'barbell': 0.3, 'dumbbell': 0.1, 'machine': 0.3},
     'vertical_pull': {'cable': 0.5, 'machine': 0.5},
     'row': {'cable': 0.45, 'machine': 0.45, 'barbell': 0.4,
@@ -1355,6 +1486,7 @@ class WorkoutPlanEngine {
     final strength = filtered
         .where((e) =>
             !_auxiliaryTypes.contains(e.exerciseType.trim().toLowerCase()))
+        .where((e) => _passesNonAdvancedGate(e, level))
         .toList();
     final rnd = seed != 0 ? Random(seed) : null;
     final scored = <ExerciseModel, double>{
@@ -1785,6 +1917,18 @@ class WorkoutPlanEngine {
           // the same across training blocks; the rest come from a pool
           // reshuffled each block (every 5 weeks), so the accessory work
           // changes while the main lifts keep progressing.
+          //
+          // For Chest / Back / Shoulders / Legs the main lift must BE one (see
+          // _mainLiftPatterns): a standard press, pull, overhead press or
+          // squat — never a fly, a calf raise or an odd variant. The plain
+          // fill after it is the fallback for when none is left (all
+          // excluded, or missing from the gym's catalog).
+          if (chosen.isEmpty &&
+              !weeklyOnly &&
+              _mainLiftPatterns.containsKey(mg)) {
+            fillFrom([for (final e in pool) if (_isMainLift(mg, e)) e],
+                min(1, count));
+          }
           fillFrom(pool, min(1, count));
           final accessories = block <= 0
               ? pool
@@ -1794,6 +1938,36 @@ class WorkoutPlanEngine {
                   highAdiposity: profile.isHighAdiposity,
                   age: profile.age,
                   avoid: profile);
+
+          // Adds ONE exercise of [patterns] unless the muscle has one
+          // today — a standard variant when there is one.
+          void ensurePattern(Set<String> patterns) {
+            if (chosen.length >= count) return;
+            if (chosen.any((e) => patterns.contains(movementPatternOf(e.name)))) {
+              return;
+            }
+            final fits = [
+              for (final e in accessories)
+                if (patterns.contains(movementPatternOf(e.name))) e,
+            ];
+            if (fits.isEmpty) return;
+            final standard = [
+              for (final e in fits)
+                if (!_isOddVariant(e)) e,
+            ];
+            fillFrom(standard.isNotEmpty ? standard : fits, chosen.length + 1);
+          }
+
+          // A balanced muscle, not three of the same thing: with three or
+          // more chest exercises one is a fly (it is trained last — see
+          // _orderDay); with two or more back exercises there is a pull
+          // from above AND a row. Before this, a chest day was three
+          // presses and a back day three rows with no pull down.
+          if (mg == 'Chest' && count >= 3) ensurePattern(const {'fly'});
+          if (mg == 'Back' && count >= 2) {
+            ensurePattern(const {'vertical_pull'});
+            ensurePattern(const {'row'});
+          }
           fillFrom(accessories, count);
           for (int k = 0; k < chosen.length; k++) {
             used.add(chosen[k].name);

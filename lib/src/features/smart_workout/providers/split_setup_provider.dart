@@ -638,13 +638,16 @@ final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
 final aiPlanGeneratingProvider = StateProvider<bool>((ref) => false);
 
 /// Kicks off Gemini generation for the CURRENT setup and caches the result.
-/// Safe: on any failure the service itself returns the rule-engine plan, so
-/// this always ends with a valid plan and never throws.
-Future<void> generateAiWorkoutPlan(WidgetRef ref) async {
+/// Safe: never throws. Returns whether the AI actually built the plan; when
+/// it fell back to the rule engine nothing is cached — the screen already
+/// shows the rule-engine plan — so the button doesn't claim "AI-built" for a
+/// plan the AI never touched (the caller tells the player it was
+/// unavailable).
+Future<bool> generateAiWorkoutPlan(WidgetRef ref) async {
   final setup = ref.read(splitSetupDataProvider).value ??
       SplitSetupData(planStartDate: DateTime.now());
   final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
-  if (catalog.isEmpty) return;
+  if (catalog.isEmpty) return false;
   final profile = ref.read(trainingProfileProvider);
 
   ref.read(aiPlanGeneratingProvider.notifier).state = true;
@@ -661,8 +664,10 @@ Future<void> generateAiWorkoutPlan(WidgetRef ref) async {
       sessionMinutes: setup.sessionMinutes,
       focusMuscles: setup.focusMuscles,
     );
+    if (!result.ai) return false;
     ref.read(aiWorkoutPlanProvider.notifier).state =
-        AiWorkoutPlan(_planSignature(setup), result);
+        AiWorkoutPlan(_planSignature(setup), result.plan);
+    return true;
   } finally {
     ref.read(aiPlanGeneratingProvider.notifier).state = false;
   }

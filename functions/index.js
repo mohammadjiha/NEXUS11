@@ -1985,90 +1985,122 @@ exports.onCommunityLike = functions.firestore
   });
 
 // ════════════════════════════════════════════════════════════════════════════
-// Gemini AI proxy — keeps the API key server-side. Clients NEVER receive it.
-// The key is read from the GEMINI_API_KEY environment variable (functions/.env
-// locally, or Secret Manager / `firebase functions:config`/env in production).
+// Gemini AI proxy — the app never holds a key; every AI call comes here.
+//
+// Two ways to reach Gemini, tried in this order:
+//  1. Vertex AI (Google Cloud), as this project's own service account — no API
+//     key at all, billed on the project's normal monthly Cloud bill. Needs the
+//     "Vertex AI API" enabled on the project.
+//  2. The Gemini Developer API (AI Studio) with GEMINI_API_KEY (Secret
+//     Manager) — the fallback. Since 2026 it runs on PREPAID credits: when the
+//     balance hits $0 every key stops at once (HTTP 402 / 429 "prepayment
+//     credits are depleted") until someone tops it up. That is what stopped
+//     every AI feature, and why it is no longer the only way in.
+//
+// GEMINI_PROVIDER (functions/.env, optional): "auto" (default: Vertex, then
+// the key), "vertex" (Vertex only) or "studio" (the key only).
+// VERTEX_LOCATION (optional): the Vertex region, default "us-central1".
 // ════════════════════════════════════════════════════════════════════════════
 
 const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 
-function _geminiKey() {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key || !key.trim()) {
-    throw new functions.https.HttpsError(
-      "failed-precondition",
-      "AI is not configured on the server (missing GEMINI_API_KEY)."
-    );
-  }
-  return key.trim();
+function _geminiProvider() {
+  const p = String(process.env.GEMINI_PROVIDER || "auto").trim().toLowerCase();
+  return p === "vertex" || p === "studio" ? p : "auto";
 }
 
-// Calls the Gemini generateContent REST endpoint and returns the plain text.
-async function _callGemini(model, body) {
-  const url =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model || GEMINI_DEFAULT_MODEL) +
-    ":generateContent?key=" +
-    _geminiKey();
+function _projectId() {
+  if (process.env.GCLOUD_PROJECT) return process.env.GCLOUD_PROJECT;
+  if (process.env.GCP_PROJECT) return process.env.GCP_PROJECT;
+  try {
+    return JSON.parse(process.env.FIREBASE_CONFIG || "{}").projectId || "";
+  } catch (_) {
+    return "";
+  }
+}
 
+// The service account's OAuth token for Vertex, reused until a minute before
+// it expires (the metadata server hands out ~1 h tokens).
+let _vertexToken = null;
+let _vertexTokenExp = 0;
+async function _vertexAccessToken() {
+  if (_vertexToken && Date.now() < _vertexTokenExp) return _vertexToken;
+  const { applicationDefault } = require("firebase-admin/app");
+  const t = await applicationDefault().getAccessToken();
+  _vertexToken = t.access_token;
+  _vertexTokenExp = Date.now() + Math.max(0, (t.expires_in || 0) - 60) * 1000;
+  return _vertexToken;
+}
+
+// Vertex reads the camelCase JSON names; the bodies below were written with
+// the Developer API's snake_case inline_data / mime_type. Same request.
+function _toVertexBody(body) {
+  const fixPart = (p) => {
+    if (!p || !p.inline_data) return p;
+    const d = p.inline_data;
+    return { inlineData: { mimeType: d.mime_type || d.mimeType, data: d.data } };
+  };
+  const out = Object.assign({}, body);
+  out.contents = (body.contents || []).map((c) =>
+    Object.assign({}, c, { parts: (c.parts || []).map(fixPart) }));
+  if (body.systemInstruction) {
+    out.systemInstruction = Object.assign({}, body.systemInstruction, {
+      parts: (body.systemInstruction.parts || []).map(fixPart),
+    });
+  }
+  return out;
+}
+
+// Turns an upstream failure into a Callable error whose code survives the
+// trip to the app with its message intact (an "internal" code would be
+// replaced by a bare "INTERNAL") and tells the app whether retrying helps.
+// The app maps these sentinels to its own wording (gemini_proxy_service.dart).
+function _aiHttpsError(status) {
+  if (status === 429 || status === 402) {
+    // Quota exhausted, or (402 / 429 "depleted") the prepaid credits ran
+    // out — retrying won't help until quota resets / the account is topped up.
+    return new functions.https.HttpsError("resource-exhausted", "AI_QUOTA_EXCEEDED");
+  }
+  if (status === 403 || status === 401) {
+    // Key rejected, API disabled, or billing not enabled on the project.
+    return new functions.https.HttpsError("permission-denied", "AI_NOT_AUTHORIZED");
+  }
+  if (status === 400 || status === 404) {
+    // Malformed request, an invalid key value, or a model the region lacks.
+    return new functions.https.HttpsError("failed-precondition", "AI_BAD_REQUEST");
+  }
+  if (status >= 500) {
+    // Gemini itself is down — this one IS worth retrying.
+    return new functions.https.HttpsError("unavailable", "AI_UPSTREAM_DOWN");
+  }
+  return new functions.https.HttpsError("unknown", "AI_ERROR_" + status);
+}
+
+// One POST to a generateContent URL → the plain text, or a thrown HttpsError.
+// [label] tags the log line with the route that failed.
+async function _postGemini(label, url, headers, body) {
   let resp;
   try {
     resp = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: Object.assign({ "Content-Type": "application/json" }, headers),
       body: JSON.stringify(body),
     });
   } catch (e) {
+    console.error("[gemini:" + label + "] request failed: " + e.message);
     throw new functions.https.HttpsError("unavailable", "AI request failed: " + e.message);
   }
 
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
-
-    // ALWAYS log the real upstream reason. Previously the only copy of it
-    // lived in the HttpsError message below — and because that error used the
-    // "internal" code, the Callable protocol replaced the message with a bare
-    // "INTERNAL" before it reached the app. The actual cause (e.g. "prepayment
-    // credits are depleted") was therefore visible nowhere: not in the logs,
-    // not on the client. Diagnosing it required querying Gemini by hand.
+    // ALWAYS log the real upstream reason — the app only ever sees the
+    // sentinel, so without this line the cause (e.g. "prepayment credits
+    // are depleted", "Vertex AI API has not been used in project …") would
+    // be visible nowhere.
     console.error(
-      "[gemini] upstream " + resp.status + ": " + errText.slice(0, 800)
+      "[gemini:" + label + "] upstream " + resp.status + ": " + errText.slice(0, 800)
     );
-
-    // Map the upstream status onto a Callable code that (a) survives the trip
-    // to the client with its message intact, and (b) tells the app whether
-    // retrying is worthwhile.
-    if (resp.status === 429) {
-      // Quota exhausted OR prepaid credits depleted — retrying won't help
-      // until quota resets / the account is topped up.
-      throw new functions.https.HttpsError(
-        "resource-exhausted",
-        "AI_QUOTA_EXCEEDED"
-      );
-    }
-    if (resp.status === 403 || resp.status === 401) {
-      // Key rejected, API disabled, or billing not enabled on the project.
-      throw new functions.https.HttpsError(
-        "permission-denied",
-        "AI_NOT_AUTHORIZED"
-      );
-    }
-    if (resp.status === 400) {
-      // Malformed request or an invalid API key value.
-      throw new functions.https.HttpsError(
-        "failed-precondition",
-        "AI_BAD_REQUEST"
-      );
-    }
-    if (resp.status >= 500) {
-      // Gemini itself is down — this one IS worth retrying.
-      throw new functions.https.HttpsError("unavailable", "AI_UPSTREAM_DOWN");
-    }
-
-    throw new functions.https.HttpsError(
-      "unknown",
-      "AI_ERROR_" + resp.status
-    );
+    throw _aiHttpsError(resp.status);
   }
 
   const json = await resp.json();
@@ -2077,10 +2109,68 @@ async function _callGemini(model, body) {
     json.candidates[0] &&
     json.candidates[0].content &&
     json.candidates[0].content.parts;
-  const text = Array.isArray(parts)
+  return Array.isArray(parts)
     ? parts.map((p) => (p && p.text ? p.text : "")).join("")
     : "";
-  return text;
+}
+
+async function _callVertex(model, body) {
+  const project = _projectId();
+  if (!project) {
+    throw new functions.https.HttpsError("failed-precondition", "AI_NOT_CONFIGURED");
+  }
+  const location = String(process.env.VERTEX_LOCATION || "us-central1").trim();
+  const host = location === "global"
+    ? "aiplatform.googleapis.com"
+    : location + "-aiplatform.googleapis.com";
+  const url =
+    "https://" + host + "/v1/projects/" + encodeURIComponent(project) +
+    "/locations/" + encodeURIComponent(location) +
+    "/publishers/google/models/" + encodeURIComponent(model) +
+    ":generateContent";
+  let token;
+  try {
+    token = await _vertexAccessToken();
+  } catch (e) {
+    console.error("[gemini:vertex] no access token: " + e.message);
+    throw new functions.https.HttpsError("permission-denied", "AI_NOT_AUTHORIZED");
+  }
+  return _postGemini("vertex", url, { Authorization: "Bearer " + token },
+    _toVertexBody(body));
+}
+
+async function _callStudio(model, body) {
+  const key = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!key) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "AI is not configured on the server (missing GEMINI_API_KEY)."
+    );
+  }
+  const url =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) + ":generateContent";
+  // The key goes in a header, not the URL, so it can't end up in a log line.
+  return _postGemini("studio", url, { "x-goog-api-key": key }, body);
+}
+
+// Calls Gemini (see the routes above) and returns the plain text.
+async function _callGemini(model, body) {
+  const m = model || GEMINI_DEFAULT_MODEL;
+  const provider = _geminiProvider();
+  if (provider === "studio") return _callStudio(m, body);
+  if (provider === "vertex") return _callVertex(m, body);
+
+  try {
+    return await _callVertex(m, body);
+  } catch (vertexErr) {
+    // Vertex not set up yet (API off, no permission) or failing: the key is
+    // the fallback. When there is no key either, report Vertex's own error.
+    if (!String(process.env.GEMINI_API_KEY || "").trim()) throw vertexErr;
+    console.warn("[gemini] Vertex failed (" + (vertexErr.message || vertexErr) +
+      ") — falling back to the API key.");
+    return _callStudio(m, body);
+  }
 }
 
 // ─── Gemini per-user rate limiting ────────────────────────────────────────────

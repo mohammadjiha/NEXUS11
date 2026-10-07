@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../models/routine_model.dart';
 import '../../providers/split_setup_provider.dart';
 
@@ -1498,7 +1499,21 @@ class _SplitSetupWizardScreenState
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: generating ? null : () => generateAiWorkoutPlan(ref),
+          onPressed: generating
+              ? null
+              : () async {
+                  final built = await generateAiWorkoutPlan(ref);
+                  if (!built && context.mounted) {
+                    // The plan below is the regular one; say so rather than
+                    // letting the button pretend the AI built it.
+                    AppSnackbar.warning(
+                      context,
+                      _isAr
+                          ? 'الذكاء مش متاح هلأ — خطتك مبنية بالطريقة العادية.'
+                          : 'AI is unavailable right now — your plan uses the standard builder.',
+                    );
+                  }
+                },
           style: ElevatedButton.styleFrom(
             backgroundColor: Ax.orange,
             foregroundColor: Colors.white,

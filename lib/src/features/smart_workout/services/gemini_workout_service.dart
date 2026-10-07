@@ -18,7 +18,9 @@ import 'workout_plan_engine.dart';
 ///  * Any failure / empty / invalid AI response falls back to the rule engine,
 ///    so plan generation can never break because of the network or the model.
 class GeminiWorkoutService {
-  static Future<WorkoutPlanResult> generate({
+  /// The plan, and whether the AI actually built it ([ai] false = it fell
+  /// back to the rule engine: AI unavailable, too slow, or a bad answer).
+  static Future<({WorkoutPlanResult plan, bool ai})> generate({
     required String experienceLevel,
     required int daysPerWeek,
     required String splitType,
@@ -30,17 +32,20 @@ class GeminiWorkoutService {
     int sessionMinutes = 0,
     List<String> focusMuscles = const [],
   }) async {
-    WorkoutPlanResult ruleEngine() => WorkoutPlanEngine.generate(
-          experienceLevel: experienceLevel,
-          daysPerWeek: daysPerWeek,
-          splitType: splitType,
-          trainingDays: trainingDays,
-          exerciseCatalog: exerciseCatalog,
-          startDate: startDate,
-          customDayMuscles: customDayMuscles,
-          profile: profile,
-          sessionMinutes: sessionMinutes,
-          focusMuscles: focusMuscles,
+    ({WorkoutPlanResult plan, bool ai}) ruleEngine() => (
+          plan: WorkoutPlanEngine.generate(
+            experienceLevel: experienceLevel,
+            daysPerWeek: daysPerWeek,
+            splitType: splitType,
+            trainingDays: trainingDays,
+            exerciseCatalog: exerciseCatalog,
+            startDate: startDate,
+            customDayMuscles: customDayMuscles,
+            profile: profile,
+            sessionMinutes: sessionMinutes,
+            focusMuscles: focusMuscles,
+          ),
+          ai: false,
         );
 
     // Build-My-Own is fully manual; and guard against empty inputs.
@@ -97,7 +102,7 @@ class GeminiWorkoutService {
       final ok = result != null &&
           result.days.any((d) => !d.isRest) &&
           result.routines.values.any((r) => r.exercises.isNotEmpty);
-      return ok ? result : ruleEngine();
+      return ok ? (plan: result, ai: true) : ruleEngine();
     } catch (_) {
       return ruleEngine();
     }
@@ -209,6 +214,13 @@ class GeminiWorkoutService {
 
     final routines = <String, RoutineModel>{};
     final usedNames = <String>{}; // enforce weekly no-repeat defensively
+    // Exercise name → compound? The prompt ASKS for compound-first, but the
+    // model does not always do it (a fly opened a chest day), so every AI
+    // day is put in the rule engine's training order below.
+    final compound = <String, bool>{
+      for (final c in candidates)
+        c.name: c.mechanics.trim().toLowerCase() == 'compound',
+    };
     // Ordered list of (title, exercises) parsed from AI, capped to trainingDays.
     final parsedDays = <({String title, List<RoutineExercise> exercises})>[];
 
@@ -241,7 +253,7 @@ class GeminiWorkoutService {
       if (exercises.isEmpty) continue;
       parsedDays.add((
         title: (title == null || title.isEmpty) ? 'Workout' : title,
-        exercises: exercises,
+        exercises: WorkoutPlanEngine.orderDay(exercises, compound),
       ));
     }
 
