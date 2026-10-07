@@ -31,6 +31,7 @@ import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/core/units/weight_unit.dart';
 import 'src/core/widgets/app_error_boundary.dart';
+import 'src/core/widgets/root_messenger.dart';
 import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';
 import 'src/features/nutrition/services/alarm_service.dart';
@@ -275,6 +276,8 @@ class NexusApp extends ConsumerWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.lightTheme,
           routerConfig: appRouter,
+          // App-wide SnackBars that outlive a screen (see root_messenger.dart).
+          scaffoldMessengerKey: rootMessengerKey,
           debugShowCheckedModeBanner: false,
           locale: appLocale,
           supportedLocales: const [Locale('en', ''), Locale('ar', '')],

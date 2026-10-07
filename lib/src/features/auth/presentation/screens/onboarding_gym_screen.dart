@@ -163,6 +163,11 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
     // Firestore read, and so a gym that ever registered the literal code
     // "kitchen" could not shadow it.
     if (_superAdminCodes.contains(gymCode)) {
+      // Same as the kitchen path below: a gym code typed earlier in this
+      // session must not follow the super admin to the login form — login
+      // would demand that gym and sign the account straight back out.
+      ref.read(pendingGymIdProvider.notifier).set(null);
+      ref.read(pendingGymCodeProvider.notifier).set(null);
       unawaited(context.push('/login'));
       return;
     }

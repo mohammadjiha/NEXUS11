@@ -12,6 +12,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../core/services/device_id_service.dart';
+import '../../../core/utils/role_utils.dart';
 
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
@@ -234,6 +235,11 @@ class AuthRepository {
     final snap = await docRef.get();
     final data = snap.data();
     if (data == null) return; // profile not created yet → allow
+    // The super admin is never device-locked. A change request goes to the
+    // super admin — so a locked super admin would be the only one able to
+    // approve their own way back in, from a device they cannot use. The
+    // account stays behind its password and the phone check.
+    if (AppRole.isSuperAdmin(data['role'] as String?)) return;
 
     final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
     if (bound.isEmpty) {
@@ -277,6 +283,8 @@ class AuthRepository {
           await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final data = snap.data();
       if (data == null) return true; // profile not created yet → allow
+      // Same exemption as _enforceDeviceBinding.
+      if (AppRole.isSuperAdmin(data['role'] as String?)) return true;
       final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
       if (bound.isEmpty) return true; // nothing bound yet → allow
       return bound == deviceId; // only the bound device may proceed

@@ -1,4 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
 
 final authControllerProvider =
@@ -23,6 +28,41 @@ class AuthController extends Notifier<AsyncValue<void>> {
     return const AsyncValue.data(null);
   }
 
+  /// Refusals that arrive AFTER Firebase accepted the password: this device
+  /// is locked to another one, the account is not in the gym whose code was
+  /// typed, or that gym is inactive. Each signs the user straight back out —
+  /// but the router has usually moved off the login screen by then (it
+  /// follows the auth state, which flipped to signed-in first), so the login
+  /// screen's own SnackBar listener is gone and the user just landed back at
+  /// the start with no reason given. These are shown app-wide instead; the
+  /// login screen leaves them to this.
+  static bool isPostAuthRejection(Object? error) =>
+      error is DeviceLockedException ||
+      (error is FirebaseAuthException &&
+          (error.code == 'wrong-gym' || error.code == 'gym-inactive'));
+
+  static String postAuthRejectionMessage(BuildContext context, Object error) {
+    if (error is DeviceLockedException) {
+      return 'device_locked_message'.tr(context);
+    }
+    if (error is FirebaseAuthException && error.code == 'gym-inactive') {
+      return L.t(
+        'Your gym is currently inactive. Please contact your gym.',
+        'النادي تبعك متوقف حالياً. تواصل مع إدارة النادي.',
+      );
+    }
+    return L.t(
+      'This account does not belong to the gym code you entered. Go back and enter the right code.',
+      'هالحساب مش تابع لكود النادي يلي كتبته. ارجع واكتب الكود الصح.',
+    );
+  }
+
+  void _surfaceRejection() {
+    final error = state.error;
+    if (!isPostAuthRejection(error)) return;
+    showRootError((ctx) => postAuthRejectionMessage(ctx, error!));
+  }
+
   Future<void> signIn(
     String email,
     String password, {
@@ -34,6 +74,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithEmail(email, password, requiredGymId: requiredGymId),
     );
+    _surfaceRejection();
   }
 
   Future<void> signInWithGoogle({String? requiredGymId}) async {
@@ -43,6 +84,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithGoogle(requiredGymId: requiredGymId),
     );
+    _surfaceRejection();
   }
 
   Future<void> signInWithApple({String? requiredGymId}) async {
@@ -52,6 +94,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithApple(requiredGymId: requiredGymId),
     );
+    _surfaceRejection();
   }
 
   Future<void> signUp(String email, String password) async {

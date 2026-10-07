@@ -15,7 +15,7 @@ import '../../../../core/utils/role_utils.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
-    show AccountLockedException, DeviceLockedException, WrongCredentialsException;
+    show AccountLockedException, WrongCredentialsException;
 import '../controllers/auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -305,6 +305,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (!context.mounted) return;
 
         final error = state.error!;
+        // Device lock / wrong gym / gym inactive come after Firebase said
+        // yes, usually once the router has already left this screen — the
+        // controller shows those app-wide (AuthController.isPostAuthRejection).
+        if (AuthController.isPostAuthRejection(error)) return;
         final String message;
         if (error is AccountLockedException) {
           final minutes = (error.remaining.inSeconds / 60).ceil().clamp(1, 999);
@@ -314,13 +318,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? 'wrong_creds_attempts_left'
                   .trP(context, {'n': error.attemptsRemaining})
               : FirebaseAuthErrorMapper.toMessage(context, error);
-        } else if (error is DeviceLockedException) {
-          message = 'device_locked_message'.tr(context);
-        } else if (error is FirebaseAuthException && error.code == 'wrong-gym') {
-          message = L.t(
-            'This account does not belong to the gym code you entered. Go back and enter the right code.',
-            'هالحساب مش تابع لكود النادي يلي كتبته. ارجع واكتب الكود الصح.',
-          );
         } else if (error is FirebaseAuthException &&
             error.code == 'email-not-verified') {
           message = L.t(
