@@ -237,6 +237,20 @@ service cloud.firestore {
              (signedIn() && currentUser().role == 'super_admin');
     }
 
+    /// A role value that makes a super admin (both spellings in use).
+    function isSuperAdminRoleValue(r) {
+      return r == 'SuperAdmin' || r == 'super_admin' || r == 'superadmin';
+    }
+
+    /// For an update to users/{id}: if that account is a super admin, its
+    /// role and its active switch stay as they are.
+    function superAdminKeepsPower() {
+      return !isSuperAdminRoleValue(resource.data.get('role', '')) ||
+        (request.resource.data.get('role', '') == resource.data.get('role', '') &&
+         request.resource.data.get('isActive', true) ==
+           resource.data.get('isActive', true));
+    }
+
     function userGymId(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.gymId;
     }
@@ -1116,7 +1130,16 @@ service cloud.firestore {
     match /users/{userId} {
 
       // ── 1. Super Admin ──────────────────────────────────────────────────────
-      allow read, write, delete: if isSuperAdmin();
+      // Everything — except taking a super admin's own power away. A super
+      // admin account (this one or another) can't have its role changed or be
+      // switched off (isActive) from any client, and can't be deleted here:
+      // one tap on "Coach" in the panel used to demote the account doing the
+      // tapping, with no way back inside the app. Done from the Firebase
+      // console (Admin SDK) when it really is meant.
+      allow read, create: if isSuperAdmin();
+      allow update: if isSuperAdmin() && superAdminKeepsPower();
+      allow delete: if isSuperAdmin() &&
+        !isSuperAdminRoleValue(resource.data.get('role', ''));
 
       // ── 2. Own profile ──────────────────────────────────────────────────────
       allow read: if signedIn() && request.auth.uid == userId;

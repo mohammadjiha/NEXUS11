@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -118,6 +119,11 @@ class SaUserScreen extends ConsumerWidget {
       String? gymId, String gymName) {
     final role = (u['role'] as String?) ?? 'player';
     final isPlayer = role == 'player';
+    // A super admin's account — this one included — can't lose its role or be
+    // switched off from here: one tap on "Coach" or on the active switch and
+    // the panel itself was gone, with no way back inside the app. The rules
+    // refuse both server-side too (users/{id}, "Super Admin" block).
+    final isSaAccount = AppRole.isSuperAdmin(role);
     final active = u['isActive'] as bool? ?? true;
     final frozen = u['isFrozen'] == true;
     final end = _date(u['subscriptionEnd']);
@@ -178,8 +184,16 @@ Expanded(child: ListView(
               // ── Status ─────────────────────────────────────────────────
               const SaSectionTitle('الحالة'),
               SaCard(children: [
-                _switch('الحساب فعّال', 'لو طفّيته ما بيقدر يستعمل التطبيق', active,
-                    (v) => _run(context, () => SaActions.setActive(uid, gymId, v))),
+                if (isSaAccount)
+                  const SaTile(
+                    icon: Icons.verified_user_rounded,
+                    color: Ax.blueText,
+                    title: 'حساب سوبر أدمن',
+                    subtitle: 'دوره وتفعيله وحذفه ما بيتغيّروا من هون — بس من Firebase Console',
+                  )
+                else
+                  _switch('الحساب فعّال', 'لو طفّيته ما بيقدر يستعمل التطبيق', active,
+                      (v) => _run(context, () => SaActions.setActive(uid, gymId, v))),
                 if (isPlayer)
                   SaTile(
                     icon: Icons.ac_unit_rounded,
@@ -274,7 +288,9 @@ Expanded(child: ListView(
                   icon: Icons.badge_rounded,
                   title: 'الدور',
                   subtitle: saRoleLabel(role),
-                  onTap: () => _changeRole(context, gymId, role),
+                  onTap: isSaAccount
+                      ? null
+                      : () => _changeRole(context, gymId, role),
                 ),
                 if (isPlayer)
                   SaTile(
@@ -331,6 +347,8 @@ Expanded(child: ListView(
               ]),
 
               // ── Danger ─────────────────────────────────────────────────
+              // (Not for a super admin: superAdminDeleteUser refuses it anyway.)
+              if (!isSaAccount) ...[
               const SaSectionTitle('منطقة الخطر'),
               SaCard(children: [
                 SaTile(
@@ -344,6 +362,7 @@ Expanded(child: ListView(
                   onTap: () => _delete(context, u),
                 ),
               ]),
+              ],
             ],
           ),
         ),
