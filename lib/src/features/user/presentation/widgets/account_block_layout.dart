@@ -8,8 +8,10 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../player/providers/dashboard_providers.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../support/support_chat.dart';
 
 /// One line of "what now" on a block screen.
 class AccountBlockStep {
@@ -26,11 +28,12 @@ class AccountBlockStep {
 ///
 ///  * the dashboard's white header (avatar, date, "Hello, name");
 ///  * ONE navy hero card saying what happened, in big type;
+///  * the two people who can lift it — coach chat and live support;
 ///  * a white card of what to do now;
 ///  * sign out as a quiet outlined button at the bottom.
 ///
-/// Layout only. Which screen shows, when it lifts, and what signing out does
-/// all stay with the router and each screen's own [onSignOut].
+/// Which screen shows, when it lifts, and what signing out does all stay
+/// with the router and each screen's own [onSignOut].
 class AccountBlockLayout extends ConsumerWidget {
   const AccountBlockLayout({
     super.key,
@@ -86,6 +89,10 @@ class AccountBlockLayout extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _hero(),
+                    SizedBox(height: NxSpace.xl),
+                    Text(L.t('Get in touch', 'تواصل'), style: Ax.heading),
+                    SizedBox(height: NxSpace.sm),
+                    _contact(context, ref),
                     SizedBox(height: NxSpace.xl),
                     Text(
                       L.t('What now?', 'شو بتعمل هلأ؟'),
@@ -244,6 +251,127 @@ class AccountBlockLayout extends ConsumerWidget {
             heroExtra!,
           ],
         ],
+      ),
+    );
+  }
+
+  // ── Get in touch ──────────────────────────────────────────────────────────
+  //
+  // The two people who can actually lift the lock, one tap away: the
+  // player's coach (chat) and NEXUS live support. Both open the same screens
+  // the dashboard opens. They are PUSHED rather than routed: the router keeps
+  // a blocked player on this screen for every route, and a pushed page sits
+  // on top of it without asking the router. Both conversations are allowed
+  // for a blocked account server-side too — chats and supportTickets are not
+  // behind accountUsable() in firestore.rules — so they work here.
+  Widget _contact(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+    final coachUid = me?.assignedCoachUid?.trim() ?? '';
+    final playerUid = me?.uid.trim() ?? '';
+    final hasCoach = coachUid.isNotEmpty && playerUid.isNotEmpty;
+    final coachName = me?.assignedCoachName?.trim() ?? '';
+
+    void openCoach() => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => HumanCoachChatScreen(
+              chatId: '${playerUid}_$coachUid',
+              participantName:
+                  coachName.isNotEmpty ? coachName : 'coach_label'.tr(context),
+            ),
+          ),
+        );
+
+    void openSupport() => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+        );
+
+    final support = _contactTile(
+      icon: Icons.support_agent_rounded,
+      title: L.t('Live support', 'الدعم المباشر'),
+      subtitle: L.t('The NEXUS team', 'فريق نكسس'),
+      onTap: openSupport,
+      primary: !hasCoach,
+    );
+    if (!hasCoach) return support;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _contactTile(
+              icon: Icons.chat_bubble_rounded,
+              title: L.t('Message your coach', 'راسل مدربك'),
+              subtitle:
+                  coachName.isNotEmpty ? coachName : L.t('Chat', 'محادثة'),
+              onTap: openCoach,
+              primary: true,
+            ),
+          ),
+          SizedBox(width: NxSpace.sm),
+          Expanded(child: support),
+        ],
+      ),
+    );
+  }
+
+  /// One contact option. The primary one is NEXUS orange with navy text
+  /// (white on this orange measures 2.8:1); the other a white card.
+  Widget _contactTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    required bool primary,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: primary
+            ? BoxDecoration(
+                color: Ax.orange,
+                borderRadius: NxRadius.lgAll,
+                boxShadow: Ax.orangeShadow,
+              )
+            : Ax.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 10.w,
+              height: 10.w,
+              decoration: BoxDecoration(
+                color: primary
+                    ? Ax.ink.withValues(alpha: 0.10)
+                    : Ax.orangeBg,
+                borderRadius: NxRadius.mdAll,
+              ),
+              child: Icon(
+                icon,
+                color: primary ? Ax.ink : Ax.orangeText,
+                size: NxIconSize.sm,
+              ),
+            ),
+            SizedBox(height: NxSpace.sm),
+            Text(
+              title,
+              style: Ax.body.copyWith(fontWeight: NxType.strong),
+            ),
+            SizedBox(height: NxSpace.xxs),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ax.caption.copyWith(
+                color: primary ? Ax.inkSoft : Ax.muted,
+                fontWeight: NxType.emphasis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

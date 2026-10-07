@@ -17,7 +17,6 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
     final user = ref.watch(currentUserModelProvider).asData?.value;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final end = user?.subscriptionEnd;
-    final coach = user?.assignedCoachName?.trim() ?? '';
 
     return AccountBlockLayout(
       icon: Icons.timer_off_rounded,
@@ -38,15 +37,10 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
       steps: [
         AccountBlockStep(
           Icons.support_agent_rounded,
-          coach.isNotEmpty
-              ? L.t(
-                  'Ask your coach $coach or the gym to renew it.',
-                  'كلّم مدربك $coach أو إدارة النادي لتجديد الاشتراك.',
-                )
-              : L.t(
-                  'Ask the gym to renew it.',
-                  'كلّم إدارة النادي لتجديد الاشتراك.',
-                ),
+          L.t(
+            'Your coach or the gym can renew it for you.',
+            'مدربك أو إدارة النادي بيجددولك الاشتراك.',
+          ),
         ),
         AccountBlockStep(
           Icons.lock_open_rounded,
