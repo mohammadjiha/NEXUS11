@@ -4439,13 +4439,16 @@ function _exerciseSlug(name) {
     .slice(0, 80) || "exercise";
 }
 
-function _appearance(exLog, feedback) {
+/// [trustRir] false during the player's first weeks: "how many reps were
+/// left" is a skill people learn, and early answers are mostly guesses, so
+/// the suggestions lean on reps, sets and the session rating alone until then.
+function _appearance(exLog, feedback, trustRir = true) {
   const sets = Array.isArray(exLog.sets) ? exLog.sets : [];
   const range = _parseRepRange(exLog.targetReps);
   const done = sets.filter((x) => x && !x.skipped);
   const reps = done.map((x) => parseInt(x.reps, 10)).filter(Number.isFinite);
   const kgs = done.map((x) => parseFloat(x.kg)).filter(Number.isFinite);
-  const rirs = done
+  const rirs = !trustRir ? [] : done
     .map((x) => (typeof x.rir === "number" ? x.rir : null))
     .filter((v) => v !== null);
   const rating = feedback && typeof feedback.rating === "number" ? feedback.rating : null;
@@ -4598,6 +4601,34 @@ exports.onWorkoutFeedback = functions.firestore
     const cooldownMs = 10 * 86400000;
     const writes = [];
 
+    // Reps-in-reserve calibration: ignored for the first two weeks of
+    // logging (one week for someone training 3+ years — their sense of it is
+    // already reliable). See _appearance.
+    let trustRir = true;
+    let tired = false;
+    try {
+      const [firstSnap, setupSnap, reviewSnap] = await Promise.all([
+        userRef.collection("workoutHistory").orderBy("timestampIso", "asc").limit(1).get(),
+        userRef.collection("appData").doc("split_setup").get(),
+        userRef.collection("weeklyReviews").orderBy("createdAt", "desc").limit(1).get(),
+      ]);
+      const firstIso = firstSnap.empty ? "" : String(firstSnap.docs[0].data().timestampIso || "");
+      const firstMs = Date.parse(firstIso);
+      const years = Number(((setupSnap.data() || {}).setupData || {}).yearsTraining);
+      const calibrationMs = (years >= 3 ? 7 : 14) * 86400000;
+      trustRir = Number.isFinite(firstMs) && Date.now() - firstMs >= calibrationMs;
+      // A hard week in the weekly review (poor sleep, low energy or heavy
+      // soreness in two areas) holds every "do more" suggestion until the
+      // player reports a better one. Only a review from the last 8 days counts.
+      if (!reviewSnap.empty) {
+        const r = reviewSnap.docs[0].data();
+        const at = r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0;
+        tired = r.fatigue === true && Date.now() - at < 8 * 86400000;
+      }
+    } catch (e) {
+      console.warn("[onWorkoutFeedback] calibration/review read failed:", e.message);
+    }
+
     // ── Pain: tell, don't adjust ──────────────────────────────────────────
     for (const ex of pain) {
       writes.push({
@@ -4629,11 +4660,12 @@ exports.onWorkoutFeedback = functions.firestore
       const apps = [];
       for (const s of sessions) {
         const e = (s.exercisesLog || []).find((x) => x && x.name === exName);
-        if (e && e.targetReps !== undefined) apps.push(_appearance(e, s.feedback));
+        if (e && e.targetReps !== undefined) apps.push(_appearance(e, s.feedback, trustRir));
         if (apps.length >= 3) break;
       }
       const sug = _suggestFor(exName, apps);
       if (!sug) continue;
+      if (tired && (sug.kind === "weight_up" || sug.kind === "volume_up")) continue;
       writes.push({
         id: _exerciseSlug(exName),
         data: { ...sug, exercise: exName, routineId, routineName, target },

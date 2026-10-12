@@ -32,7 +32,16 @@ class CoachPriorityList extends ConsumerStatefulWidget {
   ConsumerState<CoachPriorityList> createState() => _CoachPriorityListState();
 }
 
-enum _Why { inactive, notStarted, expiring, expired, owes, pain, suggestions }
+enum _Why {
+  inactive,
+  notStarted,
+  expiring,
+  expired,
+  owes,
+  pain,
+  health,
+  suggestions,
+}
 
 class _Reason {
   const _Reason(this.kind, this.text, this.color);
@@ -172,6 +181,15 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         _Why.pain,
         L.t('Reported pain', 'اشتكى من ألم'),
         _red,
+      ));
+    }
+    // A "yes" on the health check: their automatic plan waits for the coach.
+    if (p.healthNeedsReview) {
+      score += 40;
+      reasons.add(_Reason(
+        _Why.health,
+        L.t('Health check to review', 'فحص صحي للمراجعة'),
+        _amber,
       ));
     }
     final pending = p.pendingPlanSuggestions;

@@ -28,6 +28,7 @@ import '../widgets/exercise_video_sheet.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/workout_plan_engine.dart';
 import '../widgets/plate_calculator_sheet.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
@@ -143,10 +144,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           text: ex.reps.contains('-') ? ex.reps.split('-')[1] : ex.reps,
         ),
         'kgCtrl': TextEditingController(text: '0'),
-        // Reps-in-reserve, not RPE: how many reps the lifter could still
-        // have done. 2 is the hypertrophy sweet spot (the old RPE-8 default
-        // expressed the same intensity, just less concretely).
-        'rpeCtrl': TextEditingController(text: '2'),
+        // Reps in reserve, answered per set: 0–4 (4 = "4 or more"), -1 =
+        // "not sure", null = not answered. It used to be a text field
+        // pre-filled with 2, so every set nobody touched was logged as
+        // "2 left" — a number the plan engine then read as the player's
+        // effort. Unanswered now stays unanswered.
+        'rir': null,
         'done': false,
         'skipped': false,
         'prevLoaded': false,
@@ -347,7 +350,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     for (final s in oldSets) {
       (s['repsCtrl'] as TextEditingController).dispose();
       (s['kgCtrl'] as TextEditingController).dispose();
-      (s['rpeCtrl'] as TextEditingController).dispose();
     }
     final history = ref.read(exerciseHistoryProvider).value;
     if (history != null) {
@@ -553,7 +555,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       for (var s in sets) {
         (s['repsCtrl'] as TextEditingController).dispose();
         (s['kgCtrl'] as TextEditingController).dispose();
-        (s['rpeCtrl'] as TextEditingController).dispose();
       }
     });
     super.dispose();
@@ -886,12 +887,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           // Always saved in kilograms, whatever unit was typed.
           'kg': _unit.kgForStorage((sets[s]['kgCtrl'] as TextEditingController).text),
           'reps': (sets[s]['repsCtrl'] as TextEditingController).text,
-          // Reps left in the tank (0–5). The player types it in the "left"
-          // column; it used to be thrown away here. It is the effort signal
-          // the plan-suggestion engine reads.
-          'rir': int.tryParse(
-            (sets[s]['rpeCtrl'] as TextEditingController).text.trim(),
-          ),
+          // Reps left in the tank (0–4, 4 = "4 or more"), or nothing when
+          // the player didn't answer or wasn't sure — the effort signal the
+          // plan-suggestion engine reads, so a guess is never invented.
+          'rir': _rirOf(sets[s]),
+          if (sets[s]['rir'] == -1) 'rirUnsure': true,
           // Skipped if explicitly skipped OR never marked done — either way the
           // coach's monitor shows it red / not-done.
           'skipped': skipped || !done,
@@ -906,6 +906,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         'targetSets': ex.sets,
         'targetReps': ex.reps,
         'targetWeight': ex.weight,
+        'targetRir': _targetRir(i),
       });
     }
 
@@ -2145,6 +2146,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ),
                       ),
                       const Spacer(),
+                      // The effort to aim for on every set of this exercise.
+                      _statChip(
+                        icon: Icons.battery_5_bar_rounded,
+                        text: L.t(
+                          'Leave ${_targetRir(_currentExerciseIndex)}',
+                          'خلّي ${_targetRir(_currentExerciseIndex)}',
+                        ),
+                        fg: Ax.blueText,
+                        bg: Ax.blueBg,
+                      ),
+                      SizedBox(width: 1.8.w),
                       _statChip(
                         icon: Icons.check_circle_rounded,
                         // Isolated, or "1 / 3" reads "3 / 1" in Arabic.
@@ -2224,10 +2236,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ]
                       : null;
 
-                  Widget fieldBox(
-                    TextEditingController? ctrl, {
-                    bool rpe = false,
-                  }) {
+                  Widget fieldBox(TextEditingController? ctrl) {
                     final fill = isDone
                         ? Colors.white.withValues(alpha: 0.7)
                         : isSkipped
@@ -2239,8 +2248,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ? Ax.goodText
                         : isSkipped
                         ? Ax.danger
-                        : rpe
-                        ? Ax.blueText
                         : Ax.ink;
                     return Container(
                       height: 5.6.h,
@@ -2255,28 +2262,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         cursorColor: kBrandOrange,
-                        // Reps in reserve is a 0–5 field: past 5 the set
-                        // was too light to be a working set, so a bigger
-                        // number is a typo. Clamp it and explain.
-                        onChanged: rpe
-                            ? (v) {
-                                final n = int.tryParse(v.trim());
-                                if (n == null || n <= 5) return;
-                                ctrl?.text = '5';
-                                ctrl?.selection =
-                                    const TextSelection.collapsed(offset: 1);
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(SnackBar(
-                                    behavior: SnackBarBehavior.floating,
-                                    duration: const Duration(seconds: 3),
-                                    content: Text(L.t(
-                                      'Reps left is 0–5. More than that means the set was too light.',
-                                      'العدّات المتبقية من 0 إلى 5. أكثر من هيك معناها الجولة خفيفة زيادة.',
-                                    )),
-                                  ));
-                              }
-                            : null,
                         style: TextStyle(
                           fontSize: 19.sp,
                           fontWeight: FontWeight.w900,
@@ -2399,9 +2384,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       SizedBox(width: gap),
                       SizedBox(
                         width: wLeft,
-                        child: fieldBox(
-                          set['rpeCtrl'] as TextEditingController?,
-                          rpe: true,
+                        child: _rirCell(
+                          set,
+                          target: _targetRir(_currentExerciseIndex),
+                          isDone: isDone,
+                          isSkipped: isSkipped,
+                          isPending: isPending,
                         ),
                       ),
                       SizedBox(width: gap),
@@ -2518,11 +2506,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     as TextEditingController)
                                 .text,
                           ),
-                          'rpeCtrl': TextEditingController(
-                            text: (sets.last['rpeCtrl']
-                                    as TextEditingController)
-                                .text,
-                          ),
+                          // Each set's effort is its own answer.
+                          'rir': null,
                           'done': false,
                           'skipped': false,
                           'prev': sets.last['prev'],
@@ -2939,6 +2924,219 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // countdown ring, the next set, ±15s / skip and a primary CTA. Navy so the
   // rest reads as its own moment — the same surface as the session hero —
   // instead of one more white card.
+  // ── Reps in reserve ────────────────────────────────────────────────────────
+
+  /// The level's own target, for a plan that carries none (a coach's
+  /// template). Read once per build from the setup.
+  String get _level =>
+      ref.read(splitSetupDataProvider).value?.experienceLevel ?? 'beginner';
+
+  /// Reps to leave in reserve on exercise [i]'s sets: the plan's target, or
+  /// the level's default for a multi-joint lift.
+  int _targetRir(int i) {
+    if (i < 0 || i >= _exercises.length) return 2;
+    return _exercises[i].targetRir ??
+        WorkoutPlanEngine.targetRirFor(_level, isolation: false);
+  }
+
+  /// What goes in the log: 0–4, or null for "not answered" / "not sure".
+  static int? _rirOf(Map<String, dynamic> set) {
+    final v = set['rir'];
+    return v is int && v >= 0 ? v : null;
+  }
+
+  static String _rirLabel(Object? v) {
+    if (v is! int) return '—';
+    if (v < 0) return '?';
+    return v >= 4 ? '4+' : '$v';
+  }
+
+  /// The set resting right now, if any — its effort is asked on the rest
+  /// screen, while the set is still fresh in the body.
+  Map<String, dynamic>? get _pendingSet {
+    final e = _pendingExerciseIndex;
+    final i = _pendingSetIndex;
+    if (e == null || i == null) return null;
+    final sets = _exerciseSets[e];
+    if (sets == null || i < 0 || i >= sets.length) return null;
+    return sets[i];
+  }
+
+  /// The six answers, the target highlighted. [onDark] for the rest screen.
+  Widget _rirChoices(
+    Map<String, dynamic> set, {
+    required int target,
+    required bool onDark,
+    VoidCallback? afterPick,
+  }) {
+    const values = [0, 1, 2, 3, 4, -1];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 2.w,
+      runSpacing: 1.h,
+      children: [
+        for (final v in values)
+          GestureDetector(
+            onTap: () {
+              setState(() => set['rir'] = v);
+              afterPick?.call();
+            },
+            child: Builder(builder: (_) {
+              final picked = set['rir'] == v;
+              final isTarget = v == target;
+              final bg = picked
+                  ? kBrandOrange
+                  : onDark
+                      ? Colors.white.withValues(alpha: 0.10)
+                      : Ax.fill;
+              final fg = picked
+                  ? Ax.onOrange
+                  : onDark
+                      ? Colors.white
+                      : Ax.ink;
+              return Container(
+                constraints: BoxConstraints(minWidth: 12.w),
+                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(99),
+                  border: isTarget && !picked
+                      ? Border.all(color: kBrandOrange, width: 1.5)
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  v == -1 ? L.t('Not sure', 'مش متأكد') : _rirLabel(v),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w900,
+                    color: fg,
+                  ),
+                ),
+              );
+            }),
+          ),
+      ],
+    );
+  }
+
+  /// "How many more good reps could you have done?" — on the rest screen.
+  Widget _restRirQuestion(Map<String, dynamic> set) {
+    final target = _targetRir(_pendingExerciseIndex ?? _currentExerciseIndex);
+    return Column(
+      children: [
+        Text(
+          L.t(
+            'How many more clean reps could you have done?',
+            'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14.5.sp,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+            height: 1.4,
+          ),
+        ),
+        SizedBox(height: 0.4.h),
+        Text(
+          L.t('Target: leave $target', 'الهدف: تخلّي $target'),
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w700,
+            color: Ax.onHeroMuted,
+          ),
+        ),
+        SizedBox(height: 1.2.h),
+        _rirChoices(set, target: target, onDark: true),
+      ],
+    );
+  }
+
+  /// The "left" column of a set row: the answer, tap to change it.
+  Widget _rirCell(
+    Map<String, dynamic> set, {
+    required int target,
+    required bool isDone,
+    required bool isSkipped,
+    required bool isPending,
+  }) {
+    final v = set['rir'];
+    final answered = v is int;
+    final fill = (isDone || isSkipped)
+        ? Colors.white.withValues(alpha: 0.7)
+        : isPending
+            ? Colors.white
+            : Ax.fill;
+    return GestureDetector(
+      onTap: widget.isViewOnly || isSkipped
+          ? null
+          : () => showModalBottomSheet<void>(
+                context: context,
+                backgroundColor: Colors.white,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                builder: (ctx) => SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 2.5.h),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          L.t(
+                            'How many more clean reps could you have done?',
+                            'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Ax.ink,
+                          ),
+                        ),
+                        SizedBox(height: 0.6.h),
+                        Text(
+                          L.t('Target: leave $target', 'الهدف: تخلّي $target'),
+                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                        ),
+                        SizedBox(height: 2.h),
+                        _rirChoices(
+                          set,
+                          target: target,
+                          onDark: false,
+                          afterPick: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      child: Container(
+        height: 5.6.h,
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(3.2.w),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          _rirLabel(v),
+          style: TextStyle(
+            fontSize: answered ? 19.sp : 16.sp,
+            fontWeight: FontWeight.w900,
+            color: isDone
+                ? Ax.goodText
+                : isSkipped
+                    ? Ax.danger
+                    : answered
+                        ? Ax.blueText
+                        : Ax.faint,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRestOverlay(BuildContext context) {
     final duration = (_restDurations[_currentExerciseIndex] ?? 90);
     final total = duration > _restSeconds ? duration : _restSeconds;
@@ -3145,6 +3343,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           ),
                         ),
                         SizedBox(height: 1.6.h),
+                        if (_pendingSet != null)
+                          _restRirQuestion(_pendingSet!)
+                        else
                         Text.rich(
                           TextSpan(
                             text: L.t('Great set — ', 'جولة ممتازة — '),

@@ -26,6 +26,7 @@ import '../widgets/plan_block_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
+import '../widgets/training_check_cards.dart';
 import '../widgets/weekly_volume_card.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -157,6 +158,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
+
+                  // Health hold, training profile to finish, weekly check-in.
+                  const TrainingCheckCards(),
 
                   // Own plan: where they are in the 5-week block (the lighter
                   // week included), and a level-up offer when it's earned.
@@ -735,6 +739,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 // two call sites are ten lines apart and a helper would hide
                 // the gate.
                 onTap: () {
+                  if (!fromCoach && !autoPlanMayStart(context, ref)) return;
                   runIfSubscriptionActive(ref, context, () {
                     context.push(
                       '/active-session',
@@ -1250,6 +1255,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               Expanded(
                 child: Pressable(
                   onTap: () {
+                    if (!fromCoach && !autoPlanMayStart(context, ref)) return;
                     runIfSubscriptionActive(ref, context, () {
                       context.push(
                         '/active-session',
@@ -1774,6 +1780,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               onTap: week.trainedToday
                   ? null
                   : () {
+                      if (!fromCoach && !autoPlanMayStart(context, ref)) {
+                        return;
+                      }
                       runIfSubscriptionActive(ref, context, () {
                         context.push(
                           '/active-session',

@@ -1,0 +1,489 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../providers/coach_plan_provider.dart';
+import '../../providers/exercise_prefs_provider.dart';
+import '../../providers/health_screen_provider.dart';
+import '../../providers/split_setup_provider.dart';
+import '../../providers/weekly_review_provider.dart';
+import '../../providers/workout_history_provider.dart';
+import 'training_profile_form.dart';
+
+/// The three training check-ins on the workout home, in the order they
+/// matter: the automatic plan on hold for the coach, the training profile
+/// still to fill in, and the weekly check-in when one is open.
+class TrainingCheckCards extends ConsumerWidget {
+  const TrainingCheckCards({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setup = ref.watch(splitSetupDataProvider).value;
+    final prefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+    final ownPlan = !prefs.isCoach &&
+        setup != null &&
+        setup.experienceLevel.isNotEmpty;
+    final health = ref.watch(healthScreenProvider).asData?.value;
+    final onHold = ref.watch(autoPlanOnHoldProvider);
+    final reviewWeek = ref.watch(weeklyReviewDueProvider);
+
+    final profileMissing = ownPlan &&
+        (setup?.profileDone != true || (health != null && !health.answered));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ownPlan && onHold)
+          _CheckCard(
+            icon: Icons.health_and_safety_rounded,
+            tone: _Tone.warn,
+            title: L.t('Your coach looks first', 'مدربك بيراجع أول'),
+            body: L.t(
+              'From your health answers, your automatic plan waits for your coach to review them. Message your coach, or switch to a plan your coach builds.',
+              'حسب جوابك بالفحص الصحي، خطتك التلقائية بتستنى مدربك يراجعها. احكي مع مدربك، أو اختار خطة يبنيها مدربك.',
+            ),
+            action: L.t('Change my answers', 'غيّر جوابي'),
+            onTap: () => _openProfile(context),
+          ),
+        if (profileMissing && !onHold)
+          _CheckCard(
+            icon: Icons.tune_rounded,
+            tone: _Tone.orange,
+            title: L.t('Complete your training profile',
+                'كمّل ملفك التدريبي'),
+            body: L.t(
+              'Two minutes: your training years, sleep, where you train, your free days and a short health check — your plan fits you better.',
+              'دقيقتين: سنين التمرين، النوم، وين بتتمرن، أيامك الفاضية وفحص صحي سريع — وخطتك بتصير أنسب إلك.',
+            ),
+            action: L.t('Complete it', 'كمّله'),
+            onTap: () => _openProfile(context),
+          ),
+        if (reviewWeek != null)
+          _CheckCard(
+            icon: Icons.event_available_rounded,
+            tone: _Tone.blue,
+            title: L.t('How was your week?', 'كيف كان أسبوعك؟'),
+            body: L.t(
+              'Five quick questions. A hard week makes the next one a bit lighter.',
+              'خمس أسئلة سريعة. إذا كان أسبوعك متعب، الأسبوع الجاي بيكون أخف شوي.',
+            ),
+            action: L.t('Check in', 'راجع أسبوعك'),
+            onTap: () => showWeeklyReviewSheet(context, reviewWeek),
+          ),
+      ],
+    );
+  }
+
+  static void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TrainingProfileScreen()),
+    );
+  }
+}
+
+/// The automatic plan is on hold: say so and don't start the session.
+/// Returns true when the session may start.
+bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
+  if (!ref.read(autoPlanOnHoldProvider)) return true;
+  AppSnackbar.show(
+    context,
+    L.t(
+      'Your automatic plan is waiting for your coach to review your health answers.',
+      'خطتك التلقائية بتستنى مدربك يراجع جوابك بالفحص الصحي.',
+    ),
+    type: SnackType.warning,
+    duration: const Duration(seconds: 4),
+  );
+  return false;
+}
+
+enum _Tone { orange, blue, warn }
+
+class _CheckCard extends StatelessWidget {
+  const _CheckCard({
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.body,
+    required this.action,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final _Tone tone;
+  final String title;
+  final String body;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = switch (tone) {
+      _Tone.orange => (Ax.orangeText, Ax.orangeBg),
+      _Tone.blue => (Ax.blueText, Ax.blueBg),
+      _Tone.warn => (Ax.warn, Ax.warnBg),
+    };
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: Ax.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 9.w,
+                height: 9.w,
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: Icon(icon, size: 15.sp, color: fg),
+              ),
+              SizedBox(width: 2.8.w),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Ax.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          Text(body, style: Ax.caption.copyWith(height: 1.5)),
+          SizedBox(height: 1.4.h),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 1.3.h),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                action,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Weekly check-in ─────────────────────────────────────────────────────────
+
+Future<void> showWeeklyReviewSheet(BuildContext context, DateTime saturday) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    useRootNavigator: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => _WeeklyReviewSheet(saturday: saturday),
+  );
+}
+
+class _WeeklyReviewSheet extends ConsumerStatefulWidget {
+  const _WeeklyReviewSheet({required this.saturday});
+
+  final DateTime saturday;
+
+  @override
+  ConsumerState<_WeeklyReviewSheet> createState() => _WeeklyReviewSheetState();
+}
+
+class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
+  static const _areas = ['chest', 'back', 'shoulders', 'legs', 'arms'];
+
+  int _sleep = -1;
+  int _energy = 0;
+  final Map<String, int> _sore = {};
+  String? _pain; // null = not answered, '' = none
+  bool _saving = false;
+
+  bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
+
+  bool get _ready => _sleep >= 0 && _energy > 0 && _pain != null;
+
+  String _areaLabel(String a) => switch (a) {
+        'chest' => L.t('Chest', 'الصدر'),
+        'back' => L.t('Back', 'الظهر'),
+        'shoulders' => L.t('Shoulders', 'الأكتاف'),
+        'legs' => L.t('Legs', 'الأرجل'),
+        _ => L.t('Arms', 'الذراعين'),
+      };
+
+  Future<void> _save(({int done, String trend}) log, int planned) async {
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    if (uid == null || !_ready) return;
+    setState(() => _saving = true);
+    final soreness = {for (final a in _areas) a: _sore[a] ?? 0};
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final nav = Navigator.of(context);
+    try {
+      await ref.read(weeklyReviewRepositoryProvider).save(
+            uid,
+            saturday: widget.saturday,
+            sleepBucket: _sleep,
+            energy: _energy,
+            soreness: soreness,
+            painRegion: _pain ?? '',
+            sessionsDone: log.done,
+            sessionsPlanned: planned,
+            trend: log.trend,
+          );
+      if ((_pain ?? '').isNotEmpty) {
+        await ref.read(exercisePrefsRepositoryProvider).avoidRegion(uid, _pain!);
+      }
+      final tired = WeeklyReview.isFatigued(
+        sleepBucket: _sleep,
+        energy: _energy,
+        soreness: soreness,
+      );
+      nav.pop();
+      messenger?.showSnackBar(SnackBar(
+        content: Text(tired
+            ? L.t(
+                'Got it — the coming week is a little lighter so you recover.',
+                'تمام — الأسبوع الجاي أخف شوي عشان تتعافى.',
+              )
+            : L.t('Saved. Keep it up!', 'انحفظت. كمّل هيك!')),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppSnackbar.show(
+        context,
+        L.t('Couldn\'t save — try again.', 'ما انحفظت، جرّب كمان مرة.'),
+        type: SnackType.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final setup = ref.watch(splitSetupDataProvider).value;
+    final prefs =
+        ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
+    final history = ref.watch(workoutHistoryProvider);
+    final log = weekFromLog(history, widget.saturday);
+    final planned = prefs.isCoach ? 0 : (setup?.daysPerWeek ?? 0);
+
+    final trendText = switch (log.trend) {
+      'up' => L.t('Your lifts went up', 'أوزانك طلعت'),
+      'down' => L.t('Your lifts slipped a little', 'أوزانك نزلت شوي'),
+      'flat' => L.t('Your lifts held', 'أوزانك ثابتة'),
+      _ => L.t('Not enough sessions to compare yet',
+          'لسا ما في جلسات كفاية للمقارنة'),
+    };
+    final doneText = planned > 0
+        ? L.t('${log.done} of $planned sessions', '${log.done} من $planned حصص')
+        : L.t('${log.done} sessions', '${log.done} حصص');
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      maxChildSize: 0.95,
+      builder: (ctx, scroll) => ListView(
+        controller: scroll,
+        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+        children: [
+          Text(L.t('Your week', 'أسبوعك'), style: Ax.title),
+          SizedBox(height: 0.4.h),
+          Text(_rangeLabel(), style: Ax.caption),
+          SizedBox(height: 1.6.h),
+          Container(
+            padding: EdgeInsets.all(3.6.w),
+            decoration: BoxDecoration(
+              color: Ax.fill,
+              borderRadius: BorderRadius.circular(3.5.w),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.insights_rounded, size: 17.sp, color: Ax.orangeText),
+                SizedBox(width: 2.6.w),
+                Expanded(
+                  child: Text(
+                    '$doneText · $trendText',
+                    style: Ax.body.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _q(L.t('How much did you sleep on average?',
+              'كم نمت بالمعدل هالأسبوع؟')),
+          _chips<int>(
+            selected: _sleep,
+            options: {
+              0: L.t('Under 6 h', 'أقل من 6'),
+              1: L.t('6–7 h', '6–7'),
+              2: L.t('7–8 h', '7–8'),
+              3: L.t('8 h+', 'أكثر من 8'),
+            },
+            onTap: (v) => setState(() => _sleep = v),
+          ),
+          _q(L.t('Your energy in training?', 'طاقتك بالتمرين؟')),
+          _chips<int>(
+            selected: _energy,
+            options: {
+              1: L.t('1 · drained', '1 · مهدود'),
+              2: '2',
+              3: '3',
+              4: '4',
+              5: L.t('5 · great', '5 · نار'),
+            },
+            onTap: (v) => setState(() => _energy = v),
+          ),
+          _q(L.t('Soreness left over?', 'في تعب أو شد باقي؟')),
+          for (final a in _areas)
+            Padding(
+              padding: EdgeInsets.only(bottom: 1.h),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 22.w,
+                    child: Text(
+                      _areaLabel(a),
+                      style: Ax.body.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Expanded(
+                    child: _chips<int>(
+                      selected: _sore[a] ?? 0,
+                      options: {
+                        0: L.t('None', 'لا'),
+                        1: L.t('Some', 'شوي'),
+                        2: L.t('A lot', 'كثير'),
+                      },
+                      onTap: (v) => setState(() => _sore[a] = v),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          _q(L.t('Any new pain this week?', 'في ألم جديد هالأسبوع؟')),
+          _chips<String>(
+            selected: _pain,
+            options: {
+              '': L.t('No', 'لا'),
+              for (final r in kPainRegions) r.id: _isAr ? r.ar : r.en,
+            },
+            onTap: (v) => setState(() => _pain = v),
+          ),
+          if ((_pain ?? '').isNotEmpty) ...[
+            SizedBox(height: 1.h),
+            Text(
+              L.t(
+                'Exercises that load this area are left out for two weeks. If the pain is sharp or lasts, see a doctor.',
+                'التمارين اللي بتضغط على هالمنطقة بتطلع من خطتك أسبوعين. إذا الألم حاد أو مستمر، راجع دكتور.',
+              ),
+              style: Ax.caption.copyWith(
+                color: Ax.warn,
+                fontWeight: FontWeight.w700,
+                height: 1.45,
+              ),
+            ),
+          ],
+          SizedBox(height: 3.h),
+          ElevatedButton(
+            onPressed: _ready && !_saving ? () => _save(log, planned) : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Ax.orange,
+              disabledBackgroundColor: Ax.line,
+              padding: EdgeInsets.symmetric(vertical: 2.h),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            child: _saving
+                ? SizedBox(
+                    width: 5.w,
+                    height: 5.w,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    L.t('Save', 'احفظ'),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      color: _ready ? Ax.onOrange : Ax.muted,
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _rangeLabel() {
+    final end = widget.saturday.add(const Duration(days: 6));
+    String d(DateTime x) => '${x.day}/${x.month}';
+    return L.t('Sat ${d(widget.saturday)} – Fri ${d(end)}',
+        'السبت ${d(widget.saturday)} – الجمعة ${d(end)}');
+  }
+
+  Widget _q(String text) => Padding(
+        padding: EdgeInsets.only(top: 2.4.h, bottom: 1.h),
+        child: Text(text, style: Ax.heading),
+      );
+
+  Widget _chips<T>({
+    required T? selected,
+    required Map<T, String> options,
+    required ValueChanged<T> onTap,
+  }) {
+    return Wrap(
+      spacing: 2.w,
+      runSpacing: 1.h,
+      children: [
+        for (final e in options.entries)
+          GestureDetector(
+            onTap: () => onTap(e.key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding:
+                  EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: selected == e.key ? Ax.orange : Ax.fill,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                e.value,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                  color: selected == e.key ? Ax.onOrange : Ax.inkSoft,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

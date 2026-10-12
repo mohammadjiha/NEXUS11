@@ -164,6 +164,11 @@ class UserModel {
   final int pendingPlanSuggestions;
   final DateTime? lastPainFlagAt;
 
+  /// A "yes" on the health check before an automatic plan that no coach has
+  /// cleared since (healthScreen vs healthClearance — see
+  /// health_screen_provider.dart). Read-only here, not in toMap.
+  final bool healthNeedsReview;
+
   /// Over once its end day is over (an end saved at midnight counts as the
   /// whole of that day) — the same rule the router and the rules use.
   bool get isSubscriptionExpired =>
@@ -244,6 +249,7 @@ class UserModel {
     this.allergies = '',
     this.pendingPlanSuggestions = 0,
     this.lastPainFlagAt,
+    this.healthNeedsReview = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -400,6 +406,7 @@ class UserModel {
         pendingPlanSuggestions:
             (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
         lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
+        healthNeedsReview: _healthNeedsReview(map),
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -407,6 +414,16 @@ class UserModel {
       debugPrint('UserModel.fromMap error: $e\n$stack');
       rethrow;
     }
+  }
+
+  static bool _healthNeedsReview(Map<String, dynamic> map) {
+    final hs = map['healthScreen'];
+    if (hs is! Map || hs['flagged'] != true) return false;
+    final hc = map['healthClearance'];
+    final cleared = hc is Map ? _parseDate(hc['at']) : null;
+    if (cleared == null) return true;
+    final answered = _parseDate(hs['at']);
+    return answered != null && cleared.isBefore(answered);
   }
 
   static DateTime? _parseDate(dynamic value) {
@@ -569,6 +586,7 @@ class UserModel {
       allergies: allergies ?? this.allergies,
       pendingPlanSuggestions: pendingPlanSuggestions,
       lastPainFlagAt: lastPainFlagAt,
+      healthNeedsReview: healthNeedsReview,
     );
   }
 }

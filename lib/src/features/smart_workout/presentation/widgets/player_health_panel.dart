@@ -1,0 +1,298 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../providers/exercise_prefs_provider.dart';
+import '../../providers/health_screen_provider.dart';
+import '../../providers/weekly_review_provider.dart';
+import 'training_profile_form.dart';
+
+/// For the coach, on a player's training tab: their health-check answers
+/// (with the "clear" that lets the automatic plan run after a "yes") and
+/// their latest weekly check-in. Shows nothing until the player has
+/// answered either.
+class PlayerHealthPanel extends ConsumerStatefulWidget {
+  const PlayerHealthPanel({super.key, required this.playerId});
+
+  final String playerId;
+
+  @override
+  ConsumerState<PlayerHealthPanel> createState() => _PlayerHealthPanelState();
+}
+
+class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
+  bool _clearing = false;
+
+  bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
+
+  Future<void> _clear() async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    if (me == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L.t('Clear the automatic plan?', 'اعتماد الخطة التلقائية؟')),
+        content: Text(L.t(
+          'You have looked at the answers and the player can train on the automatic plan. You can still build their plan by hand instead.',
+          'شفت الأجوبة واللاعب بيقدر يتمرن على الخطة التلقائية. وبتقدر بدل هيك تبنيله خطته بإيدك.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(L.t('Cancel', 'إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L.t('Clear', 'اعتماد')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _clearing = true);
+    final name = [me.firstName, me.lastName]
+        .where((x) => x != null && x.trim().isNotEmpty)
+        .map((x) => x!.trim())
+        .join(' ');
+    try {
+      await ref.read(healthScreenRepositoryProvider).clear(
+            widget.playerId,
+            byUid: me.uid,
+            byName: name,
+          );
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          L.t('Couldn\'t save — try again.', 'ما انحفظ، جرّب كمان مرة.'),
+          type: SnackType.error,
+        );
+      }
+    }
+    if (mounted) setState(() => _clearing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hs = ref.watch(playerHealthScreenProvider(widget.playerId)).asData?.value;
+    final review =
+        ref.watch(playerLatestWeeklyReviewProvider(widget.playerId)).asData?.value;
+    final health = (hs != null && hs.answered) ? hs : null;
+    if (health == null && review == null) return const SizedBox.shrink();
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 0),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(
+          color: hs?.needsReview == true ? Ax.warn : Ax.line,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (health != null) ..._health(health),
+          if (health != null && review != null) ...[
+            SizedBox(height: 1.6.h),
+            const Divider(color: Ax.line, height: 1),
+            SizedBox(height: 1.6.h),
+          ],
+          if (review != null) ..._review(review),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _health(HealthScreen hs) {
+    final yes = [
+      for (final id in HealthScreen.questions)
+        if (hs.answers[id] == true) id,
+    ];
+    return [
+      Row(
+        children: [
+          Icon(
+            Icons.health_and_safety_rounded,
+            size: 17.sp,
+            color: hs.flagged ? Ax.warn : Ax.goodText,
+          ),
+          SizedBox(width: 2.4.w),
+          Expanded(
+            child: Text(
+              L.t('Health check', 'الفحص الصحي'),
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 1.h),
+      if (!hs.flagged)
+        Text(
+          L.t('No to every question.', 'جاوب «لا» على كل الأسئلة.'),
+          style: Ax.caption,
+        )
+      else ...[
+        for (final id in yes)
+          Padding(
+            padding: EdgeInsets.only(bottom: 0.8.h),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('• ', style: Ax.body.copyWith(color: Ax.warn)),
+                Expanded(
+                  child: Text(
+                    healthQuestionText(id),
+                    style: Ax.body.copyWith(height: 1.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        SizedBox(height: 0.6.h),
+        if (hs.needsReview) ...[
+          Text(
+            L.t(
+              'Their automatic plan is on hold until you clear it. Talk to them first; if needed, build their plan by hand.',
+              'خطته التلقائية موقّفة لحد ما تعتمدها. احكي معه أول، وإذا لزم ابنيله خطته بإيدك.',
+            ),
+            style: Ax.caption.copyWith(height: 1.5),
+          ),
+          SizedBox(height: 1.2.h),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _clearing ? null : _clear,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Ax.orange,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              child: Text(
+                L.t('Reviewed — clear the automatic plan',
+                    'راجعت — اعتمد الخطة التلقائية'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.onOrange,
+                ),
+              ),
+            ),
+          ),
+        ] else
+          Text(
+            hs.clearedBy.isEmpty
+                ? L.t('Cleared.', 'معتمد.')
+                : L.t('Cleared by ${hs.clearedBy}.', 'اعتمده ${hs.clearedBy}.'),
+            style: Ax.caption.copyWith(
+              color: Ax.goodText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+      ],
+    ];
+  }
+
+  List<Widget> _review(WeeklyReview r) {
+    String sleep() => switch (r.sleepBucket) {
+          0 => L.t('under 6 h', 'أقل من 6 ساعات'),
+          1 => L.t('6–7 h', '6–7 ساعات'),
+          2 => L.t('7–8 h', '7–8 ساعات'),
+          3 => L.t('8 h+', 'أكثر من 8'),
+          _ => '—',
+        };
+    String trend() => switch (r.trend) {
+          'up' => L.t('lifts up', 'الأوزان طالعة'),
+          'down' => L.t('lifts down', 'الأوزان نازلة'),
+          'flat' => L.t('lifts held', 'الأوزان ثابتة'),
+          _ => L.t('no comparison yet', 'ما في مقارنة لسا'),
+        };
+    const areas = {
+      'chest': ('Chest', 'الصدر'),
+      'back': ('Back', 'الظهر'),
+      'shoulders': ('Shoulders', 'الأكتاف'),
+      'legs': ('Legs', 'الأرجل'),
+      'arms': ('Arms', 'الذراعين'),
+    };
+    final sore = [
+      for (final e in r.soreness.entries)
+        if (e.value >= 2 && areas[e.key] != null)
+          _isAr ? areas[e.key]!.$2 : areas[e.key]!.$1,
+    ];
+    final pain = painRegionById(r.painRegion);
+    final done = r.sessionsPlanned > 0
+        ? L.t('${r.sessionsDone}/${r.sessionsPlanned} sessions',
+            '${r.sessionsDone}/${r.sessionsPlanned} حصص')
+        : L.t('${r.sessionsDone} sessions', '${r.sessionsDone} حصص');
+
+    return [
+      Row(
+        children: [
+          Icon(
+            Icons.event_available_rounded,
+            size: 17.sp,
+            color: r.fatigue ? Ax.warn : Ax.blueText,
+          ),
+          SizedBox(width: 2.4.w),
+          Expanded(
+            child: Text(
+              L.t('Last weekly check-in · ${r.weekKey}',
+                  'آخر مراجعة أسبوعية · ${r.weekKey}'),
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 1.h),
+      Text(
+        '$done · ${trend()} · ${L.t('sleep', 'نوم')} ${sleep()} · '
+        '${L.t('energy', 'طاقة')} ${r.energy}/5',
+        style: Ax.body.copyWith(height: 1.5),
+      ),
+      if (sore.isNotEmpty) ...[
+        SizedBox(height: 0.6.h),
+        Text(
+          L.t('Very sore: ${sore.join(', ')}', 'تعب كثير: ${sore.join('، ')}'),
+          style: Ax.caption,
+        ),
+      ],
+      if (pain != null) ...[
+        SizedBox(height: 0.6.h),
+        Text(
+          L.t('New pain: ${pain.en} — rested for two weeks',
+              'ألم جديد: ${pain.ar} — مرتاحة أسبوعين'),
+          style: Ax.caption.copyWith(
+            color: Ax.danger,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+      if (r.fatigue) ...[
+        SizedBox(height: 0.6.h),
+        Text(
+          L.t(
+            'A hard week: the automatic plan goes a notch lighter and holds "do more" suggestions for 8 days.',
+            'أسبوع متعب: الخطة التلقائية بتخف درجة وبتوقف اقتراحات الزيادة 8 أيام.',
+          ),
+          style: Ax.caption.copyWith(color: Ax.warn, height: 1.45),
+        ),
+      ],
+    ];
+  }
+}

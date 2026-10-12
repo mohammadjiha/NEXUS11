@@ -34,6 +34,7 @@ import '../../providers/coach_monitoring_provider.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
 import '../../../smart_workout/presentation/widgets/plan_suggestions_panel.dart';
+import '../../../smart_workout/presentation/widgets/player_health_panel.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../progress_report/progress_report_screen.dart';
 import '../../../progress_mirror/mirror_home_screen.dart';
@@ -1333,6 +1334,10 @@ class _CoachPlayerDetailScreenState
     // plan below, and waiting on the coach's decision.
     return Column(
       children: [
+        // Health check (and the clear that lets the automatic plan run) and
+        // the latest weekly check-in — before suggestions, as they can stop
+        // the plan altogether.
+        PlayerHealthPanel(playerId: player.uid),
         PlanSuggestionsPanel(playerId: player.uid, coachView: true),
         _CoachPlanTab(player: player),
       ],

@@ -749,6 +749,13 @@ service cloud.firestore {
         // only thing a player can do with it is send themselves FEWER
         // notifications, never more, and never anyone else's.
         'nudgesEnabled',
+        // The player's own answers to the short health check before an
+        // automatic plan (health_screen_provider.dart). Self-editable: they
+        // are the player's own statements. The coach's clearance that lets
+        // the automatic plan run after a "yes" — healthClearance — is NOT
+        // here, so a player can never clear themselves; gym staff write it
+        // through their own rules below.
+        'healthScreen',
       ];
     }
 
@@ -1537,6 +1544,44 @@ service cloud.firestore {
         allow read: if isSuperAdmin();
         allow read: if signedIn() && request.auth.uid == userId;
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // The player's weekly check-in (weekly_review_provider.dart), one per
+      // Saturday–Friday week, id = that Saturday (yyyy-MM-dd). The player
+      // writes their own; the gym's staff read it, and so does the server
+      // (onWorkoutFeedback holds "do more" suggestions after a hard week).
+      // Shape-checked so nothing else rides along.
+      match /weeklyReviews/{weekId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow create, update: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          weekId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          request.resource.data.keys().hasOnly([
+            'weekStart', 'sleepBucket', 'energy', 'soreness', 'painRegion',
+            'sessionsDone', 'sessionsPlanned', 'trend', 'fatigue',
+            'createdAt']) &&
+          request.resource.data.weekStart == weekId &&
+          request.resource.data.sleepBucket is int &&
+          request.resource.data.sleepBucket >= 0 &&
+          request.resource.data.sleepBucket <= 3 &&
+          request.resource.data.energy is int &&
+          request.resource.data.energy >= 1 &&
+          request.resource.data.energy <= 5 &&
+          request.resource.data.soreness is map &&
+          request.resource.data.soreness.size() <= 8 &&
+          request.resource.data.painRegion is string &&
+          request.resource.data.painRegion.size() <= 24 &&
+          request.resource.data.sessionsDone is int &&
+          request.resource.data.sessionsDone >= 0 &&
+          request.resource.data.sessionsDone <= 21 &&
+          request.resource.data.sessionsPlanned is int &&
+          request.resource.data.sessionsPlanned >= 0 &&
+          request.resource.data.sessionsPlanned <= 7 &&
+          request.resource.data.trend in ['up', 'flat', 'down', 'unknown'] &&
+          request.resource.data.fatigue is bool &&
+          request.resource.data.createdAt == request.time;
       }
 
       // The coach's monthly note on the player's progress report, one

@@ -18,6 +18,13 @@ class RoutineExercise {
   /// on — the video, the history, personal records. Only the label changes.
   final String? displayName;
 
+  /// Reps to keep in reserve on each working set — "leave 2 in the tank".
+  /// Set by the plan engine from the level and the exercise (multi-joint
+  /// lifts keep more), raised on the lighter week. Null on plans that don't
+  /// carry one (a coach's template); the session then uses the level's
+  /// default. Never 0: no set is programmed to failure.
+  final int? targetRir;
+
   /// What to show the player: the coach's name when set, otherwise the
   /// library name without its scraped suffix.
   String get shownName {
@@ -34,6 +41,7 @@ class RoutineExercise {
     this.note,
     this.muscleGroup,
     this.displayName,
+    this.targetRir,
   });
 
   factory RoutineExercise.fromJson(Map<String, dynamic> json) {
@@ -46,6 +54,7 @@ class RoutineExercise {
       note: json['note'] as String?,
       muscleGroup: json['muscleGroup'] as String?,
       displayName: json['displayName'] as String?,
+      targetRir: (json['targetRir'] as num?)?.toInt(),
     );
   }
 
@@ -58,6 +67,7 @@ class RoutineExercise {
     String? note,
     String? muscleGroup,
     String? displayName,
+    int? targetRir,
   }) {
     return RoutineExercise(
       name: name ?? this.name,
@@ -68,6 +78,7 @@ class RoutineExercise {
       note: note ?? this.note,
       muscleGroup: muscleGroup ?? this.muscleGroup,
       displayName: displayName ?? this.displayName,
+      targetRir: targetRir ?? this.targetRir,
     );
   }
 
@@ -82,6 +93,7 @@ class RoutineExercise {
       'muscleGroup': muscleGroup,
       if (displayName != null && displayName!.trim().isNotEmpty)
         'displayName': displayName!.trim(),
+      if (targetRir != null) 'targetRir': targetRir,
     };
   }
 }

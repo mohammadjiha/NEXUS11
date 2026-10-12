@@ -14,6 +14,7 @@ import '../services/gemini_workout_service.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
+import 'weekly_review_provider.dart';
 import 'routines_provider.dart';
 
 /// Stable notification ids for the weekly workout-reminder alarms — one slot
@@ -182,8 +183,51 @@ class SplitSetupData {
   /// a lighter week out of the blue on the day of the update.
   final DateTime? blockStart;
 
+  // ── Training profile (what the player told us about themselves) ──────────
+  //
+  // Each answer drives one decision, and only that one:
+  //   yearsTraining     how far to trust their "reps left" answers early on
+  //                     (functions: onWorkoutFeedback calibration)
+  //   sleepBucket       short sleep → one exercise fewer and one more rep in
+  //                     reserve (TrainingProfile.lowRecovery)
+  //   trainingPlace +   which exercises are possible at all
+  //   homeEquipment     (TrainingProfile.fitsPlace)
+  //   availableDays     which weekdays the plan may use; the training days
+  //                     are spread across them (spreadTrainingDays)
+  //   preferredExercises ranked up when they fit (WorkoutPlanEngine._pool)
+  // Disliked exercises are not here — they go to the exercise exclusions
+  // (exercise_prefs), the list the plan already keeps out.
+
+  /// 0 = under 6 months, 1 = 6–12 months, 2 = 1–3 years, 3 = 3+ years;
+  /// -1 = not answered.
+  final int yearsTraining;
+
+  /// Usual sleep: 0 = under 6 h, 1 = 6–7 h, 2 = 7–8 h, 3 = 8 h+;
+  /// -1 = not answered.
+  final int sleepBucket;
+
+  /// 'gym' or 'home'.
+  final String trainingPlace;
+
+  /// For home: 'dumbbells', 'bands', 'kettlebell', 'barbell', 'bench',
+  /// 'pullup_bar'.
+  final List<String> homeEquipment;
+
+  /// Weekdays the player is free (MON..SUN). Empty = not answered: any day.
+  final List<String> availableDays;
+
+  /// Library names of exercises the player likes.
+  final List<String> preferredExercises;
+
+  /// The training-profile questions have been answered (or skipped) once —
+  /// players who set up before they existed see a card asking for them.
+  final bool profileDone;
+
   /// What the block count runs from.
   DateTime? get blockAnchor => blockStart ?? planStartDate;
+
+  /// Short sleep, the input to [TrainingProfile.lowRecovery].
+  bool get sleepsShort => sleepBucket == 0;
 
   SplitSetupData({
     this.daysPerWeek = 4,
@@ -199,6 +243,13 @@ class SplitSetupData {
     this.sessionMinutes = 0,
     this.focusMuscles = const [],
     this.blockStart,
+    this.yearsTraining = -1,
+    this.sleepBucket = -1,
+    this.trainingPlace = 'gym',
+    this.homeEquipment = const [],
+    this.availableDays = const [],
+    this.preferredExercises = const [],
+    this.profileDone = false,
   });
 
   SplitSetupData copyWith({
@@ -216,6 +267,13 @@ class SplitSetupData {
     int? sessionMinutes,
     List<String>? focusMuscles,
     DateTime? blockStart,
+    int? yearsTraining,
+    int? sleepBucket,
+    String? trainingPlace,
+    List<String>? homeEquipment,
+    List<String>? availableDays,
+    List<String>? preferredExercises,
+    bool? profileDone,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -232,6 +290,13 @@ class SplitSetupData {
       sessionMinutes: sessionMinutes ?? this.sessionMinutes,
       focusMuscles: focusMuscles ?? this.focusMuscles,
       blockStart: blockStart ?? this.blockStart,
+      yearsTraining: yearsTraining ?? this.yearsTraining,
+      sleepBucket: sleepBucket ?? this.sleepBucket,
+      trainingPlace: trainingPlace ?? this.trainingPlace,
+      homeEquipment: homeEquipment ?? this.homeEquipment,
+      availableDays: availableDays ?? this.availableDays,
+      preferredExercises: preferredExercises ?? this.preferredExercises,
+      profileDone: profileDone ?? this.profileDone,
     );
   }
 
@@ -250,6 +315,13 @@ class SplitSetupData {
       'sessionMinutes': sessionMinutes,
       'focusMuscles': focusMuscles,
       'blockStart': blockStart?.toIso8601String(),
+      'yearsTraining': yearsTraining,
+      'sleepBucket': sleepBucket,
+      'trainingPlace': trainingPlace,
+      'homeEquipment': homeEquipment,
+      'availableDays': availableDays,
+      'preferredExercises': preferredExercises,
+      'profileDone': profileDone,
     };
   }
 
@@ -291,8 +363,66 @@ class SplitSetupData {
       blockStart: json['blockStart'] is String
           ? DateTime.tryParse(json['blockStart'] as String)
           : null,
+      yearsTraining: (json['yearsTraining'] as num?)?.toInt() ?? -1,
+      sleepBucket: (json['sleepBucket'] as num?)?.toInt() ?? -1,
+      trainingPlace: json['trainingPlace'] == 'home' ? 'home' : 'gym',
+      homeEquipment: _strings(json['homeEquipment']),
+      availableDays: _strings(json['availableDays']),
+      preferredExercises: _strings(json['preferredExercises']),
+      profileDone: json['profileDone'] == true,
     );
   }
+
+  static List<String> _strings(Object? v) =>
+      v is List ? v.whereType<String>().toList() : const <String>[];
+}
+
+const _kWeekOrder = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+/// [count] training days out of [available], spread as evenly as the week
+/// allows so a rest day falls between sessions where it can (3 of a free
+/// week → MON WED FRI, not MON TUE WED). Fewer available than [count] → all
+/// of them. Empty [available] = every day.
+List<String> spreadTrainingDays(List<String> available, int count) {
+  final pool = (available.isEmpty ? _kWeekOrder : available)
+      .where(_kWeekOrder.contains)
+      .toSet()
+      .toList()
+    ..sort((a, b) => _kWeekOrder.indexOf(a).compareTo(_kWeekOrder.indexOf(b)));
+  if (count <= 0) return const [];
+  if (pool.length <= count) return pool;
+  // Every way to pick [count] of the free days (35 at most): keep the one
+  // whose two closest sessions are furthest apart — around the week, so
+  // SUN → MON counts — then the one with the fewest back-to-back days.
+  // (SAT MON WED THU free, 3 sessions → MON WED SAT, not MON WED THU.)
+  List<String>? best;
+  var bestGap = -1;
+  var bestAdjacent = 1 << 30;
+  void walk(int from, List<String> picked) {
+    if (picked.length == count) {
+      final idx = [for (final d in picked) _kWeekOrder.indexOf(d)];
+      var minGap = 7;
+      var adjacent = 0;
+      for (int i = 0; i < idx.length; i++) {
+        final next = i + 1 < idx.length ? idx[i + 1] : idx[0] + 7;
+        final gap = next - idx[i];
+        if (gap < minGap) minGap = gap;
+        if (gap == 1) adjacent++;
+      }
+      if (minGap > bestGap || (minGap == bestGap && adjacent < bestAdjacent)) {
+        best = picked;
+        bestGap = minGap;
+        bestAdjacent = adjacent;
+      }
+      return;
+    }
+    for (int i = from; i <= pool.length - (count - picked.length); i++) {
+      walk(i + 1, [...picked, pool[i]]);
+    }
+  }
+
+  walk(0, const []);
+  return best ?? pool.take(count).toList();
 }
 
 class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
@@ -378,8 +508,9 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
   void setDaysPerWeek(int days) {
     final current =
         state.value ?? SplitSetupData(planStartDate: DateTime.now());
-    final defaultDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    final newTrainingDays = defaultDays.take(days).toList();
+    // Spread over the days the player is free (any day when not answered),
+    // instead of the first [days] weekdays in a row.
+    final newTrainingDays = spreadTrainingDays(current.availableDays, days);
     final data = current.copyWith(
       daysPerWeek: days,
       trainingDays: newTrainingDays,
@@ -524,6 +655,11 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     if (days.contains(day)) {
       days.remove(day);
     } else {
+      // A day the player said they're not free on can't be a training day.
+      if (current.availableDays.isNotEmpty &&
+          !current.availableDays.contains(day)) {
+        return;
+      }
       if (days.length < current.daysPerWeek) {
         days.add(day);
         final week = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -531,6 +667,51 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
       }
     }
     final data = current.copyWith(trainingDays: days);
+    state = AsyncData(data);
+    _saveData(data);
+    _rescheduleWorkoutAlarms(data);
+  }
+
+  /// Saves the training-profile answers in one go (the profile step or
+  /// sheet). Available days narrow the training days: kept where they fit,
+  /// re-spread when they no longer do.
+  void saveTrainingProfile({
+    required int yearsTraining,
+    required int sleepBucket,
+    required String trainingPlace,
+    required List<String> homeEquipment,
+    required List<String> availableDays,
+    required List<String> preferredExercises,
+  }) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    var training = current.trainingDays;
+    var perWeek = current.daysPerWeek;
+    var split = current.splitType;
+    if (availableDays.isNotEmpty) {
+      if (perWeek > availableDays.length) {
+        // Fewer free days than sessions: the count comes down, and the split
+        // is picked again for it (as when the count is changed by hand).
+        perWeek = availableDays.length;
+        split = '';
+      }
+      final fits = training.every(availableDays.contains) &&
+          training.length == perWeek;
+      if (!fits) training = spreadTrainingDays(availableDays, perWeek);
+    }
+    final data = current.copyWith(
+      yearsTraining: yearsTraining,
+      sleepBucket: sleepBucket,
+      trainingPlace: trainingPlace == 'home' ? 'home' : 'gym',
+      homeEquipment: homeEquipment,
+      availableDays: availableDays,
+      preferredExercises: preferredExercises,
+      daysPerWeek: perWeek,
+      trainingDays: training,
+      splitType: split,
+      profileDone:
+          yearsTraining >= 0 && sleepBucket >= 0 && availableDays.isNotEmpty,
+    );
     state = AsyncData(data);
     _saveData(data);
     _rescheduleWorkoutAlarms(data);
@@ -599,7 +780,8 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   };
   final avoidPatterns = prefs.avoidPatterns(now);
   final avoidTokens = prefs.avoidTokens(now);
-  return metrics != null
+  final setup = ref.watch(splitSetupDataProvider).value;
+  final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
           seed: seed,
           history: history,
@@ -614,6 +796,17 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
           avoidPatterns: avoidPatterns,
           avoidTokens: avoidTokens,
           last: last);
+  return base.withTraining(
+    place: setup?.trainingPlace ?? 'gym',
+    homeEquipment: {...?setup?.homeEquipment},
+    preferred: {
+      for (final n in setup?.preferredExercises ?? const <String>[])
+        n.toLowerCase(),
+    },
+    // Short sleep, or a hard week in the latest weekly review.
+    lowRecovery: (setup?.sleepsShort ?? false) ||
+        ref.watch(recentFatigueProvider),
+  );
 });
 
 /// A cached AI-generated plan tied to the exact setup that produced it. When

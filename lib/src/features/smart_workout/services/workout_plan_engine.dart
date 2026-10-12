@@ -55,6 +55,23 @@ class TrainingProfile {
   /// weight goes up one step only after the reps are all there.
   final Map<String, ({double weight, bool reached})> last;
 
+  /// Where the player trains: 'gym' (every exercise) or 'home' (only what
+  /// [homeEquipment] allows). From the training profile in the setup.
+  final String place;
+
+  /// Home kit: 'dumbbells', 'bands', 'kettlebell', 'barbell', 'bench',
+  /// 'pullup_bar'. Bodyweight is always there.
+  final Set<String> homeEquipment;
+
+  /// Lower-case names the player said they like — ranked up when they fit,
+  /// never forced in.
+  final Set<String> preferred;
+
+  /// Recovery is short right now (sleeps under six hours, or called the week
+  /// hard in the weekly review): one exercise fewer a day and one more rep
+  /// kept in reserve, until it recovers.
+  final bool lowRecovery;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -69,13 +86,91 @@ class TrainingProfile {
     this.avoidPatterns = const {},
     this.avoidTokens = const {},
     this.last = const {},
+    this.place = 'gym',
+    this.homeEquipment = const {},
+    this.preferred = const {},
+    this.lowRecovery = false,
   });
 
   static const TrainingProfile none = TrainingProfile();
 
+  /// This profile with what the player told the setup about where and how
+  /// they train.
+  TrainingProfile withTraining({
+    required String place,
+    required Set<String> homeEquipment,
+    required Set<String> preferred,
+    required bool lowRecovery,
+  }) =>
+      TrainingProfile(
+        goal: goal,
+        bodyFat: bodyFat,
+        bmi: bmi,
+        gender: gender,
+        age: age,
+        muscleMass: muscleMass,
+        weight: weight,
+        seed: seed,
+        history: history,
+        excluded: excluded,
+        avoidPatterns: avoidPatterns,
+        avoidTokens: avoidTokens,
+        last: last,
+        place: place,
+        homeEquipment: homeEquipment,
+        preferred: preferred,
+        lowRecovery: lowRecovery,
+      );
+
   /// Whether [e] may be put in this player's plan as far as their own
-  /// exclusions go (the safety gates are checked separately).
-  bool allows(ExerciseModel e) => allowsName(e.name);
+  /// exclusions and their equipment go (the safety gates are checked
+  /// separately).
+  bool allows(ExerciseModel e) => allowsName(e.name) && fitsPlace(e);
+
+  /// Whether [e] can be done where the player trains. At the gym, anything;
+  /// at home, bodyweight plus the kit they have — no machines, cables or
+  /// Smith, a bench only if they have one, pull ups only with a bar.
+  bool fitsPlace(ExerciseModel e) {
+    if (place != 'home') return true;
+    bool has(String k) => homeEquipment.contains(k);
+    final eq = e.equipmentRequired.trim().toLowerCase();
+    final n = ' ${e.name.toLowerCase()} ';
+    final needsBench = eq == 'bench' ||
+        n.contains('bench') ||
+        n.contains('incline') ||
+        n.contains('decline') ||
+        n.contains('preacher');
+    if (needsBench && !has('bench')) return false;
+    final needsBar = n.contains('pull up') ||
+        n.contains('pull-up') ||
+        n.contains('pullup') ||
+        n.contains('chin up') ||
+        n.contains('chin-up') ||
+        n.contains('chinup') ||
+        n.contains('hanging');
+    if (needsBar && !has('pullup_bar')) return false;
+    // Dips need parallel bars nobody lists as home kit.
+    if (n.contains(' dip')) return false;
+    switch (eq) {
+      case 'bodyweight':
+      case 'none':
+      case '':
+        return true;
+      case 'bench':
+        return has('bench');
+      case 'dumbbell':
+        return has('dumbbells');
+      case 'bands':
+        return has('bands');
+      case 'kettle bells':
+        return has('kettlebell');
+      case 'barbell':
+      case 'ez bar':
+        return has('barbell');
+      default:
+        return false; // machine, cable, Smith, sled, rings, …
+    }
+  }
 
   /// [allows], by exercise name.
   bool allowsName(String name) {
@@ -400,7 +495,12 @@ class WorkoutPlanEngine {
   static RoutineModel deloadRoutine(RoutineModel r) => r.copyWith(
         exercises: [
           for (final x in r.exercises)
-            x.copyWith(sets: max(2, (x.sets * 0.6).round())),
+            x.copyWith(
+              sets: max(2, (x.sets * 0.6).round()),
+              // The lighter week is lighter in effort too: two more reps
+              // kept in reserve on every set.
+              targetRir: min(4, (x.targetRir ?? 2) + 2),
+            ),
         ],
       );
 
@@ -1198,7 +1298,10 @@ class WorkoutPlanEngine {
     final scored = <ExerciseModel, double>{
       for (final e in filtered)
         e: scoreExercise(e, level: level, goal: goal) +
-            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5),
+            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5) +
+            // An exercise the player likes moves up — enough to beat a
+            // similar one, not enough to beat a clearly better one.
+            (avoid.preferred.contains(e.name.toLowerCase()) ? 1.5 : 0.0),
     };
     filtered.sort((a, b) => scored[b]!.compareTo(scored[a]!));
     return filtered;
@@ -1375,6 +1478,26 @@ class WorkoutPlanEngine {
     return focal ? _round2_5(pr + 2.5) : _round2_5(pr);
   }
 
+  /// Reps to keep in reserve on a working set ("leave 2 in the tank").
+  ///
+  /// Multi-joint lifts keep more — they tire the whole body and form goes
+  /// first — and a beginner keeps more than an advanced lifter, whose sense
+  /// of how many reps are left is also more reliable. Nothing is programmed
+  /// to failure: going to failure on every set is not better for growth than
+  /// stopping close to it, and the fatigue costs the rest of the session.
+  /// Short recovery (see [TrainingProfile.lowRecovery]) keeps one more.
+  static int targetRirFor(
+    String level, {
+    required bool isolation,
+    bool lowRecovery = false,
+  }) {
+    final base = switch (normalizeLevel(level)) {
+      'advanced' || 'intermediate' => isolation ? 1 : 2,
+      _ => isolation ? 2 : 3,
+    };
+    return (base + (lowRecovery ? 1 : 0)).clamp(1, 4);
+  }
+
   static RoutineExercise _toRoutineExercise(
     ExerciseModel ex,
     String level,
@@ -1386,16 +1509,18 @@ class WorkoutPlanEngine {
     TrainingProfile profile = TrainingProfile.none,
   }) {
     final baseSets = focal ? _focalSets(level) : _normalSets(level);
+    final isolation = ex.mechanics.trim().toLowerCase() != 'compound';
     return RoutineExercise(
       name: ex.name,
       // A focus muscle (the player wants it to grow) gets one more set.
       sets: focus ? min(baseSets + 1, 5) : baseSets,
-      reps: _reps(level, goal, focal,
-          isolation: ex.mechanics.trim().toLowerCase() != 'compound'),
+      reps: _reps(level, goal, focal, isolation: isolation),
       restTime: _rest(level, goal, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
       weight: _progressiveWeight(ex, history, focal,
           level: level, profile: profile),
+      targetRir: targetRirFor(level,
+          isolation: isolation, lowRecovery: profile.lowRecovery),
     );
   }
 
@@ -1734,10 +1859,13 @@ class WorkoutPlanEngine {
 
     // The day's exercise count: the level's usual, or fewer when the
     // player's session is short.
-    final target = sessionMinutes > 0
+    final fullTarget = sessionMinutes > 0
         ? min(_dayTarget(level),
             exercisesForMinutes(sessionMinutes, level, goal))
         : _dayTarget(level);
+    // Short recovery: one exercise fewer a day, never under three.
+    final target =
+        profile.lowRecovery ? max(3, fullTarget - 1) : fullTarget;
     final cap = _perMuscleCap(level);
     final used = <String>{}; // exercise names already placed this week (dedupe)
     final coveredMuscles = <String>{};

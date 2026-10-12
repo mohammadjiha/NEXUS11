@@ -7,7 +7,9 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../models/routine_model.dart';
+import '../../providers/health_screen_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../widgets/training_profile_form.dart';
 
 class SplitSetupWizardScreen extends ConsumerStatefulWidget {
   const SplitSetupWizardScreen({super.key});
@@ -28,7 +30,7 @@ class _SplitSetupWizardScreenState
       _isAr ? TextDirection.rtl : TextDirection.ltr;
 
   String _stepTag(int step) =>
-      _isAr ? 'الإعداد · الخطوة $step من 5' : 'SETUP · STEP $step OF 5';
+      _isAr ? 'الإعداد · الخطوة $step من 6' : 'SETUP · STEP $step OF 6';
 
   String _dayName(String value) {
     const ar = {
@@ -161,7 +163,7 @@ class _SplitSetupWizardScreenState
   }
 
   void _nextPage() {
-    if (_currentPage < 4) {
+    if (_currentPage < 5) {
       _pageController.animateToPage(
         _currentPage + 1,
         duration: const Duration(milliseconds: 300),
@@ -201,6 +203,7 @@ class _SplitSetupWizardScreenState
                 },
                 children: [
                   _buildStepLevel(context),
+                  _buildStepProfile(),
                   _buildStep1(context),
                   _buildStep2(),
                   _buildStep3(context),
@@ -215,7 +218,7 @@ class _SplitSetupWizardScreenState
     );
   }
 
-  /// Navy header, pinned: back, the step count and a 5-segment track.
+  /// Navy header, pinned: back, the step count and a 6-segment track.
   Widget _buildTopBar() {
     final top = MediaQuery.of(context).padding.top;
     return Container(
@@ -263,7 +266,7 @@ class _SplitSetupWizardScreenState
                 ),
               ),
               Text(
-                _isAr ? '${_currentPage + 1} / 5' : '${_currentPage + 1} / 5',
+                '${_currentPage + 1} / 6',
                 style: TextStyle(
                   color: Ax.onHeroMuted,
                   fontSize: 14.sp,
@@ -281,13 +284,13 @@ class _SplitSetupWizardScreenState
 
   Widget _buildProgressBar() {
     return Row(
-      children: List.generate(5, (i) {
+      children: List.generate(6, (i) {
         final done = i <= _currentPage;
         return Expanded(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 250),
             height: 0.7.h,
-            margin: EdgeInsetsDirectional.only(end: i < 4 ? 1.5.w : 0),
+            margin: EdgeInsetsDirectional.only(end: i < 5 ? 1.5.w : 0),
             decoration: BoxDecoration(
               color: done ? Ax.orange : Ax.heroRaised,
               borderRadius: BorderRadius.circular(99),
@@ -485,6 +488,27 @@ class _SplitSetupWizardScreenState
     );
   }
 
+  // ─── STEP: TRAINING PROFILE ─────────────────────────────────────────────────
+
+  Widget _buildStepProfile() {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(
+            _stepTag(2),
+            _isAr ? 'خلّينا نعرفك أكثر' : 'A bit more about you',
+            _isAr
+                ? 'كل جواب بيغيّر شي بخطتك: عدد التمارين، الأيام، والأدوات.'
+                : 'Every answer shapes your plan: how much, which days, which kit.',
+          ),
+          const TrainingProfileForm(),
+          SizedBox(height: 2.h),
+        ],
+      ),
+    );
+  }
+
   // ─── STEP 1 ─────────────────────────────────────────────────────────────────
 
   Widget _buildStep1(BuildContext context) {
@@ -495,7 +519,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            _stepTag(2),
+            _stepTag(3),
             _isAr
                 ? 'كم يوم تتمرن في الأسبوع؟'
                 : 'How many days do you train per week?',
@@ -512,11 +536,18 @@ class _SplitSetupWizardScreenState
             crossAxisSpacing: 2.w,
             children: [2, 3, 4, 5, 6, 7].map((days) {
               final isSel = setupData.daysPerWeek == days;
+              // No more sessions than free days.
+              final free = setupData.availableDays.length;
+              final fits = free == 0 || days <= free;
               return GestureDetector(
-                onTap: () => ref
-                    .read(splitSetupDataProvider.notifier)
-                    .setDaysPerWeek(days),
-                child: AnimatedContainer(
+                onTap: fits
+                    ? () => ref
+                        .read(splitSetupDataProvider.notifier)
+                        .setDaysPerWeek(days)
+                    : null,
+                child: Opacity(
+                  opacity: fits ? 1 : 0.35,
+                  child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   decoration: BoxDecoration(
                     color: isSel ? Ax.orange : Colors.white,
@@ -557,6 +588,7 @@ class _SplitSetupWizardScreenState
                       color: isSel ? Colors.white : Ax.inkSoft,
                     ),
                   ),
+                ),
                 ),
               );
             }).toList(),
@@ -721,7 +753,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            _stepTag(3),
+            _stepTag(4),
             _isAr ? 'اختر تقسيمك' : 'Choose your split',
             _isAr
                 ? 'اختر قالبًا جاهزًا أو ابنِ خطتك بنفسك. يمكنك تغييره لاحقًا.'
@@ -904,7 +936,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            _stepTag(4),
+            _stepTag(5),
             _isAr ? 'ما هي أيام تمرينك؟' : 'Which days do you train?',
             // FIX: clarified hint — days of the week, not specific dates
             _isAr
@@ -1290,7 +1322,7 @@ class _SplitSetupWizardScreenState
   /// Continue handler: blocks progression (with a message) if the custom plan
   /// breaks a recovery/frequency rule.
   void _onContinuePressed() {
-    if (_currentPage == 3) {
+    if (_currentPage == 4) {
       final setup = ref.read(splitSetupDataProvider).value;
       if (setup != null && setup.splitType == 'custom') {
         final violation = _firstCustomViolation(setup);
@@ -1555,7 +1587,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(
-            _stepTag(5),
+            _stepTag(6),
             _isAr ? 'خطتك جاهزة!' : 'Your plan is ready!',
             _isAr
                 ? 'المدرب الذكي بنى جدولك. هذا شكل أسبوعك التدريبي.'
@@ -2111,11 +2143,12 @@ class _SplitSetupWizardScreenState
 
   Widget _buildBottomCTA() {
     String btnText = _isAr ? 'متابعة' : 'Continue';
-    if (_currentPage == 0) btnText = _isAr ? 'متابعة ← اختر الأيام' : 'Continue → Choose Days';
-    if (_currentPage == 1) btnText = _isAr ? 'متابعة ← اختر التقسيم' : 'Continue → Choose Split';
-    if (_currentPage == 2) btnText = _isAr ? 'متابعة ← حدّد الأيام' : 'Continue → Pick Days';
-    if (_currentPage == 3) btnText = _isAr ? 'متابعة ← تأكيد الذكاء' : 'Continue → AI Confirmation';
-    if (_currentPage == 4) btnText = _isAr ? 'يلا نبدأ — افتح اللوحة' : "Let's Go — Open Dashboard";
+    if (_currentPage == 0) btnText = _isAr ? 'متابعة ← ملفك التدريبي' : 'Continue → Your Profile';
+    if (_currentPage == 1) btnText = _isAr ? 'متابعة ← اختر الأيام' : 'Continue → Choose Days';
+    if (_currentPage == 2) btnText = _isAr ? 'متابعة ← اختر التقسيم' : 'Continue → Choose Split';
+    if (_currentPage == 3) btnText = _isAr ? 'متابعة ← حدّد الأيام' : 'Continue → Pick Days';
+    if (_currentPage == 4) btnText = _isAr ? 'متابعة ← تأكيد الذكاء' : 'Continue → AI Confirmation';
+    if (_currentPage == 5) btnText = _isAr ? 'يلا نبدأ — افتح اللوحة' : "Let's Go — Open Dashboard";
 
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
@@ -2125,7 +2158,18 @@ class _SplitSetupWizardScreenState
       if (setupData.experienceLevel.isEmpty) {
         canContinue = false;
       }
-    } else if (_currentPage == 2) {
+    } else if (_currentPage == 1) {
+      // Every question answered; at least two free days (the plans start at
+      // two a week).
+      final health = ref.watch(healthScreenProvider).asData?.value;
+      if (setupData.yearsTraining < 0 ||
+          setupData.sleepBucket < 0 ||
+          setupData.availableDays.length < 2 ||
+          health == null ||
+          !HealthScreen.questions.every(health.answers.containsKey)) {
+        canContinue = false;
+      }
+    } else if (_currentPage == 3) {
       final validSplits = _getSplitsForDays(
         setupData.daysPerWeek,
       ).map((s) => s['id'] as String).toList();
@@ -2133,7 +2177,7 @@ class _SplitSetupWizardScreenState
       if (!validSplits.contains(setupData.splitType)) {
         canContinue = false;
       }
-    } else if (_currentPage == 3) {
+    } else if (_currentPage == 4) {
       if (setupData.trainingDays.length != setupData.daysPerWeek) {
         canContinue = false;
       }
@@ -2164,7 +2208,7 @@ class _SplitSetupWizardScreenState
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (_currentPage == 4)
+            if (_currentPage == 5)
               Padding(
                 padding: EdgeInsetsDirectional.only(end: 2.w),
                 child: Icon(
