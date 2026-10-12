@@ -87,6 +87,17 @@ abstract final class FirebaseAuthErrorMapper {
       case 'gym-inactive':
         return 'auth_gym_inactive';
 
+      // ── Joining a gym (AuthRepository) ────────────────────────────────────
+      // A new account with no gym code, an email the gym did not invite, and
+      // an existing account signing in under another gym's code. Thrown by
+      // the app itself; they used to fall through to "unexpected error".
+      case 'gym-code-required':
+        return 'auth_gym_code_required';
+      case 'email-not-in-gym':
+        return 'auth_email_not_in_gym';
+      case 'wrong-gym':
+        return 'auth_wrong_gym';
+
       // ── Network ───────────────────────────────────────────────────────────
       case 'network-request-failed':
         return 'auth_network_error';

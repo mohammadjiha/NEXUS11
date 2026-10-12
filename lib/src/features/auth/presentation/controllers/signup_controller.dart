@@ -184,23 +184,23 @@ class SignupController extends Notifier<SignupState> {
   Future<bool> verifyEmail() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      // Gym selection happens later, in step 4 (saveGym()) — this step (3)
-      // only knows the role picked in step 2. firestore.rules' self-
-      // registration create rule only allows creating a users/{uid} doc
-      // with NO gymId when role == 'player'; any other role without a gymId
-      // is rejected with permission-denied. Since gymId is normally still
-      // empty here, sending the real selectedRole (coach/owner/independent)
-      // used to crash this step with no way forward except going back to
-      // step 2 and re-picking Player, silently losing the chosen role.
-      //
-      // Fix: create the account as 'player' for now whenever no gymId is
-      // already known, and upgrade the role together with the gymId once a
-      // valid invite is confirmed in saveGym(). Skip this override when a
-      // gymId is already known (e.g. arriving via a gym invite/QR deep
-      // link) — that path already satisfies the invite-matching rule branch
-      // directly and should keep the user's real chosen role.
-      final hasKnownGym = state.gymId?.trim().isNotEmpty ?? false;
-      final initialRole = hasKnownGym ? state.selectedRole : 'player';
+      // Nobody registers without a gym. The code is typed on the screen
+      // before this wizard (onboarding_gym, which no longer lets an empty
+      // code through to sign-up), so by this step the gym is known — and the
+      // account is created straight into it with the role picked in step 2,
+      // which firestore.rules checks against that gym's invite. A sign-up
+      // that somehow arrives without one stops here with a reason, rather
+      // than creating the gym-less player it used to.
+      var gymId = state.gymId?.trim() ?? '';
+      final code = state.gymCode?.trim() ?? '';
+      if (gymId.isEmpty && code.isNotEmpty) {
+        gymId = (await ref.read(userRepositoryProvider).findGymByCode(code))?.id ?? '';
+      }
+      if (gymId.isEmpty) {
+        state = state.copyWith(isLoading: false, error: 'auth_enter_gym_code');
+        return false;
+      }
+      state = state.copyWith(gymId: gymId);
       final isVerified = await ref
           .read(authRepositoryProvider)
           .syncCurrentUserAfterEmailVerified(
@@ -208,8 +208,12 @@ class SignupController extends Notifier<SignupState> {
               firstName: state.firstName,
               lastName: state.lastName,
               phone: state.phone,
-              role: initialRole,
-              gymId: state.gymId?.trim(),
+              role: state.selectedRole,
+              gymId: gymId,
+              // Step 1 cannot be passed without ticking "I agree" (see
+              // signup_screen), so the consent is saved with the account
+              // and the consent screen is not shown a second time.
+              termsAccepted: true,
             ),
           );
       if (!isVerified) {
@@ -296,25 +300,6 @@ class SignupController extends Notifier<SignupState> {
       state = state.copyWith(isLoading: false, error: _friendlyError(e));
       return false;
     }
-  }
-
-  /// Called when the user taps "skip" on the gym-joining step (step 4).
-  ///
-  /// A player account is fine standing alone with no gym. Coach/owner/
-  /// independent accounts are not — this app's model requires those roles
-  /// to be tied to a gym invite (see roleMatchesInvite() in
-  /// firestore.rules), and they were deliberately created as 'player' in
-  /// verifyEmail() until a valid gym is confirmed here. Silently letting
-  /// them skip would leave them permanently stuck as 'player' with no
-  /// indication their chosen role was dropped, so block the skip instead
-  /// and tell them why.
-  bool skipGymJoin() {
-    if (state.selectedRole != 'player') {
-      state = state.copyWith(error: 'auth_gym_required_for_role');
-      return false;
-    }
-    nextStep();
-    return true;
   }
 
   Future<bool> _signInWithSocial(

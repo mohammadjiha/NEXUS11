@@ -409,6 +409,12 @@ class AppLocalizations {
       'auth_email_verified_badge': '✓ Email Verified',
       'auth_email_in_use': 'An account already exists for this email address.',
       'auth_enter_gym_code': 'Please enter a Gym Code',
+      'auth_gym_code_required':
+          'New accounts are created with your gym\'s code. Go back, enter the code your gym gave you, then sign up.',
+      'auth_email_not_in_gym':
+          'This gym has not registered this email. Ask the gym to add it, or use the email you gave them.',
+      'auth_wrong_gym':
+          'This account belongs to another gym. Enter that gym\'s code.',
       'auth_enter_gym_code_desc':
           'If your gym uses NEXUS, enter the code provided by your gym manager.',
       'auth_enter_gym_code_title': 'Enter your Gym Code',
@@ -2725,6 +2731,12 @@ class AppLocalizations {
       'auth_email_verified_badge': '✓ تم التحقق من البريد',
       'auth_email_in_use': 'يوجد حساب مرتبط بهذا البريد الإلكتروني بالفعل.',
       'auth_enter_gym_code': 'يرجى إدخال كود النادي',
+      'auth_gym_code_required':
+          'الحساب الجديد بينعمل بكود النادي. ارجع، اكتب الكود اللي أعطاك ياه النادي، وبعدين سجّل.',
+      'auth_email_not_in_gym':
+          'النادي ما سجّل هالإيميل. اطلب منهم يضيفوه، أو استعمل الإيميل اللي أعطيتهم ياه.',
+      'auth_wrong_gym':
+          'هالحساب تابع لنادي ثاني. اكتب كود ناديك.',
       'auth_enter_gym_code_desc':
           'إذا كان ناديك يستخدم نكسوس، أدخل الكود المقدم من مدير النادي.',
       'auth_enter_gym_code_title': 'أدخل كود النادي',

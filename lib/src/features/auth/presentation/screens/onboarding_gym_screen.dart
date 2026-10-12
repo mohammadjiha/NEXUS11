@@ -241,10 +241,12 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
 
   Future<void> _handleSignUp() async {
     final gymCode = _gymIdController.text.trim();
+    // A new account is always made inside a gym — no code, no sign-up. This
+    // used to open the wizard with no gym at all and end in a gym-less player.
     if (gymCode.isEmpty) {
-      ref.read(pendingGymIdProvider.notifier).set(null);
-      ref.read(pendingGymCodeProvider.notifier).set(null);
-      context.push('/signup');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('auth_enter_gym_code'.tr(context))));
       return;
     }
 

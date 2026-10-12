@@ -80,7 +80,13 @@ class UserRepository {
     }
   }
 
-  Future<void> createOrUpdateUser(UserModel user) async {
+  /// [onCreate] is written only when the document does not exist yet — the
+  /// sign-up's consent (termsAccepted…) rides on the create, where the rules
+  /// accept it, and never on a later update of an existing profile.
+  Future<void> createOrUpdateUser(
+    UserModel user, {
+    Map<String, dynamic> onCreate = const {},
+  }) async {
     try {
       final docRef = _users.doc(user.uid);
       final existingDoc = await docRef.get();
@@ -94,6 +100,8 @@ class UserRepository {
 
       if (existingDoc.exists) {
         data.remove('createdAt');
+      } else {
+        data.addAll(onCreate);
       }
       if (user.firstName != null && user.firstName!.trim().isNotEmpty) {
         data['firstName'] = user.firstName!.trim();
@@ -110,11 +118,9 @@ class UserRepository {
       if (user.role != null && user.role!.trim().isNotEmpty) {
         data['role'] = user.role!.trim();
       } else if (!existingDoc.exists) {
-        // A brand-new document with no role given — Google/Apple from the
-        // login screen, or an email sign-up that was verified but never
-        // finished. 'player' is the only role firestore.rules lets an account
-        // create for itself without a gym invite; without it the create was
-        // refused and the person could never get in.
+        // A brand-new document with no role given: a player. (A new document
+        // always carries a gym now — AuthRepository refuses to create one
+        // without — and the rules check the role against that gym's invite.)
         data['role'] = 'player';
       }
       if (user.photoUrl != null && user.photoUrl!.trim().isNotEmpty) {

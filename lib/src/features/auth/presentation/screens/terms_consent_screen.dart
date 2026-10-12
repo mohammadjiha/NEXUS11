@@ -9,6 +9,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/terms_version.dart';
 
 /// One-time legal consent gate shown to EVERY authenticated user before they
 /// can use the app (App Store / Play requirement). The user reviews the Terms,
@@ -25,7 +26,7 @@ class TermsConsentScreen extends StatefulWidget {
 }
 
 class _TermsConsentScreenState extends State<TermsConsentScreen> {
-  static const String _termsVersion = '1.0';
+  static const String _termsVersion = kTermsVersion;
 
   bool _agreed = false;
   bool _saving = false;

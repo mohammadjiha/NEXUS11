@@ -741,10 +741,11 @@ service cloud.firestore {
         'age', 'dateOfBirth',
         'lastLogin', 'deviceInfo', 'appVersion',
         'fcmToken', 'fcmTokenUpdatedAt',
-        // One-device lock: the request fields a blocked device writes so the
-        // super admin can approve a device change. Harmless to self-write —
-        // they only ASK for a change; boundDeviceId itself is protected below.
-        'pendingDeviceId', 'deviceChangeRequested', 'deviceChangeRequestedAt',
+        // One-device lock: NOTHING here any more. The request, the binding and
+        // the history are written only by the Cloud Functions (deviceCheckIn,
+        // requestDeviceApproval, transferDevice, decideDeviceRequest), so a
+        // phone can neither file a request with a made-up device nor bind an
+        // account to itself.
         'phone2FAPending',
         'temporaryPasswordSet', 'temporaryPassword',
         // trophies / cups are NOT here any more: only the Cloud Functions
@@ -1192,22 +1193,21 @@ service cloud.firestore {
 
       // Self-registration on sign-up (email verified + gym invite check).
       //
-      // SECURITY: the no-gymId branch below is the ONLY way to self-register
-      // without an invite record, and it is hard-locked to role == 'player'.
-      // Never widen this to allow any other role through the no-gymId path —
-      // doing so previously let anyone create their own /users/{uid} doc with
-      // role: 'SuperAdmin' (or 'admin'/'owner'/'coach') by simply omitting
-      // gymId, since roleMatchesInvite() was skipped entirely in that case.
+      // ALWAYS INTO A GYM. There used to be a second branch here — no gymId,
+      // role 'player' — that let anyone with a verified email create a
+      // gym-less player account. Nobody joins NEXUS without their gym's code
+      // any more, so that branch is gone: the document must name a gym, and
+      // that gym must have invited this email for this role
+      // (roleMatchesInvite). Staff, kitchens and the super admin are created
+      // by the gym / the Cloud Functions / the bootstrap rule below, not here.
       allow create: if signedIn() &&
         request.auth.uid == userId &&
         hasVerifiedEmail() &&
         request.resource.data.email.lower() == authEmailKey() &&
-        (
-          (!('gymId' in request.resource.data) &&
-            request.resource.data.role == 'player') ||
-          ('gymId' in request.resource.data &&
-            roleMatchesInvite(request.resource.data.gymId, request.resource.data.role))
-        );
+        'gymId' in request.resource.data &&
+        request.resource.data.gymId is string &&
+        request.resource.data.gymId.size() > 0 &&
+        roleMatchesInvite(request.resource.data.gymId, request.resource.data.role);
 
       // Super Admin bootstrap account (one-time).
       allow create: if signedIn() &&
@@ -1243,19 +1243,8 @@ service cloud.firestore {
         cooldownFieldsValid() &&
         trophyFieldsValid(userId);
 
-      // One-device lock: a user may CLAIM an unbound account onto their device
-      // (set boundDeviceId while it's currently empty), but can NEVER change it
-      // afterwards — only the super admin can (via the isSuperAdmin() write
-      // above), which is exactly how a device-change request gets approved.
-      allow update: if signedIn() &&
-        request.auth.uid == userId &&
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['boundDeviceId', 'updatedAt']) &&
-        (!('boundDeviceId' in resource.data) ||
-          resource.data.boundDeviceId == null ||
-          resource.data.boundDeviceId == '') &&
-        request.resource.data.boundDeviceId is string &&
-        request.resource.data.boundDeviceId.size() > 0;
+      // (The one-device "claim an unbound account" clause that used to sit
+      // here is gone: the first phone is bound by deviceCheckIn on the server.)
 
       // One-time legal consent: a user may record that they accepted the terms
       // & privacy policy (App Store requirement). Restricted to ONLY these

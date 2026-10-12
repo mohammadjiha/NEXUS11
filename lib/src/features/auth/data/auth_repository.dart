@@ -15,6 +15,7 @@ import '../../device_lock/device_lock_service.dart';
 
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
+import 'terms_version.dart';
 import '../../wearables/steps/step_service.dart';
 
 // ── Login brute-force lockout ────────────────────────────────────────────────
@@ -184,12 +185,17 @@ class AuthProfileInput {
   final String? gymId;
   final String? role;
 
+  /// The sign-up's own "I agree" box was ticked. Recorded with the account's
+  /// document when it is created, so the consent screen is not shown again.
+  final bool termsAccepted;
+
   const AuthProfileInput({
     this.firstName,
     this.lastName,
     this.phone,
     this.gymId,
     this.role,
+    this.termsAccepted = false,
   });
 }
 
@@ -252,7 +258,11 @@ class AuthRepository {
         requiredGymId: requiredGymId,
       );
       await _ensureGymIsActive(credential.user);
-      await _syncFirebaseUser(credential.user, authProvider: 'password');
+      await _syncFirebaseUser(
+        credential.user,
+        authProvider: 'password',
+        registerGymId: requiredGymId,
+      );
       // The one-device lock is not checked here any more: the router sends a
       // phone that isn't the account's to /device_locked, for every sign-in
       // method, where the player can move the account or ask for approval.
@@ -421,6 +431,7 @@ class AuthRepository {
         credential.user,
         authProvider: 'google',
         profile: profile,
+        registerGymId: requiredGymId,
       );
       return credential;
     }
@@ -457,6 +468,7 @@ class AuthRepository {
       credential.user,
       authProvider: 'google',
       profile: profile,
+      registerGymId: requiredGymId,
     );
 
     return credential;
@@ -481,6 +493,7 @@ class AuthRepository {
         credential.user,
         authProvider: 'apple',
         profile: profile,
+        registerGymId: requiredGymId,
       );
       return credential;
     }
@@ -524,6 +537,7 @@ class AuthRepository {
       credential.user,
       authProvider: 'apple',
       profile: appleProfile,
+      registerGymId: requiredGymId,
     );
 
     return credential;
@@ -647,6 +661,7 @@ class AuthRepository {
     User? user, {
     required String authProvider,
     AuthProfileInput profile = const AuthProfileInput(),
+    String? registerGymId,
   }) async {
     if (user == null) {
       throw FirebaseAuthException(
@@ -669,6 +684,46 @@ class AuthRepository {
     final effectiveEmailVerified =
         user.emailVerified || isPrelinkedVerifiedUser;
 
+    // ── A NEW account: only into a gym, and only one that invited this email.
+    //
+    // Nobody joins NEXUS without a gym code. A first sign-in with no users
+    // document — Google/Apple from the login screen, or an email sign-up that
+    // was verified but never finished — used to be created as a gym-less
+    // player. Now it is registered into the gym whose code was typed on the
+    // way in (requiredGymId) and only when that gym invited the email, or it
+    // is refused and signed out with a reason. firestore.rules refuses a
+    // self-created document without a gym too; this is what gives the person
+    // words instead of "permission denied".
+    if (existingUser == null) {
+      final gymId = (profile.gymId?.trim().isNotEmpty ?? false)
+          ? profile.gymId!.trim()
+          : (registerGymId?.trim() ?? '');
+      if (gymId.isEmpty) {
+        await _signOutQuietly();
+        throw FirebaseAuthException(
+          code: 'gym-code-required',
+          message: 'A new account needs its gym code.',
+        );
+      }
+      final role = (profile.role?.trim().isNotEmpty ?? false)
+          ? profile.role!.trim()
+          : 'player';
+      try {
+        await _ensureEmailCanJoinGym(user, gymId: gymId, role: role);
+      } on FirebaseAuthException {
+        await _signOutQuietly();
+        rethrow;
+      }
+      profile = AuthProfileInput(
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        phone: profile.phone,
+        gymId: gymId,
+        role: role,
+        termsAccepted: profile.termsAccepted,
+      );
+    }
+
     await _userRepo.createOrUpdateUser(
       UserModel(
         uid: user.uid,
@@ -684,6 +739,15 @@ class AuthRepository {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ),
+      // The wizard's "I agree" — recorded once, at creation (see
+      // AuthProfileInput.termsAccepted).
+      onCreate: profile.termsAccepted
+          ? {
+              'termsAccepted': true,
+              'termsAcceptedAt': FieldValue.serverTimestamp(),
+              'termsVersion': kTermsVersion,
+            }
+          : const {},
     );
     await _userRepo.ensureDefaultBodyMetrics(user.uid);
 
@@ -707,6 +771,18 @@ class AuthRepository {
     // and updateFcmToken(uid, null) DELETES the field — so it could wipe the
     // token the service had just written, a race that left most accounts
     // with no fcmToken and no push ever reaching them.
+  }
+
+  /// Out of Firebase Auth (and Google's own session), ignoring errors — used
+  /// when a first sign-in is refused, so nobody is left signed in with no
+  /// profile.
+  Future<void> _signOutQuietly() async {
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
+    try {
+      await _auth.signOut();
+    } catch (_) {}
   }
 
   Future<void> _ensureEmailCanJoinGym(
@@ -755,6 +831,9 @@ class AuthRepository {
         message: 'Firebase Auth did not return a user.',
       );
     }
+    // No profile yet: not "the wrong gym" but a first sign-in. Whether it may
+    // join THIS gym is _syncFirebaseUser's call (invite check), next.
+    if (await _userRepo.getUser(user.uid) == null) return;
 
     final belongsToGym = await _userRepo.userBelongsToGym(
       uid: user.uid,

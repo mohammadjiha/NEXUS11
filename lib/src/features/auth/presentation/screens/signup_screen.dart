@@ -1208,22 +1208,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   if (state.currentStep < 5)
                     _buildStepIndicator(state.currentStep),
                   if (state.currentStep >= 5) SizedBox(width: 20.w),
-                  if (state.currentStep == 4)
-                    GestureDetector(
-                      onTap: () => ref
-                          .read(signupControllerProvider.notifier)
-                          .skipGymJoin(),
-                      child: Text(
-                        'auth_skip'.tr(context),
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF8E8E93),
-                        ),
-                      ),
-                    )
-                  else
-                    SizedBox(width: 12.w),
+                  // No "skip" on the gym step: an account always belongs to
+                  // a gym (see SignupController.verifyEmail).
+                  SizedBox(width: 12.w),
                 ],
               ),
             ),
@@ -1301,19 +1288,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               ),
                             ),
                             SizedBox(height: 2.h),
-                            if (state.currentStep == 4)
-                              GestureDetector(
-                                onTap: () => ref
-                                    .read(signupControllerProvider.notifier)
-                                    .skipGymJoin(),
-                                child: Text(
-                                  'auth_skip_add_gym'.tr(context),
-                                  style: TextStyle(
-                                    fontSize: 14.sp,
-                                    color: const Color(0xFF8E8E93),
-                                  ),
-                                ),
-                              ),
                             // if (state.currentStep == 1) Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text("Have an account? ", style: TextStyle(fontSize: 14.sp, color: Color(0xFF8E8E93))), GestureDetector(onTap: () => context.pop(), child: Text('Sign In', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: Color(0xFFFA4D5E))))]),
                           ],
                         ),
