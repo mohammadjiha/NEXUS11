@@ -7733,7 +7733,14 @@ exports.superAdminTransferPlayer = functions
 // The phone that is no longer bound sees the block screen at once (the app
 // watches boundDeviceId), so there is never more than one phone in.
 //
-// On users/{uid} — written here only; none of these are self-editable:
+// On users/{uid} — written here. Exception kept for app builds from before
+// this change: the rules still let a player self-write pendingDeviceId /
+// deviceChangeRequested / deviceChangeRequestedAt (the old "ask" button) and
+// set boundDeviceId once while it is empty (the old first bind). Both are
+// harmless — a request still needs an approver here, and an empty binding is
+// what deviceCheckIn would fill anyway — and the panels show an id when such
+// a request carries no pendingDevice name.
+// Fields:
 //   boundDeviceId, boundDevice {id,name,platform,since},
 //   pendingDeviceId, pendingDevice {id,name,platform,at}, deviceChangeRequested,
 //   deviceChangeRequestedAt, deviceRequestStatus 'pending'|'approved'|'rejected',

@@ -109,6 +109,13 @@ class UserRepository {
       }
       if (user.role != null && user.role!.trim().isNotEmpty) {
         data['role'] = user.role!.trim();
+      } else if (!existingDoc.exists) {
+        // A brand-new document with no role given — Google/Apple from the
+        // login screen, or an email sign-up that was verified but never
+        // finished. 'player' is the only role firestore.rules lets an account
+        // create for itself without a gym invite; without it the create was
+        // refused and the person could never get in.
+        data['role'] = 'player';
       }
       if (user.photoUrl != null && user.photoUrl!.trim().isNotEmpty) {
         data['photoUrl'] = user.photoUrl!.trim();

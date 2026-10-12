@@ -301,6 +301,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 _userDocLoaded = true;
                 changed = true;
               }
+              if (doc.exists != _userDocExists) {
+                _userDocExists = doc.exists;
+                changed = true;
+              }
 
               // Applies to ALL roles (not just players).
               if (newTermsAccepted != _termsAccepted) {
@@ -324,6 +328,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _deviceLockOn = false;
         _boundDeviceId = '';
         _deviceCheckInDone = false;
+        _userDocExists = false;
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
@@ -458,6 +463,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// SharedPreferences cache before any network call completes.
   bool _userDocLoaded       = false;
 
+  /// The user document exists (a new sign-up has none until its email is
+  /// verified).
+  bool _userDocExists       = false;
+
   /// Tracks whether we have already stamped lastLogin for this app session.
   /// Prevents repeated writes when the Firestore snapshot stream re-fires.
   bool _sessionLastLoginDone = false;
@@ -480,6 +489,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool get subscriptionExpired  => _subscriptionExpired;
   bool get termsAccepted        => _termsAccepted;
   bool get userDocLoaded        => _userDocLoaded;
+  bool get userDocExists        => _userDocExists;
 
   /// Called by the consent screen right after writing termsAccepted=true, so
   /// the router doesn't bounce back to /terms_consent while the Firestore
@@ -969,6 +979,19 @@ final appRouter = GoRouter(
     if (loc == '/vendor_login') {
       return null;
     }
+    // And the sign-up wizard. Its first step creates the Firebase account —
+    // signed in from then on — but users/{uid} only exists once the email is
+    // verified (step 3), and the gym (with the role it confirms) comes after
+    // that (step 4). Judged half-way, the account looked like one without
+    // consent: the consent gate pulled every new member off the wizard right
+    // after step 1, onto a screen whose «agree» cannot be saved with no
+    // document to save it on; and once the role arrived in step 3, the rule
+    // for signed-in users on an auth path sent them home before the gym step.
+    // The wizard go()'s to /dashboard itself at the end, and every gate
+    // applies from there.
+    if (loc == '/signup') {
+      return null;
+    }
 
     // NOTE on 0/0a/0b/0b2 below: these are UX-only — they make the blocked
     // state feel instant and give the player a dedicated screen instead of a
@@ -1042,6 +1065,10 @@ final appRouter = GoRouter(
         // consent screen and then bounced them home. userDocLoaded is only
         // ever set by the snapshot itself, so a cache cannot satisfy it.
         _authNotifier.userDocLoaded &&
+        // And only once there IS a document: consent is recorded on it, and
+        // with none the screen's «agree» is refused (creating users/{uid}
+        // needs the email and role the sign-up writes).
+        _authNotifier.userDocExists &&
         // A kitchen is not a gym member and never sees this screen.
         //
         // /terms_consent presents the membership terms a player agrees to
