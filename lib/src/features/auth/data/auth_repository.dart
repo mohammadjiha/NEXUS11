@@ -11,8 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
-import '../../../core/services/device_id_service.dart';
-import '../../../core/utils/role_utils.dart';
+import '../../device_lock/device_lock_service.dart';
 
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
@@ -200,97 +199,19 @@ class AuthRepository {
 
   AuthRepository(this._auth, this._userRepo);
 
-  /// Enforces "one account = one device". FAIL-OPEN: any inability to read the
-  /// device id or the user doc results in NO block, so a lookup failure can
-  /// never lock a legitimate user out.
+  /// One-device lock gate used by the phone-2FA screen before it sends an
+  /// OTP: false only when the server says this phone is not the one the
+  /// account is bound to. Also binds the first phone (deviceCheckIn). Fails
+  /// open — any error reads as allowed.
   ///
-  ///   • No bound device yet → bind this device (first login owns the account).
-  ///   • Same device         → allow.
-  ///   • Different device     → write a device-change request for the super
-  ///                            admin and throw [DeviceLockedException].
-  /// Global kill-switch for the one-device lock. Read from
-  /// `config/security.deviceLockEnabled`. Defaults to FALSE (feature OFF) when
-  /// the doc/field is missing, so multi-device testing is never blocked until
-  /// the flag is explicitly turned on for production (from the admin panel or
-  /// the Firestore console). Fails OPEN on any read error.
-  Future<bool> _deviceLockEnabled() async {
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('config')
-          .doc('security')
-          .get();
-      return snap.data()?['deviceLockEnabled'] == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> _enforceDeviceBinding(User? user) async {
-    if (user == null) return;
-    if (!await _deviceLockEnabled()) return; // feature disabled → allow
-    final deviceId = await DeviceIdService.get();
-    if (deviceId.isEmpty) return; // unknown device → fail-open (allow)
-
-    final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-    final snap = await docRef.get();
-    final data = snap.data();
-    if (data == null) return; // profile not created yet → allow
-    // The super admin is never device-locked. A change request goes to the
-    // super admin — so a locked super admin would be the only one able to
-    // approve their own way back in, from a device they cannot use. The
-    // account stays behind its password and the phone check.
-    if (AppRole.isSuperAdmin(data['role'] as String?)) return;
-
-    final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
-    if (bound.isEmpty) {
-      // First device to sign in owns the account.
-      await docRef.set({
-        'boundDeviceId': deviceId,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      return;
-    }
-    if (bound == deviceId) return; // same device → allow
-
-    // Different device → raise a change request for the super admin, then block.
-    await docRef.set({
-      'pendingDeviceId': deviceId,
-      'deviceChangeRequested': true,
-      'deviceChangeRequestedAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-    throw const DeviceLockedException();
-  }
-
-  /// Read-only device-lock gate used by the phone-2FA screen so it can decide
-  /// whether to send an OTP at all. Returns true when this device is allowed to
-  /// proceed (it's the bound device, no device is bound yet, or the device id
-  /// can't be read → fail-open). Writes NOTHING — the actual bind / change
-  /// request is handled by [_enforceDeviceBinding] during sign-in.
-  ///
-  /// Why this exists: the router arms 2FA and navigates to the OTP screen the
-  /// instant Firebase reports a signed-in user, which happens slightly BEFORE
-  /// [_enforceDeviceBinding] finishes its Firestore round-trip and signs a
-  /// blocked device back out. Without this gate a blocked second device would
-  /// still fire an SMS OTP (the "OTP requested on two devices" bug). The 2FA
-  /// screen awaits this before sending, so an unbound device never gets a code.
+  /// The lock itself no longer lives here. It used to run at email sign-in
+  /// only (Google and Apple never ran it) and only at sign-in (a phone that
+  /// was already in stayed in). The server decides now (functions:
+  /// "One-device lock") and the router follows the bound device live, for
+  /// every way in — see _AuthChangeNotifier.deviceLocked and /device_locked.
   Future<bool> isCurrentDeviceAllowed(String uid) async {
-    try {
-      if (!await _deviceLockEnabled()) return true; // feature disabled → allow
-      final deviceId = await DeviceIdService.get();
-      if (deviceId.isEmpty) return true; // unknown device → fail-open
-      final snap =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      final data = snap.data();
-      if (data == null) return true; // profile not created yet → allow
-      // Same exemption as _enforceDeviceBinding.
-      if (AppRole.isSuperAdmin(data['role'] as String?)) return true;
-      final bound = (data['boundDeviceId'] as String?)?.trim() ?? '';
-      if (bound.isEmpty) return true; // nothing bound yet → allow
-      return bound == deviceId; // only the bound device may proceed
-    } catch (_) {
-      return true; // any failure → fail-open, never lock out a real user
-    }
+    final status = await DeviceLockService.checkIn();
+    return !status.locked;
   }
 
   static Future<void>? _googleInitFuture;
@@ -332,15 +253,9 @@ class AuthRepository {
       );
       await _ensureGymIsActive(credential.user);
       await _syncFirebaseUser(credential.user, authProvider: 'password');
-      // One-device lock — must run AFTER the profile exists. On a blocked
-      // device sign back out so it isn't left authenticated, then rethrow so
-      // the login UI can show the "locked to another device" message.
-      try {
-        await _enforceDeviceBinding(credential.user);
-      } on DeviceLockedException {
-        await _auth.signOut();
-        rethrow;
-      }
+      // The one-device lock is not checked here any more: the router sends a
+      // phone that isn't the account's to /device_locked, for every sign-in
+      // method, where the player can move the account or ask for approval.
       return credential;
     } on FirebaseAuthException catch (e) {
       // Only count genuine wrong-credential failures — not network errors,

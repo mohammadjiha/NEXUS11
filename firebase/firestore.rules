@@ -1565,6 +1565,15 @@ service cloud.firestore {
           request.resource.data.status in ['approved', 'edited', 'rejected'];
       }
 
+      // One-device lock history (functions/index.js, "One-device lock").
+      // Written by the Cloud Functions only; the player, their gym's
+      // admins/owners and the super admin can read it.
+      match /deviceEvents/{eventId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canAdminGym() && userGymId(userId) == currentUserGymId();
+      }
+
       // The player's own journey stage (computeMemberJourney). Server-written;
       // the player reads it without accountUsable() on purpose — a frozen or
       // lapsed player is exactly who the message is for.

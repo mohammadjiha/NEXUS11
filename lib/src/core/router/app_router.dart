@@ -52,7 +52,10 @@ import '../../features/user/presentation/screens/account_suspended_screen.dart';
 import '../../features/user/presentation/screens/force_update_screen.dart';
 import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
+import '../../features/device_lock/device_lock_service.dart';
+import '../../features/device_lock/device_locked_screen.dart';
 import '../services/ad_manager.dart';
+import '../services/device_id_service.dart';
 import '../services/force_update_service.dart';
 import '../../features/progress_report/progress_report_screen.dart';
 import '../../features/spotter/spot_chat_screen.dart';
@@ -81,6 +84,15 @@ class _AuthChangeNotifier extends ChangeNotifier {
           app_main.globalSharedPrefs.getBool('terms_accepted') ?? false;
     } catch (_) {}
 
+    // This phone's id for the one-device lock. Until it is known the lock
+    // reads as open (fail open), then the router re-checks.
+    DeviceIdService.identity().then((d) {
+      if (d.id != _localDeviceId) {
+        _localDeviceId = d.id;
+        notifyListeners();
+      }
+    });
+
     _sub = FirebaseAuth.instance.authStateChanges().listen(
       // Silent death here means nobody is signed in as far as the router can
       // tell, forever, with nothing in the log to say why.
@@ -98,6 +110,22 @@ class _AuthChangeNotifier extends ChangeNotifier {
               .update({'lastLogin': FieldValue.serverTimestamp()})
               .ignore(); // fire-and-forget — never blocks the router
         }
+
+        // The one-device lock's switch (config/security). Live, so turning it
+        // on or off in the panel takes effect without anyone relaunching.
+        _configSub ??= FirebaseFirestore.instance
+            .collection('config')
+            .doc('security')
+            .snapshots()
+            .listen((snap) {
+          final on = snap.data()?['deviceLockEnabled'] == true;
+          if (on != _deviceLockOn) {
+            _deviceLockOn = on;
+            notifyListeners();
+          }
+        }, onError: (Object error) {
+          debugPrint('AuthNotifier: security config stream failed: $error');
+        });
 
         _roleSub = FirebaseFirestore.instance
             .collection('users')
@@ -231,6 +259,26 @@ class _AuthChangeNotifier extends ChangeNotifier {
 
               // ── Suspend / Freeze / Expiry — only apply to player role ─────
               final isPlayerRole = newRole?.toLowerCase() == 'player';
+
+              // ── One-device lock (players only) ─────────────────────────────
+              // The bound phone, live: when the account moves to another
+              // phone (an approved request, a self-service move) THIS phone
+              // is locked the moment the document changes — not at its next
+              // sign-in, which is how two phones used to share one account.
+              final newBound =
+                  (data?['boundDeviceId'] as String?)?.trim() ?? '';
+              if (newBound != _boundDeviceId) {
+                _boundDeviceId = newBound;
+                changed = true;
+              }
+              // Once per session: tell the server this phone is here. It binds
+              // the first phone to open the account and fills in the phone's
+              // name; it never signs anyone out.
+              if (isPlayerRole && data != null && !_deviceCheckInDone) {
+                _deviceCheckInDone = true;
+                unawaited(DeviceLockService.checkIn());
+              }
+
               if (isPlayerRole) {
                 if (newSuspended != _userSuspended) {
                   _userSuspended = newSuspended;
@@ -271,6 +319,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _roleSub?.cancel();
         _gymSub?.cancel();
         _gymSub = null;
+        _configSub?.cancel();
+        _configSub = null;
+        _deviceLockOn = false;
+        _boundDeviceId = '';
+        _deviceCheckInDone = false;
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
@@ -310,6 +363,23 @@ class _AuthChangeNotifier extends ChangeNotifier {
 
   late final StreamSubscription<User?> _sub;
   StreamSubscription<DocumentSnapshot>? _roleSub;
+  StreamSubscription<DocumentSnapshot>? _configSub;
+
+  // ── One-device lock ──────────────────────────────────────────────────────
+  bool _deviceLockOn = false;
+  String _boundDeviceId = '';
+  String _localDeviceId = '';
+  bool _deviceCheckInDone = false;
+
+  /// This phone is not the one the player's account is bound to. Players
+  /// only, lock switched on, and both ids known — anything unknown reads as
+  /// allowed, so a lookup failure never locks a paying member out.
+  bool get deviceLocked =>
+      _deviceLockOn &&
+      _role?.toLowerCase() == 'player' &&
+      _localDeviceId.isNotEmpty &&
+      _boundDeviceId.isNotEmpty &&
+      _boundDeviceId != _localDeviceId;
 
   // ── Subscription / freeze timing ─────────────────────────────────────────
   Map<String, dynamic>? _lastUserData;
@@ -495,6 +565,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _sub.cancel();
     _roleSub?.cancel();
     _gymSub?.cancel();
+    _configSub?.cancel();
     _lockTimer?.cancel();
     super.dispose();
   }
@@ -557,6 +628,7 @@ const _protectedPaths = {
   '/account_frozen',
   '/gym_inactive',
   '/change_password',
+  '/device_locked',
 };
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
@@ -946,6 +1018,10 @@ final appRouter = GoRouter(
     String? blocked;
     if (ForceUpdateGate.required) {
       blocked = '/force_update';
+    } else if (isAuthenticated && _authNotifier.deviceLocked) {
+      // Before everything about the account: this phone isn't the one it's
+      // bound to, so nothing else — not even the 2FA code — happens here.
+      blocked = '/device_locked';
     } else if (isAuthenticated && mustChangePassword) {
       blocked = '/change_password';
     } else if (isAuthenticated && _authNotifier.needsPhone2FA) {
@@ -995,6 +1071,7 @@ final appRouter = GoRouter(
     // already sends them to /onboarding.
     const blockScreens = {
       '/force_update',
+      '/device_locked',
       '/change_password',
       '/phone_2fa',
       '/gym_inactive',
@@ -1140,6 +1217,11 @@ final appRouter = GoRouter(
       path: '/vendor_login',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const VendorPhoneLoginScreen()),
+    ),
+    GoRoute(
+      path: '/device_locked',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const DeviceLockedScreen()),
     ),
     GoRoute(
       path: '/phone_2fa',

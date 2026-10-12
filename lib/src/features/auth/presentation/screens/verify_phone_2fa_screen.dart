@@ -76,20 +76,24 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
 
     // ── One-device gate BEFORE any OTP is sent ─────────────────────────────
-    // Sign-in arms 2FA and the router lands here the instant Firebase reports a
-    // signed-in user — which is a beat before the device-lock check in
-    // signInWithEmail finishes signing a blocked device back out. Without this
-    // guard a second device would still fire an SMS OTP for the same account
-    // ("OTP requested on two devices"). We block the OTP here so each device is
-    // truly separate even with the same email/account. Read-only + fail-open.
+    // The router sends a phone that isn't the account's to /device_locked
+    // before 2FA, but it may land here a beat before the bound device has
+    // been read. Ask the server first, so a second phone never fires an SMS
+    // code for the same account. Fails open.
     final deviceAllowed = await ref
         .read(authRepositoryProvider)
         .isCurrentDeviceAllowed(user.uid);
     if (!deviceAllowed) {
-      // No OTP sent. Sign out and return to login; the concurrent
-      // signInWithEmail device-lock check surfaces the "locked to another
-      // device" message there.
-      _abortAndGoLogin();
+      // No code sent. The router moves this phone to /device_locked as soon
+      // as it has the bound device; the button there is the way on.
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = L.t(
+          'This account is open on another phone. Move it to this phone or ask your gym to approve it.',
+          'هالحساب مفتوح على جهاز ثاني. انقله لهاد الجهاز أو اطلب موافقة النادي.',
+        );
+      });
       return;
     }
 
@@ -494,7 +498,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                             text: 'otp_sent_to_prefix'.tr(context),
                             children: [
                               TextSpan(
-                                text: '⁦$_phone⁩',
+                                text: '\u2066$_phone\u2069',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: Ax.ink,

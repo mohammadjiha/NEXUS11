@@ -45,6 +45,8 @@ class AccountBlockLayout extends ConsumerWidget {
     required this.steps,
     required this.onSignOut,
     this.heroExtra,
+    this.actions,
+    this.showMembership = true,
   });
 
   /// The status glyph on the hero, and its colour (light enough to read on
@@ -59,6 +61,13 @@ class AccountBlockLayout extends ConsumerWidget {
 
   /// Anything the status adds under the message (dates, days left).
   final Widget? heroExtra;
+
+  /// What the player can do about it right here, under the hero (the device
+  /// screen's "move my account here" / "ask the gym").
+  final Widget? actions;
+
+  /// The membership / dues card — off where it has nothing to do with it.
+  final bool showMembership;
 
   final List<AccountBlockStep> steps;
   final VoidCallback onSignOut;
@@ -89,7 +98,11 @@ class AccountBlockLayout extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _hero(),
-                    ..._membership(context, ref),
+                    if (actions != null) ...[
+                      SizedBox(height: NxSpace.lg),
+                      actions!,
+                    ],
+                    if (showMembership) ..._membership(context, ref),
                     SizedBox(height: NxSpace.xl),
                     Text(L.t('Get in touch', 'تواصل'), style: Ax.heading),
                     SizedBox(height: NxSpace.sm),

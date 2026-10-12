@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../device_lock/device_lock_service.dart';
 
 class GymCreationResult {
   final String gymId;
@@ -414,8 +415,8 @@ final superAdminSentMessagesProvider =
 
 /// ── Device-change requests ────────────────────────────────────────────────
 /// Streams every user who is currently locked out of a new device and waiting
-/// for approval (deviceChangeRequested == true). Written by
-/// AuthRepository._enforceDeviceBinding when a blocked device tries to sign in.
+/// for approval (deviceChangeRequested == true). Written by the server
+/// (requestDeviceApproval) when the player asks from the device screen.
 final deviceChangeRequestsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   return FirebaseFirestore.instance
@@ -425,42 +426,20 @@ final deviceChangeRequestsProvider =
       .map((snap) => snap.docs.map((d) => {'uid': d.id, ...d.data()}).toList());
 });
 
-/// Approves a device change: the pending device becomes the new bound device
-/// and the request flags are cleared, so the user can sign in on it.
-Future<void> approveDeviceChange(String uid) async {
-  final ref = FirebaseFirestore.instance.collection('users').doc(uid);
-  final snap = await ref.get();
-  final pending = (snap.data()?['pendingDeviceId'] as String?)?.trim() ?? '';
-  await ref.set({
-    if (pending.isNotEmpty) 'boundDeviceId': pending,
-    'pendingDeviceId': FieldValue.delete(),
-    'deviceChangeRequested': false,
-    'deviceChangeRequestedAt': FieldValue.delete(),
-    'updatedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-}
+/// Approves a device change on the server (decideDeviceRequest): the
+/// pending phone becomes the account's, the old one is locked at once, the
+/// player is told and the history records who decided.
+Future<void> approveDeviceChange(String uid) =>
+    DeviceLockService.decide(uid, approve: true);
 
-/// Rejects a device change: keeps the old bound device, clears the request.
-Future<void> rejectDeviceChange(String uid) async {
-  await FirebaseFirestore.instance.collection('users').doc(uid).set({
-    'pendingDeviceId': FieldValue.delete(),
-    'deviceChangeRequested': false,
-    'deviceChangeRequestedAt': FieldValue.delete(),
-    'updatedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-}
+/// Rejects a device change: the account stays on its phone.
+Future<void> rejectDeviceChange(String uid) =>
+    DeviceLockService.decide(uid, approve: false);
 
-/// Fully unbinds the account so the NEXT device to sign in claims it (handy for
-/// support when neither the old device nor a pending request is available).
-Future<void> resetDeviceBinding(String uid) async {
-  await FirebaseFirestore.instance.collection('users').doc(uid).set({
-    'boundDeviceId': FieldValue.delete(),
-    'pendingDeviceId': FieldValue.delete(),
-    'deviceChangeRequested': false,
-    'deviceChangeRequestedAt': FieldValue.delete(),
-    'updatedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-}
+/// Unbinds the account so the NEXT phone to open it owns it (support, when
+/// neither the old phone nor a request is available).
+Future<void> resetDeviceBinding(String uid) =>
+    DeviceLockService.resetBinding(uid);
 
 /// Coaches for a specific gym (role == 'coach' AND gymId == gymId)
 final gymCoachesStreamProvider =

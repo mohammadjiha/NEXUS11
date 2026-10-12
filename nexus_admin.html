@@ -2251,20 +2251,28 @@ function renderDeviceRequests() {
     return;
   }
   const btn = 'border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;color:#fff';
+  const dev = (d, id) => {
+    const name = d && d.name ? String(d.name) : '';
+    const pf = d && d.platform ? (d.platform === 'ios' ? 'iOS' : 'Android') : '';
+    if (name) return esc(name) + (pf ? ' · ' + esc(pf) : '');
+    return id ? '<code>' + esc(String(id).slice(0, 10)) + '…</code>' : '—';
+  };
   list.innerHTML = reqs.map(u => {
     const name = (`${u.firstName||''} ${u.lastName||''}`).trim() || u.email || u.uid;
+    const uid = esc(u.uid);
     return `
       <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
           <div>
-            <div style="font-weight:800;font-size:15px">${name}</div>
-            <div style="color:var(--text3);font-size:12px">${u.email||''} · ${u.role||''}</div>
-            <div style="color:var(--text3);font-size:11px;margin-top:6px">الجهاز الحالي: <code>${u.boundDeviceId||'—'}</code></div>
-            <div style="color:var(--text3);font-size:11px">الجهاز الجديد المطلوب: <code>${u.pendingDeviceId||'—'}</code></div>
+            <div style="font-weight:800;font-size:15px">${esc(name)}</div>
+            <div style="color:var(--text3);font-size:12px">${esc(u.email||'')} · ${esc(u.role||'')}</div>
+            <div style="color:var(--text3);font-size:12px;margin-top:6px">حالياً على: ${dev(u.boundDevice, u.boundDeviceId)}</div>
+            <div style="color:var(--text3);font-size:12px">بدّه: ${dev(u.pendingDevice, u.pendingDeviceId)}</div>
           </div>
-          <div style="display:flex;gap:8px">
-            <button style="${btn};background:#34C759" onclick="approveDeviceChange('${u.uid}')">✅ موافقة</button>
-            <button style="${btn};background:#FF3B30" onclick="rejectDeviceChange('${u.uid}')">✋ رفض</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button style="${btn};background:#34C759" onclick="approveDeviceChange('${uid}')">✅ موافقة</button>
+            <button style="${btn};background:#FF9500" onclick="rejectDeviceChange('${uid}')">✋ رفض</button>
+            <button style="${btn};background:#8E8E93" onclick="resetDeviceBinding('${uid}')">فك الربط</button>
           </div>
         </div>
       </div>`;
@@ -2298,29 +2306,29 @@ function renderConsents() {
   }).join('');
 }
 
+// Decided on the server (decideDeviceRequest / deviceResetBinding): it moves
+// the account, locks the old phone at once, tells the player and writes the
+// history — the panel no longer edits the user document directly.
 async function approveDeviceChange(uid) {
-  const u = allUsers.find(x => x.uid === uid);
-  if (!u) return;
   try {
-    await updateDoc(doc(db,'users',uid), {
-      boundDeviceId: u.pendingDeviceId || '',
-      deviceChangeRequested: false,
-      pendingDeviceId: null,
-      updatedAt: serverTimestamp(),
-    });
-    showToast('✅ تمت الموافقة — الحساب صار مربوط بالجهاز الجديد','success');
+    await httpsCallable(fns, 'decideDeviceRequest')({ uid, approve: true });
+    showToast('✅ تمت الموافقة — الحساب صار على الجهاز الجديد','success');
   } catch(e) { showToast('تعذر الموافقة: '+e.message,'error'); }
 }
 
 async function rejectDeviceChange(uid) {
   try {
-    await updateDoc(doc(db,'users',uid), {
-      deviceChangeRequested: false,
-      pendingDeviceId: null,
-      updatedAt: serverTimestamp(),
-    });
-    showToast('تم رفض الطلب — الحساب ظل مقفول على الجهاز القديم','success');
+    await httpsCallable(fns, 'decideDeviceRequest')({ uid, approve: false });
+    showToast('تم رفض الطلب — الحساب ضل على جهازه','success');
   } catch(e) { showToast('تعذر الرفض: '+e.message,'error'); }
+}
+
+async function resetDeviceBinding(uid) {
+  if (!confirm('فك ربط الجهاز؟ أول جهاز بيفتح الحساب بعدها بينربط فيه.')) return;
+  try {
+    await httpsCallable(fns, 'deviceResetBinding')({ uid });
+    showToast('تم فك الربط','success');
+  } catch(e) { showToast('تعذر فك الربط: '+e.message,'error'); }
 }
 
 // ── Render Feedback / Support ──
@@ -5617,6 +5625,7 @@ window.cancelOrderAdmin       = cancelOrderAdmin;
 window.respondCancelRequest   = respondCancelRequest;
 window.approveDeviceChange    = approveDeviceChange;
 window.rejectDeviceChange     = rejectDeviceChange;
+window.resetDeviceBinding     = resetDeviceBinding;
 window.toggleDeviceLock       = toggleDeviceLock;
 window.renderFeedback         = renderFeedback;
 window.setFeedbackStatus      = setFeedbackStatus;

@@ -16,6 +16,7 @@ import '../../data/super_admin_service.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_transfer_sheet.dart';
+import '../../../device_lock/device_requests_screen.dart' show showDeviceHistorySheet;
 import 'sa_ui.dart';
 
 /// One person, with everything the Super Admin can do to them.
@@ -145,9 +146,9 @@ SaHero(
                 u['proAiCoachPlan'] == true)
               const SaPill('PRO', color: Ax.orange),
             if ((u['email'] as String? ?? '').isNotEmpty)
-              SaPill('⁦${u['email']}⁩', color: Ax.onHeroMuted),
+              SaPill('\u2066${u['email']}\u2069', color: Ax.onHeroMuted),
             if ((u['phone'] as String? ?? '').isNotEmpty)
-              SaPill('⁦${u['phone']}⁩', color: Ax.onHeroMuted),
+              SaPill('\u2066${u['phone']}\u2069', color: Ax.onHeroMuted),
           ]),
         ),
 Expanded(child: ListView(
@@ -327,6 +328,11 @@ Expanded(child: ListView(
                     icon: Icons.check_circle_rounded,
                     color: Ax.goodText,
                     title: 'وافق على الجهاز الجديد',
+                    subtitle: (u['pendingDevice'] is Map &&
+                            ((u['pendingDevice'] as Map)['name'] as String? ?? '')
+                                .isNotEmpty)
+                        ? (u['pendingDevice'] as Map)['name'] as String
+                        : null,
                     onTap: () => _run(context, () => approveDeviceChange(uid)),
                   ),
                   SaTile(
@@ -337,10 +343,22 @@ Expanded(child: ListView(
                   ),
                 ],
                 SaTile(
+                  icon: Icons.history_rounded,
+                  title: 'سجل الأجهزة',
+                  subtitle: 'ربط، نقل، طلبات، موافقات',
+                  onTap: () => showDeviceHistorySheet(
+                    context,
+                    uid,
+                    [u['firstName'], u['lastName']]
+                        .where((p) => p != null && '$p'.trim().isNotEmpty)
+                        .join(' '),
+                  ),
+                ),
+                SaTile(
                   icon: Icons.phonelink_erase_rounded,
                   title: 'فك ربط الجهاز',
                   subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty == true
-                      ? 'مربوط بجهاز · لو فكّيته أول جهاز بيدخل بينربط'
+                      ? 'مربوط بـ${(u['boundDevice'] is Map && ((u['boundDevice'] as Map)['name'] as String? ?? '').isNotEmpty) ? ' ${(u['boundDevice'] as Map)['name']}' : 'جهاز'} · لو فكّيته أول جهاز بيدخل بينربط'
                       : 'مش مربوط بجهاز لسا',
                   onTap: () async {
                     if (await _confirm(context, 'فك ربط الجهاز؟',

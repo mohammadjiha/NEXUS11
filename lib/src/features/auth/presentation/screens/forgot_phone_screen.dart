@@ -320,12 +320,17 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       // Send this device's id so the server auto-rebinds the one-device lock
       // to it (ownership already proven by the SMS OTP) — the owner won't get
       // locked out of their own account after resetting the password.
-      final deviceId = await DeviceIdService.get();
+      final device = await DeviceIdService.identity();
 
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('resetPasswordViaPhone');
       final result =
-          await callable.call({'newPassword': pass, 'deviceId': deviceId});
+          await callable.call({
+            'newPassword': pass,
+            'deviceId': device.id,
+            'deviceName': device.name,
+            'platform': device.platform,
+          });
       final email  = (result.data as Map<String, dynamic>?)?['email'] as String?;
 
       await FirebaseAuth.instance.signOut();
