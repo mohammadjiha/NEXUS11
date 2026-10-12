@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../providers/cycle_review_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/weekly_review_provider.dart';
@@ -88,7 +89,9 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
             .asData
             ?.value ??
         const <String, MuscleSignal>{};
-    if (health == null && review == null && signals.isEmpty) {
+    final cycle =
+        ref.watch(playerLatestCycleReviewProvider(widget.playerId)).asData?.value;
+    if (health == null && review == null && signals.isEmpty && cycle == null) {
       return const SizedBox.shrink();
     }
 
@@ -115,6 +118,33 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
           if (signals.isNotEmpty) ...[
             SizedBox(height: 1.6.h),
             ..._signals(signals),
+          ],
+          if (cycle != null) ...[
+            SizedBox(height: 1.6.h),
+            Text(
+              L.t('Block ${cycle.block + 1} review', 'مراجعة الدورة ${cycle.block + 1}'),
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Text(
+              [
+                switch (cycle.goalProgress) {
+                  'yes' => L.t('Closer to the goal', 'قرّب من هدفه'),
+                  'some' => L.t('A little closer', 'قرّب شوي'),
+                  _ => L.t('Not closer', 'ما قرّب'),
+                },
+                switch (cycle.volumeStep) {
+                  1 => L.t('next block: a bit more volume', 'الدورة الجاية: حجم أكثر شوي'),
+                  -1 => L.t('next block: a bit lighter', 'الدورة الجاية: أخف شوي'),
+                  _ => L.t('next block: same volume', 'الدورة الجاية: نفس الحجم'),
+                },
+              ].join(' · '),
+              style: Ax.caption.copyWith(height: 1.45),
+            ),
           ],
         ],
       ),

@@ -79,6 +79,10 @@ class TrainingProfile {
   /// first substitutes; everything else keeps the engine's own rules.
   final Map<String, ExerciseMeta> meta;
 
+  /// From the cycle review: +1 one more set on each muscle's main exercise,
+  /// -1 one set fewer on the assistance exercises, 0 the usual.
+  final int volumeStep;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -98,6 +102,7 @@ class TrainingProfile {
     this.preferred = const {},
     this.lowRecovery = false,
     this.meta = const {},
+    this.volumeStep = 0,
   });
 
   static const TrainingProfile none = TrainingProfile();
@@ -109,9 +114,14 @@ class TrainingProfile {
     required Set<String> homeEquipment,
     required Set<String> preferred,
     required bool lowRecovery,
+    String? goal,
+    int volumeStep = 0,
+    Set<String> extraExcluded = const {},
   }) =>
       TrainingProfile(
-        goal: goal,
+        // The goal the player picked for training, when they picked one;
+        // otherwise the one from their body profile.
+        goal: goal ?? this.goal,
         bodyFat: bodyFat,
         bmi: bmi,
         gender: gender,
@@ -120,7 +130,10 @@ class TrainingProfile {
         weight: weight,
         seed: seed,
         history: history,
-        excluded: excluded,
+        // Plus, for one block, what the cycle review swapped out.
+        excluded: extraExcluded.isEmpty
+            ? excluded
+            : {...excluded, ...extraExcluded},
         avoidPatterns: avoidPatterns,
         avoidTokens: avoidTokens,
         last: last,
@@ -129,6 +142,7 @@ class TrainingProfile {
         preferred: preferred,
         lowRecovery: lowRecovery,
         meta: meta,
+        volumeStep: volumeStep,
       );
 
   /// This profile with the coach-reviewed exercise facts.
@@ -151,6 +165,7 @@ class TrainingProfile {
         preferred: preferred,
         lowRecovery: lowRecovery,
         meta: meta,
+        volumeStep: volumeStep,
       );
 
   /// Whether [e] may be put in this player's plan as far as their own
@@ -286,10 +301,22 @@ class TrainingProfile {
     return bmi >= 30.0;
   }
 
-  /// Normalized training intent: 'fat_loss' | 'muscle_gain' | 'recomp' | 'maintain'.
-  /// Falls back to inferring from body-fat % when the goal is unknown.
+  /// Normalized training intent: 'fat_loss' | 'muscle_gain' | 'recomp' |
+  /// 'maintain' | 'strength' | 'power'. Falls back to inferring from
+  /// body-fat % when the goal is unknown. Strength and power are only ever
+  /// chosen by the player (training profile), never inferred.
   String get normalizedGoal {
     final g = goal.toLowerCase();
+    if (g.contains('strength') || g.contains('قوة') || g.contains('قوّة')) {
+      return 'strength';
+    }
+    if (g.contains('power') ||
+        g.contains('explosive') ||
+        g.contains('قدرة') ||
+        g.contains('سرعة') ||
+        g.contains('انفجار')) {
+      return 'power';
+    }
     if (g.contains('fat') ||
         g.contains('lose') ||
         g.contains('cut') ||
@@ -811,6 +838,27 @@ class WorkoutPlanEngine {
   static String _reps(String level, String goal, bool focal,
       {bool isolation = false}) {
     switch (goal) {
+      // Strength: the main lift heavy and low-rep, the rest in the middle
+      // range that builds the muscle behind it.
+      case 'strength':
+        switch (normalizeLevel(level)) {
+          case 'advanced':
+            return focal ? '3-5' : (isolation ? '8-12' : '6-8');
+          case 'intermediate':
+            return focal ? '4-6' : (isolation ? '8-12' : '6-8');
+          default:
+            // A beginner learns the lift before going heavy on it.
+            return focal ? '5-8' : (isolation ? '10-12' : '8-10');
+        }
+      // Power: few reps, each one as fast as possible with clean form —
+      // the set ends long before the speed drops.
+      case 'power':
+        switch (normalizeLevel(level)) {
+          case 'beginner':
+            return focal ? '5-6' : (isolation ? '10-12' : '8-10');
+          default:
+            return focal ? '3-5' : (isolation ? '10-12' : '6-8');
+        }
       case 'fat_loss':
         return focal ? '12-15' : '15-20';
       case 'muscle_gain':
@@ -836,6 +884,11 @@ class WorkoutPlanEngine {
 
   static int _rest(String level, String goal, bool focal) {
     switch (goal) {
+      // Heavy and fast sets need the full recovery between them.
+      case 'strength':
+        return focal ? (normalizeLevel(level) == 'beginner' ? 150 : 180) : 120;
+      case 'power':
+        return focal ? 150 : 90;
       case 'fat_loss':
         return 45;
       case 'muscle_gain':
@@ -1221,7 +1274,10 @@ class WorkoutPlanEngine {
   /// when nothing else is left. Unreviewed: 0 (the engine's own score).
   static double _reviewedGoalFit(ExerciseMeta? m, String goal) {
     if (m == null) return 0;
-    final key = goal == 'fat_loss' ? 'fat_loss' : 'muscle_gain';
+    final key = switch (goal) {
+      'fat_loss' || 'strength' || 'power' => goal,
+      _ => 'muscle_gain',
+    };
     final fit = m.goalFit[key];
     if (fit == null) return 0;
     return switch (fit) {
@@ -1346,6 +1402,16 @@ class WorkoutPlanEngine {
       s += 0.5;
     }
     if (goal == 'fat_loss' && isCompound) s += 0.5;
+    // Strength wants heavy, loadable multi-joint lifts — a barbell most of
+    // all — and gives little to isolation.
+    if (goal == 'strength') {
+      final eq = e.equipmentRequired.trim().toLowerCase();
+      if (isCompound && _loadableEquipment.contains(eq)) s += 0.8;
+      if (isCompound && (eq == 'barbell' || eq == 'trap bar')) s += 0.4;
+      if (!isCompound) s -= 0.4;
+    }
+    // Power: multi-joint lifts that can be moved fast.
+    if (goal == 'power' && isCompound) s += 0.5;
     // Complexity friction.
     final complexHits = _complexityTokens.where(name.contains).length;
     s -= complexHits * (normalizeLevel(level) == 'beginner' ? 1.2 : 0.5);
@@ -1579,7 +1645,10 @@ class WorkoutPlanEngine {
   ///                        there to keep the muscle, which they do without
   ///                        grinding (isolation stays as it is);
   ///   maintain             one more on everything: holding what you have
-  ///                        doesn't need sets that close to the limit.
+  ///                        doesn't need sets that close to the limit;
+  ///   strength             the table above;
+  ///   power                two more on multi-joint lifts, one on isolation —
+  ///                        speed, never a grind.
   /// Short recovery (see [TrainingProfile.lowRecovery]) keeps one more.
   static int targetRirFor(
     String level, {
@@ -1594,9 +1663,39 @@ class WorkoutPlanEngine {
     final forGoal = switch (goal) {
       'fat_loss' => isolation ? 0 : 1,
       'maintain' => 1,
+      // Speed work is never ground out: well short of the limit.
+      'power' => isolation ? 1 : 2,
+      // Strength: the heavy lifts at the table's distance from failure —
+      // a missed heavy rep teaches nothing and risks the most.
       _ => 0,
     };
     return (base + forGoal + (lowRecovery ? 1 : 0)).clamp(1, 4);
+  }
+
+  /// Exercises a coach has reviewed as a strong power choice that [level]
+  /// may do safely, with their catalog muscle — seeded order per player.
+  static List<(ExerciseModel, String)> _powerPool(
+    Map<String, List<ExerciseModel>> catalog,
+    String level,
+    TrainingProfile profile,
+  ) {
+    final out = <(ExerciseModel, String)>[];
+    for (final g in catalog.entries) {
+      for (final e in g.value) {
+        final m = profile.meta[e.name];
+        if (m == null || (m.goalFit['power'] ?? 0) < 2) continue;
+        if (!_passesSafetyGate(e, level)) continue;
+        if (!_passesLevelGates(e, level, m)) continue;
+        if (!_passesPhysicalSafetyGate(e,
+            highAdiposity: profile.isHighAdiposity, age: profile.age)) {
+          continue;
+        }
+        if (!profile.allows(e)) continue;
+        out.add((e, g.key));
+      }
+    }
+    if (profile.seed != 0) out.shuffle(Random(profile.seed));
+    return out;
   }
 
   static RoutineExercise _toRoutineExercise(
@@ -1611,10 +1710,15 @@ class WorkoutPlanEngine {
   }) {
     final baseSets = focal ? _focalSets(level) : _normalSets(level);
     final isolation = ex.mechanics.trim().toLowerCase() != 'compound';
+    // A focus muscle (the player wants it to grow) gets one more set; the
+    // cycle review's volume step adds one to the main exercise or takes one
+    // from the assistance work.
+    var sets = focus ? min(baseSets + 1, 5) : baseSets;
+    if (profile.volumeStep > 0 && focal) sets = min(sets + 1, 5);
+    if (profile.volumeStep < 0 && !focal) sets = max(2, sets - 1);
     return RoutineExercise(
       name: ex.name,
-      // A focus muscle (the player wants it to grow) gets one more set.
-      sets: focus ? min(baseSets + 1, 5) : baseSets,
+      sets: sets,
       reps: _reps(level, goal, focal, isolation: isolation),
       restTime: _rest(level, goal, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
@@ -2306,18 +2410,58 @@ class WorkoutPlanEngine {
       }
     }
 
+    // Power goal: each day opens with one explosive exercise for a muscle
+    // it trains — only ones a coach has reviewed as a strong power choice,
+    // that pass every safety gate, and never for a beginner. None reviewed
+    // yet → no extra exercise; the main lifts still go fast and short.
+    final powerPool = goal == 'power' && level != 'beginner'
+        ? _powerPool(exerciseCatalog, level, profile)
+        : const <(ExerciseModel, String)>[];
+    final powerUsed = <String>{};
+    final materialized = <String>{};
+
     // Materialize routines now that exercise lists are final.
     for (int d = 0; d < plan.length; d++) {
       final wd = plan[d];
       final id = wd.assignedRoutineId;
       if (id == null) continue;
+      // A routine shared by two days is built once.
+      if (!materialized.add(id)) continue;
+      var exercises = _orderDay(routineExercises[id] ?? const [], compound);
+      if (powerPool.isNotEmpty && exercises.isNotEmpty) {
+        final dayMuscles = <String>{
+          for (final c in wd.categories)
+            ..._categoryMuscleKeys(c, exerciseCatalog),
+        };
+        (ExerciseModel, String)? pick;
+        for (final p in powerPool) {
+          if (!dayMuscles.contains(p.$2)) continue;
+          if (exercises.any((x) => x.name == p.$1.name)) continue;
+          if (pick == null || !powerUsed.contains(p.$1.name)) {
+            pick = p;
+            if (!powerUsed.contains(p.$1.name)) break;
+          }
+        }
+        if (pick != null) {
+          powerUsed.add(pick.$1.name);
+          exercises = [
+            _toRoutineExercise(pick.$1, level, 'power',
+                    focal: true,
+                    muscle: pick.$2,
+                    history: history,
+                    profile: profile)
+                .copyWith(sets: 3, reps: '3-5'),
+            ...exercises,
+          ];
+        }
+      }
       routines[id] = RoutineModel(
         id: id,
         category: wd.categories.isNotEmpty ? wd.categories.first : 'Full Body',
         routineName: wd.title,
         description:
             'Auto-generated for ${_levelLabel(level)} • ${wd.categories.join(' · ')}',
-        exercises: _orderDay(routineExercises[id] ?? const [], compound),
+        exercises: exercises,
       );
     }
 

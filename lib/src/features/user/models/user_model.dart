@@ -169,6 +169,10 @@ class UserModel {
   /// health_screen_provider.dart). Read-only here, not in toMap.
   final bool healthNeedsReview;
 
+  /// The super admin made this coach a reviewer of the exercise facts the
+  /// plan engine uses (exerciseMeta). Read-only here, not in toMap.
+  final bool exerciseReviewer;
+
   /// Over once its end day is over (an end saved at midnight counts as the
   /// whole of that day) — the same rule the router and the rules use.
   bool get isSubscriptionExpired =>
@@ -250,6 +254,7 @@ class UserModel {
     this.pendingPlanSuggestions = 0,
     this.lastPainFlagAt,
     this.healthNeedsReview = false,
+    this.exerciseReviewer = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -407,6 +412,7 @@ class UserModel {
             (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
         lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
         healthNeedsReview: _healthNeedsReview(map),
+        exerciseReviewer: map['exerciseReviewer'] == true,
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -587,6 +593,7 @@ class UserModel {
       pendingPlanSuggestions: pendingPlanSuggestions,
       lastPainFlagAt: lastPainFlagAt,
       healthNeedsReview: healthNeedsReview,
+      exerciseReviewer: exerciseReviewer,
     );
   }
 }

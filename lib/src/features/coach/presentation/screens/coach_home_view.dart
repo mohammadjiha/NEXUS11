@@ -19,6 +19,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import '../../providers/notifications_provider.dart';
 import '../widgets/coach_priority_list.dart';
+import '../../../super_admin/presentation/shell/sa_exercise_review_screen.dart';
 import 'coach_broadcast_screen.dart';
 import 'coach_dashboard_screen.dart' show coachBottomNavProvider;
 import 'notifications_sheet.dart';
@@ -447,6 +448,19 @@ class _ActionGrid extends ConsumerWidget {
         hint: L.t('Messages history', 'سجل رسائلك'),
         onTap: () => context.push('/coach_notifications'),
       ),
+      // Only for a coach the super admin made an exercise reviewer.
+      if (me?.exerciseReviewer ?? false)
+        _ActionTile(
+          icon: Icons.verified_rounded,
+          color: Ax.goodText,
+          bg: Ax.goodBg,
+          title: L.t('Review exercises', 'مراجعة التمارين'),
+          hint: L.t('What the plan engine uses', 'اللي بيستعمله محرك الخطط'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+                builder: (_) => const SaExerciseReviewScreen()),
+          ),
+        ),
     ];
 
     // Two columns, three rows — big targets, every one named.

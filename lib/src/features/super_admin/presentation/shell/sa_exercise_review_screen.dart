@@ -37,6 +37,9 @@ class _SaExerciseReviewScreenState
   String _q = '';
   _Filter _filter = _Filter.all;
 
+  /// The list as last shown — "approve & next" walks it.
+  List<String> _visible = const [];
+
   static const _limit = 200;
 
   @override
@@ -150,7 +153,7 @@ class _SaExerciseReviewScreenState
     final start = meta ??
         ExerciseMeta.draftFor(e,
             muscle: muscle, sameMuscle: catalog[muscle] ?? const []);
-    await showModalBottomSheet<void>(
+    final result = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -163,6 +166,16 @@ class _SaExerciseReviewScreenState
         sameMuscle: catalog[muscle] ?? const [],
       ),
     );
+    if (result != 'next' || !mounted) return;
+    // The next one in the list that isn't approved yet.
+    final all = ref.read(allExerciseMetaProvider).value ?? const {};
+    final at = _visible.indexOf(name);
+    for (var i = at + 1; i < _visible.length; i++) {
+      final n = _visible[i];
+      if (all[n]?.reviewed ?? false) continue;
+      await _open(n, all[n]);
+      return;
+    }
   }
 
   @override
@@ -188,6 +201,7 @@ class _SaExerciseReviewScreenState
             })
           n,
     ];
+    _visible = list;
 
     return Scaffold(
       backgroundColor: Ax.ground,
@@ -358,7 +372,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
     super.dispose();
   }
 
-  Future<void> _save({required bool approve}) async {
+  Future<void> _save({required bool approve, bool next = false}) async {
     final me = ref.read(currentUserModelProvider).asData?.value;
     if (me == null) return;
     if (approve && _actions.isEmpty) {
@@ -389,7 +403,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
       if (mounted) {
         AppSnackbar.success(
             context, approve ? 'اعتُمد ✅' : 'انحفظت المسودة');
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(next ? 'next' : null);
       }
     } catch (e) {
       if (mounted) {
@@ -575,6 +589,12 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
               ),
             ),
           ]),
+          SizedBox(height: 1.2.h),
+          TextButton(
+            onPressed:
+                _saving ? null : () => _save(approve: true, next: true),
+            child: const Text('اعتمد وروح عالتالي ←'),
+          ),
         ],
       ),
     );

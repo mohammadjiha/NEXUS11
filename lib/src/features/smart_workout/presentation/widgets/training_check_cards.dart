@@ -13,6 +13,8 @@ import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../services/workout_plan_engine.dart';
+import '../../providers/cycle_review_provider.dart';
+import 'cycle_review_sheet.dart';
 import 'plan_suggestions_panel.dart' show muscleReliefProvider;
 import 'training_profile_form.dart';
 
@@ -33,12 +35,12 @@ class TrainingCheckCards extends ConsumerWidget {
     final health = ref.watch(healthScreenProvider).asData?.value;
     final onHold = ref.watch(autoPlanOnHoldProvider);
     final reviewWeek = ref.watch(weeklyReviewDueProvider);
+    final cycleBlock = ref.watch(cycleReviewDueProvider);
     // Kept loaded so a session started from here already knows which
     // muscles are on a lighter week.
     ref.watch(muscleReliefProvider);
 
     final profileMissing = ownPlan &&
-        setup != null &&
         (!setup.profileDone || (health != null && !health.answered));
 
     return Column(
@@ -68,6 +70,19 @@ class TrainingCheckCards extends ConsumerWidget {
             ),
             action: L.t('Complete it', 'كمّله'),
             onTap: () => _openProfile(context),
+          ),
+        if (cycleBlock != null)
+          _CheckCard(
+            icon: Icons.flag_circle_rounded,
+            tone: _Tone.orange,
+            title: L.t('Block ${cycleBlock + 1} is ending — review it',
+                'الدورة ${cycleBlock + 1} خلصت تقريباً — راجعها'),
+            body: L.t(
+              'How it went, whether your goal or time changed, which exercises to swap — and the next block is set from it.',
+              'كيف مشيت، إذا تغيّر هدفك أو وقتك، وأي تمارين بدك تبدّل — ومنها بتتجهّز الدورة الجاية.',
+            ),
+            action: L.t('Review the block', 'راجع الدورة'),
+            onTap: () => showCycleReviewSheet(context, cycleBlock),
           ),
         if (reviewWeek != null)
           _CheckCard(

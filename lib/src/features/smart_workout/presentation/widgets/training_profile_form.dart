@@ -71,6 +71,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   List<String>? _liked;
   Map<String, bool>? _health;
   String? _daysNote;
+  String? _goal;
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -89,6 +90,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               if ((_days ?? s.availableDays.toSet()).contains(d)) d,
           ],
           preferredExercises: _liked ?? s.preferredExercises,
+          trainingGoal: _goal ?? s.trainingGoal,
         );
   }
 
@@ -111,6 +113,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     final kit = _kit ?? setup.homeEquipment.toSet();
     final days = _days ?? setup.availableDays.toSet();
     final liked = _liked ?? setup.preferredExercises;
+    final goal = _goal ?? setup.trainingGoal;
     final health = _health ??
         ref.watch(healthScreenProvider).asData?.value.answers ??
         const <String, bool>{};
@@ -124,6 +127,36 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _section(
+          L.t('What do you train for?', 'شو هدفك من التمرين؟'),
+          switch (goal) {
+            'strength' => L.t(
+                'Heavier on the main lifts, fewer reps, longer rests.',
+                'أوزان أثقل على التمارين الأساسية، عدّات أقل وراحة أطول.'),
+            'power' => L.t(
+                'Fewer, faster reps that stop well before you slow down.',
+                'عدّات أقل وأسرع، وبتوقف قبل ما تبطّئ بكثير.'),
+            '' => L.t('Taken from your body profile.',
+                'منّاخده من ملف جسمك.'),
+            _ => L.t('Your plan\'s reps, rests and exercises follow it.',
+                'العدّات والراحة والتمارين بخطتك بتمشي عليه.'),
+          },
+          _chips<String>(
+            selected: goal,
+            options: {
+              '': L.t('From my body profile', 'حسب ملف جسمي'),
+              'muscle_gain': L.t('Build muscle', 'بناء عضل'),
+              'fat_loss': L.t('Lose fat', 'تنشيف'),
+              'recomp': L.t('Balance', 'توازن'),
+              'strength': L.t('Strength', 'قوة'),
+              'power': L.t('Power & speed', 'قدرة وسرعة'),
+            },
+            onTap: (v) {
+              setState(() => _goal = v);
+              _save();
+            },
+          ),
+        ),
         _section(
           L.t('How long have you been training?', 'من قديش بتتمرن بانتظام؟'),
           L.t('Not the level — just the time.',

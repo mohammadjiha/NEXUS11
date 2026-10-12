@@ -197,6 +197,21 @@ final latestWeeklyReviewProvider = StreamProvider<WeeklyReview?>((ref) {
       .handleError((Object _) {});
 });
 
+/// The player's last eight check-ins, newest first (the cycle review reads
+/// the ones inside its block).
+final recentWeeklyReviewsProvider = StreamProvider<List<WeeklyReview>>((ref) {
+  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  if (uid == null) return Stream.value(const []);
+  return _reviews(uid)
+      .orderBy('weekStart', descending: true)
+      .limit(8)
+      .snapshots()
+      .map((q) => [
+            for (final d in q.docs) WeeklyReview.fromMap(d.id, d.data()),
+          ])
+      .handleError((Object _) {});
+});
+
 /// A player's most recent check-in, for their coach.
 final playerLatestWeeklyReviewProvider =
     StreamProvider.family<WeeklyReview?, String>((ref, uid) => _reviews(uid)

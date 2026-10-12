@@ -30,8 +30,11 @@ import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
+import '../../models/exercise_meta.dart' show kJointActions;
+import '../../services/ai_training_text.dart' show whyFallback;
+import '../widgets/ai_text_sheet.dart';
 import '../widgets/plan_suggestions_panel.dart'
-    show muscleReliefProvider, relievedSets;
+    show muscleLabel, muscleReliefProvider, relievedSets;
 import '../widgets/plate_calculator_sheet.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
@@ -2195,6 +2198,28 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ],
                   ),
                 ),
+                // Why this exercise is in the plan — explained, not decided,
+                // by the AI (with a plain-words version while it loads).
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _showWhy,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.symmetric(horizontal: 1.5.w),
+                    ),
+                    icon: Icon(Icons.help_outline_rounded,
+                        size: 14.sp, color: Ax.blueText),
+                    label: Text(
+                      L.t('Why this exercise?', 'ليش هاد التمرين؟'),
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.blueText,
+                      ),
+                    ),
+                  ),
+                ),
                 // A coach-reviewed safety note for this exercise.
                 if (_safetyNote() case final note?) ...[
                   SizedBox(height: 1.2.h),
@@ -2996,6 +3021,46 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       _exercises[i] = ex.copyWith(sets: fewer);
       _relieved.add(i);
     }
+  }
+
+  void _showWhy() {
+    final i = _currentExerciseIndex;
+    if (i < 0 || i >= _exercises.length) return;
+    final ex = _exercises[i];
+    final catalog =
+        ref.read(firebaseExerciseCatalogProvider).value ?? const {};
+    final muscleOf = <String, String>{
+      for (final e in catalog.entries)
+        for (final x in e.value) x.name: e.key,
+    };
+    String muscleFor(RoutineExercise e) =>
+        muscleOf[e.name] ?? e.muscleGroup ?? '';
+    final muscle = muscleFor(ex);
+    final mainLift =
+        _exercises.indexWhere((e) => muscleFor(e) == muscle) == i;
+    final meta = ref.read(reviewedExerciseMetaProvider).value?[ex.name];
+    final facts = <String, dynamic>{
+      'exercise': cleanExerciseName(ex.name),
+      'muscle': muscle,
+      'mainLift': mainLift,
+      'goal': ref.read(trainingProfileProvider).normalizedGoal,
+      'level': _level,
+      'sets': ex.sets,
+      'reps': ex.reps,
+      'repsInReserve': _targetRir(i),
+      if (meta != null)
+        'jointActions': [
+          for (final a in meta.jointActions) kJointActions[a]?.$1 ?? a,
+        ],
+      if (_relieved.contains(i)) 'lighterWeekForThisMuscle': true,
+    };
+    showAiTextSheet(
+      context,
+      title: cleanExerciseName(ex.name),
+      kind: 'why',
+      facts: facts,
+      fallback: whyFallback(facts, muscleLabel(muscle)),
+    );
   }
 
   /// The coach-reviewed safety note for the exercise on screen, if any.

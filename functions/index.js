@@ -2270,6 +2270,100 @@ exports.geminiGenerate = functions
     return { text };
   });
 
+// ─── aiTrainingText ───────────────────────────────────────────────────────────
+// The AI only EXPLAINS and SUMMARIZES training — it never decides it.
+//   kind "why"     — why an exercise is in the plan, from the facts the app
+//                    sends (exercise, muscle, main lift or not, goal, level,
+//                    sets/reps/reps-in-reserve, joint actions);
+//   kind "monthly" — a short summary of a month from the progress report's
+//                    numbers.
+// The model sees only those facts and is told not to diagnose, treat,
+// prescribe, give nutrition numbers, change the plan or invent numbers.
+// Cached in users/{uid}/aiNotes/{key} by the facts' hash, so the same
+// question is answered once. The player, or staff of their gym, may ask.
+const AI_TRAINING_SYSTEM = {
+  ar: [
+    "إنت مساعد داخل تطبيق نادي رياضي. شغلك بس تشرح أو تلخّص، معتمد على الحقائق اللي بالـ JSON وبس.",
+    "ممنوع: أي تشخيص طبي، علاج أو تأهيل، أدوية أو مكمّلات، أرقام سعرات أو خطط أكل، تغيير الخطة أو اقتراح أوزان أو عدّات أو تمارين جديدة، أو أي رقم مش موجود بالحقائق.",
+    "إذا بالحقائق ألم أو إصابة: جملة وحدة بتنصحه يحكي مع مدربه أو دكتور، بدون تفاصيل.",
+    "الأسلوب: لهجة أردنية بسيطة ومشجّعة، جمل قصيرة، بدون عناوين ولا نقاط ولا إيموجي.",
+  ].join("\n"),
+  en: [
+    "You are an assistant inside a gym app. Your only job is to explain or summarize, using ONLY the facts in the JSON.",
+    "Never: diagnose anything, suggest treatment or rehab, medication or supplements, calorie or meal numbers, change the plan or suggest new weights, reps or exercises, or state any number that is not in the facts.",
+    "If the facts mention pain or injury: one sentence advising them to talk to their coach or a doctor, nothing more.",
+    "Style: plain, encouraging, short sentences, no headings, no bullet points, no emoji.",
+  ].join("\n"),
+};
+
+function _aiTrainingPrompt(kind, lang, facts) {
+  const json = JSON.stringify(facts);
+  if (kind === "why") {
+    return lang === "ar"
+      ? `اشرح للاعب بـ 2 إلى 3 جمل ليش هاد التمرين موجود بخطته وعلى شو يركّز وهو بيعمله، من هالحقائق:\n${json}`
+      : `In 2 to 3 sentences, explain to the player why this exercise is in their plan and what to focus on while doing it, from these facts:\n${json}`;
+  }
+  return lang === "ar"
+    ? `لخّص للاعب شهره بـ 3 إلى 5 جمل من هالأرقام: شو منيح، وشو ممكن يتحسّن بالالتزام أو النوم أو التمرين المنتظم. ما تقترح تغيير بالخطة:\n${json}`
+    : `Summarize the player's month in 3 to 5 sentences from these numbers: what went well, and what could improve in consistency, sleep or regular training. Do not suggest plan changes:\n${json}`;
+}
+
+exports.aiTrainingText = functions
+  .runWith({ timeoutSeconds: 60, memory: "512MB", secrets: ["GEMINI_API_KEY"] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const kind = String((data && data.kind) || "");
+    if (kind !== "why" && kind !== "monthly") {
+      throw new functions.https.HttpsError("invalid-argument", "Unknown kind.");
+    }
+    const lang = data && data.lang === "en" ? "en" : "ar";
+    const facts = data && typeof data.facts === "object" && data.facts ? data.facts : null;
+    const factsJson = facts ? JSON.stringify(facts) : "";
+    if (!facts || factsJson.length > 4000) {
+      throw new functions.https.HttpsError("invalid-argument", "Facts missing or too long.");
+    }
+
+    const db = getFirestore();
+    const caller = context.auth.uid;
+    const uid = data && data.uid ? String(data.uid) : caller;
+    if (uid !== caller) {
+      const player = await db.collection("users").doc(uid).get();
+      if (!player.exists) {
+        throw new functions.https.HttpsError("not-found", "Player not found.");
+      }
+      await _assertCanManageGym(db, caller, player.data().gymId || "");
+    }
+
+    const crypto = require("crypto");
+    const hash = crypto.createHash("sha1").update(`${kind}|${lang}|${factsJson}`).digest("hex").slice(0, 20);
+    const key = kind === "monthly"
+      ? `monthly_${String(data.key || "").replace(/[^0-9-]/g, "").slice(0, 7) || "x"}_${lang}`
+      : `why_${hash}`;
+    const ref = db.collection("users").doc(uid).collection("aiNotes").doc(key);
+    const cached = await ref.get();
+    if (cached.exists && cached.data().hash === hash && cached.data().text) {
+      return { text: cached.data().text, cached: true };
+    }
+
+    await _enforceGeminiRateLimit(caller);
+    const body = {
+      systemInstruction: { parts: [{ text: AI_TRAINING_SYSTEM[lang] }] },
+      contents: [{ role: "user", parts: [{ text: _aiTrainingPrompt(kind, lang, facts) }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+    };
+    const text = String(await _callGemini(GEMINI_DEFAULT_MODEL, body) || "").trim().slice(0, 1500);
+    if (!text) {
+      throw new functions.https.HttpsError("unavailable", "AI_EMPTY");
+    }
+    await ref.set({
+      kind, lang, hash, text,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { text, cached: false };
+  });
+
 // ─── extractMenuDraft ─────────────────────────────────────────────────────────
 // Kitchen menu import: a photo, a PDF, or text pasted from WhatsApp → a DRAFT
 // list of { name, price, category, description }. Names and prices only, on

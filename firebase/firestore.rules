@@ -346,6 +346,10 @@ service cloud.firestore {
     match /exerciseMeta/{metaId} {
       allow read: if signedIn();
       allow write: if isSuperAdmin();
+      // A coach the super admin made a reviewer: create and edit entries,
+      // and the review stamp must name them. Never delete.
+      allow create, update: if isExerciseReviewer() &&
+        request.resource.data.get('reviewedBy', request.auth.uid) == request.auth.uid;
     }
 
     // A player asking for a Pro feature to be switched on.
@@ -705,6 +709,18 @@ service cloud.firestore {
     // their members the paid features for free.
     function proUserFields() {
       return ['proFoodScan', 'proFormCheck', 'proAiCoachPlan'];
+    }
+
+    // Set only by the super admin: a coach trusted to review the exercise
+    // facts the plan engine uses (exerciseMeta). A gym's own admin or coach
+    // can't grant it — it changes what every gym's plans are built from.
+    function saOnlyUserFields() {
+      return ['exerciseReviewer'];
+    }
+
+    // The signed-in user is a reviewer of the exercise facts.
+    function isExerciseReviewer() {
+      return signedIn() && currentUser().get('exerciseReviewer', false) == true;
     }
 
     // Score fields only the server writes (see trophyFieldsValid()).
@@ -1275,7 +1291,8 @@ service cloud.firestore {
         isSameGym(resource.data.gymId) &&
         request.resource.data.gymId == resource.data.gymId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(proUserFields().concat(gamificationUserFields()));
+          .hasAny(proUserFields().concat(gamificationUserFields())
+            .concat(saOnlyUserFields()));
 
       // Delete any member of their gym.
       allow delete: if canAdminGym() && isSameGym(resource.data.gymId);
@@ -1294,7 +1311,8 @@ service cloud.firestore {
         resource.data.role == 'player' &&
         request.resource.data.gymId == resource.data.gymId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(proUserFields().concat(gamificationUserFields()));
+          .hasAny(proUserFields().concat(gamificationUserFields())
+            .concat(saOnlyUserFields()));
 
       allow delete: if canManageGym() &&
         isSameGym(resource.data.gymId) &&
@@ -1594,6 +1612,40 @@ service cloud.firestore {
           (!('muscles' in request.resource.data) ||
             (request.resource.data.muscles is map &&
              request.resource.data.muscles.size() <= 12)) &&
+          request.resource.data.createdAt == request.time;
+      }
+
+      // AI explanations and month summaries (functions: aiTrainingText) —
+      // written only by the server, read by the player and their gym's staff.
+      match /aiNotes/{noteId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+      }
+
+      // The cycle review, one per training block, id = the block number
+      // (cycle_review_provider.dart). The player writes their own; their
+      // gym's staff read it.
+      match /cycleReviews/{blockId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow create, update: if signedIn() && request.auth.uid == userId &&
+          accountUsable(userId) &&
+          blockId.matches('^[0-9]{1,4}$') &&
+          request.resource.data.keys().hasOnly([
+            'block', 'start', 'summary', 'goalProgress', 'timeChanged',
+            'swapOut', 'goalNext', 'volumeStep', 'createdAt']) &&
+          request.resource.data.block is int &&
+          string(request.resource.data.block) == blockId &&
+          request.resource.data.goalProgress in ['yes', 'some', 'no'] &&
+          request.resource.data.timeChanged is bool &&
+          request.resource.data.swapOut is list &&
+          request.resource.data.swapOut.size() <= 4 &&
+          request.resource.data.goalNext in
+            ['', 'muscle_gain', 'fat_loss', 'recomp', 'strength', 'power'] &&
+          request.resource.data.volumeStep in [-1, 0, 1] &&
+          request.resource.data.summary is map &&
           request.resource.data.createdAt == request.time;
       }
 

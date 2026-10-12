@@ -172,6 +172,9 @@ final playerTrainingProfileProvider =
             n.toLowerCase(),
         },
         lowRecovery: (setup?.sleepsShort ?? false) || tired,
+        goal: (setup?.trainingGoal ?? '').isEmpty ? null : setup!.trainingGoal,
+        volumeStep: setup?.volumeStep ?? 0,
+        extraExcluded: cycleSwapsNow(setup),
       )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
 });

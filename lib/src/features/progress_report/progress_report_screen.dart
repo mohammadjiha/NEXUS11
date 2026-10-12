@@ -8,6 +8,9 @@ import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
+import '../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../smart_workout/presentation/widgets/ai_text_sheet.dart';
+import '../smart_workout/services/ai_training_text.dart' show monthlyFallback;
 import 'progress_report_data.dart';
 import 'progress_report_pdf.dart';
 import '../../core/units/weight_unit.dart';
@@ -32,6 +35,9 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
   String? _noteLoadedFor;
   bool _savingNote = false;
   bool _sharing = false;
+
+  /// The month whose AI summary was asked for (on demand — it costs a call).
+  String? _summaryFor;
 
   @override
   void dispose() {
@@ -127,6 +133,10 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   _body(r),
                   SizedBox(height: 1.6.h),
                   _strength(r),
+                  if (r.hasTraining) ...[
+                    SizedBox(height: 1.6.h),
+                    _aiSummary(r, player.uid, coachView),
+                  ],
                   SizedBox(height: 1.6.h),
                   _note(r, coachView, me),
                   SizedBox(height: 2.4.h),
@@ -541,6 +551,58 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
   }
 
   // ── Coach note ────────────────────────────────────────────────────────────
+  /// The month in a few sentences — the AI only summarizes the numbers
+  /// above; it doesn't suggest plan changes.
+  Widget _aiSummary(ProgressReport r, String uid, bool coachView) {
+    final facts = <String, dynamic>{
+      'month': r.month,
+      'sessions': r.sessions,
+      'prevSessions': r.prevSessions,
+      'activeWeeks': r.activeWeeks,
+      'weeks': r.weeks,
+      if (r.setCompletion != null)
+        'setCompletionPct': (r.setCompletion! * 100).round(),
+      'volumeKg': r.volumeKg.round(),
+      'prevVolumeKg': r.prevVolumeKg.round(),
+      'topLifts': [
+        for (final l in r.lifts.take(5))
+          {
+            'name': cleanExerciseName(l.name),
+            'bestKg': l.best,
+            if (l.gain != null) 'gainKg': l.gain,
+          },
+      ],
+      'prCount': r.prs.length,
+      if (r.bodyStart != null && r.bodyEnd != null) ...{
+        'bodyWeightStartKg': r.bodyStart!.weight,
+        'bodyWeightEndKg': r.bodyEnd!.weight,
+      },
+    };
+    final open = _summaryFor == r.month;
+    return _card(
+      title: L.t('Your month in a few words', 'شهرك بكم كلمة'),
+      child: open
+          ? AiTextBody(
+              key: ValueKey('summary_${r.month}'),
+              title: '',
+              kind: 'monthly',
+              facts: facts,
+              fallback: monthlyFallback(facts),
+              forUid: coachView ? uid : null,
+              cacheKey: r.month,
+              inSheet: false,
+            )
+          : Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _summaryFor = r.month),
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: Text(L.t('Summarize this month', 'لخّصلي الشهر')),
+              ),
+            ),
+    );
+  }
+
   Widget _note(ProgressReport r, bool coachView, UserModel? me) {
     if (!coachView) {
       return _card(

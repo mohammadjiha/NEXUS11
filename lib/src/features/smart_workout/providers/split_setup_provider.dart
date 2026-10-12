@@ -224,6 +224,24 @@ class SplitSetupData {
   /// players who set up before they existed see a card asking for them.
   final bool profileDone;
 
+  /// The goal the player picked for training: 'muscle_gain' | 'fat_loss' |
+  /// 'recomp' | 'strength' | 'power'. '' = take it from the body profile
+  /// (what it always was). Strength and power exist only here.
+  final String trainingGoal;
+
+  // ── From the cycle review (cycle_review_provider.dart) ───────────────────
+  //
+  /// Volume for the coming blocks, from the last cycle review: +1 one more
+  /// set on each muscle's main exercise, -1 one set fewer on the assistance
+  /// exercises, 0 the level's usual. Absolute, not cumulative — each review
+  /// sets it again, so it can never run away.
+  final int volumeStep;
+
+  /// Exercises the player asked to swap out at the cycle review, and the
+  /// block they are swapped out for (the next one). Back the block after.
+  final List<String> cycleSwapOut;
+  final int cycleSwapBlock;
+
   /// What the block count runs from.
   DateTime? get blockAnchor => blockStart ?? planStartDate;
 
@@ -251,6 +269,10 @@ class SplitSetupData {
     this.availableDays = const [],
     this.preferredExercises = const [],
     this.profileDone = false,
+    this.trainingGoal = '',
+    this.volumeStep = 0,
+    this.cycleSwapOut = const [],
+    this.cycleSwapBlock = -1,
   });
 
   SplitSetupData copyWith({
@@ -275,6 +297,10 @@ class SplitSetupData {
     List<String>? availableDays,
     List<String>? preferredExercises,
     bool? profileDone,
+    String? trainingGoal,
+    int? volumeStep,
+    List<String>? cycleSwapOut,
+    int? cycleSwapBlock,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -298,6 +324,10 @@ class SplitSetupData {
       availableDays: availableDays ?? this.availableDays,
       preferredExercises: preferredExercises ?? this.preferredExercises,
       profileDone: profileDone ?? this.profileDone,
+      trainingGoal: trainingGoal ?? this.trainingGoal,
+      volumeStep: volumeStep ?? this.volumeStep,
+      cycleSwapOut: cycleSwapOut ?? this.cycleSwapOut,
+      cycleSwapBlock: cycleSwapBlock ?? this.cycleSwapBlock,
     );
   }
 
@@ -323,6 +353,10 @@ class SplitSetupData {
       'availableDays': availableDays,
       'preferredExercises': preferredExercises,
       'profileDone': profileDone,
+      'trainingGoal': trainingGoal,
+      'volumeStep': volumeStep,
+      'cycleSwapOut': cycleSwapOut,
+      'cycleSwapBlock': cycleSwapBlock,
     };
   }
 
@@ -371,6 +405,14 @@ class SplitSetupData {
       availableDays: _strings(json['availableDays']),
       preferredExercises: _strings(json['preferredExercises']),
       profileDone: json['profileDone'] == true,
+      trainingGoal: const {
+        'muscle_gain', 'fat_loss', 'recomp', 'strength', 'power',
+      }.contains(json['trainingGoal'])
+          ? json['trainingGoal'] as String
+          : '',
+      volumeStep: ((json['volumeStep'] as num?)?.toInt() ?? 0).clamp(-1, 1),
+      cycleSwapOut: _strings(json['cycleSwapOut']),
+      cycleSwapBlock: (json['cycleSwapBlock'] as num?)?.toInt() ?? -1,
     );
   }
 
@@ -683,6 +725,7 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     required List<String> homeEquipment,
     required List<String> availableDays,
     required List<String> preferredExercises,
+    String? trainingGoal,
   }) {
     final current =
         state.value ?? SplitSetupData(planStartDate: DateTime.now());
@@ -710,12 +753,34 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
       daysPerWeek: perWeek,
       trainingDays: training,
       splitType: split,
+      trainingGoal: trainingGoal,
       profileDone:
           yearsTraining >= 0 && sleepBucket >= 0 && availableDays.isNotEmpty,
     );
     state = AsyncData(data);
     _saveData(data);
     _rescheduleWorkoutAlarms(data);
+  }
+
+  /// What the cycle review decided for the coming block(s): the volume
+  /// step, the exercises to swap out for [swapBlock], and — if the player
+  /// changed it — the training goal.
+  void applyCycleReview({
+    required int volumeStep,
+    required List<String> swapOut,
+    required int swapBlock,
+    String? trainingGoal,
+  }) {
+    final current =
+        state.value ?? SplitSetupData(planStartDate: DateTime.now());
+    final data = current.copyWith(
+      volumeStep: volumeStep.clamp(-1, 1),
+      cycleSwapOut: swapOut,
+      cycleSwapBlock: swapOut.isEmpty ? -1 : swapBlock,
+      trainingGoal: trainingGoal,
+    );
+    state = AsyncData(data);
+    _saveData(data);
   }
 
   void setPlanStartDate(DateTime date) {
@@ -807,8 +872,20 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     // Short sleep, or a hard week in the latest weekly review.
     lowRecovery: (setup?.sleepsShort ?? false) ||
         ref.watch(recentFatigueProvider),
+    goal: (setup?.trainingGoal ?? '').isEmpty ? null : setup!.trainingGoal,
+    volumeStep: setup?.volumeStep ?? 0,
+    extraExcluded: cycleSwapsNow(setup),
   ).withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
 });
+
+/// The exercises the cycle review swapped out, while their block runs.
+Set<String> cycleSwapsNow(SplitSetupData? setup) {
+  if (setup == null || setup.cycleSwapOut.isEmpty) return const {};
+  final block =
+      WorkoutPlanEngine.blockOf(setup.blockAnchor, DateTime.now()).block;
+  if (block != setup.cycleSwapBlock) return const {};
+  return {for (final n in setup.cycleSwapOut) n.toLowerCase()};
+}
 
 /// A cached AI-generated plan tied to the exact setup that produced it. When
 /// the setup (level/days/split/days-of-week) changes, the signature no longer
@@ -823,7 +900,7 @@ class AiWorkoutPlan {
 String _planSignature(SplitSetupData d) =>
     '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
     '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
-    '${d.sessionMinutes}|${d.focusMuscles.join(',')}';
+    '${d.sessionMinutes}|${d.focusMuscles.join(',')}|${d.trainingGoal}';
 
 /// Holds the current AI plan (null = use the rule engine).
 final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);

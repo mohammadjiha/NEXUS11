@@ -279,6 +279,13 @@ Expanded(child: ListView(
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proAiCoachPlan', v))),
                 _switch('إيقاف الإعلانات', null, u['adsDisabled'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'adsDisabled', v))),
+                if (role == 'coach' || role == 'admin' || role == 'owner')
+                  _switch(
+                      'مراجع تمارين',
+                      'يراجع ويعتمد بيانات التمارين اللي بيستعملها محرك الخطط — لمدرب مؤهل بس',
+                      u['exerciseReviewer'] == true,
+                      (v) => _run(context,
+                          () => SaActions.setFlag(uid, 'exerciseReviewer', v))),
               ]),
 
               // ── Role, coach ────────────────────────────────────────────
