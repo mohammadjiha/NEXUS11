@@ -338,6 +338,16 @@ service cloud.firestore {
       allow write: if canManageGym();
     }
 
+    // What a coach knows about each exercise (joint actions, skill and
+    // balance, fit per goal, home/gym, substitutes, safety) — drafts until a
+    // review marks them reviewed; only reviewed entries reach the plan
+    // engine (exercise_meta_provider.dart). Read by everyone signed in;
+    // written only from the super admin's review screen.
+    match /exerciseMeta/{metaId} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+    }
+
     // A player asking for a Pro feature to be switched on.
     //
     // Create/update only, and only their own row: the document id is
@@ -1560,7 +1570,7 @@ service cloud.firestore {
           weekId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
           request.resource.data.keys().hasOnly([
             'weekStart', 'sleepBucket', 'energy', 'soreness', 'painRegion',
-            'sessionsDone', 'sessionsPlanned', 'trend', 'fatigue',
+            'sessionsDone', 'sessionsPlanned', 'trend', 'muscles', 'fatigue',
             'createdAt']) &&
           request.resource.data.weekStart == weekId &&
           request.resource.data.sleepBucket is int &&
@@ -1581,7 +1591,19 @@ service cloud.firestore {
           request.resource.data.sessionsPlanned <= 7 &&
           request.resource.data.trend in ['up', 'flat', 'down', 'unknown'] &&
           request.resource.data.fatigue is bool &&
+          (!('muscles' in request.resource.data) ||
+            (request.resource.data.muscles is map &&
+             request.resource.data.muscles.size() <= 12)) &&
           request.resource.data.createdAt == request.time;
+      }
+
+      // Each muscle's status from the weekly reviews (progress / steady /
+      // watch / plateau / strain) — written only by the server
+      // (onWeeklyReviewWritten), read by the player and their gym's staff.
+      match /trainingSignals/{docId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
       // The coach's monthly note on the player's progress report, one

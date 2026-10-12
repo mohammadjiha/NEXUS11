@@ -12,6 +12,8 @@ import '../../providers/health_screen_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/workout_plan_engine.dart';
+import 'plan_suggestions_panel.dart' show muscleReliefProvider;
 import 'training_profile_form.dart';
 
 /// The three training check-ins on the workout home, in the order they
@@ -31,9 +33,13 @@ class TrainingCheckCards extends ConsumerWidget {
     final health = ref.watch(healthScreenProvider).asData?.value;
     final onHold = ref.watch(autoPlanOnHoldProvider);
     final reviewWeek = ref.watch(weeklyReviewDueProvider);
+    // Kept loaded so a session started from here already knows which
+    // muscles are on a lighter week.
+    ref.watch(muscleReliefProvider);
 
     final profileMissing = ownPlan &&
-        (setup?.profileDone != true || (health != null && !health.answered));
+        setup != null &&
+        (!setup.profileDone || (health != null && !health.answered));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,7 +240,10 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
         _ => L.t('Arms', 'الذراعين'),
       };
 
-  Future<void> _save(({int done, String trend}) log, int planned) async {
+  Future<void> _save(
+    ({int done, String trend, Map<String, MuscleWeek> muscles}) log,
+    int planned,
+  ) async {
     final uid = ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null || !_ready) return;
     setState(() => _saving = true);
@@ -252,6 +261,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
             sessionsDone: log.done,
             sessionsPlanned: planned,
             trend: log.trend,
+            muscles: log.muscles,
           );
       if ((_pain ?? '').isNotEmpty) {
         await ref.read(exercisePrefsRepositoryProvider).avoidRegion(uid, _pain!);
@@ -287,7 +297,16 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
     final prefs =
         ref.watch(planSourceProvider).asData?.value ?? const PlanPrefs();
     final history = ref.watch(workoutHistoryProvider);
-    final log = weekFromLog(history, widget.saturday);
+    final catalog =
+        ref.watch(firebaseExerciseCatalogProvider).value ?? const {};
+    final log = weekFromLog(
+      history,
+      widget.saturday,
+      muscleOf: {
+        for (final e in catalog.entries)
+          for (final ex in e.value) ex.name: e.key,
+      },
+    );
     final planned = prefs.isCoach ? 0 : (setup?.daysPerWeek ?? 0);
 
     final trendText = switch (log.trend) {

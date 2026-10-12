@@ -32,6 +32,7 @@ class WeeklyReview {
     required this.sessionsPlanned,
     required this.trend,
     required this.createdAt,
+    this.muscles = const {},
   });
 
   final String weekKey;
@@ -54,6 +55,12 @@ class WeeklyReview {
 
   /// 'up' | 'flat' | 'down' | 'unknown' — from the log.
   final String trend;
+
+  /// Per catalog muscle ('Chest', 'Back', …), from the log: the week's
+  /// working sets, whether its lifts went up / held / slipped, and its
+  /// exercises that held flat. Read by the server's muscle-level rules
+  /// (functions: onWeeklyReviewWritten).
+  final Map<String, MuscleWeek> muscles;
 
   final DateTime? createdAt;
 
@@ -92,7 +99,48 @@ class WeeklyReview {
       sessionsPlanned: (m['sessionsPlanned'] as num?)?.toInt() ?? 0,
       trend: m['trend'] is String ? m['trend'] as String : 'unknown',
       createdAt: at is Timestamp ? at.toDate() : null,
+      muscles: MuscleWeek.mapFrom(m['muscles']),
     );
+  }
+}
+
+/// One muscle's week, from the log.
+class MuscleWeek {
+  const MuscleWeek({
+    required this.trend,
+    required this.sets,
+    this.stalled = const [],
+  });
+
+  /// 'up' | 'flat' | 'down' | 'unknown'.
+  final String trend;
+
+  /// Working sets done (not skipped).
+  final int sets;
+
+  /// Its exercises whose best set neither rose nor fell this week.
+  final List<String> stalled;
+
+  Map<String, dynamic> toJson() => {
+        'trend': trend,
+        'sets': sets,
+        if (stalled.isNotEmpty) 'stalled': stalled,
+      };
+
+  static Map<String, MuscleWeek> mapFrom(Object? raw) {
+    if (raw is! Map) return const {};
+    final out = <String, MuscleWeek>{};
+    raw.forEach((k, v) {
+      if (v is! Map) return;
+      out['$k'] = MuscleWeek(
+        trend: v['trend'] is String ? v['trend'] as String : 'unknown',
+        sets: (v['sets'] as num?)?.toInt() ?? 0,
+        stalled: v['stalled'] is List
+            ? (v['stalled'] as List).whereType<String>().toList()
+            : const [],
+      );
+    });
+    return out;
   }
 }
 
@@ -160,6 +208,46 @@ final playerLatestWeeklyReviewProvider =
             : WeeklyReview.fromMap(q.docs.first.id, q.docs.first.data()))
         .handleError((Object _) {}));
 
+/// One muscle's status from the weekly reviews, written by the server
+/// (functions: onWeeklyReviewWritten): 'progress' | 'steady' | 'watch' |
+/// 'plateau' | 'strain'.
+class MuscleSignal {
+  const MuscleSignal({
+    required this.status,
+    required this.trend,
+    required this.sets,
+  });
+
+  final String status;
+  final String trend;
+  final int sets;
+}
+
+/// A player's muscle statuses after their latest weekly review.
+final playerTrainingSignalsProvider =
+    StreamProvider.family<Map<String, MuscleSignal>, String>((ref, uid) =>
+        FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('trainingSignals')
+            .doc('latest')
+            .snapshots()
+            .map((d) {
+              final raw = d.data()?['muscles'];
+              if (raw is! Map) return const <String, MuscleSignal>{};
+              final out = <String, MuscleSignal>{};
+              raw.forEach((k, v) {
+                if (v is! Map) return;
+                out['$k'] = MuscleSignal(
+                  status: v['status'] is String ? v['status'] as String : '',
+                  trend: v['trend'] is String ? v['trend'] as String : '',
+                  sets: (v['sets'] as num?)?.toInt() ?? 0,
+                );
+              });
+              return out;
+            })
+            .handleError((Object _) {}));
+
 /// The latest check-in called the week hard, and it is recent enough (eight
 /// days) to still speak for now.
 final recentFatigueProvider = Provider<bool>((ref) {
@@ -186,25 +274,36 @@ final weeklyReviewDueProvider = Provider<DateTime?>((ref) {
 
 /// What the log says about the week starting [saturday]: sessions done, and
 /// whether the lifts went up, held or slipped against the three weeks
-/// before (best estimated one-rep max per exercise, Epley).
-({int done, String trend}) weekFromLog(
+/// before (best estimated one-rep max per exercise, Epley) — overall and per
+/// muscle. [muscleOf] maps an exercise name to its catalog muscle; a logged
+/// `muscleGroup` is the fallback.
+({int done, String trend, Map<String, MuscleWeek> muscles}) weekFromLog(
   List<CompletedSession> history,
-  DateTime saturday,
-) {
+  DateTime saturday, {
+  Map<String, String> muscleOf = const {},
+}) {
   final end = saturday.add(const Duration(days: 7));
   final before = saturday.subtract(const Duration(days: 21));
   int done = 0;
   final thisWeek = <String, double>{};
   final earlier = <String, double>{};
+  final muscleFor = <String, String>{};
+  final setsOf = <String, int>{};
 
-  void collect(CompletedSession s, Map<String, double> into) {
+  void collect(CompletedSession s, Map<String, double> into, {bool count = false}) {
     for (final e in s.exercisesLog ?? const []) {
       if (e is! Map) continue;
       final name = e['name'];
       final sets = e['sets'];
       if (name is! String || sets is! List) continue;
+      final logged = e['muscleGroup'];
+      final muscle = muscleOf[name] ?? (logged is String ? logged : null);
+      if (muscle != null && muscle.isNotEmpty) muscleFor[name] = muscle;
       for (final st in sets) {
         if (st is! Map || st['skipped'] == true) continue;
+        if (count && muscle != null && muscle.isNotEmpty) {
+          setsOf[muscle] = (setsOf[muscle] ?? 0) + 1;
+        }
         final kg = double.tryParse('${st['kg']}') ?? 0;
         final reps = int.tryParse('${st['reps']}') ?? 0;
         if (kg <= 0 || reps <= 0) continue;
@@ -219,32 +318,58 @@ final weeklyReviewDueProvider = Provider<DateTime?>((ref) {
     if (t == null) continue;
     if (!t.isBefore(saturday) && t.isBefore(end)) {
       done++;
-      collect(s, thisWeek);
+      collect(s, thisWeek, count: true);
     } else if (!t.isBefore(before) && t.isBefore(saturday)) {
       collect(s, earlier);
     }
   }
 
-  int up = 0, down = 0, compared = 0;
-  for (final e in thisWeek.entries) {
-    final prev = earlier[e.key];
-    if (prev == null || prev <= 0) continue;
-    compared++;
-    final change = (e.value - prev) / prev;
-    if (change > 0.02) {
-      up++;
-    } else if (change < -0.03) {
-      down++;
-    }
-  }
-  final trend = compared == 0
+  String verdict(int up, int down, int compared) => compared == 0
       ? 'unknown'
       : up > down
           ? 'up'
           : down > up
               ? 'down'
               : 'flat';
-  return (done: done, trend: trend);
+
+  int up = 0, down = 0, compared = 0;
+  final perMuscle = <String, ({int up, int down, int compared})>{};
+  final stalled = <String, List<String>>{};
+  for (final e in thisWeek.entries) {
+    final prev = earlier[e.key];
+    if (prev == null || prev <= 0) continue;
+    compared++;
+    final change = (e.value - prev) / prev;
+    final isUp = change > 0.02;
+    final isDown = change < -0.03;
+    if (isUp) {
+      up++;
+    } else if (isDown) {
+      down++;
+    }
+    final m = muscleFor[e.key];
+    if (m == null) continue;
+    final c = perMuscle[m] ?? (up: 0, down: 0, compared: 0);
+    perMuscle[m] = (
+      up: c.up + (isUp ? 1 : 0),
+      down: c.down + (isDown ? 1 : 0),
+      compared: c.compared + 1,
+    );
+    if (!isUp && !isDown) (stalled[m] ??= []).add(e.key);
+  }
+
+  final muscles = <String, MuscleWeek>{
+    for (final m in setsOf.keys)
+      m: MuscleWeek(
+        trend: perMuscle[m] == null
+            ? 'unknown'
+            : verdict(perMuscle[m]!.up, perMuscle[m]!.down,
+                perMuscle[m]!.compared),
+        sets: setsOf[m]!,
+        stalled: stalled[m] ?? const [],
+      ),
+  };
+  return (done: done, trend: verdict(up, down, compared), muscles: muscles);
 }
 
 class WeeklyReviewRepository {
@@ -260,6 +385,7 @@ class WeeklyReviewRepository {
     required int sessionsDone,
     required int sessionsPlanned,
     required String trend,
+    Map<String, MuscleWeek> muscles = const {},
   }) {
     return _reviews(uid).doc(weekKeyOf(saturday)).set({
       'weekStart': weekKeyOf(saturday),
@@ -270,6 +396,7 @@ class WeeklyReviewRepository {
       'sessionsDone': sessionsDone,
       'sessionsPlanned': sessionsPlanned,
       'trend': trend,
+      'muscles': {for (final e in muscles.entries) e.key: e.value.toJson()},
       'fatigue': WeeklyReview.isFatigued(
         sleepBucket: sleepBucket,
         energy: energy,

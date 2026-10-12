@@ -9,6 +9,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/weekly_review_provider.dart';
+import 'plan_suggestions_panel.dart' show muscleLabel;
 import 'training_profile_form.dart';
 
 /// For the coach, on a player's training tab: their health-check answers
@@ -82,7 +83,14 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
     final review =
         ref.watch(playerLatestWeeklyReviewProvider(widget.playerId)).asData?.value;
     final health = (hs != null && hs.answered) ? hs : null;
-    if (health == null && review == null) return const SizedBox.shrink();
+    final signals = ref
+            .watch(playerTrainingSignalsProvider(widget.playerId))
+            .asData
+            ?.value ??
+        const <String, MuscleSignal>{};
+    if (health == null && review == null && signals.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       margin: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 0),
@@ -91,7 +99,7 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
         border: Border.all(
-          color: hs?.needsReview == true ? Ax.warn : Ax.line,
+          color: (hs?.needsReview ?? false) ? Ax.warn : Ax.line,
         ),
       ),
       child: Column(
@@ -104,6 +112,10 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
             SizedBox(height: 1.6.h),
           ],
           if (review != null) ..._review(review),
+          if (signals.isNotEmpty) ...[
+            SizedBox(height: 1.6.h),
+            ..._signals(signals),
+          ],
         ],
       ),
     );
@@ -112,7 +124,7 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
   List<Widget> _health(HealthScreen hs) {
     final yes = [
       for (final id in HealthScreen.questions)
-        if (hs.answers[id] == true) id,
+        if (hs.answers[id] ?? false) id,
     ];
     return [
       Row(
@@ -202,6 +214,63 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
             ),
           ),
       ],
+    ];
+  }
+
+  /// Muscles by status, the ones that need the coach first.
+  List<Widget> _signals(Map<String, MuscleSignal> signals) {
+    List<String> of(String status) => [
+          for (final e in signals.entries)
+            if (e.value.status == status) muscleLabel(e.key),
+        ];
+    final rows = [
+      (
+        of('strain'),
+        L.t('Down and tired — a lighter week suggested',
+            'أداء نازل مع تعب — مقترح أسبوع أخف'),
+        Ax.danger,
+      ),
+      (
+        of('plateau'),
+        L.t('Flat for two reviews — more volume or a swap suggested',
+            'ثابت بمراجعتين — مقترح حجم أكثر أو تبديل'),
+        Ax.warn,
+      ),
+      (
+        of('watch'),
+        L.t('One hard week — watching, no change',
+            'أسبوع صعب واحد — تحت المراقبة بدون تغيير'),
+        Ax.blueText,
+      ),
+      (of('progress'), L.t('Going up', 'بتتحسّن'), Ax.goodText),
+    ];
+    return [
+      Text(
+        L.t('Muscles this week', 'العضلات هالأسبوع'),
+        style: TextStyle(
+          fontSize: 14.5.sp,
+          fontWeight: FontWeight.w900,
+          color: Ax.ink,
+        ),
+      ),
+      SizedBox(height: 0.8.h),
+      for (final (names, label, color) in rows)
+        if (names.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(bottom: 0.6.h),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${names.join(_isAr ? '، ' : ', ')}: ',
+                    style: TextStyle(fontWeight: FontWeight.w900, color: color),
+                  ),
+                  TextSpan(text: label),
+                ],
+              ),
+              style: Ax.caption.copyWith(height: 1.45),
+            ),
+          ),
     ];
   }
 

@@ -13,6 +13,7 @@ import '../screens/super_admin_device_requests_screen.dart';
 import '../screens/super_admin_feedback_screen.dart';
 import '../screens/super_admin_sent_messages_screen.dart';
 import 'sa_content_screens.dart';
+import 'sa_exercise_review_screen.dart';
 import 'sa_gym_screen.dart';
 import 'sa_pro_requests_screen.dart';
 import 'sa_support_screens.dart';
@@ -748,6 +749,13 @@ Expanded(child: ListView(
                   subtitle: 'الأسماء بالعربي، الفيديوهات، أسماء البحث',
                   color: Ax.orangeText,
                   onTap: () => _push(context, const SaLibraryScreen()),
+                ),
+                SaTile(
+                  icon: Icons.verified_rounded,
+                  title: 'مراجعة التمارين (مدرب)',
+                  subtitle: 'وظيفة المفصل، المهارة، الهدف، البدائل، السلامة — المحرك بيستعمل المعتمد بس',
+                  color: Ax.goodText,
+                  onTap: () => _push(context, const SaExerciseReviewScreen()),
                 ),
               ]),
               const SaSectionTitle('المال والمتجر'),

@@ -19,6 +19,7 @@ import '../../models/routine_model.dart';
 import '../../providers/active_session_timer_provider.dart';
 import '../../providers/exercise_history_provider.dart';
 import '../../providers/exercise_media_provider.dart';
+import '../../providers/exercise_meta_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../utils/workout_labels.dart';
@@ -29,6 +30,8 @@ import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
+import '../widgets/plan_suggestions_panel.dart'
+    show muscleReliefProvider, relievedSets;
 import '../widgets/plate_calculator_sheet.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
@@ -64,6 +67,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// rating all follow what was actually done.
   late List<RoutineExercise> _exercises;
 
+  /// Exercises (by index) whose muscle is on an approved lighter week —
+  /// they start with about a third fewer sets (muscleReliefProvider).
+  final Set<int> _relieved = {};
+
   bool _isResting = false;
   int _restSeconds = 90;
   Timer? _restTimer;
@@ -98,6 +105,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void initState() {
     super.initState();
     _exercises = List.of(widget.routine.exercises);
+    _applyMuscleRelief();
     WidgetsBinding.instance.addObserver(this);
     // Never interrupt an active workout with a fullscreen ad.
     if (!widget.isViewOnly) {
@@ -2146,6 +2154,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ),
                       ),
                       const Spacer(),
+                      if (_relieved.contains(_currentExerciseIndex)) ...[
+                        _statChip(
+                          icon: Icons.spa_rounded,
+                          text: L.t('Lighter week', 'أسبوع أخف'),
+                          fg: Ax.warn,
+                          bg: Ax.warnBg,
+                        ),
+                        SizedBox(width: 1.8.w),
+                      ],
                       // The effort to aim for on every set of this exercise.
                       _statChip(
                         icon: Icons.battery_5_bar_rounded,
@@ -2178,6 +2195,38 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ],
                   ),
                 ),
+                // A coach-reviewed safety note for this exercise.
+                if (_safetyNote() case final note?) ...[
+                  SizedBox(height: 1.2.h),
+                  Container(
+                    margin: EdgeInsets.symmetric(horizontal: 1.5.w),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 3.w, vertical: 1.h),
+                    decoration: BoxDecoration(
+                      color: Ax.warnBg,
+                      borderRadius: BorderRadius.circular(3.w),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.shield_outlined,
+                            size: 15.sp, color: Ax.warn),
+                        SizedBox(width: 2.w),
+                        Expanded(
+                          child: Text(
+                            note,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Ax.inkSoft,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 SizedBox(height: 1.8.h),
 
                 Padding(
@@ -2924,6 +2973,46 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // countdown ring, the next set, ±15s / skip and a primary CTA. Navy so the
   // rest reads as its own moment — the same surface as the session hero —
   // instead of one more white card.
+  /// A muscle on an approved lighter week (a weekly-review suggestion the
+  /// coach or the player accepted) trains with about a third fewer sets
+  /// until it ends. Only here, at the start of a session: the plan itself
+  /// is not rewritten, so it is back to normal on its own afterwards.
+  void _applyMuscleRelief() {
+    if (widget.isViewOnly) return;
+    final relief = ref.read(muscleReliefProvider).value ?? const {};
+    if (relief.isEmpty) return;
+    final catalog =
+        ref.read(firebaseExerciseCatalogProvider).value ?? const {};
+    final muscleOf = <String, String>{
+      for (final e in catalog.entries)
+        for (final ex in e.value) ex.name: e.key,
+    };
+    for (int i = 0; i < _exercises.length; i++) {
+      final ex = _exercises[i];
+      final muscle = muscleOf[ex.name] ?? ex.muscleGroup ?? '';
+      if (!relief.containsKey(muscle)) continue;
+      final fewer = relievedSets(ex.sets);
+      if (fewer >= ex.sets) continue;
+      _exercises[i] = ex.copyWith(sets: fewer);
+      _relieved.add(i);
+    }
+  }
+
+  /// The coach-reviewed safety note for the exercise on screen, if any.
+  String? _safetyNote() {
+    if (_currentExerciseIndex < 0 ||
+        _currentExerciseIndex >= _exercises.length) {
+      return null;
+    }
+    final m = ref
+        .read(reviewedExerciseMetaProvider)
+        .value?[_exercises[_currentExerciseIndex].name];
+    if (m == null) return null;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final t = (isAr ? m.safetyAr : m.safetyEn).trim();
+    return t.isEmpty ? null : t;
+  }
+
   // ── Reps in reserve ────────────────────────────────────────────────────────
 
   /// The level's own target, for a plan that carries none (a coach's
@@ -2932,11 +3021,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       ref.read(splitSetupDataProvider).value?.experienceLevel ?? 'beginner';
 
   /// Reps to leave in reserve on exercise [i]'s sets: the plan's target, or
-  /// the level's default for a multi-joint lift.
+  /// the level's and goal's default for a multi-joint lift.
   int _targetRir(int i) {
     if (i < 0 || i >= _exercises.length) return 2;
     return _exercises[i].targetRir ??
-        WorkoutPlanEngine.targetRirFor(_level, isolation: false);
+        WorkoutPlanEngine.targetRirFor(
+          _level,
+          isolation: false,
+          goal: ref.read(trainingProfileProvider).normalizedGoal,
+        );
   }
 
   /// What goes in the log: 0–4, or null for "not answered" / "not sure".

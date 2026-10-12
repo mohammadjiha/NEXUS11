@@ -11,6 +11,9 @@ import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
+import '../../smart_workout/providers/exercise_meta_provider.dart';
+import '../../smart_workout/providers/weekly_review_provider.dart'
+    show playerLatestWeeklyReviewProvider;
 import '../../smart_workout/providers/workout_history_provider.dart';
 import '../../smart_workout/services/workout_plan_engine.dart';
 
@@ -133,10 +136,10 @@ final playerTrainingProfileProvider =
   // The same seed the player's app uses — including their "rebuild my plan"
   // count. With the id alone, a player who had rebuilt their plan saw one
   // set of exercises and their coach another.
-  final variant =
-      ref.watch(playerSplitSetupProvider(playerId)).value?.planVariant ?? 0;
+  final setup = ref.watch(playerSplitSetupProvider(playerId)).value;
+  final variant = setup?.planVariant ?? 0;
   final seed = playerId.hashCode ^ (variant * 0x9E3779B9);
-  return metrics != null
+  final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
           seed: seed,
           history: history,
@@ -151,6 +154,26 @@ final playerTrainingProfileProvider =
           avoidPatterns: prefs.avoidPatterns(now),
           avoidTokens: prefs.avoidTokens(now),
           last: last);
+  // The rest of what the player's own app adds (trainingProfileProvider):
+  // where they train and with what, what they like, short recovery, and the
+  // coach-reviewed exercise facts — so the coach sees the same plan.
+  final review = ref.watch(playerLatestWeeklyReviewProvider(playerId)).value;
+  final reviewAt = review?.createdAt;
+  final tired = review != null &&
+      review.fatigue &&
+      reviewAt != null &&
+      now.difference(reviewAt) < const Duration(days: 8);
+  return base
+      .withTraining(
+        place: setup?.trainingPlace ?? 'gym',
+        homeEquipment: {...?setup?.homeEquipment},
+        preferred: {
+          for (final n in setup?.preferredExercises ?? const <String>[])
+            n.toLowerCase(),
+        },
+        lowRecovery: (setup?.sleepsShort ?? false) || tired,
+      )
+      .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
 });
 
 // Helper: Player Base + Modified Routines — real-time stream

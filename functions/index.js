@@ -4751,13 +4751,229 @@ exports.onPlanSuggestionDecided = functions.firestore
           ? `${after.exercise}: ${p.sets} جولات`
           : after.kind === "reps_down"
             ? `${after.exercise}: ${p.reps} تكرار`
-            : after.exercise;
+            : after.kind === "muscle_lighten"
+              ? `${MUSCLE_AR[after.muscle] || after.exercise}: أسبوع أخف`
+              : after.kind === "muscle_volume_up"
+                ? `${MUSCLE_AR[after.muscle] || after.exercise}: جولة زيادة`
+                : after.kind === "muscle_swap"
+                  ? `${MUSCLE_AR[after.muscle] || after.exercise}: تبديل تمرين مساعد`
+                  : after.exercise;
       await userRef.collection("notifications").add({
         title: "🏋️ مدربك عدّل خطتك",
         body: `حسب أدائك بآخر الجلسات — ${detail}`,
         type: "plan_update", route: "/dashboard", read: false,
         senderId: after.decidedBy || uid,
         createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return null;
+  });
+
+// ─── Adaptive coaching: muscle-level rules (weekly review) ───────────────────
+//
+// The per-exercise suggestions above look at one lift at a time. This looks
+// at each MUSCLE across the player's weekly reviews, where the app has
+// written, per muscle, the week's working sets and whether its lifts went
+// up, held or slipped (weekly_review_provider.dart: weekFromLog).
+//
+// THE RULES (latest review = this week, previous = the one before, ≤ 3 weeks)
+//  • strain  — performance down AND a hard week (fatigue, or that area very
+//              sore). → a lighter week for that muscle: about a third fewer
+//              sets on its exercises for 7 days, then back to normal.
+//  • plateau — performance flat in BOTH reviews, and both weeks well kept
+//              (≥ 80% of planned sessions, 6 h+ sleep, not a hard week).
+//              → below the top of the level's useful weekly range: +1 set on
+//              the muscle's first exercise each day it is trained; at the top
+//              already: swap one of its assistance exercises.
+//  • watch   — one bad week (down, or tired / very sore): no change, just
+//              marked so the coach sees it.
+// Like the rest of the adaptive coaching, nothing changes by itself: each
+// suggestion waits for the coach (coach plan) or the player (own plan).
+// One suggestion per muscle; 14 days after a decision before a new one; at
+// most 2 per review.
+
+const MUSCLE_AREA = {
+  Chest: "chest", Back: "back", Traps: "back", Shoulders: "shoulders",
+  Legs: "legs", Biceps: "arms", Triceps: "arms", Forearms: "arms",
+};
+const MUSCLE_AR = {
+  Chest: "الصدر", Back: "الظهر", Traps: "الترابيس", Shoulders: "الأكتاف",
+  Legs: "الأرجل", Biceps: "البايسبس", Triceps: "الترايسبس", Forearms: "الساعد", Abs: "البطن",
+};
+
+function _weeklySetRange(level) {
+  const l = String(level || "").toLowerCase();
+  if (l.includes("adv") || l.includes("متقدم")) return { low: 12, high: 22 };
+  if (l.includes("inter") || l.includes("متوسط")) return { low: 10, high: 20 };
+  return { low: 6, high: 12 };
+}
+
+function _reviewKeptWell(r) {
+  const planned = Number(r.sessionsPlanned) || 0;
+  const done = Number(r.sessionsDone) || 0;
+  const adherent = planned > 0 ? done / planned >= 0.8 : done >= 2;
+  return adherent && Number(r.sleepBucket) >= 1 && r.fatigue !== true;
+}
+
+/// Each muscle's status from the latest review [r0] and the one before [r1]
+/// (or null). Pure, so it can be checked on its own.
+function _muscleStatuses(r0, r1, level) {
+  const range = _weeklySetRange(level);
+  const out = {};
+  const muscles = (r0 && typeof r0.muscles === "object" && r0.muscles) || {};
+  for (const [m, v] of Object.entries(muscles)) {
+    if (!v || typeof v !== "object") continue;
+    const sets = Number(v.sets) || 0;
+    if (sets <= 0) continue;
+    const t0 = String(v.trend || "unknown");
+    const prev = r1 && r1.muscles && r1.muscles[m];
+    const t1 = prev ? String(prev.trend || "unknown") : "unknown";
+    const area = MUSCLE_AREA[m];
+    const sore = area && r0.soreness ? Number(r0.soreness[area]) || 0 : 0;
+    const strained = r0.fatigue === true || sore >= 2;
+    let status;
+    let action = null;
+    if (t0 === "down" && strained) {
+      status = "strain";
+      action = "muscle_lighten";
+    } else if (t0 === "flat" && t1 === "flat" && r1 &&
+        _reviewKeptWell(r0) && _reviewKeptWell(r1)) {
+      status = "plateau";
+      action = sets < range.high ? "muscle_volume_up" : "muscle_swap";
+    } else if (t0 === "down" || strained) {
+      status = "watch";
+    } else if (t0 === "up") {
+      status = "progress";
+    } else {
+      status = "steady";
+    }
+    out[m] = {
+      status, action, trend: t0, prevTrend: t1, sets,
+      stalled: Array.isArray(v.stalled) ? v.stalled.filter((x) => typeof x === "string").slice(0, 4) : [],
+    };
+  }
+  return out;
+}
+
+function _muscleSuggestion(m, st) {
+  const ar = MUSCLE_AR[m] || m;
+  if (st.action === "muscle_lighten") {
+    return {
+      kind: "muscle_lighten",
+      proposed: { muscle: m, factor: 0.67, days: 7 },
+      reasonAr: `أداء ${ar} نزل هالأسبوع مع تعب عالي. أسبوع أخف لهالعضلة (جولات أقل بالثلث تقريباً لمدة 7 أيام) بيخلّيها تتعافى، وبعدها بترجع الخطة متل ما هي.`,
+      reasonEn: `${m} performance dropped this week along with high fatigue. A lighter week for it (about a third fewer sets for 7 days) lets it recover; then the plan goes back to normal.`,
+    };
+  }
+  if (st.action === "muscle_volume_up") {
+    return {
+      kind: "muscle_volume_up",
+      proposed: { muscle: m, addSets: 1 },
+      reasonAr: `${ar} ثابت بآخر مراجعتين مع إنك ملتزم ونومك منيح (${st.sets} جولة بالأسبوع). زيادة صغيرة: جولة زيادة على أول تمرين لـ${ar} بكل يوم بتتمرّنها فيه.`,
+      reasonEn: `${m} has held flat for two reviews while you trained consistently and slept well (${st.sets} sets a week). A small step up: one more set on its first exercise each day it is trained.`,
+    };
+  }
+  return {
+    kind: "muscle_swap",
+    proposed: { muscle: m, stalled: st.stalled },
+    reasonAr: `${ar} ثابت بآخر مراجعتين، وحجمه الأسبوعي (${st.sets} جولة) واصل لأعلى النطاق المفيد لمستواك. بدل ما نزيد جولات: نبدّل تمرين مساعد بتمرين قريب منه، والتمرين الأساسي بيضل متل ما هو.`,
+    reasonEn: `${m} has held flat for two reviews and its weekly volume (${st.sets} sets) is already at the top of the useful range for your level. Instead of more sets: swap an assistance exercise for a close alternative; the main lift stays.`,
+  };
+}
+
+exports.onWeeklyReviewWritten = functions.firestore
+  .document("users/{uid}/weeklyReviews/{weekId}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return null;
+    const { uid } = context.params;
+    const db = getFirestore();
+    const userRef = db.collection("users").doc(uid);
+
+    const [userSnap, prefsSnap, setupSnap, reviewsSnap] = await Promise.all([
+      userRef.get(),
+      userRef.collection("appData").doc("plan_prefs").get(),
+      userRef.collection("appData").doc("split_setup").get(),
+      userRef.collection("weeklyReviews").orderBy("weekStart", "desc").limit(2).get(),
+    ]);
+    const user = userSnap.data() || {};
+    if (reviewsSnap.empty) return null;
+    const r0 = reviewsSnap.docs[0].data();
+    let r1 = reviewsSnap.docs[1] ? reviewsSnap.docs[1].data() : null;
+    // The one before only counts if it is within three weeks.
+    if (r1) {
+      const gap = Date.parse(r0.weekStart) - Date.parse(r1.weekStart);
+      if (!(gap > 0 && gap <= 21 * 86400000)) r1 = null;
+    }
+    const level = ((setupSnap.data() || {}).setupData || {}).experienceLevel || "";
+    const statuses = _muscleStatuses(r0, r1, level);
+
+    // What the coach (and the player) can see: every muscle's status.
+    await userRef.collection("trainingSignals").doc("latest").set({
+      weekStart: r0.weekStart || context.params.weekId,
+      muscles: statuses,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const coachUid = user.assignedCoachUid || null;
+    const prefs = prefsSnap.data() || {};
+    const target = prefs.source === "coach" && coachUid ? "coach" : "self";
+
+    // Strain first (it protects), then plateaus with the most sets.
+    const candidates = Object.entries(statuses)
+      .filter(([, st]) => st.action)
+      .sort((a, b) => {
+        const pa = a[1].action === "muscle_lighten" ? 0 : 1;
+        const pb = b[1].action === "muscle_lighten" ? 0 : 1;
+        return pa - pb || b[1].sets - a[1].sets;
+      });
+    if (candidates.length === 0) return null;
+
+    const sugCol = userRef.collection("planSuggestions");
+    const cooldownMs = 14 * 86400000;
+    let written = 0;
+    for (const [m, st] of candidates) {
+      if (written >= 2) break;
+      const ref = sugCol.doc(`muscle_${_exerciseSlug(m)}`);
+      const prev = (await ref.get()).data();
+      const decidedAt = prev?.decidedAt?.toDate?.()?.getTime?.() || 0;
+      if (prev && prev.status !== "pending" && Date.now() - decidedAt < cooldownMs) continue;
+      const sug = _muscleSuggestion(m, st);
+      await ref.set({
+        ...sug,
+        exercise: m,
+        muscle: m,
+        current: null,
+        routineId: null,
+        routineName: "",
+        target,
+        status: "pending",
+        reviewWeek: r0.weekStart || context.params.weekId,
+        createdAt: FieldValue.serverTimestamp(),
+        decidedAt: null,
+        decidedBy: null,
+      });
+      written++;
+    }
+    if (written === 0) return null;
+
+    const pendingCount = (await sugCol.where("status", "==", "pending").count().get()).data().count;
+    await userRef.update({ pendingPlanSuggestions: pendingCount });
+
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "لاعب";
+    if (target === "coach") {
+      await db.collection("users").doc(coachUid).collection("notifications").add({
+        title: "💡 اقتراح من المراجعة الأسبوعية",
+        body: `${name}: ${written} اقتراح على مستوى العضلة حسب مراجعته الأسبوعية. راجعها ووافق أو ارفض.`,
+        type: "plan_suggestion", route: "/coach_dashboard",
+        playerId: uid, read: false, senderId: uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    } else {
+      await userRef.collection("notifications").add({
+        title: "💡 من مراجعتك الأسبوعية",
+        body: `عندك ${written} اقتراح لتعديل خطتك حسب أسبوعك. راجعها بصفحة التمرين.`,
+        type: "plan_suggestion", route: "/dashboard", read: false,
+        senderId: uid, createdAt: FieldValue.serverTimestamp(),
       });
     }
     return null;

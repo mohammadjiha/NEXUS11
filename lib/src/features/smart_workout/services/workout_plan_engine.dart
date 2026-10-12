@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../gym/data/exercises_repository.dart';
 import '../../gym/models/exercise_model.dart';
 import '../../profile/providers/body_metrics_provider.dart';
+import '../models/exercise_meta.dart';
 import '../models/routine_model.dart';
 import '../providers/split_setup_provider.dart';
 
@@ -72,6 +73,12 @@ class TrainingProfile {
   /// kept in reserve, until it recovers.
   final bool lowRecovery;
 
+  /// Coach-reviewed facts per exercise, by library name (reviewed entries
+  /// only — exercise_meta_provider). Where an exercise has one, it decides
+  /// the home/gym question, the skill gate, its fit for the goal and its
+  /// first substitutes; everything else keeps the engine's own rules.
+  final Map<String, ExerciseMeta> meta;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -90,6 +97,7 @@ class TrainingProfile {
     this.homeEquipment = const {},
     this.preferred = const {},
     this.lowRecovery = false,
+    this.meta = const {},
   });
 
   static const TrainingProfile none = TrainingProfile();
@@ -120,6 +128,29 @@ class TrainingProfile {
         homeEquipment: homeEquipment,
         preferred: preferred,
         lowRecovery: lowRecovery,
+        meta: meta,
+      );
+
+  /// This profile with the coach-reviewed exercise facts.
+  TrainingProfile withMeta(Map<String, ExerciseMeta> meta) => TrainingProfile(
+        goal: goal,
+        bodyFat: bodyFat,
+        bmi: bmi,
+        gender: gender,
+        age: age,
+        muscleMass: muscleMass,
+        weight: weight,
+        seed: seed,
+        history: history,
+        excluded: excluded,
+        avoidPatterns: avoidPatterns,
+        avoidTokens: avoidTokens,
+        last: last,
+        place: place,
+        homeEquipment: homeEquipment,
+        preferred: preferred,
+        lowRecovery: lowRecovery,
+        meta: meta,
       );
 
   /// Whether [e] may be put in this player's plan as far as their own
@@ -134,6 +165,10 @@ class TrainingProfile {
     if (place != 'home') return true;
     bool has(String k) => homeEquipment.contains(k);
     final eq = e.equipmentRequired.trim().toLowerCase();
+    // A coach has said whether it can be done at home: that answer replaces
+    // the name rules below; the kit (bench, bar, implement) is still checked.
+    final reviewed = meta[e.name];
+    if (reviewed != null && !reviewed.places.contains('home')) return false;
     final n = ' ${e.name.toLowerCase()} ';
     final needsBench = eq == 'bench' ||
         n.contains('bench') ||
@@ -149,8 +184,13 @@ class TrainingProfile {
         n.contains('chinup') ||
         n.contains('hanging');
     if (needsBar && !has('pullup_bar')) return false;
-    // Dips need parallel bars nobody lists as home kit.
-    if (n.contains(' dip')) return false;
+    // Dips need parallel bars nobody lists as home kit (unless a coach has
+    // marked a version as doable at home — on a bench, say).
+    if (reviewed == null && n.contains(' dip')) return false;
+    return _homeKitHas(eq, has);
+  }
+
+  static bool _homeKitHas(String eq, bool Function(String) has) {
     switch (eq) {
       case 'bodyweight':
       case 'none':
@@ -1145,6 +1185,52 @@ class WorkoutPlanEngine {
     ' jump', 'snatch grip', 'snatch-grip',
   ];
 
+  /// The skill gates for [level]. With a coach's review ([m]) its skill and
+  /// balance ratings replace the name-based rules: beginners get skill 1, or
+  /// skill 2 that isn't also unstable; intermediates up to skill 2;
+  /// advanced everything. Beginners still never get equipment they can't
+  /// use yet or the bodyweight lifts they can't do a set of (pull ups, dips)
+  /// — that is strength, not skill.
+  static bool _passesLevelGates(
+    ExerciseModel e,
+    String level,
+    ExerciseMeta? m,
+  ) {
+    if (m == null) {
+      return _passesBeginnerGate(e, level) && _passesNonAdvancedGate(e, level);
+    }
+    switch (normalizeLevel(level)) {
+      case 'advanced':
+        return true;
+      case 'intermediate':
+        return m.skill <= 2;
+    }
+    if (_beginnerBlockedEquipment
+        .contains(e.equipmentRequired.trim().toLowerCase())) {
+      return false;
+    }
+    final n = ' ${e.name.toLowerCase()} ';
+    if (!n.contains('assisted') && _beginnerBodyweightBlocks.any(n.contains)) {
+      return false;
+    }
+    return m.skill == 1 || (m.skill == 2 && m.stability <= 2);
+  }
+
+  /// A coach's rating of [m] for the player's [goal], as a score: a strong
+  /// choice moves up, "not suited" drops far enough that it is only taken
+  /// when nothing else is left. Unreviewed: 0 (the engine's own score).
+  static double _reviewedGoalFit(ExerciseMeta? m, String goal) {
+    if (m == null) return 0;
+    final key = goal == 'fat_loss' ? 'fat_loss' : 'muscle_gain';
+    final fit = m.goalFit[key];
+    if (fit == null) return 0;
+    return switch (fit) {
+      0 => -3.0,
+      2 => 0.8,
+      _ => 0.0,
+    };
+  }
+
   static bool _passesNonAdvancedGate(ExerciseModel e, String level) {
     if (normalizeLevel(level) == 'advanced') return true;
     final n = ' ${e.name.toLowerCase()} ';
@@ -1288,8 +1374,7 @@ class WorkoutPlanEngine {
             !_auxiliaryTypes.contains(e.exerciseType.trim().toLowerCase()))
         .where((e) => !_isAvoidTier(e))
         .where((e) => _passesSafetyGate(e, level))
-        .where((e) => _passesBeginnerGate(e, level))
-        .where((e) => _passesNonAdvancedGate(e, level))
+        .where((e) => _passesLevelGates(e, level, avoid.meta[e.name]))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .where(avoid.allows)
@@ -1301,7 +1386,8 @@ class WorkoutPlanEngine {
             (rnd == null ? 0.0 : rnd.nextDouble() * 1.5) +
             // An exercise the player likes moves up — enough to beat a
             // similar one, not enough to beat a clearly better one.
-            (avoid.preferred.contains(e.name.toLowerCase()) ? 1.5 : 0.0),
+            (avoid.preferred.contains(e.name.toLowerCase()) ? 1.5 : 0.0) +
+            _reviewedGoalFit(avoid.meta[e.name], goal),
     };
     filtered.sort((a, b) => scored[b]!.compareTo(scored[a]!));
     return filtered;
@@ -1485,17 +1571,32 @@ class WorkoutPlanEngine {
   /// of how many reps are left is also more reliable. Nothing is programmed
   /// to failure: going to failure on every set is not better for growth than
   /// stopping close to it, and the fatigue costs the rest of the session.
+  ///
+  /// The goal ([TrainingProfile.normalizedGoal]) moves it:
+  ///   muscle_gain, recomp  the table above — close enough to grow;
+  ///   fat_loss             one more on multi-joint lifts: in a calorie
+  ///                        deficit recovery is short, and the big lifts are
+  ///                        there to keep the muscle, which they do without
+  ///                        grinding (isolation stays as it is);
+  ///   maintain             one more on everything: holding what you have
+  ///                        doesn't need sets that close to the limit.
   /// Short recovery (see [TrainingProfile.lowRecovery]) keeps one more.
   static int targetRirFor(
     String level, {
     required bool isolation,
+    String goal = 'recomp',
     bool lowRecovery = false,
   }) {
     final base = switch (normalizeLevel(level)) {
       'advanced' || 'intermediate' => isolation ? 1 : 2,
       _ => isolation ? 2 : 3,
     };
-    return (base + (lowRecovery ? 1 : 0)).clamp(1, 4);
+    final forGoal = switch (goal) {
+      'fat_loss' => isolation ? 0 : 1,
+      'maintain' => 1,
+      _ => 0,
+    };
+    return (base + forGoal + (lowRecovery ? 1 : 0)).clamp(1, 4);
   }
 
   static RoutineExercise _toRoutineExercise(
@@ -1520,7 +1621,9 @@ class WorkoutPlanEngine {
       weight: _progressiveWeight(ex, history, focal,
           level: level, profile: profile),
       targetRir: targetRirFor(level,
-          isolation: isolation, lowRecovery: profile.lowRecovery),
+          isolation: isolation,
+          goal: goal,
+          lowRecovery: profile.lowRecovery),
     );
   }
 
@@ -1599,7 +1702,9 @@ class WorkoutPlanEngine {
         .where((e) => allowed.contains(_normalizeExpLevel(e.experienceLevel)))
         .where((e) => !_isAvoidTier(e))
         .where((e) => _passesSafetyGate(e, level))
-        .where((e) => _passesBeginnerGate(e, level))
+        // A reviewed exercise is gated by its review further down.
+        .where((e) =>
+            avoid.meta.containsKey(e.name) || _passesBeginnerGate(e, level))
         .where((e) =>
             _passesPhysicalSafetyGate(e, highAdiposity: highAdiposity, age: age))
         .where(avoid.allows)
@@ -1611,13 +1716,14 @@ class WorkoutPlanEngine {
     final strength = filtered
         .where((e) =>
             !_auxiliaryTypes.contains(e.exerciseType.trim().toLowerCase()))
-        .where((e) => _passesNonAdvancedGate(e, level))
+        .where((e) => _passesLevelGates(e, level, avoid.meta[e.name]))
         .toList();
     final rnd = seed != 0 ? Random(seed) : null;
     final scored = <ExerciseModel, double>{
       for (final e in strength)
         e: scoreExercise(e, level: level, goal: goal) +
-            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5),
+            (rnd == null ? 0.0 : rnd.nextDouble() * 1.5) +
+            _reviewedGoalFit(avoid.meta[e.name], goal),
     };
     strength.sort((a, b) => scored[b]!.compareTo(scored[a]!));
     return strength;
@@ -2302,7 +2408,19 @@ class WorkoutPlanEngine {
     // best-scored eligible exercise of the muscle.
     final targetPattern = movementPatternOf(exerciseName);
     ExerciseModel? pick;
+    // A coach's own list of substitutes comes first.
+    for (final alt in profile.meta[exerciseName]?.alternatives ??
+        const <String>[]) {
+      for (final e in pool) {
+        if (e.name == alt && eligible(e)) {
+          pick = e;
+          break;
+        }
+      }
+      if (pick != null) break;
+    }
     for (final e in pool) {
+      if (pick != null) break;
       if (eligible(e) && movementPatternOf(e.name) == targetPattern) {
         pick = e;
         break;

@@ -14,6 +14,7 @@ import '../services/gemini_workout_service.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
+import 'exercise_meta_provider.dart';
 import 'weekly_review_provider.dart';
 import 'routines_provider.dart';
 
@@ -806,7 +807,7 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     // Short sleep, or a hard week in the latest weekly review.
     lowRecovery: (setup?.sleepsShort ?? false) ||
         ref.watch(recentFatigueProvider),
-  );
+  ).withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
 });
 
 /// A cached AI-generated plan tied to the exact setup that produced it. When

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,10 +11,13 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
+import '../../../coach/providers/coach_monitoring_provider.dart'
+    show playerSplitSetupProvider, playerTrainingProfileProvider;
 import '../../models/routine_model.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/workout_plan_engine.dart';
 
 /// One suggestion written by the server (onWorkoutFeedback).
 class PlanSuggestion {
@@ -26,12 +31,24 @@ class PlanSuggestion {
     required this.reasonEn,
     this.current,
     this.proposed,
+    this.muscle = '',
+    this.decidedAt,
   });
 
   final String id;
 
-  /// weight_up · weight_down · volume_up · reps_down · deload · pain
+  /// Per exercise (onWorkoutFeedback): weight_up · weight_down · volume_up ·
+  /// reps_down · deload · pain.
+  /// Per muscle (onWeeklyReviewWritten): muscle_volume_up · muscle_swap ·
+  /// muscle_lighten — [exercise] then holds the muscle.
   final String kind;
+
+  /// The catalog muscle of a per-muscle suggestion ('' otherwise).
+  final String muscle;
+
+  final DateTime? decidedAt;
+
+  bool get isMuscle => kind.startsWith('muscle_');
   final String exercise;
   final String? routineId;
 
@@ -56,9 +73,60 @@ class PlanSuggestion {
       reasonEn: m['reasonEn'] as String? ?? '',
       current: (m['current'] as Map?)?.cast<String, dynamic>(),
       proposed: (m['proposed'] as Map?)?.cast<String, dynamic>(),
+      muscle: m['muscle'] as String? ?? '',
+      decidedAt: m['decidedAt'] is Timestamp
+          ? (m['decidedAt'] as Timestamp).toDate()
+          : null,
     );
   }
 }
+
+/// A catalog muscle's name in the reader's language.
+String muscleLabel(String muscle) => switch (muscle) {
+      'Chest' => L.t('Chest', 'الصدر'),
+      'Back' => L.t('Back', 'الظهر'),
+      'Shoulders' => L.t('Shoulders', 'الأكتاف'),
+      'Legs' => L.t('Legs', 'الأرجل'),
+      'Biceps' => L.t('Biceps', 'البايسبس'),
+      'Triceps' => L.t('Triceps', 'الترايسبس'),
+      'Traps' => L.t('Traps', 'الترابيس'),
+      'Forearms' => L.t('Forearms', 'الساعد'),
+      'Abs' => L.t('Abs', 'البطن'),
+      _ => muscle,
+    };
+
+/// Muscles on a lighter week right now: an approved "lighter week" for that
+/// muscle (muscle_lighten), for [days] from the decision. The session takes
+/// about a third of the sets off their exercises until then.
+final muscleReliefProvider = StreamProvider<Map<String, DateTime>>((ref) {
+  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  if (uid == null) return Stream.value(const {});
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('planSuggestions')
+      .where('kind', isEqualTo: 'muscle_lighten')
+      .where('status', isEqualTo: 'approved')
+      .snapshots()
+      .map((q) {
+        final now = DateTime.now();
+        final out = <String, DateTime>{};
+        for (final d in q.docs) {
+          final s = PlanSuggestion.fromDoc(d);
+          final at = s.decidedAt;
+          if (s.muscle.isEmpty || at == null) continue;
+          final days = (s.proposed?['days'] as num?)?.toInt() ?? 7;
+          final until = at.add(Duration(days: days));
+          if (until.isAfter(now)) out[s.muscle] = until;
+        }
+        return out;
+      })
+      .handleError((Object _) {});
+});
+
+/// [sets] on a muscle's lighter week: about a third fewer, never under 2
+/// (or under what there was).
+int relievedSets(int sets) => sets <= 2 ? sets : max(2, (sets * 0.67).round());
 
 /// A player's suggestions still waiting for a decision.
 final pendingPlanSuggestionsProvider = StreamProvider.autoDispose
@@ -201,6 +269,15 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
       case 'pain':
         return (L.t('Pain reported', 'ألم'), Ax.danger, Ax.dangerBg,
             Icons.healing_rounded);
+      case 'muscle_volume_up':
+        return (L.t('A bit more volume', 'حجم أكثر شوي'), Ax.goodText,
+            Ax.goodBg, Icons.add_circle_outline_rounded);
+      case 'muscle_swap':
+        return (L.t('Swap an exercise', 'تبديل تمرين'), Ax.blueText, Ax.blueBg,
+            Icons.swap_horiz_rounded);
+      case 'muscle_lighten':
+        return (L.t('Lighter week', 'أسبوع أخف'), Ax.warn, Ax.warnBg,
+            Icons.spa_rounded);
       default:
         return (s.kind, Ax.inkSoft, Ax.fill, Icons.tune_rounded);
     }
@@ -293,6 +370,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
 
   Future<void> _approve() async {
     if (_busy) return;
+    if (s.isMuscle) return _approveMuscle();
     setState(() => _busy = true);
     try {
       if (!s.isPain) {
@@ -313,6 +391,193 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
         AppSnackbar.success(
           context,
           L.t('Plan updated ✅', 'تم تعديل الخطة ✅'),
+        );
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  // ── Per-muscle suggestions ──────────────────────────────────────────────
+
+  /// The plan's routines as they are saved (not the lighter-week view), with
+  /// what saves each one back: the coach's days for the coach, the player's
+  /// own plan otherwise.
+  List<(RoutineModel, String?)> _planRoutines() {
+    if (widget.coachView) {
+      final plan = ref.read(playerCoachPlanProvider(widget.playerId)).value;
+      if (plan == null) return const [];
+      return [for (final e in plan.days.entries) (e.value, e.key)];
+    }
+    final result = ref.read(workoutPlanResultProvider);
+    final mods = ref.read(routineModificationsProvider).value ?? const {};
+    final ids = <String>{
+      for (final d in result.days)
+        if (!d.isRest && d.assignedRoutineId != null) d.assignedRoutineId!,
+    };
+    return [
+      for (final id in ids)
+        if ((mods[id] ?? result.routines[id]) != null)
+          (mods[id] ?? result.routines[id]!, null),
+    ];
+  }
+
+  Map<String, String> _muscleOf() {
+    final catalog =
+        ref.read(firebaseExerciseCatalogProvider).value ?? const {};
+    return {
+      for (final e in catalog.entries)
+        for (final ex in e.value) ex.name: e.key,
+    };
+  }
+
+  bool _isOfMuscle(RoutineExercise e, Map<String, String> muscleOf) =>
+      (muscleOf[e.name] ?? e.muscleGroup ?? '').toLowerCase() ==
+      s.muscle.toLowerCase();
+
+  /// +1 set on the muscle's first exercise in every routine that trains it.
+  List<(RoutineModel, String?)> _withMoreVolume(
+    List<(RoutineModel, String?)> plan,
+    Map<String, String> muscleOf,
+  ) {
+    final add = (s.proposed?['addSets'] as num?)?.toInt() ?? 1;
+    final out = <(RoutineModel, String?)>[];
+    for (final (r, day) in plan) {
+      final i = r.exercises.indexWhere((e) => _isOfMuscle(e, muscleOf));
+      if (i == -1) continue;
+      final ex = [...r.exercises];
+      ex[i] = ex[i].copyWith(sets: min(5, ex[i].sets + add));
+      out.add((r.copyWith(exercises: ex), day));
+    }
+    return out;
+  }
+
+  /// One assistance exercise of the muscle swapped for a close alternative,
+  /// wherever it appears. The muscle's first (main) exercise in a routine is
+  /// never the one swapped; one that held flat this week is preferred.
+  (List<(RoutineModel, String?)>, String, String) _withSwap(
+    List<(RoutineModel, String?)> plan,
+    Map<String, String> muscleOf,
+  ) {
+    final mains = <String>{};
+    final assistance = <String>[];
+    for (final (r, _) in plan) {
+      var first = true;
+      for (final e in r.exercises) {
+        if (!_isOfMuscle(e, muscleOf)) continue;
+        if (first) {
+          mains.add(e.name);
+          first = false;
+        } else if (!assistance.contains(e.name)) {
+          assistance.add(e.name);
+        }
+      }
+    }
+    final stalled = [
+      for (final x in (s.proposed?['stalled'] as List?) ?? const [])
+        if (x is String) x,
+    ];
+    final candidates = [
+      for (final n in stalled)
+        if (assistance.contains(n) && !mains.contains(n)) n,
+      for (final n in assistance)
+        if (!mains.contains(n)) n,
+    ];
+    if (candidates.isEmpty) return (const [], '', '');
+    final target = candidates.first;
+
+    final catalog =
+        ref.read(firebaseExerciseCatalogProvider).value ?? const {};
+    final TrainingProfile profile;
+    final String level;
+    if (widget.coachView) {
+      profile = ref.read(playerTrainingProfileProvider(widget.playerId));
+      level = ref.read(playerSplitSetupProvider(widget.playerId)).value
+              ?.experienceLevel ??
+          'intermediate';
+    } else {
+      profile = ref.read(trainingProfileProvider);
+      level = ref.read(splitSetupDataProvider).value?.experienceLevel ??
+          'beginner';
+    }
+    final used = <String>{
+      for (final (r, _) in plan)
+        for (final e in r.exercises) e.name,
+    };
+    RoutineExercise? replacement;
+    final out = <(RoutineModel, String?)>[];
+    for (final (r, day) in plan) {
+      final i = r.exercises.indexWhere((e) => e.name == target);
+      if (i == -1) continue;
+      if (replacement == null) {
+        final swapped = WorkoutPlanEngine.replaceExercise(
+          routine: r,
+          exerciseName: target,
+          catalog: catalog,
+          experienceLevel: level,
+          profile: profile,
+          usedNames: used,
+        );
+        if (swapped == null) return (const [], target, '');
+        replacement = swapped.exercises[i];
+        out.add((swapped, day));
+      } else {
+        final old = r.exercises[i];
+        final ex = [...r.exercises];
+        ex[i] = replacement.copyWith(sets: old.sets, reps: old.reps);
+        out.add((r.copyWith(exercises: ex), day));
+      }
+    }
+    return (out, target, replacement?.name ?? '');
+  }
+
+  Future<void> _approveMuscle() async {
+    setState(() => _busy = true);
+    try {
+      Map<String, dynamic>? applied = s.proposed;
+      if (s.kind != 'muscle_lighten') {
+        final plan = _planRoutines();
+        final muscleOf = _muscleOf();
+        final List<(RoutineModel, String?)> changed;
+        if (s.kind == 'muscle_volume_up') {
+          changed = _withMoreVolume(plan, muscleOf);
+        } else {
+          final (routines, from, to) = _withSwap(plan, muscleOf);
+          changed = routines;
+          applied = {'muscle': s.muscle, 'swapped': from, 'with': to};
+        }
+        if (changed.isEmpty) {
+          if (mounted) {
+            AppSnackbar.error(
+              context,
+              s.kind == 'muscle_swap'
+                  ? L.t(
+                      'No assistance exercise for this muscle to swap in the plan.',
+                      'ما في تمرين مساعد لهالعضلة بالخطة نبدّله.')
+                  : L.t('This muscle isn\'t in the plan any more.',
+                      'هالعضلة مش موجودة بالخطة الحالية.'),
+            );
+          }
+          await _decide('rejected');
+          return;
+        }
+        if (widget.coachView && changed.any((c) => c.$2 == null)) {
+          throw StateError('coach day missing');
+        }
+        for (final (r, day) in changed) {
+          await _save(r, day);
+        }
+      }
+      await _decide('approved', applied: applied);
+      if (mounted) {
+        AppSnackbar.success(
+          context,
+          s.kind == 'muscle_lighten'
+              ? L.t('${muscleLabel(s.muscle)}: a lighter week starts now ✅',
+                  '${muscleLabel(s.muscle)}: بلّش أسبوع أخف ✅')
+              : L.t('Plan updated ✅', 'تم تعديل الخطة ✅'),
         );
       }
     } catch (e) {
@@ -411,7 +676,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
-                  s.exercise,
+                  s.isMuscle ? muscleLabel(s.muscle) : s.exercise,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -496,16 +761,20 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
                     _busy ? null : _approve,
                   ),
                 ),
-                SizedBox(width: 2.w),
-                Expanded(
-                  flex: 2,
-                  child: _button(
-                    L.t('Adjust', 'عدّل'),
-                    Ax.fill,
-                    Ax.ink,
-                    _busy ? null : _adjust,
+                // A per-muscle change touches several days at once — it is
+                // taken or left as a whole.
+                if (!s.isMuscle) ...[
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    flex: 2,
+                    child: _button(
+                      L.t('Adjust', 'عدّل'),
+                      Ax.fill,
+                      Ax.ink,
+                      _busy ? null : _adjust,
+                    ),
                   ),
-                ),
+                ],
                 SizedBox(width: 2.w),
                 Expanded(
                   flex: 2,
