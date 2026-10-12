@@ -398,6 +398,12 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
   late bool _active;
   bool _saving = false;
 
+  /// Paid extras ("garlic bread +1 JD, 180 kcal"). Edited here, kept on the
+  /// listing; the player ticks them on the dish screen and the server prices
+  /// them from this list, never from what the phone sends.
+  late List<ProductOption> _options;
+  static const _maxOptions = 12;
+
   /// "I checked calories, macros and allergens" — required to publish a draft,
   /// a dish waiting for review, or any dish whose ingredients just changed.
   bool _recipeConfirmed = false;
@@ -437,6 +443,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       text: (e?.dailyLimit ?? 0) > 0 ? '${e!.dailyLimit}' : '',
     );
     _kind = e?.kind ?? MealPlanKind.singleMeal;
+    _options = [...?e?.options];
     _bundleMeals = TextEditingController(
       text: (e?.bundleMeals ?? 0) > 0 ? '${e!.bundleMeals}' : '',
     );
@@ -599,6 +606,35 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     ),
                   ),
 
+                  _label(L.t('Paid extras (optional)', 'إضافات مدفوعة (اختياري)')),
+                  for (var i = 0; i < _options.length; i++) _optionRow(i),
+                  if (_options.length < _maxOptions)
+                    Pressable(
+                      onTap: () => _editOption(),
+                      child: Container(
+                        margin: EdgeInsets.only(bottom: NxSpace.sm),
+                        padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
+                        decoration: BoxDecoration(
+                          color: NxColor.inset,
+                          borderRadius: NxRadius.mdAll,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_rounded, size: NxIconSize.sm, color: NxColor.brandInk),
+                            SizedBox(width: NxSpace.xxs),
+                            Text(
+                              L.t('Add an extra', 'أضف إضافة'),
+                              style: NxType.body.copyWith(
+                                fontWeight: NxType.strong,
+                                color: NxColor.brandInk,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                   if (_kind == MealPlanKind.weekly) ...[
                     _label(L.t('Weekly bundle', 'باقة أسبوعية')),
                     _field(
@@ -757,6 +793,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           ? (int.tryParse(_bundleMeals.text.trim()) ?? 0).clamp(0, 14)
           : 0,
       bundleChoices: widget.existing?.bundleChoices ?? const [],
+      // Both were left out, and toMap() writes them: every edit — a new
+      // price, a typo — saved the dish with no photo and no extras.
+      images: widget.existing?.images ?? const [],
+      options: _options,
       createdAt: widget.existing?.createdAt,
       portion: _portion.text.trim(),
       category: _category.text.trim(),
@@ -1059,6 +1099,135 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     padding: EdgeInsets.only(top: NxSpace.xl, bottom: NxSpace.sm),
     child: Text(text, style: NxType.overline),
   );
+
+  // ── Paid extras ────────────────────────────────────────────────────────────
+
+  Widget _optionRow(int i) {
+    final o = _options[i];
+    final price = o.price > 0 ? '+${_num(o.price)} ${L.t('JD', 'د.أ')}' : L.t('free', 'مجاناً');
+    final kcal = o.calories > 0 ? ' · ${o.calories} ${L.t('kcal', 'سعرة')}' : '';
+    return Container(
+      margin: EdgeInsets.only(bottom: NxSpace.xs),
+      padding: EdgeInsetsDirectional.fromSTEB(NxSpace.sm, NxSpace.xs, NxSpace.xxs, NxSpace.xs),
+      decoration: BoxDecoration(
+        color: NxColor.inset,
+        borderRadius: NxRadius.mdAll,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(o.name, style: NxType.body.copyWith(fontWeight: NxType.strong)),
+                Text('$price$kcal', style: NxType.caption),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: L.t('Edit', 'تعديل'),
+            icon: Icon(Icons.edit_rounded, size: NxIconSize.sm, color: NxColor.muted),
+            onPressed: () => _editOption(i),
+          ),
+          IconButton(
+            tooltip: L.t('Remove', 'احذف'),
+            icon: Icon(Icons.close_rounded, size: NxIconSize.sm, color: NxColor.bad),
+            onPressed: () => setState(() => _options = [..._options]..removeAt(i)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Add ([index] null) or edit one extra. Names are unique per dish — the
+  /// cart tells two bowls apart by which extras they carry, by name.
+  Future<void> _editOption([int? index]) async {
+    final cur = index == null ? null : _options[index];
+    final name = TextEditingController(text: cur?.name ?? '');
+    final price = TextEditingController(text: cur == null ? '' : _num(cur.price));
+    final kcal = TextEditingController(
+      text: cur == null || cur.calories == 0 ? '' : '${cur.calories}',
+    );
+    String? error;
+    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
+    final result = await showDialog<ProductOption>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(
+            index == null ? L.t('New extra', 'إضافة جديدة') : L.t('Edit extra', 'تعديل الإضافة'),
+            style: NxType.title,
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NxTextField(controller: name, label: L.t('Name (e.g. garlic bread)', 'الاسم (مثلاً خبز بالثوم)')),
+                SizedBox(height: NxSpace.xs),
+                NxTextField(
+                  controller: price,
+                  label: L.t('Extra price (JD) — 0 = free', 'السعر الإضافي (د.أ) — ٠ = مجاناً'),
+                  keyboard: const TextInputType.numberWithOptions(decimal: true),
+                  formatters: digits,
+                ),
+                SizedBox(height: NxSpace.xs),
+                NxTextField(
+                  controller: kcal,
+                  label: L.t('Calories it adds', 'كم سعرة بيزيد'),
+                  keyboard: TextInputType.number,
+                  formatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+                if (error != null) ...[
+                  SizedBox(height: NxSpace.xs),
+                  Text(error!, style: NxType.caption.copyWith(color: NxColor.bad)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(L.t('Cancel', 'إلغاء')),
+            ),
+            TextButton(
+              onPressed: () {
+                final n = name.text.trim();
+                final pr = double.tryParse(price.text.trim()) ?? 0;
+                final kc = int.tryParse(kcal.text.trim()) ?? 0;
+                final taken = _options.asMap().entries.any(
+                  (e) => e.key != index && e.value.name.trim().toLowerCase() == n.toLowerCase(),
+                );
+                if (n.isEmpty) {
+                  setLocal(() => error = L.t('Name is required', 'الاسم مطلوب'));
+                } else if (taken) {
+                  setLocal(() => error = L.t('This dish already has an extra with that name',
+                      'في إضافة بنفس الاسم على هالصنف'));
+                } else if (pr < 0 || pr > 100) {
+                  setLocal(() => error = L.t('Check the price', 'راجع السعر'));
+                } else {
+                  Navigator.pop(ctx, ProductOption(name: n, price: pr, calories: kc.clamp(0, 5000)));
+                }
+              },
+              child: Text(L.t('Save', 'حفظ')),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    price.dispose();
+    kcal.dispose();
+    if (result == null || !mounted) return;
+    setState(() {
+      final next = [..._options];
+      if (index == null) {
+        next.add(result);
+      } else {
+        next[index] = result;
+      }
+      _options = next;
+    });
+  }
 
   Widget _field(
     TextEditingController c,

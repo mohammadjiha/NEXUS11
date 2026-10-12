@@ -9,6 +9,8 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../providers/meal_favorites_provider.dart';
+import '../widgets/meal_cart.dart';
 import '../widgets/vendor_avatar.dart';
 
 /// Everything known about one listing, and who is cooking it.
@@ -174,6 +176,14 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      actions: [
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: 3.w),
+          child: Center(
+            child: MealFavoriteHeart(productId: product.id, onImage: true),
+          ),
+        ),
+      ],
       leading: Padding(
         padding: EdgeInsets.all(2.w),
         child: GestureDetector(
@@ -946,7 +956,53 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       minimum: EdgeInsets.only(bottom: 1.2.h),
       child: Padding(
         padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 0.4.h),
-        child: GestureDetector(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // A single meal can wait in the cart for the rest of the order;
+            // a plan or a bundle is ordered on its own (see mealCartAccepts).
+            if (mealCartAccepts(product)) ...[
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  final added = await addToMealCart(
+                    context,
+                    ref,
+                    vendor: vendor,
+                    product: product,
+                    options: _chosen,
+                    note: _note.text.trim(),
+                  );
+                  if (added && context.mounted) Navigator.of(context).maybePop();
+                },
+                child: Container(
+                  height: 6.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: Ax.orange, width: 1.6),
+                  ),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_shopping_cart_rounded, size: 16.sp, color: Ax.orangeText),
+                      SizedBox(width: 2.w),
+                      Text(
+                        L.t('Add to cart', 'أضف للسلة'),
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.orangeText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.h),
+            ],
+            GestureDetector(
           onTap: () => widget.onOrder(_chosen, _note.text.trim()),
           child: Container(
             height: 7.h,
@@ -995,6 +1051,8 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               ],
             ),
           ),
+        ),
+          ],
         ),
       ),
     ),

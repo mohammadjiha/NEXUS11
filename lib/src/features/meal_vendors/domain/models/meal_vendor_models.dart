@@ -760,6 +760,12 @@ class MealOrder {
         'full' => isAr ? 'المطبخ وصل حدّه من الطلبات اليوم' : 'The kitchen is fully booked today',
         'sold_out' => isAr ? 'صنف بطلبك خلص لليوم' : 'A dish in your order sold out today',
         'offer_over' => isAr ? 'العرض خلص أو انتهى وقته' : 'The offer ran out or ended',
+        'price_changed' => isAr
+            ? 'السعر تغيّر بالقائمة — افتحها واطلب من جديد'
+            : 'The menu price changed — open it and order again',
+        'unavailable' => isAr ? 'صنف بطلبك مش متوفر هلأ' : 'A dish in your order is not available now',
+        'below_minimum' => isAr ? 'الطلب أقل من الحد الأدنى للمطبخ' : 'Below the kitchen\'s minimum order',
+        'invalid' => isAr ? 'الطلب ناقص — جرّب من جديد' : 'The order was incomplete — try again',
         _ => cancelReason,
       };
 

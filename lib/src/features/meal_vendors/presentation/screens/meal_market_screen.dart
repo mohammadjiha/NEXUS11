@@ -14,6 +14,8 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../providers/meal_favorites_provider.dart';
+import '../widgets/meal_cart.dart';
 import '../widgets/vendor_avatar.dart';
 import 'meal_detail_screen.dart';
 import 'vendor_storefront_screen.dart';
@@ -59,6 +61,27 @@ class MealMarketScreen extends ConsumerStatefulWidget {
 class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
   int _tab = 0;
 
+  /// The dishes tab's search and chip: 'all', 'fav', or a menu section.
+  final _search = TextEditingController();
+  String _query = '';
+  String _chip = 'all';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Arabic-tolerant matching: the alef forms, taa marbuta and alef maqsura
+  /// folded, diacritics dropped — «دجاج مشوي» finds «دَجاج مشويّ».
+  static String _norm(String v) => v
+      .toLowerCase()
+      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي')
+      .trim();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -79,6 +102,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           ),
         ),
         actions: [
+          const MealCartButton(),
           // The only way into order history that does not depend on a
           // notification arriving. A player who dismissed the push, or is on
           // a device where notifications are off, still has to be able to
@@ -152,6 +176,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
         ),
       ),
       body: _tab == 0 ? _kitchensTab() : _rankedTab(),
+      bottomNavigationBar: const MealCartBar(),
     );
   }
 
@@ -475,7 +500,28 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
           );
         }
         final kcal = target.asData?.value ?? 0;
-        final sorted = [...rows];
+        final favs = ref.watch(mealFavoritesProvider).asData?.value ?? const <String>{};
+
+        // Menu sections, most used first — the chips a player can narrow by.
+        final sectionCount = <String, int>{};
+        for (final r in rows) {
+          final c = r.product.category.trim();
+          if (c.isNotEmpty) sectionCount[c] = (sectionCount[c] ?? 0) + 1;
+        }
+        final sections = sectionCount.keys.toList()
+          ..sort((a, b) => sectionCount[b]!.compareTo(sectionCount[a]!));
+        final chip = _chip == 'all' || _chip == 'fav' || sectionCount.containsKey(_chip)
+            ? _chip
+            : 'all';
+
+        final q = _norm(_query);
+        final sorted = rows.where((r) {
+          final p = r.product;
+          if (chip == 'fav' && !favs.contains(p.id)) return false;
+          if (chip != 'all' && chip != 'fav' && p.category.trim() != chip) return false;
+          if (q.isEmpty) return true;
+          return _norm('${p.name} ${r.vendor.name} ${p.category} ${p.ingredients}').contains(q);
+        }).toList();
         if (kcal > 0) {
           sorted.sort(
             (a, b) => b.product
@@ -483,16 +529,119 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
                 .compareTo(a.product.matchScore(kcal)),
           );
         }
+        final head = <Widget>[
+          if (kcal > 0) _targetBanner(kcal),
+          _searchField(),
+          _chips(sections.take(8).toList(), chip, favs.isNotEmpty),
+          if (sorted.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.h),
+              child: Text(
+                chip == 'fav' && q.isEmpty
+                    ? L.t('Tap the heart on a dish to keep it here.',
+                        'اضغط القلب على أي صنف ليضل هون.')
+                    : L.t('Nothing matches — try another word.', 'ما في شي مطابق — جرّب كلمة ثانية.'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.muted),
+              ),
+            ),
+        ];
         return ListView.builder(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 10.h),
-          itemCount: sorted.length + (kcal > 0 ? 1 : 0),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          itemCount: head.length + sorted.length,
           itemBuilder: (_, i) {
-            if (kcal > 0 && i == 0) return _targetBanner(kcal);
-            final row = sorted[i - (kcal > 0 ? 1 : 0)];
-            return _card(context, row, kcal);
+            if (i < head.length) return head[i];
+            return _card(context, sorted[i - head.length], kcal);
           },
         );
       },
+    );
+  }
+
+  Widget _searchField() => Container(
+    margin: EdgeInsets.only(bottom: 1.4.h),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(99),
+      boxShadow: Ax.cardShadow,
+    ),
+    child: TextField(
+      controller: _search,
+      onChanged: (v) => setState(() => _query = v),
+      textInputAction: TextInputAction.search,
+      style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+      decoration: InputDecoration(
+        hintText: L.t('Search a dish or a kitchen', 'دوّر على صنف أو مطبخ'),
+        hintStyle: TextStyle(fontSize: 14.5.sp, color: Ax.muted),
+        prefixIcon: Icon(Icons.search_rounded, size: 18.sp, color: Ax.muted),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: Icon(Icons.close_rounded, size: 16.sp, color: Ax.muted),
+                onPressed: () {
+                  _search.clear();
+                  setState(() => _query = '');
+                },
+              ),
+        border: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: 1.6.h),
+      ),
+    ),
+  );
+
+  /// «الكل», «المفضّلة» and the kitchens' own menu sections.
+  Widget _chips(List<String> sections, String chip, bool hasFavs) {
+    Widget one(String id, String label, {IconData? icon}) {
+      final on = chip == id;
+      return Padding(
+        padding: EdgeInsetsDirectional.only(end: 2.w),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _chip = id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 0.9.h),
+            decoration: BoxDecoration(
+              color: on ? Ax.ink : Colors.white,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: on ? const [] : Ax.cardShadow,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14.sp, color: on ? Colors.white : Ax.danger),
+                  SizedBox(width: 1.4.w),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: on ? Colors.white : Ax.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 5.4.h,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.only(bottom: 1.2.h),
+        clipBehavior: Clip.none,
+        children: [
+          one('all', L.t('All', 'الكل')),
+          if (hasFavs || chip == 'fav')
+            one('fav', L.t('Favourites', 'المفضّلة'), icon: Icons.favorite_rounded),
+          for (final c in sections) one(c, c),
+        ],
+      ),
     );
   }
 
@@ -715,20 +864,29 @@ class MealListingCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4.w),
-                child: SizedBox(
-                  width: thumb,
-                  height: thumb,
-                  child: photo.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: photo,
-                          fit: BoxFit.cover,
-                          placeholder: (_, _) => tint(),
-                          errorWidget: (_, _, _) => tint(),
-                        )
-                      : tint(),
-                ),
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4.w),
+                    child: SizedBox(
+                      width: thumb,
+                      height: thumb,
+                      child: photo.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: photo,
+                              fit: BoxFit.cover,
+                              placeholder: (_, _) => tint(),
+                              errorWidget: (_, _, _) => tint(),
+                            )
+                          : tint(),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    top: 1.w,
+                    start: 1.w,
+                    child: MealFavoriteHeart(productId: p.id, onImage: true, size: 13.sp),
+                  ),
+                ],
               ),
               SizedBox(width: 3.2.w),
               Expanded(
@@ -1019,6 +1177,12 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
   bool get _canPickup =>
       widget.vendor.pickupEnabled && (widget.offer?.pickupEnabled ?? true);
   double get _unitPrice => widget.offer?.price ?? widget.product.price;
+
+  /// One unit as it is billed: the price plus the extras ticked on the dish
+  /// screen. The button used to show the price alone while the order was
+  /// written with the extras — two different totals for one confirmation.
+  double get _unitWithOptions =>
+      _unitPrice + widget.options.fold<double>(0, (s, o) => s + o.price);
   int get _maxQty => widget.offer == null ? 50 : widget.offer!.remaining.clamp(1, 50);
 
   /// The player's own allergy words that appear in this dish. Shown in red
@@ -1048,6 +1212,12 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
     if (widget.product.soldOutOn(mealVendorDayKey(now))) {
       return L.t('Sold out today', 'خلصت الكمية لليوم');
     }
+    // The kitchen's minimum — the server refuses below it too.
+    final min = widget.vendor.minOrderAmount;
+    if (min > 0 && _unitWithOptions * _qty + 0.0005 < min) {
+      return L.t('Minimum order is ${_sheetMoney(min)} JD — add more',
+          'الحد الأدنى للطلب ${_sheetMoney(min)} د.أ — زيد الكمية');
+    }
     return null;
   }
 
@@ -1061,7 +1231,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final total = _unitPrice * _qty;
+    final total = _unitWithOptions * _qty;
     final matches = _allergyMatches();
 
     return Padding(

@@ -759,6 +759,9 @@ service cloud.firestore {
         // one thing that would be dangerous — somebody else editing it — is
         // already impossible, since this whole block is uid == userId.
         'allergies',
+        // Dishes the player hearted in the meal market (product ids). Only
+        // ever read back by the same player's market screen.
+        'favoriteMeals',
         // Cooldown timestamps bumped alongside a subcollection log create —
         // see workoutLogCooldownPassed()/activityLogCooldownPassed() above
         // and workout_history_provider.dart / daily_meal_tracking_repository
@@ -1071,7 +1074,17 @@ service cloud.firestore {
         // .get() with defaults so an order written without the fields —
         // an older app build — still passes.
         request.resource.data.get('receipt', 'pending') == 'pending' &&
-        request.resource.data.get('rating', 0) == 0;
+        request.resource.data.get('rating', 0) == 0 &&
+        // One to thirty dishes and a real number for the total. The prices
+        // themselves are checked by onMealOrderCreated against the menu — a
+        // rule cannot read thirty listings — and an order that does not add
+        // up is cancelled there before the kitchen ever sees it.
+        request.resource.data.lines is list &&
+        request.resource.data.lines.size() >= 1 &&
+        request.resource.data.lines.size() <= 30 &&
+        request.resource.data.totalAmount is number &&
+        request.resource.data.totalAmount >= 0 &&
+        !('cancelReason' in request.resource.data);
 
       // ── The kitchen moves it through its lifecycle ──────────────────────
       //

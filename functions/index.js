@@ -6688,8 +6688,95 @@ function _dayKeyDaysAgo(dateKey, n) {
 // refuses; this catches what slips through (two phones at the cap at once,
 // an old app build). Counts live in the PRIVATE vendors/{id}/stats/daily
 // doc; only "full today" / "sold out today" are published.
+// What an order should cost, from the kitchen's own documents — never from
+// the numbers the phone wrote. Every line's unit price must be the listing's
+// (or the live offer's), every extra must be one the listing offers, at its
+// price, each once, and the total must add up. A mismatch is REFUSED, not
+// corrected: charging more than the screen showed would be worse than not
+// taking the order, and a lower price is either a menu that changed while the
+// player looked at it, or a doctored phone. The commission is always the
+// server's own: total × the kitchen's agreed rate.
+async function _priceMealOrder(db, o, v) {
+  const lines = Array.isArray(o.lines) ? o.lines : [];
+  if (lines.length === 0 || lines.length > 30) return { ok: false, reason: "invalid" };
+  const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.005;
+
+  const offerId = String(o.offerId || "");
+  let offerPrice = null;
+  if (offerId) {
+    const of = await db.collection("vendorOffers").doc(offerId).get();
+    if (!of.exists) return { ok: false, reason: "offer_over" };
+    offerPrice = Number(of.data().price || 0);
+  }
+
+  const ids = [...new Set(lines.map((l) => String((l && l.productId) || "")))];
+  if (ids.some((id) => !id)) return { ok: false, reason: "invalid" };
+  const snaps = await Promise.all(ids.map((id) => db.collection("vendorProducts").doc(id).get()));
+  const products = {};
+  snaps.forEach((ps) => { if (ps.exists) products[ps.id] = ps.data() || {}; });
+
+  let total = 0;
+  for (const l of lines) {
+    const p = products[String(l.productId)];
+    if (!p || String(p.vendorId) !== String(o.vendorId) ||
+        p.isActive === false || p.isDraft === true || p.needsReview === true) {
+      return { ok: false, reason: "unavailable" };
+    }
+    const qty = Number(l.quantity);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 50) return { ok: false, reason: "invalid" };
+    const unit = offerPrice !== null ? offerPrice : Number(p.price || 0);
+    if (!near(l.unitPrice || 0, unit)) return { ok: false, reason: "price_changed" };
+
+    const menu = {};
+    for (const x of Array.isArray(p.options) ? p.options : []) {
+      menu[String((x && x.name) || "").trim()] = Number((x && x.price) || 0);
+    }
+    let extras = 0;
+    const seen = new Set();
+    for (const op of Array.isArray(l.options) ? l.options : []) {
+      const name = String((op && op.name) || "").trim();
+      if (!Object.prototype.hasOwnProperty.call(menu, name) || seen.has(name)) {
+        return { ok: false, reason: "price_changed" };
+      }
+      seen.add(name);
+      if (!near((op && op.price) || 0, menu[name])) return { ok: false, reason: "price_changed" };
+      extras += menu[name];
+    }
+    total += (unit + extras) * qty;
+  }
+  total = Math.round(total * 1000) / 1000;
+  if (!near(o.totalAmount || 0, total)) return { ok: false, reason: "price_changed" };
+
+  // The kitchen's minimum, for an ordinary order. A closing offer is priced to
+  // clear what is left, and a weekly bundle is a week of meals — neither is
+  // held to it.
+  const isBundle = Array.isArray(o.schedule) && o.schedule.length > 0;
+  const min = Number(v.minOrderAmount || 0);
+  if (!offerId && !isBundle && min > 0 && total + 0.0005 < min) {
+    return { ok: false, reason: "below_minimum" };
+  }
+  const rate = Number(v.commissionPercent || 0);
+  return { ok: true, total, commission: Math.round(total * rate * 10) / 1000 };
+}
+
 async function _admitMealOrder(db, orderRef, o) {
   const vendorRef = db.collection("vendors").doc(String(o.vendorId));
+
+  // ── The price first, outside the transaction (it only reads the menu).
+  const v0 = (await vendorRef.get()).data() || {};
+  const priced = await _priceMealOrder(db, o, v0);
+  if (!priced.ok) {
+    await orderRef.update({
+      status: "cancelled",
+      cancelReason: priced.reason,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return { ok: false, reason: priced.reason };
+  }
+  if (Math.abs(Number(o.commission || 0) - priced.commission) >= 0.0005) {
+    await orderRef.update({ commission: priced.commission });
+  }
+
   const statsRef = vendorRef.collection("stats").doc("daily");
   const now = _ammanNow();
   const lines = Array.isArray(o.lines) ? o.lines : [];
@@ -6828,6 +6915,10 @@ const _REFUSE_AR = {
   full: "المطبخ وصل حدّه من الطلبات اليوم",
   sold_out: "صنف بطلبك خلص لليوم",
   offer_over: "العرض خلص أو انتهى وقته",
+  price_changed: "السعر تغيّر بالقائمة — افتحها واطلب من جديد",
+  unavailable: "صنف بطلبك مش متوفر هلأ",
+  below_minimum: "الطلب أقل من الحد الأدنى للمطبخ",
+  invalid: "الطلب ناقص — جرّب من جديد",
 };
 
 exports.onMealOrderCreated = functions.firestore

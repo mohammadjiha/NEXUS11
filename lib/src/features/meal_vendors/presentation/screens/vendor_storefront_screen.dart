@@ -11,6 +11,7 @@ import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
+import '../widgets/meal_cart.dart';
 import '../widgets/vendor_avatar.dart';
 import 'meal_detail_screen.dart';
 import 'meal_market_screen.dart';
@@ -40,6 +41,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Ax.ground,
+      bottomNavigationBar: const MealCartBar(),
       body: CustomScrollView(
         slivers: [
           _cover(context),

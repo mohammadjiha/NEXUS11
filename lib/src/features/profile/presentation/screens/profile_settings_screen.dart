@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -304,6 +305,20 @@ class ProfileSettingsScreen extends ConsumerWidget {
               iconColor: kBrandOrange,
               label: 'phone'.tr(context),
               val: userModel?.phone ?? 'not_set'.tr(context),
+            ),
+            // Food allergies — copied onto every meal order, so the kitchen is
+            // told without the player re-typing it each time (and forgetting
+            // the once it matters). The meal market warns before ordering a
+            // dish that mentions one.
+            _buildSettingsRow(
+              icon: Icons.no_food_outlined,
+              bg: Ax.fill,
+              iconColor: Ax.danger,
+              label: L.t('Food allergies', 'الحساسية من الأكل'),
+              val: (userModel?.allergies ?? '').trim().isEmpty
+                  ? L.t('None', 'ما في')
+                  : userModel!.allergies.trim(),
+              onTap: () => _AllergiesSheet.show(context, userModel?.allergies ?? ''),
             ),
             _buildSettingsRow(
               icon: Icons.badge_outlined,
@@ -1842,5 +1857,132 @@ class ProfileSettingsScreen extends ConsumerWidget {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }
     }
+  }
+}
+
+/// Edits users/{uid}.allergies — free text, the player's own words ("فستق،
+/// جلوتين"). Self-editable in firestore.rules; nobody else writes it.
+class _AllergiesSheet extends StatefulWidget {
+  const _AllergiesSheet({required this.initial});
+
+  final String initial;
+
+  static Future<void> show(BuildContext context, String current) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _AllergiesSheet(initial: current),
+      );
+
+  @override
+  State<_AllergiesSheet> createState() => _AllergiesSheetState();
+}
+
+class _AllergiesSheetState extends State<_AllergiesSheet> {
+  late final _ctrl = TextEditingController(text: widget.initial);
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    setState(() => _saving = true);
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'allergies': _ctrl.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppSnackbar.error(context, L.t('Could not save', 'تعذّر الحفظ'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+        ),
+        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                L.t('Food allergies', 'الحساسية من الأكل'),
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+              ),
+              SizedBox(height: 0.8.h),
+              Text(
+                L.t(
+                  'Sent with every meal order so the kitchen knows. Separate with commas.',
+                  'بتنبعت مع كل طلب أكل ليعرف المطبخ. افصل بينها بفاصلة.',
+                ),
+                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.5),
+              ),
+              SizedBox(height: 1.6.h),
+              TextField(
+                controller: _ctrl,
+                maxLines: 2,
+                maxLength: 200,
+                autofocus: true,
+                style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+                decoration: InputDecoration(
+                  hintText: L.t('e.g. peanuts, gluten, shrimp', 'مثلاً: فستق، جلوتين، جمبري'),
+                  hintStyle: TextStyle(fontSize: 14.sp, color: Ax.muted),
+                  filled: true,
+                  fillColor: Ax.fill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(3.w),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              SizedBox(height: 1.4.h),
+              SizedBox(
+                width: double.infinity,
+                height: 6.5.h,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Ax.orange,
+                    foregroundColor: Ax.onOrange,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.4, color: Ax.onOrange),
+                        )
+                      : Text(
+                          L.t('Save', 'حفظ'),
+                          style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
