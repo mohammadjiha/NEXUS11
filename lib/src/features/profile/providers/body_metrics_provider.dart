@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../data/body_data.dart';
 
 class BodyMetrics {
   final double weight;
@@ -31,6 +32,11 @@ class BodyMetrics {
   final double fatFreeMass;
   final double water;
   final double metabolicAge;
+
+  /// When the player last said "yes, this is still me" (bodyConfirmedAt).
+  /// Read only — written by markBodyDataConfirmed, never by toJson, so a
+  /// save of the numbers cannot move it.
+  final DateTime? confirmedAt;
 
   /// const, so an "empty" BodyMetrics can be a compile-time constant.
   ///
@@ -60,6 +66,7 @@ class BodyMetrics {
     this.fatFreeMass = 0.0,
     this.water = 0.0,
     this.metabolicAge = 0.0,
+    this.confirmedAt,
   });
 
   double get bmi {
@@ -91,6 +98,10 @@ class BodyMetrics {
     'goal': goal,
     'gender': gender,
     'experienceLevel': experienceLevel,
+    // The same level under the name the coach's form and the staff lists
+    // use — they wrote `fitnessLevel` and this app read `experienceLevel`,
+    // so a level set by the coach never reached the player's plan.
+    'fitnessLevel': experienceLevel,
     'bmr': bmr,
     'visceralFat': visceralFat,
     'fatFreeMass': fatFreeMass,
@@ -124,12 +135,15 @@ class BodyMetrics {
     dateOfBirth: json['dateOfBirth'] as String? ?? '',
     goal: json['goal'] as String? ?? '',
     gender: json['gender'] as String? ?? '',
-    experienceLevel: json['experienceLevel'] as String? ?? 'Intermediate',
+    experienceLevel: json['experienceLevel'] as String? ??
+        json['fitnessLevel'] as String? ??
+        'Intermediate',
     bmr: (json['bmr'] as num?)?.toDouble() ?? 0.0,
     visceralFat: (json['visceralFat'] as num?)?.toDouble() ?? 0.0,
     fatFreeMass: (json['fatFreeMass'] as num?)?.toDouble() ?? 0.0,
     water: (json['water'] as num?)?.toDouble() ?? 0.0,
     metabolicAge: (json['metabolicAge'] as num?)?.toDouble() ?? 0.0,
+    confirmedAt: bodyTime(json['bodyConfirmedAt']),
   );
 
   BodyMetrics copyWith({
@@ -174,31 +188,27 @@ class BodyMetrics {
       fatFreeMass: fatFreeMass ?? this.fatFreeMass,
       water: water ?? this.water,
       metabolicAge: metabolicAge ?? this.metabolicAge,
+      confirmedAt: confirmedAt,
     );
   }
 
-  bool get hasRequiredProfileData =>
-      weight > 0 &&
-      height > 0 &&
-      bodyFat > 0 &&
-      muscleMass > 0 &&
-      age > 0 &&
-      dateOfBirth.trim().isNotEmpty &&
-      goal.trim().isNotEmpty &&
-      gender.trim().isNotEmpty;
+  /// The essentials the plan is computed from — height, weight, goal,
+  /// gender, birth date (see missingBodyEssentials). Body fat and muscle
+  /// mass used to be required too; most members do not know them, so
+  /// "complete your profile" never went away for them.
+  bool get hasRequiredProfileData => missingRequiredLabels.isEmpty;
 
-  List<String> get missingRequiredLabels {
-    final missing = <String>[];
-    if (weight <= 0) missing.add('Weight');
-    if (height <= 0) missing.add('Height');
-    if (bodyFat <= 0) missing.add('Body Fat');
-    if (muscleMass <= 0) missing.add('Muscle');
-    if (dateOfBirth.trim().isEmpty) missing.add('Birth Date');
-    if (age <= 0) missing.add('Age');
-    if (goal.trim().isEmpty) missing.add('Goal');
-    if (gender.trim().isEmpty) missing.add('Gender');
-    return missing;
-  }
+  List<String> get missingRequiredLabels => missingBodyEssentials(
+        weight: weight,
+        height: height,
+        goal: goal,
+        gender: gender,
+        hasBirth: dateOfBirth.trim().isNotEmpty || age > 0,
+      );
+
+  /// Missing / not confirmed lately / fine — what decides the prompt.
+  BodyDataState get bodyState =>
+      bodyDataState(missing: missingRequiredLabels, confirmedAt: confirmedAt);
 
   BodyMetrics withCalculatedDefaults() {
     if (weight <= 0 || height <= 0) return this;
@@ -247,6 +257,8 @@ class BodyMetrics {
 }
 
 class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
+  static final _reconciled = <String>{};
+
   @override
   Future<BodyMetrics> build() async {
     final user = ref.watch(authStateProvider).value;
@@ -308,6 +320,15 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
 
     // Cancel stream when provider is disposed / user signs out
     ref.onDispose(sub.cancel);
+
+    // Once per sign-in: bring the two copies of the body data together (a
+    // coach's level, a spreadsheet import's height, the training profile's
+    // goal). See reconcileBodyData.
+    if (_reconciled.add(user.uid)) {
+      reconcileBodyData(user.uid).catchError((Object e) {
+        debugPrint('BodyMetrics: reconcile skipped: $e');
+      });
+    }
 
     return cached; // Show cache while first stream event loads
   }
@@ -492,6 +513,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
         'muscleMass':  metrics.muscleMass,
         'goal':        metrics.goal,
         'fitnessLevel': metrics.experienceLevel,
+        if (metrics.gender.trim().isNotEmpty) 'gender': metrics.gender,
         'age':         metrics.age,
         'updatedAt':   FieldValue.serverTimestamp(),
       };

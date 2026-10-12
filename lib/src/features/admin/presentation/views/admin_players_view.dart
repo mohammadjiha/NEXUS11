@@ -25,6 +25,8 @@ import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
     show RenewSubscriptionSheet;
 import '../../../coach/presentation/screens/members_management_screen.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/data/body_data.dart';
+import '../../../profile/presentation/widgets/body_data_status.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/archived_players_screen.dart';
@@ -657,7 +659,10 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
     // Goal breakdown
     final goalCounts = <String, int>{};
     for (final p in players) {
-      final g = p.goal ?? 'unknown';
+      // Counted by the one goal list, so 'build_muscle' and 'muscle_gain'
+      // are not two different bars.
+      final c = canonicalBodyGoal(p.goal);
+      final g = c.isEmpty ? 'unknown' : bodyGoalLabel(c);
       goalCounts[g] = (goalCounts[g] ?? 0) + 1;
     }
 
@@ -1413,6 +1418,11 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                                             : Ax.danger),
                                 ),
                               ),
+                              if (bodyDataStateOfModel(player) !=
+                                  BodyDataState.ok) ...[
+                                SizedBox(height: 0.3.h),
+                                BodyDataStatusPill(player: player),
+                              ],
                               SizedBox(height: 0.2.h),
                               Row(
                                 children: [
@@ -2146,6 +2156,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                                   fontSize: 12.sp,
                                 ),
                               ),
+                              // Goal and level in the shared words, and when
+                              // the player last confirmed the numbers.
+                              SizedBox(height: 0.6.h),
+                              BodyDataSummaryRow(player: p),
                             ],
                           ),
                         ),
@@ -5130,10 +5144,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   _section(L.t('Goal & Training', 'الهدف والتدريب')),
                   _row([
                     _dropdown(L.t('Goal', 'الهدف'), _goal, {
-                      'build_muscle': L.t('Build Muscle', 'بناء عضل'),
-                      'lose_fat': L.t('Lose Fat', 'خسارة دهون'),
-                      'maintain': L.t('Maintain', 'محافظة'),
-                      'get_fit': L.t('Get Fit', 'لياقة'),
+                      for (final g in kBodyGoals) g: bodyGoalLabel(g),
                     }, (v) => setState(() => _goal = v)),
                     _dropdown(
                       L.t('Gender', 'الجنس'),

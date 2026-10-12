@@ -19,6 +19,7 @@ import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/data/body_data.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
@@ -716,18 +717,16 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     _totalCtrl.text = _numberText(player.totalAmount);
     _discountCtrl.text = _numberText(player.discountAmount);
     _paidCtrl.text = _numberText(player.amountPaid);
-    _goal = _validValue(player.goal, const {
-      'build_muscle',
-      'lose_fat',
-      'maintain',
-      'get_fit',
-    }, 'build_muscle');
-    _gender = _validValue(player.gender, const {'male', 'female'}, 'male');
-    _fitnessLevel = _validValue(player.fitnessLevel, const {
-      'beginner',
-      'intermediate',
-      'advanced',
-    }, 'beginner');
+    // Whatever an older screen saved lands on one of the five goals.
+    final g = canonicalBodyGoal(player.goal);
+    _goal = g.isEmpty ? 'build_muscle' : g;
+    // Case-blind: the player's own sheet saves 'Intermediate' / 'Male', and
+    // an exact match fell back to 'beginner' / 'male' — so a coach saving
+    // this form for any other reason reset the player's level.
+    final gd = canonicalGender(player.gender);
+    _gender = gd.isEmpty ? 'male' : gd;
+    final lv = canonicalBodyLevel(player.fitnessLevel);
+    _fitnessLevel = lv.isEmpty ? 'beginner' : lv;
     _trainingMode = _validValue(player.trainingMode, const {
       'gym_only',
       'home_only',
@@ -1479,12 +1478,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     child: _dropdown(
                       'coach_goal'.tr(context),
                       _goal,
-                      {
-                        'build_muscle': 'coach_build_muscle'.tr(context),
-                        'lose_fat': 'coach_lose_fat'.tr(context),
-                        'maintain': 'coach_maintain'.tr(context),
-                        'get_fit': 'coach_get_fit'.tr(context),
-                      },
+                      // The five goals — the same list the player and the
+                      // admin choose from (body_data.dart).
+                      {for (final g in kBodyGoals) g: bodyGoalLabel(g)},
                       (value) => setState(() => _goal = value),
                     ),
                   ),

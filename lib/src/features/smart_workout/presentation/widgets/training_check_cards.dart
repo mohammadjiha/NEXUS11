@@ -6,6 +6,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../profile/presentation/widgets/body_data_sheet.dart';
+import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
@@ -42,10 +44,26 @@ class TrainingCheckCards extends ConsumerWidget {
 
     final profileMissing = ownPlan &&
         (!setup.profileDone || (health != null && !health.answered));
+    // Height, weight, goal, gender, birth date — what the plan is computed
+    // from. Missing → the automatic plan does not start (autoPlanMayStart).
+    final body = ref.watch(bodyMetricsProvider).asData?.value;
+    final bodyMissing = ownPlan && body != null && !body.hasRequiredProfileData;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (bodyMissing)
+          _CheckCard(
+            icon: Icons.straighten_rounded,
+            tone: _Tone.orange,
+            title: L.t('Confirm your details first', 'أكّد بياناتك أول'),
+            body: L.t(
+              'Missing: ${body.missingRequiredLabels.join(', ')}. Your automatic plan is computed from them, so it waits until they are in.',
+              'ناقص: ${body.missingRequiredLabels.join('، ')}. خطتك التلقائية بتنحسب منهم، فبتستنى لحد ما تكمّلهم.',
+            ),
+            action: L.t('Complete them', 'كمّلهم'),
+            onTap: () => BodyDataSheet.show(context),
+          ),
         if (ownPlan && onHold)
           _CheckCard(
             icon: Icons.health_and_safety_rounded,
@@ -110,6 +128,13 @@ class TrainingCheckCards extends ConsumerWidget {
 /// The automatic plan is on hold: say so and don't start the session.
 /// Returns true when the session may start.
 bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
+  // The body data the plan is computed from. Unknown (still loading) never
+  // blocks; known-missing opens the sheet instead of the session.
+  final body = ref.read(bodyMetricsProvider).asData?.value;
+  if (body != null && !body.hasRequiredProfileData) {
+    BodyDataSheet.show(context);
+    return false;
+  }
   if (!ref.read(autoPlanOnHoldProvider)) return true;
   AppSnackbar.show(
     context,

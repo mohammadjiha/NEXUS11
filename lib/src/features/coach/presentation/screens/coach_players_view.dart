@@ -10,6 +10,8 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/data/body_data.dart';
+import '../../../profile/presentation/widgets/body_data_status.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 
@@ -371,6 +373,11 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                     Text(_displayName(player), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
                     SizedBox(height: NxSpace.xxs * 0.5),
                     Text(_meta(player, context), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                    // «بيانات ناقصة» / «ما أكّد من 45 يوم» — nothing when fine.
+                    if (bodyDataStateOfModel(player) != BodyDataState.ok) ...[
+                      SizedBox(height: NxSpace.xxs * 0.6),
+                      BodyDataStatusPill(player: player),
+                    ],
                   ],
                 ),
               ),
@@ -408,22 +415,13 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
   }
 
   String _meta(UserModel player, BuildContext context) {
-    final goal = _label(player.goal ?? 'get_fit');
+    final goal = bodyGoalLabel(player.goal);
     final weight = player.weight == null ? '-' : '${player.weight!.toStringAsFixed(0)} ${L.t('kg', 'كغ')}';
     final height = player.height == null ? '-' : '${player.height!.toStringAsFixed(0)} ${L.t('cm', 'سم')}';
     final coach = player.assignedCoachName?.trim().isEmpty == false
         ? player.assignedCoachName!.trim()
         : 'coach'.tr(context);
     return '$goal · $weight · $height · $coach';
-  }
-
-  String _label(String value) {
-    return value
-        .replaceAll('_', ' ')
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-        .join(' ');
   }
 
   bool _isExpired(UserModel player) {

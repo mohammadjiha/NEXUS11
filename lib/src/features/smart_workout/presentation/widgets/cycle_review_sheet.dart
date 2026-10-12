@@ -7,6 +7,8 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
+import '../../../profile/data/body_data.dart';
+import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -82,7 +84,10 @@ class _CycleReviewSheetState extends ConsumerState<_CycleReviewSheet> {
     if (uid == null || _progress == null) return;
     setState(() => _saving = true);
     final setup = ref.read(splitSetupDataProvider).value;
-    final goalNext = _goal ?? setup?.trainingGoal ?? '';
+    final goalNext = _goal ??
+        canonicalBodyGoal((setup?.trainingGoal ?? '').isNotEmpty
+            ? setup!.trainingGoal
+            : ref.read(bodyMetricsProvider).asData?.value.goal);
     try {
       await ref.read(cycleReviewRepositoryProvider).save(
             uid,
@@ -99,8 +104,13 @@ class _CycleReviewSheetState extends ConsumerState<_CycleReviewSheet> {
               volumeStep: step,
               swapOut: _swap.toList(),
               swapBlock: widget.block + 1,
-              trainingGoal: _goal,
+              // The goal is the one on the body data now (below); any old
+              // separate training goal is cleared.
+              trainingGoal: '',
             );
+      }
+      if (_goal != null) {
+        await ref.read(bodyMetricsProvider.notifier).updateMetrics(goal: _goal);
       }
       if (!mounted) return;
       AppSnackbar.success(
@@ -242,15 +252,11 @@ class _CycleReviewSheetState extends ConsumerState<_CycleReviewSheet> {
 
           _q(L.t('Your goal for the next block', 'هدفك للدورة الجاية')),
           _chips<String>(
-            selected: _goal ?? setup.trainingGoal,
-            options: {
-              '': L.t('From my body profile', 'حسب ملف جسمي'),
-              'muscle_gain': L.t('Build muscle', 'بناء عضل'),
-              'fat_loss': L.t('Lose fat', 'تنشيف'),
-              'recomp': L.t('Balance', 'توازن'),
-              'strength': L.t('Strength', 'قوة'),
-              'power': L.t('Power & speed', 'قدرة وسرعة'),
-            },
+            selected: _goal ??
+                canonicalBodyGoal(setup.trainingGoal.isNotEmpty
+                    ? setup.trainingGoal
+                    : ref.watch(bodyMetricsProvider).asData?.value.goal),
+            options: {for (final g in kBodyGoals) g: bodyGoalLabel(g)},
             onTap: (v) => setState(() => _goal = v),
           ),
 

@@ -7,6 +7,8 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
+import '../../../profile/data/body_data.dart';
+import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -78,6 +80,16 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   SplitSetupData get _setup =>
       ref.read(splitSetupDataProvider).value ?? SplitSetupData();
 
+  /// The goal is the body data's — the same field the profile, the coach
+  /// and the admin edit — so a change here shows everywhere.
+  Future<void> _setGoal(String v) async {
+    setState(() => _goal = v);
+    try {
+      await ref.read(bodyMetricsProvider.notifier).updateMetrics(goal: v);
+    } catch (_) {}
+    if (_setup.trainingGoal.isNotEmpty) _save();
+  }
+
   void _save() {
     final s = _setup;
     ref.read(splitSetupDataProvider.notifier).saveTrainingProfile(
@@ -90,7 +102,10 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               if ((_days ?? s.availableDays.toSet()).contains(d)) d,
           ],
           preferredExercises: _liked ?? s.preferredExercises,
-          trainingGoal: _goal ?? s.trainingGoal,
+          // The goal no longer lives here — it is the one goal on the body
+          // data (see _setGoal). Cleared so an old separate pick cannot
+          // override what the coach and the player both see.
+          trainingGoal: '',
         );
   }
 
@@ -113,7 +128,12 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     final kit = _kit ?? setup.homeEquipment.toSet();
     final days = _days ?? setup.availableDays.toSet();
     final liked = _liked ?? setup.preferredExercises;
-    final goal = _goal ?? setup.trainingGoal;
+    // The one goal (body_data.dart) — an old separate training goal, if
+    // the player had picked one here, until it is folded in.
+    final goal = _goal ??
+        canonicalBodyGoal(setup.trainingGoal.isNotEmpty
+            ? setup.trainingGoal
+            : ref.watch(bodyMetricsProvider).asData?.value.goal);
     final health = _health ??
         ref.watch(healthScreenProvider).asData?.value.answers ??
         const <String, bool>{};
@@ -136,25 +156,15 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             'power' => L.t(
                 'Fewer, faster reps that stop well before you slow down.',
                 'عدّات أقل وأسرع، وبتوقف قبل ما تبطّئ بكثير.'),
-            '' => L.t('Taken from your body profile.',
-                'منّاخده من ملف جسمك.'),
+            '' => L.t('Pick one — your coach sees the same goal.',
+                'اختار واحد — مدربك بيشوف نفس الهدف.'),
             _ => L.t('Your plan\'s reps, rests and exercises follow it.',
                 'العدّات والراحة والتمارين بخطتك بتمشي عليه.'),
           },
           _chips<String>(
             selected: goal,
-            options: {
-              '': L.t('From my body profile', 'حسب ملف جسمي'),
-              'muscle_gain': L.t('Build muscle', 'بناء عضل'),
-              'fat_loss': L.t('Lose fat', 'تنشيف'),
-              'recomp': L.t('Balance', 'توازن'),
-              'strength': L.t('Strength', 'قوة'),
-              'power': L.t('Power & speed', 'قدرة وسرعة'),
-            },
-            onTap: (v) {
-              setState(() => _goal = v);
-              _save();
-            },
+            options: {for (final g in kBodyGoals) g: bodyGoalLabel(g)},
+            onTap: _setGoal,
           ),
         ),
         _section(

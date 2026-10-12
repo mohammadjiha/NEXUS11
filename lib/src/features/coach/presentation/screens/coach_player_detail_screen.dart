@@ -16,6 +16,7 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/presentation/widgets/body_data_status.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
@@ -460,6 +461,10 @@ class _CoachPlayerDetailScreenState
               _buildHeroBadge('${player.currentStreak}🔥 ${'streak_label'.tr(context)}', Ax.heroRaised, Colors.white),
             ],
           ),
+          // Goal and level in the words the player sees, and when the
+          // numbers were last confirmed.
+          SizedBox(height: NxSpace.sm),
+          BodyDataSummaryRow(player: player, onDark: true),
           SizedBox(height: NxSpace.lg),
           Row(
             children: [

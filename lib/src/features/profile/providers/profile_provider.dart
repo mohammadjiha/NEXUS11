@@ -5,6 +5,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/locale_provider.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../data/body_data.dart';
 import '../../onboarding/controllers/goal_selection_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
@@ -168,6 +169,9 @@ String _capitalize(String s) =>
 /// Localized fitness-goal label (Arabic when the app is in Arabic, otherwise a
 /// title-cased version of the raw value).
 String _goalLabel(String v) {
+  // The one goal list first (body_data.dart); older free-text values fall
+  // through to the table below.
+  if (canonicalBodyGoal(v).isNotEmpty) return bodyGoalLabel(v);
   final key = v.trim().toLowerCase().replaceAll(' ', '_');
   if (L.isAr) {
     const m = {

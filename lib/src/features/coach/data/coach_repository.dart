@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../profile/data/body_data.dart';
 import '../../user/models/user_model.dart';
 import '../models/payment_record.dart';
 
@@ -408,8 +409,12 @@ class CoachRepository {
         'initialWeight': input.weight,
         'age': _ageFromDate(input.dateOfBirth),
         'dateOfBirth': _dateText(input.dateOfBirth),
-        'goal': input.goal,
-        'fitnessLevel': input.fitnessLevel,
+        'goal': canonicalBodyGoal(input.goal),
+        // Both names: the player's app reads experienceLevel, the staff
+        // lists fitnessLevel — writing one only is how a coach's level never
+        // reached the player's plan.
+        'fitnessLevel': canonicalBodyLevel(input.fitnessLevel),
+        'experienceLevel': canonicalBodyLevel(input.fitnessLevel),
         'gender': input.gender,
         'trainingMode': input.trainingMode,
         'bmr': 0.0,
@@ -638,8 +643,9 @@ class CoachRepository {
       'muscleMass': input.muscleMass,
       'age': _ageFromDate(input.dateOfBirth),
       'dateOfBirth': _dateText(input.dateOfBirth),
-      'goal': input.goal,
-      'fitnessLevel': input.fitnessLevel,
+      'goal': canonicalBodyGoal(input.goal),
+      'fitnessLevel': canonicalBodyLevel(input.fitnessLevel),
+      'experienceLevel': canonicalBodyLevel(input.fitnessLevel),
       'gender': input.gender,
       'trainingMode': input.trainingMode,
       'updatedAt': FieldValue.serverTimestamp(),

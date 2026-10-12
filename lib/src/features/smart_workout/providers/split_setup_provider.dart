@@ -897,10 +897,13 @@ class AiWorkoutPlan {
   const AiWorkoutPlan(this.signature, this.result);
 }
 
-String _planSignature(SplitSetupData d) =>
+/// [goal] is the plan's effective goal (TrainingProfile.normalizedGoal) —
+/// the one goal on the body data now, so changing it from any screen (the
+/// player's, the coach's) retires a cached AI plan built for the old one.
+String _planSignature(SplitSetupData d, String goal) =>
     '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
     '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
-    '${d.sessionMinutes}|${d.focusMuscles.join(',')}|${d.trainingGoal}';
+    '${d.sessionMinutes}|${d.focusMuscles.join(',')}|$goal';
 
 /// Holds the current AI plan (null = use the rule engine).
 final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
@@ -937,7 +940,7 @@ Future<bool> generateAiWorkoutPlan(WidgetRef ref) async {
     );
     if (!result.ai) return false;
     ref.read(aiWorkoutPlanProvider.notifier).state =
-        AiWorkoutPlan(_planSignature(setup), result.plan);
+        AiWorkoutPlan(_planSignature(setup, profile.normalizedGoal), result.plan);
     return true;
   } finally {
     ref.read(aiPlanGeneratingProvider.notifier).state = false;
@@ -963,12 +966,12 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
   // to Firestore, showed "Swapped!", and the card did not move — because the
   // card was being served from a cache the swap never reached.
   //
+  final profile = ref.watch(trainingProfileProvider);
   final ai = ref.watch(aiWorkoutPlanProvider);
-  if (ai != null && ai.signature == _planSignature(setupData)) {
+  if (ai != null &&
+      ai.signature == _planSignature(setupData, profile.normalizedGoal)) {
     return ai.result;
   }
-
-  final profile = ref.watch(trainingProfileProvider);
 
   return WorkoutPlanEngine.generate(
     experienceLevel: setupData.experienceLevel,

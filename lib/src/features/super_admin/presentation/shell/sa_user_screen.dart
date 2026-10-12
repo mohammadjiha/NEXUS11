@@ -18,6 +18,7 @@ import 'sa_attendance.dart';
 import 'sa_transfer_sheet.dart';
 import '../../../device_lock/device_requests_screen.dart' show showDeviceHistorySheet;
 import 'sa_ui.dart';
+import '../../../profile/data/body_data.dart';
 
 /// One person, with everything the Super Admin can do to them.
 final saUserDocProvider = StreamProvider.autoDispose
@@ -160,6 +161,33 @@ Expanded(child: ListView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // ── Body data: the same words the player and the coach see ──
+              if (isPlayer) ...[
+                const SaSectionTitle('بيانات الجسم'),
+                SaCard(children: [
+                  Builder(builder: (_) {
+                    final st = bodyDataStateOfUser(u);
+                    String n(Object? v) {
+                      final d = (v as num?)?.toDouble() ?? 0;
+                      return d <= 0 ? '—' : d.toStringAsFixed(d % 1 == 0 ? 0 : 1);
+                    }
+                    return SaTile(
+                      icon: st == BodyDataState.missing
+                          ? Icons.error_outline_rounded
+                          : Icons.straighten_rounded,
+                      color: switch (st) {
+                        BodyDataState.missing => Ax.danger,
+                        BodyDataState.stale => Ax.warn,
+                        BodyDataState.ok => Ax.goodText,
+                      },
+                      title:
+                          '${bodyGoalLabel(u['goal'] as String?)} · ${bodyLevelLabel(u['fitnessLevel'] as String?)}',
+                      subtitle:
+                          '${n(u['weight'])} كغ · ${n(u['height'])} سم — ${st == BodyDataState.missing ? 'بيانات ناقصة' : bodyConfirmedText(bodyTime(u['bodyConfirmedAt']))}',
+                    );
+                  }),
+                ]),
+              ],
               // ── Quick actions ──────────────────────────────────────────
               const SaSectionTitle('إجراءات سريعة'),
               SaCard(children: [

@@ -763,6 +763,11 @@ service cloud.firestore {
         // Dishes the player hearted in the meal market (product ids). Only
         // ever read back by the same player's market screen.
         'favoriteMeals',
+        // The player's own body data, next to weight/height/goal above:
+        // their gender (copied here so the staff lists show the same answer)
+        // and when they last confirmed the numbers ("still 82 kg?"). Neither
+        // can affect anyone else, nor any money or access.
+        'gender', 'bodyConfirmedAt',
         // Cooldown timestamps bumped alongside a subcollection log create —
         // see workoutLogCooldownPassed()/activityLogCooldownPassed() above
         // and workout_history_provider.dart / daily_meal_tracking_repository

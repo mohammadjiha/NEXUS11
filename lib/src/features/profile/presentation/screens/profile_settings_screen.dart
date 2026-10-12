@@ -17,6 +17,7 @@ import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
+import '../../data/body_data.dart';
 import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
@@ -283,14 +284,16 @@ class ProfileSettingsScreen extends ConsumerWidget {
               bg: Ax.fill,
               iconColor: kBrandOrange,
               label: 'goal'.tr(context),
-              val: _displayChoice(context, metrics.goal),
+              val: canonicalBodyGoal(metrics.goal).isEmpty
+                  ? 'required'.tr(context)
+                  : bodyGoalLabel(metrics.goal),
             ),
             _buildSettingsRow(
               icon: Icons.fitness_center_outlined,
               bg: Ax.fill,
               iconColor: Ax.goodText,
               label: 'experience_level'.tr(context),
-              val: _displayChoice(context, metrics.experienceLevel),
+              val: bodyLevelLabel(metrics.experienceLevel),
             ),
             _buildSettingsRow(
               icon: Icons.wc_outlined,
@@ -1082,10 +1085,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
     final ageCtrl = TextEditingController(
       text: currentMetrics.age <= 0 ? '' : currentMetrics.age.toString(),
     );
-    String? selectedGoal = _normalizedChoice(
-      currentMetrics.goal,
-      _goalOptions.keys,
-    );
+    // The one goal list (body_data.dart) — whatever an older screen saved
+    // ('muscle_gain', 'maintain', 'get_fit'…) lands on one of the five.
+    final g0 = canonicalBodyGoal(currentMetrics.goal);
+    String? selectedGoal = g0.isEmpty ? null : g0;
     String? selectedExperienceLevel = _normalizedChoice(
       currentMetrics.experienceLevel,
       _experienceOptions.keys,
@@ -1423,6 +1426,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             label: 'goal_req'.tr(context),
                             value: selectedGoal,
                             options: _goalOptions,
+                            labelOf: bodyGoalLabel,
                             onChanged: (value) =>
                                 setState(() => selectedGoal = value),
                           ),
@@ -1486,10 +1490,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             weight <= 0 ||
                             height == null ||
                             height <= 0 ||
-                            bodyFat == null ||
-                            bodyFat <= 0 ||
-                            muscleMass == null ||
-                            muscleMass <= 0 ||
+                            // Body fat and muscle mass are optional: most
+                            // members don't know them, and requiring them
+                            // meant the sheet could not be saved at all.
                             age == null ||
                             age <= 0 ||
                             DateTime.tryParse(dateOfBirth) == null ||
@@ -1529,14 +1532,22 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               .updateProfileMetrics(
                                 weight: weight,
                                 height: height,
-                                bodyFat: bodyFat,
-                                muscleMass: muscleMass,
+                                bodyFat: bodyFat ?? currentMetrics.bodyFat,
+                                muscleMass:
+                                    muscleMass ?? currentMetrics.muscleMass,
                                 age: age,
                                 dateOfBirth: dateOfBirth,
                                 goal: goal,
                                 gender: gender,
                                 experienceLevel: experienceLevel,
                               );
+                          // Saving the sheet is confirming the numbers.
+                          final me = FirebaseAuth.instance.currentUser?.uid;
+                          if (me != null) {
+                            try {
+                              await markBodyDataConfirmed(me);
+                            } catch (_) {}
+                          }
                           // NOTE: do NOT invalidate bodyMetricsProvider here.
                           // updateProfileMetrics already pushed the new values
                           // into the notifier's state; invalidating discards
@@ -1632,6 +1643,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
     required String? value,
     required Map<String, String> options,
     required ValueChanged<String?> onChanged,
+    String Function(String key)? labelOf,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1659,7 +1671,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               .map(
                 (entry) => DropdownMenuItem(
                   value: entry.key,
-                  child: Text(entry.key.tr(context)),
+                  child: Text(labelOf?.call(entry.key) ?? entry.key.tr(context)),
                 ),
               )
               .toList(),
@@ -1765,11 +1777,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
     );
   }
 
-  static const Map<String, String> _goalOptions = {
-    'lose_fat': 'Lose Fat',
-    'build_muscle': 'Build Muscle',
-    'get_fit': 'Get Fit',
-    'maintain': 'Maintain',
+  /// The five goals (body_data.dart kBodyGoals) — the same list the coach,
+  /// the admin and the training profile offer.
+  static final Map<String, String> _goalOptions = {
+    for (final g in kBodyGoals) g: g,
   };
 
   static const Map<String, String> _experienceOptions = {

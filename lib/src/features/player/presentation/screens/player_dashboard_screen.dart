@@ -47,6 +47,7 @@ import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/presentation/widgets/body_data_sheet.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
@@ -379,6 +380,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       backgroundColor: Colors.white,
       body: Stack(
         children: [
+          // Asks for the body data once per session when it is missing, and
+          // the quick "still you?" when it has not been confirmed for a month.
+          const BodyDataPrompt(),
           // Tabs are kept alive once visited.
           //
           // This used to be an AnimatedSwitcher over KeyedSubtree(ValueKey(i)).

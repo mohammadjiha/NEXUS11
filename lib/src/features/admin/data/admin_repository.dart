@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/subscription_freeze_service.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
+import '../../profile/data/body_data.dart';
 import '../../user/models/user_model.dart';
 
 // ─── Payment Record ───────────────────────────────────────────────────────────
@@ -1946,6 +1947,26 @@ class AdminRepository {
   /// changed via CSV import would silently break phone-based password
   /// recovery for that player, exactly like the updateCoachInfo bug.
   Future<void> updatePlayerFields(
+    String uid,
+    Map<String, dynamic> fields,
+  ) async {
+    await _updatePlayerFieldsOnUser(uid, fields);
+    // The body half — weight, height, goal, level… — onto the player's own
+    // metrics document as well. This used to stop at users/{uid}: a
+    // spreadsheet import set the height the staff saw while the player's app
+    // (and the plan computed from it) kept the old one.
+    final body = bodyMetricsPatch(fields);
+    if (body.isNotEmpty) {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('metrics')
+          .doc('body_composition')
+          .set({...body, 'userId': uid}, SetOptions(merge: true));
+    }
+  }
+
+  Future<void> _updatePlayerFieldsOnUser(
     String uid,
     Map<String, dynamic> fields,
   ) async {

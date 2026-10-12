@@ -14,6 +14,7 @@ import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../profile/data/body_data.dart';
 import '../../../spotter/spotter_widgets.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
@@ -986,6 +987,9 @@ String _meta(UserModel p) {
 }
 
 String _goalLabel(String value) {
+  // The one goal list first (body_data.dart); older free-text values fall
+  // through to the table below.
+  if (canonicalBodyGoal(value).isNotEmpty) return bodyGoalLabel(value);
   if (L.isAr) {
     const ar = {
       'build_muscle': 'بناء عضل',

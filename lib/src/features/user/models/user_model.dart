@@ -158,6 +158,11 @@ class UserModel {
   /// is told without the player having to remember — see MealOrder.allergies.
   final String allergies;
 
+  /// When the player last confirmed their body data ("still 82 kg?"). Read
+  /// for the staff lists; written only by markBodyDataConfirmed, and NOT by
+  /// toMap — a staff save of this model must not move it.
+  final DateTime? bodyConfirmedAt;
+
   /// Adaptive coaching (server-written, read-only here): how many plan
   /// suggestions are waiting for a decision, and when the player last
   /// flagged pain after a workout. Never written by the app — not in toMap.
@@ -251,6 +256,7 @@ class UserModel {
     this.adsDisabled = false,
     this.blockedUsers = const [],
     this.allergies = '',
+    this.bodyConfirmedAt,
     this.pendingPlanSuggestions = 0,
     this.lastPainFlagAt,
     this.healthNeedsReview = false,
@@ -408,6 +414,7 @@ class UserModel {
                 .toList() ??
             const [],
         allergies: map['allergies'] as String? ?? '',
+        bodyConfirmedAt: _parseDate(map['bodyConfirmedAt']),
         pendingPlanSuggestions:
             (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
         lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
@@ -590,6 +597,7 @@ class UserModel {
       adsDisabled: adsDisabled ?? this.adsDisabled,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       allergies: allergies ?? this.allergies,
+      bodyConfirmedAt: bodyConfirmedAt,
       pendingPlanSuggestions: pendingPlanSuggestions,
       lastPainFlagAt: lastPainFlagAt,
       healthNeedsReview: healthNeedsReview,
