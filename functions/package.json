@@ -3,7 +3,7 @@
   "description": "NEXUS Firebase Cloud Functions",
   "scripts": {
     "serve": "firebase emulators:start --only functions",
-    "deploy": "firebase deploy --only functions",
+    "deploy": "FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions",
     "logs": "firebase functions:log"
   },
   "engines": {

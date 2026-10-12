@@ -3,15 +3,17 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const admin = require("firebase-admin");
-const Stripe = require("stripe");
 
 initializeApp();
 
 // Lazy Stripe init — avoids crash during Firebase CLI local analysis
-// when env vars aren't loaded yet.
+// when env vars aren't loaded yet. The package itself is required here too,
+// not at the top: loading it cost ~0.46 s of the CLI's 10-second discovery
+// window on every deploy, for the four payment functions that use it.
 let _stripe = null;
 function getStripe() {
   if (!_stripe) {
+    const Stripe = require("stripe");
     _stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   }
   return _stripe;
