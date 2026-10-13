@@ -88,8 +88,8 @@ class TrainingCheckCards extends ConsumerWidget {
             tone: _Tone.warn,
             title: L.t('Your coach looks first', 'مدربك بيراجع أول'),
             body: L.t(
-              'From your health answers, your automatic plan waits for your coach to review them. Message your coach, or switch to a plan your coach builds.',
-              'حسب جوابك بالفحص الصحي، خطتك التلقائية بتستنى مدربك يراجعها. احكي مع مدربك، أو اختار خطة يبنيها مدربك.',
+              'From your health answers, your automatic plan waits for your coach to review them — your coach has been notified. Message your coach, or switch to a plan your coach builds.',
+              'حسب جوابك بالفحص الصحي، خطتك التلقائية بتستنى مدربك يراجعها — ووصله تنبيه بجوابك. احكي مع مدربك، أو اختار خطة يبنيها مدربك.',
             ),
             action: L.t('Change my answers', 'غيّر جوابي'),
             onTap: () => _openProfile(context),

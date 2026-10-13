@@ -183,13 +183,15 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         _red,
       ));
     }
-    // A "yes" on the health check: their automatic plan waits for the coach.
+    // A "yes" on the health check: their automatic plan is STOPPED until the
+    // coach looks — the player is waiting on this coach and nobody else, so
+    // it sits at the top, in red.
     if (p.healthNeedsReview) {
-      score += 40;
+      score += 50;
       reasons.add(_Reason(
         _Why.health,
-        L.t('Health check to review', 'فحص صحي للمراجعة'),
-        _amber,
+        L.t('Health check — plan on hold', 'فحص صحي — خطته واقفة'),
+        _red,
       ));
     }
     final pending = p.pendingPlanSuggestions;

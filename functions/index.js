@@ -1393,6 +1393,9 @@ exports.onNotificationCreated = functions.firestore
       // would ship "🔔 💪 …" with both.
       workout_nudge: "💪",
       meals_nudge: "🍽️",
+      // The health check (onHealthScreenChanged).
+      health_review: "🩺",
+      health_cleared: "✅",
     })[type] || "🔔";
     // Skip the prefix when the title ALREADY opens with an emoji — any emoji,
     // not just this type's.
@@ -5089,6 +5092,107 @@ exports.onWeeklyReviewWritten = functions.firestore
         body: `عندك ${written} اقتراح لتعديل خطتك حسب أسبوعك. راجعها بصفحة التمرين.`,
         type: "plan_suggestion", route: "/dashboard", read: false,
         senderId: uid, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return null;
+  });
+
+// ─── onHealthScreenChanged ───────────────────────────────────────────────────
+//
+// The health check before an automatic plan (health_screen_provider.dart): a
+// "yes" stops the player's automatic plan until gym staff look at it. The
+// coach used to find out only by opening the player — the player waited on
+// someone who had not been told. Now:
+//
+//   • a NEW "yes" (one that wasn't a yes before — the form re-saves on every
+//     tap once all five are answered, so only the change counts) → a
+//     notification to the player's coach, or to the gym's owner/admins when
+//     no coach is assigned. It lands in their notifications list and, through
+//     onNotificationCreated → sendFcmToUser, rings on the phone with the app
+//     closed (the high-importance channel).
+//   • the coach clears it (healthClearance written) → the player is told their
+//     automatic plan runs again.
+const _HEALTH_Q_AR = {
+  heart: "القلب أو الضغط",
+  symptoms: "ألم بالصدر أو دوخة",
+  injury: "إصابة أو عملية",
+  meds: "دوا دائم (قلب/ضغط/سكري)",
+  other: "حالة صحية ثانية",
+};
+
+exports.onHealthScreenChanged = functions.firestore
+  .document("users/{uid}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    const { uid } = context.params;
+    const ms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : 0);
+    const yesSet = (hs) => {
+      const a = (hs && hs.answers) || {};
+      return Object.keys(a).filter((k) => a[k] === true);
+    };
+    const db = getFirestore();
+    const name = [after.firstName, after.lastName].filter(Boolean).join(" ").trim() || "لاعب";
+
+    // 1) Waiting for a review that wasn't before (a first "yes", or answers
+    //    saved again after a clearance — which re-opens the hold, see
+    //    HealthScreen.needsReview), or a new "yes" on top → whoever reviews.
+    //    Re-saving the same answers while already waiting tells no one again.
+    const needsReview = (d) => {
+      const hs = d.healthScreen || {};
+      if (hs.flagged !== true) return false;
+      const cleared = ms((d.healthClearance || {}).at);
+      return cleared === 0 || cleared < ms(hs.at);
+    };
+    const yesBefore = new Set(yesSet(before.healthScreen));
+    const yesAfter = yesSet(after.healthScreen);
+    const fresh = yesAfter.filter((k) => !yesBefore.has(k));
+    if (needsReview(after) && (!needsReview(before) || fresh.length > 0)) {
+      const labels = yesAfter.map((k) => _HEALTH_Q_AR[k] || k).join("، ");
+      const coachUid = after.assignedCoachUid || null;
+      let recipients = [];
+      if (coachUid) {
+        recipients = [{ uid: coachUid, route: "/coach_dashboard" }];
+      } else if (after.gymId) {
+        const staff = await db.collection("users")
+          .where("gymId", "==", after.gymId)
+          .where("role", "in", ["owner", "admin"])
+          .get();
+        recipients = staff.docs.map((d) => ({ uid: d.id, route: "/admin" }));
+      }
+      if (recipients.length) {
+        const batch = db.batch();
+        for (const r of recipients) {
+          batch.set(db.collection("users").doc(r.uid).collection("notifications").doc(), {
+            title: "🩺 فحص صحي بحاجة لمراجعتك",
+            body: `${name} جاوب «نعم» بالفحص الصحي: ${labels}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`,
+            type: "health_review",
+            route: r.route,
+            playerId: uid,
+            read: false,
+            senderId: uid,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+        }
+        await batch.commit();
+        console.log(`[health] uid=${uid} flagged (${yesAfter.join(",")}) → ${recipients.length} reviewer(s)`);
+      } else {
+        console.warn(`[health] uid=${uid} flagged but no coach or gym staff to tell`);
+      }
+    }
+
+    // 2) Cleared by the coach → the player.
+    const clearedAt = ms((after.healthClearance || {}).at);
+    if (clearedAt > 0 && clearedAt !== ms((before.healthClearance || {}).at)) {
+      const by = (after.healthClearance || {}).byName || "مدربك";
+      await db.collection("users").doc(uid).collection("notifications").add({
+        title: "✅ تمت مراجعة فحصك الصحي",
+        body: `${by} راجع أجوبتك — خطتك التلقائية رجعت تشتغل. تمرين موفّق!`,
+        type: "health_cleared",
+        route: "/dashboard",
+        read: false,
+        senderId: (after.healthClearance || {}).byUid || "",
+        createdAt: FieldValue.serverTimestamp(),
       });
     }
     return null;
