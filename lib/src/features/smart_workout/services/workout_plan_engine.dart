@@ -929,11 +929,51 @@ class WorkoutPlanEngine {
       return [['Full Body']];
     }
 
+    // Push / Pull / Legs, then an Upper and a Lower day — what the setup
+    // offers it as for five days. Every muscle twice a week, legs included.
+    //
+    // It used to fall in with Upper / Lower below, so a 5-day week came out
+    // Upper, Lower, Upper, Lower, Upper: three upper days, two leg days and
+    // no Push or Pull day at all, under a name that promised both.
+    if (split == 'ppl_ul') {
+      if (days >= 5) {
+        return [
+          ['Push'],
+          ['Pull'],
+          ['Lower Body'],
+          ['Upper Body'],
+          ['Lower Body'],
+        ];
+      }
+      if (days >= 3) return [['Push'], ['Pull'], ['Lower Body']];
+      if (days == 2) return [['Upper Body'], ['Lower Body']];
+      return [['Full Body']];
+    }
+
+    // Seven days, no rest day (advanced only): Push / Pull / Legs twice, and
+    // a seventh day for the arms — small muscles, little whole-body fatigue.
+    // Every muscle at least twice a week.
+    //
+    // It used to borrow the 5-day bro split and loop it: Chest, Back,
+    // Shoulders, Legs, Arms, Chest, Back — chest and back twice, legs and
+    // shoulders once.
+    if (split == 'advanced' && days >= 7) {
+      return [
+        ['Push'],
+        ['Pull'],
+        ['Lower Body'],
+        ['Push'],
+        ['Pull'],
+        ['Lower Body'],
+        ['Arms'],
+      ];
+    }
+
     if (split == 'ppl') {
       if (days >= 3) return [['Push'], ['Pull'], ['Lower Body']];
       if (days == 2) return [['Upper Body'], ['Lower Body']];
       return [['Full Body']];
-    } else if (split == 'upper_lower' || split == 'ul' || split == 'ppl_ul') {
+    } else if (split == 'upper_lower' || split == 'ul') {
       if (days >= 2) return [['Upper Body'], ['Lower Body']];
       return [['Full Body']];
     } else if (split == 'full_body' || split == 'fb') {
@@ -2059,6 +2099,14 @@ class WorkoutPlanEngine {
     final seed = profile.seed;
     final history = profile.history;
     final isCustom = splitType == 'custom';
+    // The two splits whose days were rebuilt (see _categoryMapping) get their
+    // own routine ids, so an edit a player saved on the OLD day — an Upper
+    // day, say — is not laid over the new day in that slot (a Push day).
+    // The old edits stay stored, unused; nothing is deleted.
+    final layoutTag = splitType == 'ppl_ul' ||
+            (splitType == 'advanced' && daysPerWeek >= 7)
+        ? 'v2_'
+        : '';
 
     // Build the ordered category list, looped/trimmed to the training-day count.
     var mapping = _categoryMapping(daysPerWeek, splitType);
@@ -2330,7 +2378,8 @@ class WorkoutPlanEngine {
           }
         }
 
-        final routineId = 'gen_${level}_${dayCount}_${dayName.toLowerCase()}';
+        final routineId =
+            'gen_${level}_$layoutTag${dayCount}_${dayName.toLowerCase()}';
         routineExercises[routineId] = exercises;
         routineMuscles[routineId] = muscles;
         trainingRoutineIds.add(routineId);

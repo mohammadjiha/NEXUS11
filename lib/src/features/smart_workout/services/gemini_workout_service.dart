@@ -113,8 +113,12 @@ class GeminiWorkoutService {
       case 'ul':
         return 'an Upper/Lower split';
       case 'ppl':
-      case 'ppl_ul':
         return 'a Push / Pull / Legs split';
+      case 'ppl_ul':
+        return 'Push, Pull and Legs days, then one Upper-body and one '
+            'Lower-body day (every muscle twice a week)';
+      case 'advanced':
+        return 'Push / Pull / Legs twice, plus one Arms day';
       case 'bro_split':
         return 'a Bro split (one muscle group per day)';
       case 'full_body':
