@@ -16,7 +16,9 @@ import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../providers/cycle_review_provider.dart';
+import '../../providers/plan_questionnaire_provider.dart';
 import 'cycle_review_sheet.dart';
+import 'plan_questionnaire_widgets.dart';
 import 'plan_suggestions_panel.dart' show muscleReliefProvider;
 import 'training_profile_form.dart';
 
@@ -34,7 +36,6 @@ class TrainingCheckCards extends ConsumerWidget {
     final ownPlan = !prefs.isCoach &&
         setup != null &&
         setup.experienceLevel.isNotEmpty;
-    final health = ref.watch(healthScreenProvider).asData?.value;
     final onHold = ref.watch(autoPlanOnHoldProvider);
     final reviewWeek = ref.watch(weeklyReviewDueProvider);
     final cycleBlock = ref.watch(cycleReviewDueProvider);
@@ -42,27 +43,44 @@ class TrainingCheckCards extends ConsumerWidget {
     // muscles are on a lighter week.
     ref.watch(muscleReliefProvider);
 
-    final profileMissing = ownPlan &&
-        (!setup.profileDone || (health != null && !health.answered));
-    // Height, weight, goal, gender, birth date — what the plan is computed
-    // from. Missing → the automatic plan does not start (autoPlanMayStart).
-    final body = ref.watch(bodyMetricsProvider).asData?.value;
-    final bodyMissing = ownPlan && body != null && !body.hasRequiredProfileData;
+    // The plan questionnaire — the body basics and the training profile as
+    // one (plan_questionnaire_provider.dart). One card while something is
+    // missing, a card for a sore area reported since, and once it is
+    // complete a quiet line with when it was last updated.
+    final q = ref.watch(planQuestionnaireProvider);
+    final qMissing = q.loaded && q.hasPlan && !q.complete;
+    final qPain = q.loaded && q.hasPlan && q.review == QReview.pain;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (bodyMissing)
+        if (qMissing)
           _CheckCard(
-            icon: Icons.straighten_rounded,
+            icon: Icons.assignment_rounded,
             tone: _Tone.orange,
-            title: L.t('Confirm your details first', 'أكّد بياناتك أول'),
+            title: L.t('Complete your training questionnaire',
+                'كمّل استبيانك التدريبي'),
             body: L.t(
-              'Missing: ${body.missingRequiredLabels.join(', ')}. Your automatic plan is computed from them, so it waits until they are in.',
-              'ناقص: ${body.missingRequiredLabels.join('، ')}. خطتك التلقائية بتنحسب منهم، فبتستنى لحد ما تكمّلهم.',
+              'Missing: ${q.missingText}. Your plan is built from it — only these are asked, what you answered is kept.',
+              'ناقص: ${q.missingText}. خطتك بتنبني منه — بنسألك بس عن الناقص، واللي جاوبته محفوظ.',
             ),
-            action: L.t('Complete them', 'كمّلهم'),
-            onTap: () => BodyDataSheet.show(context),
+            action: L.t('Complete it', 'كمّله'),
+            onTap: () =>
+                openPlanQuestionnaire(context, mode: QuestionnaireMode.missing),
+          ),
+        if (qPain)
+          _CheckCard(
+            icon: Icons.healing_rounded,
+            tone: _Tone.warn,
+            title: L.t('You reported pain — ${q.painArea}',
+                'سجّلت ألم — ${q.painArea}'),
+            body: L.t(
+              'Those movements are already out for two weeks. If it is an injury, update your health check so your coach looks first.',
+              'التمارين اللي بتضغط عليه طلعت من خطتك أسبوعين. إذا إصابة، حدّث فحصك الصحي عشان مدربك يراجع أول.',
+            ),
+            action: L.t('Review', 'راجع'),
+            onTap: () =>
+                openPlanQuestionnaire(context, mode: QuestionnaireMode.review),
           ),
         if (ownPlan && onHold)
           _CheckCard(
@@ -74,19 +92,6 @@ class TrainingCheckCards extends ConsumerWidget {
               'حسب جوابك بالفحص الصحي، خطتك التلقائية بتستنى مدربك يراجعها. احكي مع مدربك، أو اختار خطة يبنيها مدربك.',
             ),
             action: L.t('Change my answers', 'غيّر جوابي'),
-            onTap: () => _openProfile(context),
-          ),
-        if (profileMissing && !onHold)
-          _CheckCard(
-            icon: Icons.tune_rounded,
-            tone: _Tone.orange,
-            title: L.t('Complete your training profile',
-                'كمّل ملفك التدريبي'),
-            body: L.t(
-              'Two minutes: your training years, sleep, where you train, your free days and a short health check — your plan fits you better.',
-              'دقيقتين: سنين التمرين، النوم، وين بتتمرن، أيامك الفاضية وفحص صحي سريع — وخطتك بتصير أنسب إلك.',
-            ),
-            action: L.t('Complete it', 'كمّله'),
             onTap: () => _openProfile(context),
           ),
         if (cycleBlock != null)
@@ -114,14 +119,13 @@ class TrainingCheckCards extends ConsumerWidget {
             action: L.t('Check in', 'راجع أسبوعك'),
             onTap: () => showWeeklyReviewSheet(context, reviewWeek),
           ),
+        if (q.hasPlan && !qPain) const PlanQuestionnaireUpdatedLine(),
       ],
     );
   }
 
   static void _openProfile(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TrainingProfileScreen()),
-    );
+    openPlanQuestionnaire(context);
   }
 }
 

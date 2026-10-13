@@ -6,9 +6,11 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
+import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../services/workout_plan_engine.dart';
+import 'training_profile_form.dart' show openPlanQuestionnaire, QuestionnaireMode;
 
 class RoutineEditBottomSheet extends StatelessWidget {
   final VoidCallback onAdjustTime;
@@ -34,6 +36,9 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) async {
+    // The screen's context: the rebuild may first open the questionnaire,
+    // and the sheet's own context is gone by the time that returns.
+    final outer = context;
     await showModalBottomSheet(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
@@ -59,7 +64,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
         },
         onRebuildPlan: () {
           Navigator.pop(context);
-          _showRebuildPlanDialog(context, ref);
+          _showRebuildPlanDialog(outer, ref);
         },
       ),
     );
@@ -102,9 +107,19 @@ class RoutineEditBottomSheet extends StatelessWidget {
 
   /// Confirms then REBUILDS the whole weekly plan with a fresh exercise
   /// variant (same split/days/level, different — equally safe — picks).
-  static void _showRebuildPlanDialog(BuildContext context, WidgetRef ref) {
+  static Future<void> _showRebuildPlanDialog(
+      BuildContext context, WidgetRef ref) async {
+    // A new plan is built from the questionnaire: anything still missing is
+    // asked first — only that, then on to the rebuild.
+    final q = ref.read(planQuestionnaireProvider);
+    if (q.loaded && !q.complete) {
+      final done =
+          await openPlanQuestionnaire(context, mode: QuestionnaireMode.missing);
+      if (!done || !context.mounted) return;
+    }
+    if (!context.mounted) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    showDialog(
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(

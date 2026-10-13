@@ -7,7 +7,10 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../models/routine_model.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../profile/data/body_data.dart';
 import '../../providers/health_screen_provider.dart';
+import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../widgets/training_profile_form.dart';
 
@@ -499,8 +502,8 @@ class _SplitSetupWizardScreenState
             _stepTag(2),
             _isAr ? 'خلّينا نعرفك أكثر' : 'A bit more about you',
             _isAr
-                ? 'كل جواب بيغيّر شي بخطتك: عدد التمارين، الأيام، والأدوات.'
-                : 'Every answer shapes your plan: how much, which days, which kit.',
+                ? 'كل جواب بيغيّر شي بخطتك: عدد التمارين، الأيام، والأدوات. اللي موجود بملفك انحط لحاله.'
+                : 'Every answer shapes your plan: how much, which days, which kit. What is in your profile is already filled in.',
           ),
           const TrainingProfileForm(),
           SizedBox(height: 2.h),
@@ -1322,6 +1325,11 @@ class _SplitSetupWizardScreenState
   /// Continue handler: blocks progression (with a message) if the custom plan
   /// breaks a recovery/frequency rule.
   void _onContinuePressed() {
+    if (_currentPage == 1) {
+      // The questionnaire is done: that is its "last updated".
+      final uid = ref.read(authStateProvider).asData?.value?.uid;
+      if (uid != null) markBodyDataConfirmed(uid).catchError((Object _) {});
+    }
     if (_currentPage == 4) {
       final setup = ref.read(splitSetupDataProvider).value;
       if (setup != null && setup.splitType == 'custom') {
@@ -2160,8 +2168,13 @@ class _SplitSetupWizardScreenState
       }
     } else if (_currentPage == 1) {
       // Every question answered; at least two free days (the plans start at
-      // two a week).
+      // two a week); and the basics — height, weight, gender, birth date,
+      // goal — the plan is computed from (filled in from the profile when
+      // they are already there). The questionnaire comes before the first
+      // plan, not after it.
       final health = ref.watch(healthScreenProvider).asData?.value;
+      final q = ref.watch(planQuestionnaireProvider);
+      if (!q.loaded || q.basicsMissing) canContinue = false;
       if (setupData.yearsTraining < 0 ||
           setupData.sleepBucket < 0 ||
           setupData.availableDays.length < 2 ||

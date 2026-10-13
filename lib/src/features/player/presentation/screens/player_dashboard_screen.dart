@@ -47,7 +47,7 @@ import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
-import '../../../profile/presentation/widgets/body_data_sheet.dart';
+import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
@@ -380,9 +380,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // Asks for the body data once per session when it is missing, and
-          // the quick "still you?" when it has not been confirmed for a month.
-          const BodyDataPrompt(),
+          // The plan questionnaire: ONE invitation, once, for a player who
+          // had a plan before it existed and has something missing. Nothing
+          // pops up on every open — the home card and the profile carry it.
+          const PlanQuestionnairePrompt(),
           // Tabs are kept alive once visited.
           //
           // This used to be an AnimatedSwitcher over KeyedSubtree(ValueKey(i)).
@@ -521,6 +522,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       onStart: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(1),
                     ),
+
+                    // «كمّل استبيانك التدريبي» / «راجع بيانات خطتك» — only
+                    // while there is something to do.
+                    const PlanQuestionnaireHomeCard(),
 
                     // ── Today's workout — the hero ────────────────────────────
                     _buildSectionHeader(

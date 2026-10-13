@@ -1,9 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -11,7 +13,9 @@ import '../../../profile/data/body_data.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
+import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../../profile/presentation/widgets/body_data_sheet.dart';
 
 /// The health-check question [id] in words (HealthScreen.questions).
 String healthQuestionText(String id) {
@@ -49,12 +53,26 @@ String healthQuestionText(String id) {
 /// What each answer changes is listed on SplitSetupData (the training-profile
 /// fields) and HealthScreen.
 class TrainingProfileForm extends ConsumerStatefulWidget {
-  const TrainingProfileForm({super.key, this.keepPlanDays = false});
+  const TrainingProfileForm({
+    super.key,
+    this.keepPlanDays = false,
+    this.onlyMissing = false,
+    this.onChanged,
+  });
 
   /// Outside the setup wizard the plan already has its number of days, so
   /// fewer free days than that can't be picked here (the number is changed
   /// from the plan settings).
   final bool keepPlanDays;
+
+  /// Only the questions still unanswered when the form opened — for a
+  /// player who already answered part of it (plan_questionnaire_provider).
+  /// Fixed at opening, so a question does not vanish under the finger the
+  /// moment it is answered.
+  final bool onlyMissing;
+
+  /// Something was saved.
+  final VoidCallback? onChanged;
 
   @override
   ConsumerState<TrainingProfileForm> createState() =>
@@ -75,6 +93,11 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   String? _daysNote;
   String? _goal;
 
+  /// [TrainingProfileForm.onlyMissing]: what was missing when it opened.
+  Set<QItem>? _only;
+
+  bool _shows(QItem i) => !widget.onlyMissing || (_only?.contains(i) ?? false);
+
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
 
   SplitSetupData get _setup =>
@@ -87,10 +110,12 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     try {
       await ref.read(bodyMetricsProvider.notifier).updateMetrics(goal: v);
     } catch (_) {}
+    widget.onChanged?.call();
     if (_setup.trainingGoal.isNotEmpty) _save();
   }
 
   void _save() {
+    widget.onChanged?.call();
     final s = _setup;
     ref.read(splitSetupDataProvider.notifier).saveTrainingProfile(
           yearsTraining: _years ?? s.yearsTraining,
@@ -114,6 +139,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     if (uid == null) return;
     try {
       await ref.read(healthScreenRepositoryProvider).saveAnswers(uid, answers);
+      widget.onChanged?.call();
     } catch (_) {
       // The next answer tries again; nothing else depends on this write.
     }
@@ -144,9 +170,32 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         if (e.reason == ExcludeReason.manual) e.name,
     ];
 
+    if (widget.onlyMissing && _only == null) {
+      final q = ref.watch(planQuestionnaireProvider);
+      if (!q.loaded) {
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: 6.h),
+          child: const Center(
+            child: CircularProgressIndicator(color: Ax.orange),
+          ),
+        );
+      }
+      _only = q.missing.toSet();
+    }
+    final onlyBody = (_only ?? const <QItem>{}).any(kQBodyItems.contains);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.onlyMissing || onlyBody) _bodySection(setup),
+        if (widget.onlyMissing && (_only?.isEmpty ?? false))
+          _section(
+            L.t('Nothing missing', 'ما في شي ناقص'),
+            L.t('Everything your plan needs is in.',
+                'كل اللي بتحتاجه خطتك موجود.'),
+            const SizedBox.shrink(),
+          ),
+        if (_shows(QItem.goal))
         _section(
           L.t('What do you train for?', 'شو هدفك من التمرين؟'),
           switch (goal) {
@@ -167,6 +216,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             onTap: _setGoal,
           ),
         ),
+        if (_shows(QItem.years))
         _section(
           L.t('How long have you been training?', 'من قديش بتتمرن بانتظام؟'),
           L.t('Not the level — just the time.',
@@ -185,6 +235,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
+        if (_shows(QItem.sleep))
         _section(
           L.t('How much do you usually sleep?', 'كم ساعة بتنام عادةً؟'),
           L.t('Short sleep → a slightly lighter plan until it improves.',
@@ -203,6 +254,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
+        if (!widget.onlyMissing)
         _section(
           L.t('Where do you train?', 'وين بتتمرن؟'),
           L.t('At home we only pick what your kit allows.',
@@ -250,6 +302,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             ],
           ),
         ),
+        if (_shows(QItem.days))
         _section(
           L.t('Which days are you free?', 'أي أيام بتكون فاضي فيها؟'),
           L.t(
@@ -284,6 +337,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                   ? L.t('Pick at least two days.', 'اختار يومين على الأقل.')
                   : null),
         ),
+        if (!widget.onlyMissing)
         _section(
           L.t('Exercises you like', 'تمارين بتحبها'),
           L.t('We put them in when they fit your plan.',
@@ -307,6 +361,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
+        if (!widget.onlyMissing)
         _section(
           L.t('Exercises you don\'t want', 'تمارين ما بدك ياها'),
           L.t('They never come into your plan.',
@@ -330,16 +385,122 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               for (final n in disliked.where((n) => !picked.contains(n))) {
                 await repo.restore(uid, n);
               }
+              widget.onChanged?.call();
             },
             onRemove: (n) {
               final uid = ref.read(authStateProvider).asData?.value?.uid;
               if (uid == null) return;
               ref.read(exercisePrefsRepositoryProvider).restore(uid, n);
+              widget.onChanged?.call();
             },
           ),
         ),
-        _healthSection(health),
+        if (_shows(QItem.health)) _healthSection(health),
       ],
+    );
+  }
+
+  // ── Body data ─────────────────────────────────────────────────────────────
+
+  /// Height, weight, gender and age — filled in from the profile, so a
+  /// player who gave them at sign-up (or whose coach entered them) is not
+  /// asked again; «كمّل» only for what is not there. Edited in the same
+  /// sheet the profile uses (both documents, the weight history).
+  Widget _bodySection(SplitSetupData setup) {
+    final m = ref.watch(bodyMetricsProvider).asData?.value ?? const BodyMetrics();
+    final birth = DateTime.tryParse(m.dateOfBirth);
+    int? age;
+    if (birth != null) {
+      final now = DateTime.now();
+      age = now.year - birth.year;
+      if (now.month < birth.month ||
+          (now.month == birth.month && now.day < birth.day)) {
+        age--;
+      }
+    } else if (m.age > 0) {
+      age = m.age;
+    }
+    String n(double v) =>
+        v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+    final gender = canonicalGender(m.gender);
+    final facts = <(String, String?)>[
+      (L.t('Height', 'الطول'),
+          m.height > 0 ? '${n(m.height)} ${L.t('cm', 'سم')}' : null),
+      (L.t('Weight', 'الوزن'),
+          m.weight > 0 ? '${n(m.weight)} ${L.t('kg', 'كغ')}' : null),
+      (L.t('Gender', 'الجنس'),
+          gender.isEmpty
+              ? null
+              : (gender == 'female' ? L.t('Female', 'أنثى') : L.t('Male', 'ذكر'))),
+      (L.t('Age', 'العمر'),
+          age == null || age <= 0 ? null : '$age ${L.t('yrs', 'سنة')}'),
+    ];
+    final anyMissing = facts.any((f) => f.$2 == null);
+
+    return _section(
+      L.t('Your basics', 'بياناتك الأساسية'),
+      anyMissing
+          ? L.t('What is already in your profile is filled in — add what is missing.',
+              'اللي موجود بملفك انحط لحاله — كمّل الناقص بس.')
+          : L.t('From your profile. Change them if something is different.',
+              'من ملفك. عدّلها إذا في شي تغيّر.'),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.h,
+            children: [
+              for (final f in facts)
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: f.$2 == null ? Ax.orangeBg : Ax.fill,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${f.$1}: ${f.$2 ?? L.t('missing', 'ناقص')}',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: f.$2 == null ? Ax.orangeText : Ax.ink,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SizedBox(height: 1.4.h),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () async {
+              final saved = await BodyDataSheet.show(
+                context,
+                levelHint: setup.experienceLevel,
+              );
+              if (saved) widget.onChanged?.call();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 1.2.h),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: anyMissing ? Ax.orange : Ax.fill,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                anyMissing
+                    ? L.t('Add what is missing', 'كمّل الناقص')
+                    : L.t('Edit', 'عدّل'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
+                  color: anyMissing ? Ax.onOrange : Ax.inkSoft,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -713,45 +874,256 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
   }
 }
 
-/// The training profile as a screen of its own — for players who set up
-/// before it existed, and to change answers later.
-class TrainingProfileScreen extends StatelessWidget {
-  const TrainingProfileScreen({super.key});
+/// How «ملفي التدريبي» opens.
+enum QuestionnaireMode {
+  /// Everything, to change any answer.
+  edit,
+
+  /// Only what is still unanswered — the rest is kept, nobody starts over.
+  missing,
+
+  /// "Is this still right?" — after a month, or a sore area reported.
+  review,
+}
+
+/// Opens «ملفي التدريبي». Returns true when the player finished it (saved
+/// with nothing missing, or confirmed it is still right).
+Future<bool> openPlanQuestionnaire(
+  BuildContext context, {
+  QuestionnaireMode mode = QuestionnaireMode.edit,
+}) async {
+  final r = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => TrainingProfileScreen(mode: mode)),
+  );
+  return r ?? false;
+}
+
+/// «ملفي التدريبي» — the plan questionnaire as a screen of its own: the
+/// body basics, the goal, the training profile and the health check. For
+/// players who set up before parts of it existed, and to change answers.
+///
+/// Every answer is saved the moment it is given (as in the setup wizard);
+/// the button at the bottom stamps "last updated" — what the plan screen,
+/// the profile and the coach show.
+class TrainingProfileScreen extends ConsumerStatefulWidget {
+  const TrainingProfileScreen({super.key, this.mode = QuestionnaireMode.edit});
+
+  final QuestionnaireMode mode;
+
+  @override
+  ConsumerState<TrainingProfileScreen> createState() =>
+      _TrainingProfileScreenState();
+}
+
+class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
+  bool _changed = false;
+  bool _stamped = false;
+  bool _saving = false;
+
+  /// The questionnaire was complete at the last build — read in dispose,
+  /// where providers can no longer be.
+  bool _complete = false;
+
+  Future<bool> _stamp() async {
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    if (uid == null) return false;
+    try {
+      await markBodyDataConfirmed(uid);
+      _stamped = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _finish() async {
+    final q = ref.read(planQuestionnaireProvider);
+    if (!q.complete) {
+      AppSnackbar.show(
+        context,
+        L.t('Still missing: ${q.missingText}', 'لسا ناقص: ${q.missingText}'),
+        type: SnackType.warning,
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    final ok = await _stamp();
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!ok) {
+      AppSnackbar.show(
+        context,
+        L.t('Couldn\'t save — try again.', 'ما انحفظت، جرّب كمان مرة.'),
+        type: SnackType.error,
+      );
+      return;
+    }
+    Navigator.of(context).pop(true);
+    AppSnackbar.success(
+      context,
+      widget.mode == QuestionnaireMode.review
+          ? L.t('Thanks — noted', 'تمام، انسجّلت')
+          : L.t('Saved — your plan follows it', 'انحفظ — خطتك بتمشي عليه'),
+    );
+  }
+
+  @override
+  void dispose() {
+    // Answers changed and nothing is missing, but the player left with the
+    // back arrow: it is still an update.
+    if (_changed && !_stamped && _complete) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) markBodyDataConfirmed(uid).catchError((Object _) {});
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final q = ref.watch(planQuestionnaireProvider);
+    _complete = q.loaded && q.complete;
+    final mode = widget.mode;
+
+    final (String headTitle, String headBody, Color fg, Color bg, IconData icon) =
+        switch (mode) {
+      QuestionnaireMode.missing => (
+          L.t('Only what is missing', 'بس الناقص'),
+          L.t('What you already answered is kept — nobody starts over.',
+              'اللي جاوبته محفوظ — ما رح نرجّعك من الأول.'),
+          Ax.orangeText,
+          Ax.orangeBg,
+          Icons.playlist_add_check_rounded,
+        ),
+      QuestionnaireMode.review => q.review == QReview.pain
+          ? (
+              L.t('You reported pain', 'سجّلت ألم'),
+              L.t(
+                'In: ${q.painArea}. If it is an injury, answer the health check below so your coach looks first. If all is still right, tap the button.',
+                'بـ${q.painArea}. إذا إصابة، جاوب الفحص الصحي تحت عشان مدربك يراجع أول. وإذا كله لسا صح، اضغط الزر.',
+              ),
+              Ax.warn,
+              Ax.warnBg,
+              Icons.healing_rounded,
+            )
+          : (
+              L.t('Is it all still right?', 'كله لسا صح؟'),
+              L.t(
+                '${questionnaireUpdatedText(q.updatedAt)}. Change what is different, or confirm it as it is.',
+                '${questionnaireUpdatedText(q.updatedAt)}. غيّر اللي تغيّر، أو أكّده زي ما هو.',
+              ),
+              Ax.blueText,
+              Ax.blueBg,
+              Icons.fact_check_rounded,
+            ),
+      QuestionnaireMode.edit => q.complete
+          ? (
+              questionnaireUpdatedText(q.updatedAt),
+              L.t('Your plan is built from these answers.',
+                  'خطتك بتنبني من هالأجوبة.'),
+              Ax.goodText,
+              Ax.goodBg,
+              Icons.check_circle_rounded,
+            )
+          : (
+              L.t('Plan data missing', 'بيانات الخطة ناقصة'),
+              L.t('Missing: ${q.missingText}', 'ناقص: ${q.missingText}'),
+              Ax.orangeText,
+              Ax.orangeBg,
+              Icons.error_outline_rounded,
+            ),
+    };
+
+    final button = switch (mode) {
+      QuestionnaireMode.review => L.t('Yes, all still right', 'أيوه، كله صح'),
+      QuestionnaireMode.missing => L.t('Done', 'تم'),
+      QuestionnaireMode.edit => L.t('Save', 'احفظ'),
+    };
+
     return Scaffold(
       backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Ax.ground,
         elevation: 0,
-        title: Text(L.t('Your training profile', 'ملفك التدريبي'),
+        title: Text(L.t('My training profile', 'ملفي التدريبي'),
             style: Ax.title),
       ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.only(top: 1.h, bottom: 4.h),
           children: [
-            const TrainingProfileForm(keepPlanDays: true),
+            Container(
+              margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.6.h),
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(4.w),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, color: fg, size: 18.sp),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          headTitle,
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w900,
+                            color: fg,
+                          ),
+                        ),
+                        SizedBox(height: 0.4.h),
+                        Text(
+                          headBody,
+                          style: Ax.caption.copyWith(
+                            color: Ax.inkSoft,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TrainingProfileForm(
+              keepPlanDays: true,
+              onlyMissing: mode == QuestionnaireMode.missing,
+              onChanged: () => _changed = true,
+            ),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4.8.w),
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: _saving ? null : _finish,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: q.complete ? Ax.orange : Ax.line,
+                  disabledBackgroundColor: Ax.line,
+                  elevation: 0,
                   padding: EdgeInsets.symmetric(vertical: 2.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                child: Text(
-                  L.t('Done', 'تم'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
-                  ),
-                ),
+                child: _saving
+                    ? SizedBox(
+                        width: 5.w,
+                        height: 5.w,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        button,
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w900,
+                          color: q.complete ? Ax.onOrange : Ax.muted,
+                        ),
+                      ),
               ),
             ),
           ],

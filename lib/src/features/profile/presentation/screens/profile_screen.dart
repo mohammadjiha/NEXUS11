@@ -20,6 +20,8 @@ import '../../providers/profile_provider.dart';
 import '../../services/inbody_ai_service.dart';
 import 'avatar_picker_screen.dart';
 import '../../../spotter/spot_chat_screen.dart' show SpotRecordCard;
+import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart'
+    show PlanQuestionnaireProfileSection;
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -649,6 +651,11 @@ class ProfileScreen extends ConsumerWidget {
     final metrics = ref.watch(profileMetricsUiProvider);
     return Column(
       children: [
+        // «ملفي التدريبي» — always here: its state («بيانات الخطة ناقصة»
+        // when something is missing), last update, and «تعديل البيانات».
+        PlanQuestionnaireProfileSection(
+          margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
+        ),
         _buildProgressReportEntry(context),
         _buildMirrorEntry(context),
         // «مساندات موثّقة» — shows once the player has a completed help.

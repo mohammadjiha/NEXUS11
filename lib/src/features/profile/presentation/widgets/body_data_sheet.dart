@@ -1,9 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -24,18 +22,27 @@ import '../../providers/body_metrics_provider.dart';
 /// Saving goes through the same notifier as the profile screen (both
 /// documents, the weight history), then stamps bodyConfirmedAt.
 class BodyDataSheet extends ConsumerStatefulWidget {
-  const BodyDataSheet({super.key, this.quick = false});
+  const BodyDataSheet({super.key, this.quick = false, this.levelHint = ''});
 
   final bool quick;
 
+  /// The level the player already picked for their plan (the setup
+  /// wizard's first step) — put in so it is not asked twice. Empty: the
+  /// saved body level.
+  final String levelHint;
+
   /// Returns true when the player saved or confirmed.
-  static Future<bool> show(BuildContext context, {bool quick = false}) async {
+  static Future<bool> show(
+    BuildContext context, {
+    bool quick = false,
+    String levelHint = '',
+  }) async {
     final r = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => BodyDataSheet(quick: quick),
+      builder: (_) => BodyDataSheet(quick: quick, levelHint: levelHint),
     );
     return r ?? false;
   }
@@ -79,7 +86,8 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
     _muscle.text = _num(m.muscleMass);
     _goal = canonicalBodyGoal(m.goal);
     _gender = canonicalGender(m.gender);
-    _level = canonicalBodyLevel(m.experienceLevel);
+    final hint = canonicalBodyLevel(widget.levelHint);
+    _level = hint.isNotEmpty ? hint : canonicalBodyLevel(m.experienceLevel);
     _birth = DateTime.tryParse(m.dateOfBirth);
   }
 
@@ -427,81 +435,4 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
           ),
         ),
       );
-}
-
-/// Put once on the player's home screen. Shortly after it opens, it asks —
-/// once per app session — for the body data when something is missing, and
-/// at most once a day for the quick "still you?" when the data has not been
-/// confirmed for [kBodyReconfirmDays] days. Players only.
-///
-/// It decides from the two documents read fresh (not the cached metrics,
-/// which carry no confirmation date): a value present on either counts as
-/// present — the sign-in reconcile copies it across.
-class BodyDataPrompt extends ConsumerStatefulWidget {
-  const BodyDataPrompt({super.key});
-
-  @override
-  ConsumerState<BodyDataPrompt> createState() => _BodyDataPromptState();
-}
-
-class _BodyDataPromptState extends ConsumerState<BodyDataPrompt> {
-  static final _askedThisSession = <String>{};
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(milliseconds: 1500), _check);
-  }
-
-  Future<void> _check() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (!mounted || uid == null || _askedThisSession.contains(uid)) return;
-    try {
-      final db = FirebaseFirestore.instance;
-      final userSnap = await db.collection('users').doc(uid).get();
-      final u = userSnap.data() ?? const <String, dynamic>{};
-      if ('${u['role'] ?? ''}'.toLowerCase() != 'player') return;
-      final m = (await db
-                  .collection('users')
-                  .doc(uid)
-                  .collection('metrics')
-                  .doc('body_composition')
-                  .get())
-              .data() ??
-          const <String, dynamic>{};
-      double n(Object? v) => (v as num?)?.toDouble() ?? 0;
-      String s(Object? v) => (v as String?) ?? '';
-      final missing = missingBodyEssentials(
-        weight: n(m['weight']) > 0 ? n(m['weight']) : n(u['weight']),
-        height: n(m['height']) > 0 ? n(m['height']) : n(u['height']),
-        goal: s(m['goal']).isNotEmpty ? s(m['goal']) : s(u['goal']),
-        gender: s(m['gender']).isNotEmpty ? s(m['gender']) : s(u['gender']),
-        hasBirth: s(m['dateOfBirth']).isNotEmpty ||
-            u['dateOfBirth'] != null ||
-            n(m['age']) > 0,
-      );
-      final confirmed = [bodyTime(u['bodyConfirmedAt']), bodyTime(m['bodyConfirmedAt'])]
-          .whereType<DateTime>()
-          .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
-      final state = bodyDataState(missing: missing, confirmedAt: confirmed);
-      if (state == BodyDataState.ok) return;
-
-      if (state == BodyDataState.stale) {
-        // The quick check at most once a day.
-        final prefs = await SharedPreferences.getInstance();
-        final key = 'body_quick_prompt_day_$uid';
-        final today = DateTime.now().toIso8601String().substring(0, 10);
-        if (prefs.getString(key) == today) return;
-        await prefs.setString(key, today);
-      }
-      if (!mounted) return;
-      _askedThisSession.add(uid);
-      await BodyDataSheet.show(context, quick: state == BodyDataState.stale);
-    } catch (e) {
-      debugPrint('BodyDataPrompt: $e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
 }
