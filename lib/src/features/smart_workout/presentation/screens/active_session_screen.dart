@@ -2143,58 +2143,74 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             child: Column(
               children: [
                 // ── Card header: title + what is already banked ──────────
+                //
+                // Two lines, not one. The title, up to four chips and the
+                // kg | lb switch in a single Row overflowed a normal phone
+                // (17 px on a 390-wide screen, more with "Lighter week" or a
+                // 4-digit volume) and cut the title to «الج». The title and
+                // the switch share the first line; the chips wrap below.
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'sets'.tr(context),
-                        style: TextStyle(
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Ax.ink,
-                          letterSpacing: -0.2,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'sets'.tr(context),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 17.sp,
+                                fontWeight: FontWeight.w900,
+                                color: Ax.ink,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ),
+                          // kg | lb — flips the whole table; typed values are
+                          // converted so they stay the same weight.
+                          WeightUnitToggle(onChanged: _convertAllFields),
+                        ],
                       ),
-                      const Spacer(),
-                      if (_relieved.contains(_currentExerciseIndex)) ...[
-                        _statChip(
-                          icon: Icons.spa_rounded,
-                          text: L.t('Lighter week', 'أسبوع أخف'),
-                          fg: Ax.warn,
-                          bg: Ax.warnBg,
-                        ),
-                        SizedBox(width: 1.8.w),
-                      ],
-                      // The effort to aim for on every set of this exercise.
-                      _statChip(
-                        icon: Icons.battery_5_bar_rounded,
-                        text: L.t(
-                          'Leave ${_targetRir(_currentExerciseIndex)}',
-                          'خلّي ${_targetRir(_currentExerciseIndex)}',
-                        ),
-                        fg: Ax.blueText,
-                        bg: Ax.blueBg,
+                      SizedBox(height: 1.h),
+                      Wrap(
+                        spacing: 1.8.w,
+                        runSpacing: 0.8.h,
+                        children: [
+                          if (_relieved.contains(_currentExerciseIndex))
+                            _statChip(
+                              icon: Icons.spa_rounded,
+                              text: L.t('Lighter week', 'أسبوع أخف'),
+                              fg: Ax.warn,
+                              bg: Ax.warnBg,
+                            ),
+                          // The effort to aim for on every set of this exercise.
+                          _statChip(
+                            icon: Icons.battery_5_bar_rounded,
+                            text: L.t(
+                              'Leave ${_targetRir(_currentExerciseIndex)}',
+                              'خلّي ${_targetRir(_currentExerciseIndex)}',
+                            ),
+                            fg: Ax.blueText,
+                            bg: Ax.blueBg,
+                          ),
+                          _statChip(
+                            icon: Icons.check_circle_rounded,
+                            // Isolated, or "1 / 3" reads "3 / 1" in Arabic.
+                            text: '\u2066$doneCount / ${sets.length}\u2069',
+                            fg: Ax.goodText,
+                            bg: Ax.goodBg,
+                          ),
+                          _statChip(
+                            icon: Icons.fitness_center_rounded,
+                            text: '$vol ${_unit.label}',
+                            fg: Ax.inkSoft,
+                            bg: Ax.fill,
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 1.8.w),
-                      _statChip(
-                        icon: Icons.check_circle_rounded,
-                        // Isolated, or "1 / 3" reads "3 / 1" in Arabic.
-                        text: '\u2066$doneCount / ${sets.length}\u2069',
-                        fg: Ax.goodText,
-                        bg: Ax.goodBg,
-                      ),
-                      SizedBox(width: 1.8.w),
-                      _statChip(
-                        icon: Icons.fitness_center_rounded,
-                        text: '$vol ${_unit.label}',
-                        fg: Ax.inkSoft,
-                        bg: Ax.fill,
-                      ),
-                      SizedBox(width: 1.8.w),
-                      // kg | lb — flips the whole table; typed values are
-                      // converted so they stay the same weight.
-                      WeightUnitToggle(onChanged: _convertAllFields),
                     ],
                   ),
                 ),
