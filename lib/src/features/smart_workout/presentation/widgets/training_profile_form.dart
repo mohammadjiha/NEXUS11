@@ -124,7 +124,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
           homeEquipment: (_kit ?? s.homeEquipment.toSet()).toList(),
           availableDays: [
             for (final d in _week)
-              if ((_days ?? s.availableDays.toSet()).contains(d)) d,
+              if (_savableDays(s).contains(d)) d,
           ],
           preferredExercises: _liked ?? s.preferredExercises,
           // The goal no longer lives here — it is the one goal on the body
@@ -132,6 +132,29 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
           // override what the coach and the player both see.
           trainingGoal: '',
         );
+  }
+
+  /// Outside the setup wizard the plan already has its number of days: the
+  /// days picked here are the plan's days, exactly that many. A pick still
+  /// short of the number is not saved (saving fewer would quietly cut the
+  /// plan down to fewer sessions); what was saved before stays.
+  Set<String> _savableDays(SplitSetupData s) {
+    final picked = _days;
+    if (picked == null) return s.availableDays.toSet();
+    if (widget.keepPlanDays && picked.length != s.daysPerWeek) {
+      return s.availableDays.toSet();
+    }
+    return picked;
+  }
+
+  /// What the day chips show outside the wizard: the plan's own days when
+  /// the saved free days are a different number (players who ticked every
+  /// day before this), nothing when none were saved yet.
+  Set<String> _planDaysShown(SplitSetupData s) {
+    if (s.availableDays.isEmpty) return <String>{};
+    if (s.availableDays.length == s.daysPerWeek) return s.availableDays.toSet();
+    final t = s.trainingDays.toSet();
+    return t.length == s.daysPerWeek ? t : <String>{};
   }
 
   Future<void> _saveHealth(Map<String, bool> answers) async {
@@ -152,7 +175,10 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     final sleep = _sleep ?? setup.sleepBucket;
     final place = _place ?? setup.trainingPlace;
     final kit = _kit ?? setup.homeEquipment.toSet();
-    final days = _days ?? setup.availableDays.toSet();
+    final days = _days ??
+        (widget.keepPlanDays
+            ? _planDaysShown(setup)
+            : setup.availableDays.toSet());
     final liked = _liked ?? setup.preferredExercises;
     // The one goal (body_data.dart) — an old separate training goal, if
     // the player had picked one here, until it is folded in.
@@ -303,6 +329,49 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
           ),
         ),
         if (_shows(QItem.days))
+        if (widget.keepPlanDays)
+          // A plan already exists: its number of days is fixed here. The
+          // player picks WHICH days — exactly that many — and the number
+          // itself only changes by setting the plan up again.
+          _section(
+            L.t('Your training days', 'أيام تمرينك'),
+            L.t(
+              'Your plan is ${setup.daysPerWeek} days a week — pick which ${setup.daysPerWeek} days suit you.',
+              'خطتك ${setup.daysPerWeek} أيام بالأسبوع — اختار أي ${setup.daysPerWeek} أيام بتناسبك.',
+            ),
+            _multi(
+              selected: days,
+              options: {for (final d in _week) d: _dayLabel(d)},
+              onToggle: (d) {
+                final need = setup.daysPerWeek;
+                final next = {...days};
+                if (!next.remove(d)) {
+                  if (next.length >= need) {
+                    setState(() => _daysNote = L.t(
+                          'Your plan has $need days — remove one before picking another.',
+                          'خطتك $need أيام — شيل يوم قبل ما تختار غيره.',
+                        ));
+                    return;
+                  }
+                  next.add(d);
+                }
+                setState(() {
+                  _days = next;
+                  _daysNote = null;
+                });
+                // Saved only once the number is right again.
+                if (next.length == need) _save();
+              },
+            ),
+            note: _daysNote ??
+                (days.length < setup.daysPerWeek
+                    ? L.t(
+                        'Pick ${setup.daysPerWeek - days.length} more (${days.length} of ${setup.daysPerWeek}).',
+                        'اختار ${setup.daysPerWeek - days.length} كمان (${days.length} من ${setup.daysPerWeek}).',
+                      )
+                    : null),
+          )
+        else
         _section(
           L.t('Which days are you free?', 'أي أيام بتكون فاضي فيها؟'),
           L.t(
