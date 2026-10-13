@@ -681,6 +681,41 @@ class _SplitSetupWizardScreenState
         : 'Not sure? For $days days it builds: $daysText${freq.isEmpty ? '' : ' — $freq'}.';
   }
 
+  /// Why «الأنسب إلك» is on [split]: how often it trains each muscle (from
+  /// the week it really builds), and the one thing about THIS player that
+  /// makes it fit — their level, a strength goal, or training at home.
+  String _whyRecommended(String split, SplitSetupData setup) {
+    final days = setup.daysPerWeek;
+    final freq = _frequencyText(WorkoutPlanEngine.weeklyHitsForSplit(days, split));
+    final level = WorkoutPlanEngine.normalizeLevel(setup.experienceLevel);
+    final goal = ref.read(trainingProfileProvider).normalizedGoal;
+    final fullBody = split == 'fb';
+    final String note;
+    if (days >= 7 && split != 'advanced') {
+      note = _isAr
+          ? '7 أيام بلا راحة كثير — فكّر بـ5 أو 6.'
+          : 'Seven days with no rest is a lot — think about 5 or 6.';
+    } else if (setup.trainingPlace == 'home') {
+      note = _isAr
+          ? 'ما فيه يوم لعضلة وحدة، فأدوات البيت بتكفّي كل حصة.'
+          : 'No one-muscle days, so your home kit fills every session.';
+    } else if (goal == 'strength') {
+      note = _isAr
+          ? 'الرفعات الأساسية بتتكرر أكثر بالأسبوع — وهيك القوة بتزيد.'
+          : 'The main lifts come round more often — that is how strength grows.';
+    } else if (level == 'beginner' && fullBody) {
+      note = _isAr
+          ? 'الحركات الأساسية بتتكرر كل حصة، فبتتعلّمها أسرع.'
+          : 'The main lifts repeat every session, so you learn them faster.';
+    } else {
+      note = _isAr
+          ? 'مرتين بالأسبوع لكل عضلة بتبني أكثر من مرة وحدة.'
+          : 'Twice a week per muscle builds more than once.';
+    }
+    if (freq.isEmpty) return note;
+    return _isAr ? '$freq. $note' : '${freq[0].toUpperCase()}${freq.substring(1)}. $note';
+  }
+
   List<Map<String, dynamic>> _getSplitsForDays(int days) {
     List<Map<String, dynamic>> options = [];
     // Not AI: the app picks by the number of days (WorkoutPlanEngine). It
@@ -725,8 +760,8 @@ class _SplitSetupWizardScreenState
           'icon': Icons.fitness_center_rounded,
           'title': _isAr ? 'دفع / سحب / أرجل' : 'Push / Pull / Legs',
           'desc': _isAr
-              ? 'دفع = صدر وأكتاف. سحب = ظهر وباي. أرجل = رباعية، خلفية، مؤخرة. أفضل تقسيم لـ3 أيام.'
-              : 'Push = chest & shoulders. Pull = back & biceps. Legs = quads, hamstrings, glutes. Best split for 3 days.',
+              ? 'دفع = صدر وأكتاف وتراي. سحب = ظهر وباي. أرجل. كل عضلة مرة بالأسبوع.'
+              : 'Push = chest, shoulders, triceps. Pull = back & biceps. Legs. Each muscle once a week.',
           'bg': Ax.blueBg,
           'ai': false,
         },
@@ -781,8 +816,8 @@ class _SplitSetupWizardScreenState
           'icon': Icons.fitness_center_rounded,
           'title': _isAr ? 'دفع/سحب/أرجل + علوي/سفلي' : 'PPL + Upper/Lower',
           'desc': _isAr
-              ? 'دفع/سحب/أرجل زائد يومين علوي-سفلي. تكرار عالٍ للمتقدّمين.'
-              : 'Push/Pull/Legs plus two upper-lower days. High frequency for advanced lifters.',
+              ? 'دفع، سحب، أرجل، وبعدها يوم علوي ويوم أرجل. كل عضلة مرتين بالأسبوع.'
+              : 'Push, Pull, Legs, then an Upper and a Lower day. Every muscle twice a week.',
           'bg': Ax.blueBg,
           'ai': false,
         },
@@ -820,7 +855,17 @@ class _SplitSetupWizardScreenState
   Widget _buildStep2() {
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
-    final splits = _getSplitsForDays(setupData.daysPerWeek);
+    // «الأنسب إلك»: one option, from the days and the player's level (see
+    // WorkoutPlanEngine.recommendedSplit), shown first with the reason.
+    final best = WorkoutPlanEngine.recommendedSplit(
+      setupData.daysPerWeek,
+      level: setupData.experienceLevel,
+    );
+    final all = _getSplitsForDays(setupData.daysPerWeek);
+    final splits = [
+      ...all.where((x) => x['id'] == best),
+      ...all.where((x) => x['id'] != best),
+    ];
 
     return SingleChildScrollView(
       child: Column(
@@ -845,6 +890,9 @@ class _SplitSetupWizardScreenState
                     s['desc'] as String,
                     s['bg'] as Color,
                     s['ai'] as bool,
+                    why: s['id'] == best
+                        ? _whyRecommended(best, setupData)
+                        : null,
                   ),
                 ),
                 _buildSplitCard(
@@ -871,8 +919,9 @@ class _SplitSetupWizardScreenState
     String title,
     String desc,
     Color iconBg,
-    bool aiPick,
-  ) {
+    bool aiPick, {
+    String? why,
+  }) {
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
     final isSel = setupData.splitType == id;
@@ -911,15 +960,45 @@ class _SplitSetupWizardScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (why != null)
+                    Container(
+                      margin: EdgeInsets.only(bottom: 0.6.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 2.4.w,
+                        vertical: 0.35.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Ax.goodBg,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_rounded,
+                              size: 11.5.sp, color: Ax.goodText),
+                          SizedBox(width: 1.w),
+                          Text(
+                            _isAr ? 'الأنسب إلك' : 'Best for you',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.goodText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.ink,
-                          letterSpacing: -0.2,
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 17.sp,
+                            fontWeight: FontWeight.w800,
+                            color: Ax.ink,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                       if (aiPick)
@@ -953,6 +1032,18 @@ class _SplitSetupWizardScreenState
                       height: 1.4,
                     ),
                   ),
+                  if (why != null) ...[
+                    SizedBox(height: 0.7.h),
+                    Text(
+                      why,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.goodText,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

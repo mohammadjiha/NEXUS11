@@ -1026,6 +1026,31 @@ class WorkoutPlanEngine {
     return mapping.take(days).toList();
   }
 
+  /// The split that suits a player best for [days] training days — the one
+  /// the setup marks «الأنسب إلك» (the player can still pick any other).
+  ///
+  /// Frequency first: every muscle at least twice a week grows more than
+  /// once a week at the same weekly sets, so at each count the pick is the
+  /// offered split that trains everything twice or more — never the
+  /// one-muscle-a-day split, which trains each muscle once:
+  ///   2–3 days  Full Body — 2–3× a week. A beginner repeats the main lifts
+  ///             every session (learns them faster), a strength goal trains
+  ///             them most often, and at home a whole-body day still has
+  ///             enough exercises for the kit.
+  ///   4 days    Upper / Lower — 2×, shorter sessions than Full Body.
+  ///   5 days    Push / Pull / Legs + Upper / Lower — 2×.
+  ///   6 days    Push / Pull / Legs twice — 2×.
+  ///   7 days    the 7-day split for an advanced player (2×+); anyone else
+  ///             «التطبيق يختار لك» (and the setup says 7 days is a lot).
+  /// Returns the split id, one of those the setup offers for [days].
+  static String recommendedSplit(int days, {required String level}) {
+    if (days <= 3) return 'fb';
+    if (days == 4) return 'ul';
+    if (days == 5) return 'ppl_ul';
+    if (days == 6) return 'ppl';
+    return normalizeLevel(level) == 'advanced' ? 'advanced' : 'ai_decide';
+  }
+
   /// How many days of [weekForSplit] train each main muscle — Chest, Back,
   /// Shoulders, Legs, Biceps, Triceps. (Abs, Traps and Forearms ride along
   /// and are left out.)
