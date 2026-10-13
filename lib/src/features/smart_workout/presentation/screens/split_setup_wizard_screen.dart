@@ -893,6 +893,7 @@ class _SplitSetupWizardScreenState
                     why: s['id'] == best
                         ? _whyRecommended(best, setupData)
                         : null,
+                    locked: _lockText(s['id'] as String, setupData),
                   ),
                 ),
                 _buildSplitCard(
@@ -921,14 +922,23 @@ class _SplitSetupWizardScreenState
     Color iconBg,
     bool aiPick, {
     String? why,
+    String? locked,
   }) {
     final setupData =
         ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
-    final isSel = setupData.splitType == id;
+    final isSel = setupData.splitType == id && locked == null;
 
     return GestureDetector(
-      onTap: () => ref.read(splitSetupDataProvider.notifier).setSplitType(id),
-      child: AnimatedContainer(
+      onTap: () {
+        if (locked != null) {
+          AppSnackbar.show(context, locked, type: SnackType.warning);
+          return;
+        }
+        ref.read(splitSetupDataProvider.notifier).setSplitType(id);
+      },
+      child: Opacity(
+        opacity: locked == null ? 1 : 0.6,
+        child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         margin: EdgeInsets.only(bottom: 1.5.h),
         padding: EdgeInsets.all(3.5.w),
@@ -1044,29 +1054,83 @@ class _SplitSetupWizardScreenState
                       ),
                     ),
                   ],
+                  if (locked != null) ...[
+                    SizedBox(height: 0.7.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(top: 0.2.h),
+                          child: Icon(Icons.lock_rounded,
+                              size: 12.5.sp, color: Ax.inkSoft),
+                        ),
+                        SizedBox(width: 1.4.w),
+                        Expanded(
+                          child: Text(
+                            locked,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.inkSoft,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
-            Container(
-              width: 5.w,
-              height: 5.w,
-              margin: EdgeInsets.only(top: 0.5.h),
-              decoration: BoxDecoration(
-                color: isSel ? Ax.orange : Colors.transparent,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSel ? Ax.orange : Ax.faint,
-                  width: 1.5,
+            if (locked != null)
+              Padding(
+                padding: EdgeInsets.only(top: 0.5.h),
+                child: Icon(Icons.lock_rounded, size: 16.sp, color: Ax.faint),
+              )
+            else
+              Container(
+                width: 5.w,
+                height: 5.w,
+                margin: EdgeInsets.only(top: 0.5.h),
+                decoration: BoxDecoration(
+                  color: isSel ? Ax.orange : Colors.transparent,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSel ? Ax.orange : Ax.faint,
+                    width: 1.5,
+                  ),
                 ),
+                child: isSel
+                    ? Icon(Icons.check, size: 14.sp, color: Colors.white)
+                    : null,
               ),
-              child: isSel
-                  ? Icon(Icons.check, size: 14.sp, color: Colors.white)
-                  : null,
-            ),
           ],
         ),
       ),
+      ),
     );
+  }
+
+  /// Why [split] is locked for this player, in words (see
+  /// WorkoutPlanEngine.splitLock), or null when it can be picked.
+  String? _lockText(String split, SplitSetupData s) {
+    final code = WorkoutPlanEngine.splitLock(
+      split,
+      level: s.experienceLevel,
+      place: s.trainingPlace,
+    );
+    return switch (code) {
+      'level_intermediate' => _isAr
+          ? 'بيفتح لما تصير متوسط — المبتدئ بيستفيد أكثر لما الحركة تتكرر بالأسبوع.'
+          : 'Opens at intermediate — a beginner gains more when each lift repeats in the week.',
+      'home' => _isAr
+          ? 'بدّه أجهزة نادي — بأدوات البيت ما في تمارين كفاية لحصة كاملة لعضلة وحدة.'
+          : 'Needs gym machines — a home kit can\'t fill a whole session for one muscle.',
+      'level_advanced' => _isAr
+          ? 'للمتقدّم بس — 7 أيام بلا راحة بدها خبرة واستشفاء محسوب.'
+          : 'Advanced only — seven days with no rest needs experience and planned recovery.',
+      _ => null,
+    };
   }
 
   // ─── STEP 3 ─────────────────────────────────────────────────────────────────
@@ -2345,9 +2409,14 @@ class _SplitSetupWizardScreenState
         canContinue = false;
       }
     } else if (_currentPage == 3) {
+      // A split locked for this player (level / home) can't be carried
+      // through — e.g. picked before the level was changed on step 1.
       final validSplits = _getSplitsForDays(
         setupData.daysPerWeek,
-      ).map((s) => s['id'] as String).toList();
+      )
+          .map((s) => s['id'] as String)
+          .where((id) => _lockText(id, setupData) == null)
+          .toList();
       validSplits.add('custom');
       if (!validSplits.contains(setupData.splitType)) {
         canContinue = false;

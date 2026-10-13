@@ -1051,6 +1051,31 @@ class WorkoutPlanEngine {
     return normalizeLevel(level) == 'advanced' ? 'advanced' : 'ai_decide';
   }
 
+  /// Why [split] is not offered to this player, or null when it is:
+  ///   'level_intermediate'  one muscle a day (bro split) — not for a
+  ///                         beginner: each lift comes round once a week, and
+  ///                         a beginner learns and grows from repeating it;
+  ///   'home'                one muscle a day at home — a whole session for
+  ///                         one muscle needs machines and cables a home kit
+  ///                         doesn't have (the plan would run short);
+  ///   'level_advanced'      the 7-day split — no rest day at all, advanced
+  ///                         only.
+  /// The setup shows these locked with the reason. A plan already built on
+  /// one keeps working; the lock is only for picking it.
+  static String? splitLock(
+    String split, {
+    required String level,
+    required String place,
+  }) {
+    final l = normalizeLevel(level);
+    if (split == 'advanced' && l != 'advanced') return 'level_advanced';
+    if (split == 'bro_split') {
+      if (l == 'beginner') return 'level_intermediate';
+      if (place == 'home') return 'home';
+    }
+    return null;
+  }
+
   /// How many days of [weekForSplit] train each main muscle — Chest, Back,
   /// Shoulders, Legs, Biceps, Triceps. (Abs, Traps and Forearms ride along
   /// and are left out.)
