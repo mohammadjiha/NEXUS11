@@ -1042,6 +1042,8 @@ class _SplitSetupWizardScreenState
                       height: 1.4,
                     ),
                   ),
+                  if (id != 'ai_decide' && id != 'custom')
+                    ..._weekPreview(id, setupData.daysPerWeek),
                   if (why != null) ...[
                     SizedBox(height: 0.7.h),
                     Text(
@@ -1109,6 +1111,53 @@ class _SplitSetupWizardScreenState
       ),
       ),
     );
+  }
+
+  /// Under a split's description: the week it really builds, day by day,
+  /// and how often each muscle comes round — from the engine itself
+  /// (WorkoutPlanEngine.weekForSplit), so the card can't promise a day the
+  /// plan doesn't have.
+  List<Widget> _weekPreview(String split, int days) {
+    final week = WorkoutPlanEngine.weekForSplit(days, split);
+    if (week.isEmpty) return const [];
+    final words = [for (final d in week) _dayWord(d)];
+    final daysText = words.toSet().length == 1
+        ? '${words.first} ×${words.length}'
+        : words.join(' · ');
+    final freq =
+        _frequencyText(WorkoutPlanEngine.weeklyHitsForSplit(days, split));
+    return [
+      SizedBox(height: 0.8.h),
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.8.h),
+        decoration: BoxDecoration(
+          color: Ax.fill,
+          borderRadius: BorderRadius.circular(2.5.w),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: 0.2.h),
+              child: Icon(Icons.calendar_view_week_rounded,
+                  size: 13.sp, color: Ax.inkSoft),
+            ),
+            SizedBox(width: 1.6.w),
+            Expanded(
+              child: Text(
+                freq.isEmpty ? daysText : '$daysText\n$freq',
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: Ax.inkSoft,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   /// Why [split] is locked for this player, in words (see
@@ -1239,10 +1288,12 @@ class _SplitSetupWizardScreenState
               ),
             ),
           ),
-          if (setupData.splitType == 'custom')
+          if (setupData.splitType == 'custom') ...[
+            _buildCustomWeekSummary(setupData),
             ...generatedPlan
                 .where((d) => !d.isRest)
-                .map((day) => _buildCustomDayEditor(day.dayName, setupData))
+                .map((day) => _buildCustomDayEditor(day.dayName, setupData)),
+          ]
           else
             ...generatedPlan.where((d) => !d.isRest).map((day) {
               return _buildAssignedDayRow(
@@ -1492,9 +1543,159 @@ class _SplitSetupWizardScreenState
     ref.read(splitSetupDataProvider.notifier).toggleCustomMuscle(dayLabel, mg);
   }
 
+  /// Training days of a custom plan with no muscle picked. The plan used to
+  /// fill such a day with a stock list without saying so; now it is asked.
+  List<String> _emptyCustomDays(SplitSetupData s) => [
+        for (final d in _weekOrder)
+          if (s.trainingDays.contains(d) &&
+              (s.customDayMuscles[d] ?? const <String>[]).isEmpty)
+            d,
+      ];
+
+  /// How many training days include each muscle (custom plan).
+  Map<String, int> _customHits(SplitSetupData s) {
+    final hits = {for (final m in _customMuscleOptions) m: 0};
+    s.customDayMuscles.forEach((day, list) {
+      if (!s.trainingDays.contains(day)) return;
+      for (final mg in list) {
+        if (hits.containsKey(mg)) hits[mg] = hits[mg]! + 1;
+      }
+    });
+    return hits;
+  }
+
+  /// «أسبوعك» above the day editors of a custom plan: how often each muscle
+  /// comes round, coloured — never (red), once for a main muscle (amber), or
+  /// fine — and what is still wrong, live, before «متابعة» is pressed. The
+  /// hard rules (recovery, coverage) still block on «متابعة»; the notes here
+  /// say the same thing earlier, plus the softer ones (arms never trained).
+  Widget _buildCustomWeekSummary(SplitSetupData s) {
+    final hits = _customHits(s);
+    final empty = _emptyCustomDays(s);
+    final blocking = _firstCustomViolation(s);
+    final notes = <String>[
+      if (empty.isNotEmpty)
+        _isAr
+            ? 'أيام بلا عضلات: ${empty.map(_dayName).join('، ')} — اختر لكل يوم.'
+            : 'Days with no muscles: ${empty.map(_dayName).join(', ')} — pick for each.',
+      if (blocking != null && empty.isEmpty) blocking,
+      if ((hits['Biceps'] ?? 0) == 0 || (hits['Triceps'] ?? 0) == 0)
+        _isAr
+            ? 'الذراعين ما إلهم يوم: السحب بيشغّل البايسبس والدفع بيشغّل الترايسبس، بس تمرين مباشر إلهم بيفرق.'
+            : 'Arms have no day: pulling works the biceps and pressing the triceps, but direct work helps.',
+    ];
+    Color fg(String mg, int n) {
+      if (n == 0) {
+        return _majorMuscles.contains(mg) ? Ax.danger : Ax.muted;
+      }
+      if (n == 1 && _majorMuscles.contains(mg) && s.trainingDays.length > 2) {
+        return Ax.warn;
+      }
+      return Ax.goodText;
+    }
+
+    Color bg(String mg, int n) {
+      if (n == 0) {
+        return _majorMuscles.contains(mg) ? Ax.dangerBg : Ax.fill;
+      }
+      if (n == 1 && _majorMuscles.contains(mg) && s.trainingDays.length > 2) {
+        return Ax.warnBg;
+      }
+      return Ax.goodBg;
+    }
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.5.h),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: Ax.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _isAr ? 'أسبوعك' : 'Your week',
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w900,
+              color: Ax.ink,
+            ),
+          ),
+          SizedBox(height: 0.4.h),
+          Text(
+            _isAr
+                ? 'كم مرة كل عضلة بالأسبوع — العضلات الكبيرة أحسن مرتين.'
+                : 'How often each muscle comes round — big muscles do best twice.',
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+          ),
+          SizedBox(height: 1.h),
+          Wrap(
+            spacing: 1.6.w,
+            runSpacing: 0.8.h,
+            children: [
+              for (final mg in _customMuscleOptions)
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 2.4.w, vertical: 0.5.h),
+                  decoration: BoxDecoration(
+                    color: bg(mg, hits[mg] ?? 0),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    (hits[mg] ?? 0) == 0
+                        ? '${_muscleLabel(mg)} · ${_isAr ? 'ولا مرة' : 'none'}'
+                        : '${_muscleLabel(mg)} ×${hits[mg]}',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
+                      color: fg(mg, hits[mg] ?? 0),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          for (final n in notes) ...[
+            SizedBox(height: 1.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 0.2.h),
+                  child: Icon(Icons.info_outline_rounded,
+                      size: 13.sp, color: Ax.warn),
+                ),
+                SizedBox(width: 1.6.w),
+                Expanded(
+                  child: Text(
+                    n,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Ax.warn,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   /// Returns a warning message for the first recovery/frequency rule the custom
   /// plan violates, or null if it's valid. Used to block progression.
   String? _firstCustomViolation(SplitSetupData s) {
+    // A training day with nothing picked: asked for, not filled in silently.
+    final empty = _emptyCustomDays(s);
+    if (empty.isNotEmpty) {
+      return _isAr
+          ? 'يوم ${_dayName(empty.first)} ما فيه عضلات — اختر عضلات لكل يوم تمرين.'
+          : '${_dayName(empty.first)} has no muscles — pick muscles for every training day.';
+    }
     final muscleDays = <String, List<String>>{};
     s.customDayMuscles.forEach((day, list) {
       if (!s.trainingDays.contains(day)) return;
