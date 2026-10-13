@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../models/routine_model.dart';
 import '../providers/split_setup_provider.dart';
+import 'workout_plan_engine.dart';
 
 class PlanGenerator {
   static List<WorkoutDay> generatePlan({
@@ -142,45 +143,17 @@ class PlanGenerator {
     return '${categories.first} Day';
   }
 
+  /// The split's days — the plan engine's own list, so the coach sees the
+  /// same week the player's plan is built from. (This had its own copy that
+  /// had drifted: a 5-day "let the app pick" showed a bro split while the
+  /// player trained Upper/Lower/Push/Pull/Lower, and the 5-day PPL + Upper/
+  /// Lower and the 7-day split showed as Full Body.)
   static List<List<String>> _getCategoryMapping(int days, String splitType) {
-    if (splitType == 'ai_decide') {
-      if (days <= 3) {
-        splitType = 'fb';
-      } else if (days == 4) splitType = 'ul';
-      else if (days == 5) splitType = 'bro_split';
-      else splitType = 'ppl';
-    }
-
-    if (splitType == 'ppl') {
-      if (days >= 3) {
-        return [['Push'], ['Pull'], ['Lower Body']];
-      } else if (days == 2) {
-        return [['Upper Body'], ['Lower Body']];
-      } else {
-        return [['Full Body']];
-      }
-    } else if (splitType == 'upper_lower' || splitType == 'ul') {
-      if (days >= 2) {
-        return [['Upper Body'], ['Lower Body']];
-      } else {
-        return [['Full Body']];
-      }
-    } else if (splitType == 'full_body' || splitType == 'fb') {
-      return [['Full Body'], ['Full Body'], ['Full Body']];
-    } else if (splitType == 'bro_split') {
-      if (days >= 5) {
-        return [['Chest'], ['Back'], ['Shoulders'], ['Lower Body'], ['Arms']];
-      } else if (days == 4) {
-        return [['Chest'], ['Back'], ['Shoulders & Arms'], ['Lower Body']];
-      } else if (days == 3) {
-        return [['Push'], ['Pull'], ['Lower Body']];
-      } else if (days == 2) {
-        return [['Upper Body'], ['Lower Body']];
-      } else {
-        return [['Full Body']];
-      }
-    }
-    // Default fallback
-    return [['Full Body']];
+    final week = WorkoutPlanEngine.weekForSplit(days, splitType);
+    return week.isEmpty
+        ? [
+            ['Full Body'],
+          ]
+        : week;
   }
 }

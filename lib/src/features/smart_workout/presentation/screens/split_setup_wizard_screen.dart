@@ -12,6 +12,7 @@ import '../../../profile/data/body_data.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/workout_plan_engine.dart';
 import '../widgets/training_profile_form.dart';
 
 class SplitSetupWizardScreen extends ConsumerStatefulWidget {
@@ -132,7 +133,7 @@ class _SplitSetupWizardScreenState
   String _splitTitle(String id, String fallback) {
     if (!_isAr) return fallback;
     const map = {
-      'ai_decide': 'دع الذكاء يختار',
+      'ai_decide': 'التطبيق يختار لك',
       'fb': 'كامل الجسم',
       'ul': 'علوي / سفلي',
       'ppl': 'دفع / سحب / أرجل',
@@ -148,7 +149,7 @@ class _SplitSetupWizardScreenState
     if (!_isAr) return fallback;
     const map = {
       'ai_decide':
-          'غير متأكد من التقسيم المناسب؟ دع الذكاء الاصطناعي يبني لك الخطة الأفضل.',
+          'غير متأكد من التقسيم المناسب؟ التطبيق بيختاره حسب عدد أيامك.',
       'fb': 'درّب كل العضلات في كل حصة. مناسب للمبتدئين والجداول المزدحمة.',
       'ul':
           'يومان للجزء العلوي ويومان للجزء السفلي. تكرار ممتاز لبناء العضلات.',
@@ -611,15 +612,85 @@ class _SplitSetupWizardScreenState
 
   // ─── STEP 2 ─────────────────────────────────────────────────────────────────
 
+  /// A day of a split in a few words: «علوي», «دفع», «كامل الجسم».
+  String _dayWord(List<String> day) {
+    final c = day.isEmpty ? '' : day.first;
+    if (!_isAr) {
+      return switch (c) {
+        'Lower Body' => 'Lower',
+        'Upper Body' => 'Upper',
+        _ => c,
+      };
+    }
+    return switch (c) {
+      'Push' => 'دفع',
+      'Pull' => 'سحب',
+      'Upper Body' => 'علوي',
+      'Lower Body' => 'أرجل',
+      'Full Body' => 'كامل الجسم',
+      'Arms' => 'ذراعين',
+      'Chest' => 'صدر',
+      'Back' => 'ظهر',
+      'Shoulders' => 'أكتاف',
+      'Shoulders & Arms' => 'أكتاف وذراعين',
+      'Legs' => 'أرجل',
+      _ => c,
+    };
+  }
+
+  /// «كل عضلة مرتين بالأسبوع» — from the days the split actually builds.
+  String _frequencyText(Map<String, int> hits) {
+    final values = hits.values.where((v) => v > 0).toList();
+    if (values.isEmpty) return '';
+    final lo = values.reduce((a, b) => a < b ? a : b);
+    final hi = values.reduce((a, b) => a > b ? a : b);
+    String ar(int n) => switch (n) {
+          1 => 'مرة',
+          2 => 'مرتين',
+          _ => '$n مرات',
+        };
+    String en(int n) => n == 1 ? 'once' : (n == 2 ? 'twice' : '$n times');
+    if (lo == hi) {
+      return _isAr
+          ? 'كل عضلة ${ar(lo)} بالأسبوع'
+          : 'every muscle ${en(lo)} a week';
+    }
+    return _isAr
+        ? 'كل عضلة $lo–$hi مرات بالأسبوع'
+        : 'every muscle $lo–$hi times a week';
+  }
+
+  /// What «التطبيق يختار لك» will build for [days] days, said before it is
+  /// picked: «لـ4 أيام: علوي · أرجل · علوي · أرجل — كل عضلة مرتين بالأسبوع».
+  String _autoPickDesc(int days) {
+    final week = WorkoutPlanEngine.weekForSplit(days, 'ai_decide');
+    if (week.isEmpty) {
+      return _isAr
+          ? 'التطبيق بيختار التقسيم حسب عدد أيامك.'
+          : 'The app picks the split for your number of days.';
+    }
+    final words = [for (final d in week) _dayWord(d)];
+    final allSame = words.toSet().length == 1;
+    final daysText = allSame
+        ? '${words.first} ×${words.length}'
+        : words.join(' · ');
+    final freq = _frequencyText(
+        WorkoutPlanEngine.weeklyHitsForSplit(days, 'ai_decide'));
+    return _isAr
+        ? 'مش متأكد؟ لـ$days أيام بيبني لك: $daysText${freq.isEmpty ? '' : ' — $freq'}.'
+        : 'Not sure? For $days days it builds: $daysText${freq.isEmpty ? '' : ' — $freq'}.';
+  }
+
   List<Map<String, dynamic>> _getSplitsForDays(int days) {
     List<Map<String, dynamic>> options = [];
+    // Not AI: the app picks by the number of days (WorkoutPlanEngine). It
+    // was called «دع الذكاء يقرّر» and promised "the perfect routine" without
+    // saying which — now it says what it will build before it is chosen.
     options.add({
       'id': 'ai_decide',
-      'icon': Icons.auto_awesome,
-      'title': _isAr ? 'دع الذكاء يقرّر' : 'Let AI Decide',
-      'desc': _isAr
-          ? 'مش متأكد أي تقسيم تختار؟ خلّي الذكاء يبني لك الروتين المثالي.'
-          : 'Not sure what split to use? Let the AI build the perfect routine for you.',
+      'icon': Icons.tips_and_updates_rounded,
+      'title': _isAr ? 'التطبيق يختار لك' : 'Let the app pick',
+      'desc': _autoPickDesc(days),
       'bg': Ax.blueBg,
       'ai': true,
     });
@@ -863,7 +934,7 @@ class _SplitSetupWizardScreenState
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
-                            'ai_pick'.tr(context),
+                            _isAr ? 'تلقائي' : 'Auto',
                             style: TextStyle(
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w800,

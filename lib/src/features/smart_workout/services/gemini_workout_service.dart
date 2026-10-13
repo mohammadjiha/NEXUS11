@@ -124,6 +124,7 @@ class GeminiWorkoutService {
       case 'full_body':
         return 'Full-Body sessions';
       case 'ai_decide':
+        return 'the day order given below';
       default:
         return 'the split that best fits this athlete';
     }
@@ -160,6 +161,14 @@ class GeminiWorkoutService {
     b.writeln('PLAN:');
     b.writeln('- Training days per week: $days');
     b.writeln('- Use ${_splitLabel(splitType)}.');
+    // The same days the app shows the player before they pick the split
+    // (WorkoutPlanEngine.weekForSplit) — so "the app picks" and a named
+    // split mean the same week whether the rules or the AI fill it in.
+    final week = WorkoutPlanEngine.weekForSplit(days, splitType);
+    if (week.isNotEmpty) {
+      b.writeln('- The training days, in this order: '
+          '${week.map((d) => d.join(' + ')).join(', ')}.');
+    }
     b.writeln('- Analyse the body composition above to bias exercise selection '
         '(e.g. more compound/conditioning for higher body fat, more hypertrophy '
         'volume for muscle-building goals).');

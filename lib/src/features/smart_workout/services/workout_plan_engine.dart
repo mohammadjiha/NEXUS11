@@ -1010,6 +1010,36 @@ class WorkoutPlanEngine {
     return [['Full Body']];
   }
 
+  /// The week a split builds, day by day, for [days] training days — the
+  /// same list [generate] uses (the split's days looped or cut to the
+  /// count). For screens that show a split before it is chosen, and for the
+  /// coach's view of a player's week, so neither can say something
+  /// different from what is built. 'custom' has no fixed days: empty.
+  static List<List<String>> weekForSplit(int days, String splitType) {
+    if (days <= 0 || splitType == 'custom' || splitType.isEmpty) {
+      return const [];
+    }
+    var mapping = _categoryMapping(days, splitType);
+    while (mapping.length < days) {
+      mapping = [...mapping, ..._categoryMapping(days, splitType)];
+    }
+    return mapping.take(days).toList();
+  }
+
+  /// How many days of [weekForSplit] train each main muscle — Chest, Back,
+  /// Shoulders, Legs, Biceps, Triceps. (Abs, Traps and Forearms ride along
+  /// and are left out.)
+  static Map<String, int> weeklyHitsForSplit(int days, String splitType) {
+    const main = ['Chest', 'Back', 'Shoulders', 'Legs', 'Biceps', 'Triceps'];
+    final hits = {for (final m in main) m: 0};
+    for (final day in weekForSplit(days, splitType)) {
+      for (final mg in _musclesForCategories(day)) {
+        if (hits.containsKey(mg)) hits[mg] = hits[mg]! + 1;
+      }
+    }
+    return hits;
+  }
+
   /// The distinct day-categories a given split actually trains — e.g.
   /// ['Upper Body', 'Lower Body'] for an upper/lower split, or
   /// ['Chest', 'Back', 'Shoulders', 'Lower Body', 'Arms'] for a bro split.
