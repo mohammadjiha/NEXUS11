@@ -76,6 +76,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   bool _isResting = false;
   int _restSeconds = 90;
+
+  /// The rest sheet was pulled down (or the dim area tapped): the timer keeps
+  /// counting in a strip above the finish bar, so the player can look at the
+  /// workout. Tapping the strip brings the sheet back. Only what is shown
+  /// changes — the rest itself ends exactly as before.
+  bool _restMinimized = false;
+
+  /// How far the rest sheet is being dragged down right now.
+  double _restDrag = 0;
   Timer? _restTimer;
 
   // Captured in initState and used in dispose().
@@ -610,6 +619,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     setState(() {
       _isResting = true;
       _restSeconds = duration;
+      _restMinimized = false;
+      _restDrag = 0;
     });
     _restTimer?.cancel();
     _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -690,8 +701,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     _restTimer?.cancel();
     // Rest ended without a skip → the pending set counts as done.
     _finalizePendingSet(asDone: true);
-    setState(() => _isResting = false);
+    setState(() {
+      _isResting = false;
+      _restMinimized = false;
+      _restDrag = 0;
+    });
   }
+
+  void _minimizeRest() => setState(() {
+        _restMinimized = true;
+        _restDrag = 0;
+      });
 
   /// Resolves the pending set (if any): done → green, otherwise skipped →
   /// red + coach ping. Clears the pending marker either way.
@@ -738,7 +758,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void _skipCurrentSet() {
     _restTimer?.cancel();
     _finalizePendingSet(asDone: false);
-    setState(() => _isResting = false);
+    setState(() {
+      _isResting = false;
+      _restMinimized = false;
+      _restDrag = 0;
+    });
   }
 
   /// Fire-and-forget: notify the player's assigned coach that a set of
@@ -1565,8 +1589,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               child: _buildFinishBar(context),
             ),
 
-          // Rest Overlay
-          if (_isResting) _buildRestOverlay(context),
+          // Rest Overlay (pulled down → the strip in the finish bar instead)
+          if (_isResting && !_restMinimized) _buildRestOverlay(context),
         ],
       ),
     );
@@ -2714,6 +2738,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// mode, and while a rest timer is up, so it never competes with the thing
   /// the player is actually doing.
   Widget _buildNextUpStrip(BuildContext context) {
+    if (_isResting && _restMinimized && !widget.isViewOnly) {
+      return _buildRestMiniStrip(context);
+    }
     final next = _currentExerciseIndex + 1;
     if (widget.isViewOnly ||
         _isResting ||
@@ -3346,12 +3373,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return Positioned.fill(
       child: Stack(
         children: [
-          // Dim + blur over the workout behind.
+          // Dim + blur over the workout behind. Tapping it lowers the sheet,
+          // like any bottom sheet.
           Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: Container(
-                color: Ax.ink.withValues(alpha: 0.5),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _minimizeRest,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Container(
+                  color: Ax.ink.withValues(alpha: 0.5),
+                ),
               ),
             ),
           ),
@@ -3387,9 +3419,24 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               tween: Tween(begin: 1, end: 0),
               duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutCubic,
-              builder: (context, t, child) =>
-                  Transform.translate(offset: Offset(0, 400 * t), child: child),
-              child: Container(
+              builder: (context, t, child) => Transform.translate(
+                offset: Offset(0, 400 * t + _restDrag),
+                child: child,
+              ),
+              // Pull it down to lower it (the timer keeps running in the
+              // strip above the finish bar); let go early and it springs back.
+              child: GestureDetector(
+                onVerticalDragUpdate: (d) => setState(() {
+                  _restDrag = (_restDrag + d.delta.dy).clamp(0.0, 600.0);
+                }),
+                onVerticalDragEnd: (d) {
+                  if (_restDrag > 90 || (d.primaryVelocity ?? 0) > 700) {
+                    _minimizeRest();
+                  } else {
+                    setState(() => _restDrag = 0);
+                  }
+                },
+                child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: Ax.ink,
@@ -3680,9 +3727,63 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                 ),
               ),
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The rest, lowered: a strip in the finish bar (where "Next" sits outside
+  /// a rest) with the countdown. Tap it to bring the sheet back up.
+  Widget _buildRestMiniStrip(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.4.h),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _restMinimized = false),
+        child: Container(
+          padding: EdgeInsetsDirectional.fromSTEB(4.w, 1.2.h, 3.w, 1.2.h),
+          decoration: BoxDecoration(
+            color: Ax.ink,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.timer_outlined, color: kBrandOrange, size: 17.sp),
+              SizedBox(width: 2.5.w),
+              Text(
+                'rest_time'.tr(context),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white.withValues(alpha: 0.75),
+                ),
+              ),
+              SizedBox(width: 2.5.w),
+              Text(
+                _fmtRest(_restSeconds),
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const Spacer(),
+              Text(
+                L.t('Show', 'افتح'),
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: kBrandOrange,
+                ),
+              ),
+              Icon(Icons.keyboard_arrow_up_rounded, color: kBrandOrange, size: 18.sp),
+            ],
+          ),
+        ),
       ),
     );
   }
