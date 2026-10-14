@@ -70,6 +70,18 @@ class HealthScreen {
       (injury &&
           (injuryAreas.isEmpty || injuryAreas.contains(kInjuryOtherArea)));
 
+  /// The medical questions answered "yes".
+  List<String> get medicalYes => [
+        for (final q in medicalQuestions)
+          if (answers[q] ?? false) q,
+      ];
+
+  /// Held ONLY because the injury has no area yet — every injury answer
+  /// given before the area was asked. Picking the area lifts it; no coach
+  /// needed.
+  bool get holdsForAreaOnly =>
+      injury && injuryAreas.isEmpty && medicalYes.isEmpty;
+
   /// A hold nobody has looked at since it was given.
   bool get needsReview {
     if (!holds) return false;

@@ -37,6 +37,7 @@ class TrainingCheckCards extends ConsumerWidget {
         setup != null &&
         setup.experienceLevel.isNotEmpty;
     final onHold = ref.watch(autoPlanOnHoldProvider);
+    final health = ref.watch(healthScreenProvider).asData?.value;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final injuryAreas = [
       for (final id
@@ -103,14 +104,28 @@ class TrainingCheckCards extends ConsumerWidget {
             action: L.t('It has healed', 'طابت'),
             onTap: () => _openProfile(context),
           ),
-        if (ownPlan && onHold)
+        // On hold only because an injury has no area yet (answered before
+        // the area was asked): the player lifts it — no coach needed.
+        if (ownPlan && onHold && (health?.holdsForAreaOnly ?? false))
+          _CheckCard(
+            icon: Icons.healing_rounded,
+            tone: _Tone.orange,
+            title: L.t('Where is your injury?', 'حدّد وين إصابتك'),
+            body: L.t(
+              'You said you have an injury but not where. Pick the area and your plan carries on without the movements that load it — no need to wait for your coach.',
+              'جاوبت إنه عندك إصابة بس ما حددت وين. اختار المكان وخطتك بتكمّل بدون التمارين اللي بتضغط عليه — ما في داعي تستنى المدرب.',
+            ),
+            action: L.t('Pick the area', 'حدّد المكان'),
+            onTap: () => _openProfile(context),
+          )
+        else if (ownPlan && onHold)
           _CheckCard(
             icon: Icons.health_and_safety_rounded,
             tone: _Tone.warn,
             title: L.t('Your coach looks first', 'مدربك بيراجع أول'),
             body: L.t(
-              'From your health answers, your automatic plan waits for your coach to review them — your coach has been notified. Message your coach, or switch to a plan your coach builds.',
-              'حسب جوابك بالفحص الصحي، خطتك التلقائية بتستنى مدربك يراجعها — ووصله تنبيه بجوابك. احكي مع مدربك، أو اختار خطة يبنيها مدربك.',
+              'You answered "yes" to: ${_holdWhy(health)}. That is a medical question, so your automatic plan waits for your coach — they have been notified. If you answered by mistake, change your answer.',
+              'جاوبت «نعم» على: ${_holdWhy(health)}. هاد سؤال طبي، فخطتك التلقائية بتستنى مدربك يراجع — ووصله تنبيه. إذا جاوبت غلط، غيّر جوابك.',
             ),
             action: L.t('Change my answers', 'غيّر جوابي'),
             onTap: () => _openProfile(context),
@@ -161,16 +176,49 @@ bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
     return false;
   }
   if (!ref.read(autoPlanOnHoldProvider)) return true;
+  final health = ref.read(healthScreenProvider).asData?.value;
+  // Only the injury's area is missing: ask for it right here instead of
+  // sending the player to wait for a coach.
+  if (health?.holdsForAreaOnly ?? false) {
+    AppSnackbar.show(
+      context,
+      L.t('Pick where your injury is and your plan carries on.',
+          'حدّد وين إصابتك وخطتك بتكمّل.'),
+      type: SnackType.warning,
+    );
+    openPlanQuestionnaire(context);
+    return false;
+  }
   AppSnackbar.show(
     context,
     L.t(
-      'Your automatic plan is waiting for your coach to review your health answers.',
-      'خطتك التلقائية بتستنى مدربك يراجع جوابك بالفحص الصحي.',
+      'Your automatic plan waits for your coach: you answered "yes" to ${_holdWhy(health)}.',
+      'خطتك التلقائية بتستنى مدربك: جاوبت «نعم» على ${_holdWhy(health)}.',
     ),
     type: SnackType.warning,
     duration: const Duration(seconds: 4),
   );
   return false;
+}
+
+/// What holds the plan, in a few words: the medical "yes" answers, or an
+/// injury somewhere the app can't place.
+String _holdWhy(HealthScreen? h) {
+  if (h == null) return L.t('the health check', 'الفحص الصحي');
+  final parts = [
+    for (final q in h.medicalYes)
+      switch (q) {
+        'heart' => L.t('heart or blood pressure', 'القلب أو الضغط'),
+        'symptoms' => L.t('chest pain or dizziness', 'ألم بالصدر أو دوخة'),
+        'meds' => L.t('regular medication', 'دوا دائم'),
+        _ => L.t('another condition', 'حالة صحية ثانية'),
+      },
+    if (h.injury && h.injuryAreas.contains(kInjuryOtherArea))
+      L.t('an injury somewhere else', 'إصابة بمكان ثاني'),
+  ];
+  return parts.isEmpty
+      ? L.t('the health check', 'الفحص الصحي')
+      : parts.join(L.isAr ? '، ' : ', ');
 }
 
 enum _Tone { orange, blue, warn }
