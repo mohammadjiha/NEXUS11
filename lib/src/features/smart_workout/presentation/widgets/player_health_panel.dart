@@ -6,10 +6,14 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coach/providers/coach_monitoring_provider.dart'
+    show playerTrainingProfileProvider;
+import '../../models/injury_catalog.dart';
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/weekly_review_provider.dart';
+import '../../services/workout_plan_engine.dart';
 import 'plan_suggestions_panel.dart' show muscleLabel;
 import 'training_profile_form.dart';
 
@@ -109,6 +113,7 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (health != null) ..._health(health),
+          if (hs != null && !hs.holds) ..._injuryMode(hs, review),
           if (health != null && review != null) ...[
             SizedBox(height: 1.6.h),
             const Divider(color: Ax.line, height: 1),
@@ -152,13 +157,105 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
   }
 
   String _areasText(List<String> ids) => [
-        for (final id in ids)
-          id == kInjuryOtherArea
-              ? L.t('somewhere else', 'مكان ثاني')
-              : (painRegionById(id) == null
-                  ? id
-                  : (_isAr ? painRegionById(id)!.ar : painRegionById(id)!.en)),
+        for (final id in ids) injuryLabel(id, ar: _isAr),
       ].join(_isAr ? '، ' : ', ');
+
+  /// What the automatic plan does about each current injury, the rehab
+  /// exercise it opens their sessions with, how the weekly check-ins say it
+  /// is going, and what is coming back after one healed.
+  List<Widget> _injuryMode(HealthScreen hs, WeeklyReview? review) {
+    final sep = _isAr ? '، ' : ', ';
+    final injuries = [
+      for (final id in hs.knownInjuryAreas) ?injuryById(id),
+    ];
+    final returning = hs.returningInjuries();
+    if (injuries.isEmpty && returning.isEmpty) return const [];
+    final catalog =
+        ref.watch(firebaseExerciseCatalogProvider).value ?? const {};
+    final profile = ref.watch(playerTrainingProfileProvider(widget.playerId));
+    final rehab = catalog.isEmpty
+        ? null
+        : WorkoutPlanEngine.rehabPick(catalog, profile);
+    final caution = {for (final t in injuries) ...t.cautionMuscles};
+    final since = hs.at;
+    final reviewAt = review?.createdAt;
+    final status = review != null &&
+            review.injuryStatus.isNotEmpty &&
+            !(since != null && reviewAt != null && reviewAt.isBefore(since))
+        ? review.injuryStatus
+        : '';
+    final until = hs.healedAt?.add(const Duration(days: kInjuryReturnDays));
+
+    Widget line(String label, String text, {Color? color}) => Padding(
+          padding: EdgeInsets.only(bottom: 0.6.h),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                text: '$label: ',
+                style: TextStyle(
+                    fontWeight: FontWeight.w900, color: color ?? Ax.ink),
+              ),
+              TextSpan(text: text),
+            ]),
+            style: Ax.caption.copyWith(height: 1.5),
+          ),
+        );
+
+    return [
+      SizedBox(height: 1.h),
+      for (final t in injuries) ...[
+        Text(
+          '🩹 ${_isAr ? t.ar : t.en}',
+          style: Ax.body.copyWith(fontWeight: FontWeight.w900),
+        ),
+        SizedBox(height: 0.5.h),
+        line(L.t('Out of the plan', 'طلع من الخطة'),
+            injuryAvoidedText(t, ar: _isAr),
+            color: Ax.danger),
+        line(L.t('Advice', 'نصيحة'), _isAr ? t.tipAr : t.tipEn),
+        SizedBox(height: 0.6.h),
+      ],
+      if (caution.isNotEmpty)
+        line(
+          L.t('Lighter', 'أخف'),
+          L.t(
+            '${[for (final m in caution) muscleLabel(m)].join(sep)} — a set fewer, one more rep in reserve, no weight increase, machines and cables first.',
+            '${[for (final m in caution) muscleLabel(m)].join(sep)} — جولة أقل، عدّة زيادة بالخزان، بلا زيادة وزن، والأجهزة والكيبل أول.',
+          ),
+          color: Ax.blueText,
+        ),
+      if (injuries.isNotEmpty)
+        line(
+          L.t('Rehab first', 'تأهيل أول الجلسة'),
+          rehab == null
+              ? L.t('none in the library he can do where he trains',
+                  'ما في تمرين بالمكتبة بيقدر يعمله بمكان تمرينه')
+              : '${rehab.$1.name.replaceAll(' Video Exercise Guide', '')} · 2×12-15',
+          color: Ax.goodText,
+        ),
+      if (injuries.isNotEmpty)
+        line(
+          L.t('Weekly check-in', 'المراجعة الأسبوعية'),
+          switch (status) {
+            'better' => L.t('better', 'أحسن'),
+            'same' => L.t('the same', 'نفس الشي'),
+            'worse' => L.t('WORSE — told to see a doctor; talk to him',
+                'أسوأ — نصحه التطبيق يراجع دكتور؛ احكي معه'),
+            _ => L.t('not answered yet', 'لسا ما جاوب'),
+          },
+          color: status == 'worse' ? Ax.danger : Ax.ink,
+        ),
+      if (returning.isNotEmpty && until != null)
+        line(
+          L.t('Coming back', 'رجوع تدريجي'),
+          L.t(
+            '${_areasText(returning)} healed — its movements are back at 70 % of the last weight until ${until.day}/${until.month}.',
+            'طاب من ${_areasText(returning)} — تمارينها رجعت بـ70% من آخر وزن لحد ${until.day}/${until.month}.',
+          ),
+          color: Ax.goodText,
+        ),
+    ];
+  }
 
   List<Widget> _health(HealthScreen hs) {
     final yes = [
@@ -245,12 +342,12 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
             ),
           ),
         ] else if (!hs.holds && hs.knownInjuryAreas.isNotEmpty)
-          // An injury in a known area: nothing to clear — the app already
-          // trains around it; the coach adjusts their own plan if needed.
+          // An injury the app knows: nothing to clear — the automatic plan
+          // trains around it (below); the coach adjusts their own plan.
           Text(
             L.t(
-              'Injury: ${_areasText(hs.knownInjuryAreas)}. The automatic plan leaves out the movements that load it until they say it has healed. If they are on your plan, adjust it.',
-              'إصابة: ${_areasText(hs.knownInjuryAreas)}. الخطة التلقائية شالت التمارين اللي بتضغط عليها لحد ما يحكي إنها طابت. وإذا على خطتك، عدّل تمارينه.',
+              'The automatic plan trains around it until they say it has healed. If they are on your plan, adjust it the same way.',
+              'الخطة التلقائية ماشية حواليها لحد ما يحكي إنها طابت. وإذا على خطتك، عدّلها بنفس الطريقة.',
             ),
             style: Ax.caption.copyWith(height: 1.5, color: Ax.blueText),
           )
@@ -399,6 +496,19 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
               'ألم جديد: ${pain.ar} — مرتاحة أسبوعين'),
           style: Ax.caption.copyWith(
             color: Ax.danger,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+      if (r.injuryStatus.isNotEmpty) ...[
+        SizedBox(height: 0.6.h),
+        Text(
+          L.t(
+            'Injury: ${switch (r.injuryStatus) { 'better' => 'better', 'worse' => 'worse', _ => 'the same' }}',
+            'الإصابة: ${switch (r.injuryStatus) { 'better' => 'أحسن', 'worse' => 'أسوأ', _ => 'نفس الشي' }}',
+          ),
+          style: Ax.caption.copyWith(
+            color: r.injuryStatus == 'worse' ? Ax.danger : Ax.inkSoft,
             fontWeight: FontWeight.w700,
           ),
         ),

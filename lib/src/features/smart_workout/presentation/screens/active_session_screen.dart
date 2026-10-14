@@ -2001,6 +2001,20 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     // Room for the photo to be seen.
                     SizedBox(height: 7.5.h),
 
+                    // The gentle rehab exercise an injury puts first
+                    // (WorkoutPlanEngine.withRehab): say how to do it.
+                    if (current.note == WorkoutPlanEngine.rehabNote) ...[
+                      Text(
+                        L.t('Rehab · slow, controlled, no pain',
+                            'تأهيل · ببطء وتحكّم وبدون ألم'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      SizedBox(height: 0.6.h),
+                    ],
                     Text(
                       current.shownName,
                       maxLines: 2,

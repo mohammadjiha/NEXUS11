@@ -845,10 +845,12 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     ...prefs.excludedNames,
     ...ref.watch(gymHiddenExerciseNamesProvider),
   };
-  // A current injury from the health check: its area's movements stay out
-  // for as long as the answer is "yes" (the pain button rests an area for
-  // two weeks; an injury is until the player says it has healed).
-  final injury = injuryAvoidance(ref.watch(healthScreenProvider).asData?.value);
+  // A current injury from the health check: its movements stay out for as
+  // long as the answer is "yes" (the pain button rests an area for two
+  // weeks; an injury is until the player says it has healed).
+  final health = ref.watch(healthScreenProvider).asData?.value;
+  final injury = injuryPlanOf(health);
+  final returning = returningPlanOf(health);
   final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
   final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
   final setup = ref.watch(splitSetupDataProvider).value;
@@ -880,7 +882,14 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     goal: (setup?.trainingGoal ?? '').isEmpty ? null : setup!.trainingGoal,
     volumeStep: setup?.volumeStep ?? 0,
     extraExcluded: cycleSwapsNow(setup),
-  ).withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
+  )
+      .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      .withInjury(
+        cautionMuscles: injury.cautionMuscles,
+        rehabNames: injury.rehabNames,
+        returnPatterns: returning.patterns,
+        returnTokens: returning.tokens,
+      );
 });
 
 /// The exercises the cycle review swapped out, while their block runs.
@@ -1044,13 +1053,16 @@ Map<String, RoutineModel> overlayPlanRoutines({
   required Map<String, List<ExerciseModel>> catalog,
   required String level,
 }) {
-  if (mods.isEmpty && !profile.hasExclusions) return base;
+  // A current injury: sessions near it open with a rehab exercise.
+  Map<String, RoutineModel> rehab(Map<String, RoutineModel> r) =>
+      WorkoutPlanEngine.withRehab(r, catalog: catalog, profile: profile);
+  if (mods.isEmpty && !profile.hasExclusions) return rehab(base);
   final out = <String, RoutineModel>{...base};
   for (final id in base.keys) {
     final modified = mods[id];
     if (modified != null) out[id] = modified;
   }
-  if (!profile.hasExclusions) return out;
+  if (!profile.hasExclusions) return rehab(out);
 
   // The engine already leaves excluded exercises out of what it builds, but
   // not out of the player's own saved edits or a cached AI plan. Swap each
@@ -1085,7 +1097,7 @@ Map<String, RoutineModel> overlayPlanRoutines({
     }
     out[id] = r;
   }
-  return out;
+  return rehab(out);
 }
 
 /// Every routine a generated plan day might reference: the static asset catalog

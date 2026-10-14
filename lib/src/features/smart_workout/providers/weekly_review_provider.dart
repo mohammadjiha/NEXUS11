@@ -18,6 +18,10 @@ import 'workout_history_provider.dart';
 ///     suggestion (functions: onWorkoutFeedback);
 ///   * new pain → that area is rested for two weeks, the same as the pain
 ///     button in a session (exercise_prefs avoidRegion);
+///   * a current injury (health check) → "how is it?": worse → see a doctor
+///     and the coach is told (functions: onWeeklyReviewWritten); better two
+///     weeks running → the plan offers to bring its movements back
+///     gradually ([injuryBetterTwiceProvider]);
 ///   * adherence and the performance trend are computed from the log, not
 ///     asked, and kept with the answers for the coach and for later
 ///     reviews.
@@ -33,6 +37,7 @@ class WeeklyReview {
     required this.trend,
     required this.createdAt,
     this.muscles = const {},
+    this.injuryStatus = '',
   });
 
   final String weekKey;
@@ -63,6 +68,10 @@ class WeeklyReview {
   final Map<String, MuscleWeek> muscles;
 
   final DateTime? createdAt;
+
+  /// How the player's current injury went this week: 'better' | 'same' |
+  /// 'worse', or '' (no injury, or a review from before this was asked).
+  final String injuryStatus;
 
   /// A week to go easier after.
   bool get fatigue => isFatigued(
@@ -100,9 +109,14 @@ class WeeklyReview {
       trend: m['trend'] is String ? m['trend'] as String : 'unknown',
       createdAt: at is Timestamp ? at.toDate() : null,
       muscles: MuscleWeek.mapFrom(m['muscles']),
+      injuryStatus:
+          m['injuryStatus'] is String ? m['injuryStatus'] as String : '',
     );
   }
 }
+
+/// The answers to «كيف إصابتك؟».
+const kInjuryStatuses = ['better', 'same', 'worse'];
 
 /// One muscle's week, from the log.
 class MuscleWeek {
@@ -263,6 +277,19 @@ final playerTrainingSignalsProvider =
             })
             .handleError((Object _) {}));
 
+/// The player's injury has been better two weekly check-ins running, both
+/// since it was reported: time to offer bringing its movements back
+/// gradually. [since] is when the injury was reported (HealthScreen.at).
+bool injuryBetterTwice(List<WeeklyReview> newestFirst, DateTime? since) {
+  if (newestFirst.length < 2) return false;
+  for (final r in newestFirst.take(2)) {
+    if (r.injuryStatus != 'better') return false;
+    final at = r.createdAt;
+    if (since != null && at != null && at.isBefore(since)) return false;
+  }
+  return true;
+}
+
 /// The latest check-in called the week hard, and it is recent enough (eight
 /// days) to still speak for now.
 final recentFatigueProvider = Provider<bool>((ref) {
@@ -401,6 +428,7 @@ class WeeklyReviewRepository {
     required int sessionsPlanned,
     required String trend,
     Map<String, MuscleWeek> muscles = const {},
+    String injuryStatus = '',
   }) {
     return _reviews(uid).doc(weekKeyOf(saturday)).set({
       'weekStart': weekKeyOf(saturday),
@@ -412,6 +440,7 @@ class WeeklyReviewRepository {
       'sessionsPlanned': sessionsPlanned,
       'trend': trend,
       'muscles': {for (final e in muscles.entries) e.key: e.value.toJson()},
+      if (injuryStatus.isNotEmpty) 'injuryStatus': injuryStatus,
       'fatigue': WeeklyReview.isFatigued(
         sleepBucket: sleepBucket,
         energy: energy,

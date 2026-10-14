@@ -1593,7 +1593,8 @@ service cloud.firestore {
       // The player's weekly check-in (weekly_review_provider.dart), one per
       // Saturday–Friday week, id = that Saturday (yyyy-MM-dd). The player
       // writes their own; the gym's staff read it, and so does the server
-      // (onWorkoutFeedback holds "do more" suggestions after a hard week).
+      // (onWorkoutFeedback holds "do more" suggestions after a hard week;
+      // onWeeklyReviewWritten tells the coach when an injury got worse).
       // Shape-checked so nothing else rides along.
       match /weeklyReviews/{weekId} {
         allow read: if isSuperAdmin();
@@ -1605,7 +1606,7 @@ service cloud.firestore {
           request.resource.data.keys().hasOnly([
             'weekStart', 'sleepBucket', 'energy', 'soreness', 'painRegion',
             'sessionsDone', 'sessionsPlanned', 'trend', 'muscles', 'fatigue',
-            'createdAt']) &&
+            'injuryStatus', 'createdAt']) &&
           request.resource.data.weekStart == weekId &&
           request.resource.data.sleepBucket is int &&
           request.resource.data.sleepBucket >= 0 &&
@@ -1628,6 +1629,8 @@ service cloud.firestore {
           (!('muscles' in request.resource.data) ||
             (request.resource.data.muscles is map &&
              request.resource.data.muscles.size() <= 12)) &&
+          (!('injuryStatus' in request.resource.data) ||
+            request.resource.data.injuryStatus in ['better', 'same', 'worse']) &&
           request.resource.data.createdAt == request.time;
       }
 

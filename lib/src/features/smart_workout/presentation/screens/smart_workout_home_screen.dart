@@ -1222,7 +1222,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       ),
                       SizedBox(width: 2.w),
                       Text(
-                        '${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}',
+                        '${ex.note == 'rehab' ? L.t('Rehab · ', 'تأهيل · ') : ''}${ex.sets}${'sets_label'.tr(context)} × ${ex.reps}',
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
@@ -2632,7 +2632,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             ),
                             SizedBox(height: 0.6.h),
                             Text(
-                              '${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}',
+                              // The gentle rehab exercise an injury puts
+                              // first (WorkoutPlanEngine.withRehab).
+                              '${ex.note == 'rehab' ? L.t('Rehab · ', 'تأهيل · ') : ''}${ex.sets} ${'sets_label'.tr(context)} × ${ex.reps}',
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,

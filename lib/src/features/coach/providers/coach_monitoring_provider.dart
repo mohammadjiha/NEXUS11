@@ -141,8 +141,9 @@ final playerTrainingProfileProvider =
   final variant = setup?.planVariant ?? 0;
   final seed = playerId.hashCode ^ (variant * 0x9E3779B9);
   // The player's current injury, as their own app applies it.
-  final injury = injuryAvoidance(
-      ref.watch(playerHealthScreenProvider(playerId)).asData?.value);
+  final health = ref.watch(playerHealthScreenProvider(playerId)).asData?.value;
+  final injury = injuryPlanOf(health);
+  final returning = returningPlanOf(health);
   final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
   final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
   final base = metrics != null
@@ -182,7 +183,13 @@ final playerTrainingProfileProvider =
         volumeStep: setup?.volumeStep ?? 0,
         extraExcluded: cycleSwapsNow(setup),
       )
-      .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {});
+      .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      .withInjury(
+        cautionMuscles: injury.cautionMuscles,
+        rehabNames: injury.rehabNames,
+        returnPatterns: returning.patterns,
+        returnTokens: returning.tokens,
+      );
 });
 
 // Helper: Player Base + Modified Routines — real-time stream

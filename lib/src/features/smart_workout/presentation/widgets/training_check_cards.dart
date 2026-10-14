@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/presentation/widgets/body_data_sheet.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../models/injury_catalog.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
@@ -39,12 +40,25 @@ class TrainingCheckCards extends ConsumerWidget {
     final onHold = ref.watch(autoPlanOnHoldProvider);
     final health = ref.watch(healthScreenProvider).asData?.value;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final injuryAreas = [
-      for (final id
-          in ref.watch(healthScreenProvider).asData?.value.knownInjuryAreas ??
-              const <String>[])
-        if (painRegionById(id) case final r?) isAr ? r.ar : r.en,
-    ];
+    final injuries = health?.knownInjuryAreas ?? const <String>[];
+    final injuryNames = [
+      for (final id in injuries) injuryLabel(id, ar: isAr),
+    ].join(isAr ? '، ' : ', ');
+    // How it went in the weekly check-ins since it was reported.
+    final reviews =
+        ref.watch(recentWeeklyReviewsProvider).asData?.value ?? const [];
+    final since = health?.at;
+    final latest = reviews.isEmpty ? null : reviews.first;
+    final latestAt = latest?.createdAt;
+    final injuryWorse = injuries.isNotEmpty &&
+        latest?.injuryStatus == 'worse' &&
+        !(since != null && latestAt != null && latestAt.isBefore(since));
+    final injuryBetter =
+        injuries.isNotEmpty && injuryBetterTwice(reviews, since);
+    // Healed lately: its movements are back, lighter, for two weeks.
+    final returning = health?.returningInjuries() ?? const <String>[];
+    final returnUntil = health?.healedAt
+        ?.add(const Duration(days: kInjuryReturnDays));
     final reviewWeek = ref.watch(weeklyReviewDueProvider);
     final cycleBlock = ref.watch(cycleReviewDueProvider);
     // Kept loaded so a session started from here already knows which
@@ -90,18 +104,59 @@ class TrainingCheckCards extends ConsumerWidget {
             onTap: () =>
                 openPlanQuestionnaire(context, mode: QuestionnaireMode.review),
           ),
-        // An injury the plan trains around (no hold): say so, and where to
-        // say it has healed.
-        if (ownPlan && !onHold && injuryAreas.isNotEmpty)
-          _CheckCard(
-            icon: Icons.healing_rounded,
-            tone: _Tone.blue,
-            title: L.t('Training around your injury', 'خطتك ماشية حوالين إصابتك'),
-            body: L.t(
-              'Movements that load ${injuryAreas.join(', ')} are out of your plan, and your coach has been told. When it has healed, update your health check and they come back.',
-              'التمارين اللي بتضغط على ${injuryAreas.join('، ')} طلعت من خطتك، ومدربك وصله تنبيه. لما تطيب، حدّث فحصك الصحي وبترجع.',
+        // An injury the plan trains around (no hold): what it does about
+        // it, how the weekly check-ins say it is going, and how to say it
+        // has healed.
+        if (ownPlan && !onHold && injuries.isNotEmpty)
+          if (injuryBetter)
+            _CheckCard(
+              icon: Icons.trending_up_rounded,
+              tone: _Tone.orange,
+              title: L.t('Your injury is better two weeks running',
+                  'إصابتك أحسن أسبوعين ورا بعض'),
+              body: L.t(
+                'Bring its movements back gradually? They return at 70 % of your last weight for two weeks, then carry on as usual. ($injuryNames)',
+                'نرجّع التمارين تدريجياً؟ بترجع بـ70% من آخر وزن لأسبوعين، وبعدها بتكمّل عادي. ($injuryNames)',
+              ),
+              action: L.t('Bring them back gradually', 'رجّعها بالتدريج'),
+              onTap: () => _confirmHealed(context, ref),
+            )
+          else if (injuryWorse)
+            _CheckCard(
+              icon: Icons.local_hospital_rounded,
+              tone: _Tone.warn,
+              title: L.t('Your injury got worse — see a doctor',
+                  'إصابتك أسوأ — راجع دكتور'),
+              body: L.t(
+                'You said in your weekly check-in that it is worse ($injuryNames). That needs a doctor or a physiotherapist. Your coach has been told, and your plan keeps working around it.',
+                'قلت بمراجعتك الأسبوعية إنها أسوأ ($injuryNames). هاد بدّه دكتور أو أخصائي علاج طبيعي. مدربك وصله تنبيه، وخطتك بتضل ماشية حواليها.',
+              ),
+              action: L.t('Update my health check', 'حدّث فحصي الصحي'),
+              onTap: () => _openProfile(context),
+            )
+          else
+            _CheckCard(
+              icon: Icons.healing_rounded,
+              tone: _Tone.blue,
+              title: L.t('Training around your injury',
+                  'خطتك ماشية حوالين إصابتك'),
+              body: L.t(
+                '$injuryNames: the movements that load it are out, the muscles around it train lighter (a set fewer, no weight increase, machines first), and those sessions open with a gentle rehab exercise. Your coach has been told.',
+                '$injuryNames: التمارين اللي بتضغط عليها طلعت، والعضلات اللي حواليها بتتمرّن أخف (جولة أقل، بلا زيادة وزن، والأجهزة أول)، وهالجلسات بتبلّش بتمرين تأهيل خفيف. ومدربك وصله تنبيه.',
+              ),
+              action: L.t('It has healed', 'طابت'),
+              onTap: () => _confirmHealed(context, ref),
             ),
-            action: L.t('It has healed', 'طابت'),
+        if (ownPlan && returning.isNotEmpty && returnUntil != null)
+          _CheckCard(
+            icon: Icons.replay_rounded,
+            tone: _Tone.blue,
+            title: L.t('Coming back gradually', 'رجوع تدريجي'),
+            body: L.t(
+              'The movements kept out for ${[for (final id in returning) injuryLabel(id, ar: false)].join(', ')} are back at 70 % of your last weight until ${returnUntil.day}/${returnUntil.month}. If the pain comes back, update your health check.',
+              'التمارين اللي كانت طالعة بسبب ${[for (final id in returning) injuryLabel(id, ar: true)].join('، ')} رجعت بـ70% من آخر وزن لحد ${returnUntil.day}/${returnUntil.month}. إذا رجع الألم، حدّث فحصك الصحي.',
+            ),
+            action: L.t('The pain is back', 'رجع الألم'),
             onTap: () => _openProfile(context),
           ),
         // On hold only because an injury has no area yet (answered before
@@ -163,6 +218,62 @@ class TrainingCheckCards extends ConsumerWidget {
   static void _openProfile(BuildContext context) {
     openPlanQuestionnaire(context);
   }
+
+  /// «طابت»: asks once, then records every current injury as healed — its
+  /// movements come back at 70 % for two weeks.
+  static Future<void> _confirmHealed(
+      BuildContext context, WidgetRef ref) async {
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    final health = ref.read(healthScreenProvider).asData?.value;
+    if (uid == null || health == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(L.t('Has it healed?', 'طابت إصابتك؟'), style: Ax.heading),
+        content: Text(
+          L.t(
+            'The movements come back at 70 % of your last weight for two weeks, then your plan carries on as usual. If the pain comes back, stop and update your health check.',
+            'التمارين بترجع بـ70% من آخر وزن لأسبوعين، وبعدها خطتك بتكمّل عادي. إذا رجع الألم، وقّف وحدّث فحصك الصحي.',
+          ),
+          style: Ax.body.copyWith(height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(L.t('Not yet', 'لسا'),
+                style: const TextStyle(
+                    color: Ax.inkSoft, fontWeight: FontWeight.w800)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L.t('Yes, it has healed', 'إيه، طابت'),
+                style: const TextStyle(
+                    color: Ax.orangeText, fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(healthScreenRepositoryProvider).markHealed(uid, health);
+      if (!context.mounted) return;
+      AppSnackbar.show(
+        context,
+        L.t('Great — they are back, lighter for two weeks.',
+            'الحمد لله على السلامة — التمارين رجعت، أخف لأسبوعين.'),
+        type: SnackType.success,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      AppSnackbar.show(
+        context,
+        L.t('Couldn\'t save — try again.', 'ما انحفظت، جرّب كمان مرة.'),
+        type: SnackType.error,
+      );
+    }
+  }
 }
 
 /// The automatic plan is on hold: say so and don't start the session.
@@ -214,7 +325,7 @@ String _holdWhy(HealthScreen? h) {
         _ => L.t('another condition', 'حالة صحية ثانية'),
       },
     if (h.injury && h.injuryAreas.contains(kInjuryOtherArea))
-      L.t('an injury somewhere else', 'إصابة بمكان ثاني'),
+      L.t('an injury not on the list', 'إصابة مش موجودة بالقائمة'),
   ];
   return parts.isEmpty
       ? L.t('the health check', 'الفحص الصحي')
@@ -339,11 +450,18 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
   int _energy = 0;
   final Map<String, int> _sore = {};
   String? _pain; // null = not answered, '' = none
+  // «كيف إصابتك؟» — asked while the plan trains around an injury.
+  bool _injured = false;
+  String _injury = ''; // 'better' | 'same' | 'worse', '' = not answered
   bool _saving = false;
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
 
-  bool get _ready => _sleep >= 0 && _energy > 0 && _pain != null;
+  bool get _ready =>
+      _sleep >= 0 &&
+      _energy > 0 &&
+      _pain != null &&
+      (!_injured || _injury.isNotEmpty);
 
   String _areaLabel(String a) => switch (a) {
         'chest' => L.t('Chest', 'الصدر'),
@@ -375,6 +493,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
             sessionsPlanned: planned,
             trend: log.trend,
             muscles: log.muscles,
+            injuryStatus: _injured ? _injury : '',
           );
       if ((_pain ?? '').isNotEmpty) {
         await ref.read(exercisePrefsRepositoryProvider).avoidRegion(uid, _pain!);
@@ -385,6 +504,18 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
         soreness: soreness,
       );
       nav.pop();
+      // Worse: the plan can't fix that — a doctor or physio should see it,
+      // and the coach has been told (functions: onWeeklyReviewWritten).
+      if (_injured && _injury == 'worse') {
+        messenger?.showSnackBar(SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(L.t(
+            'Saved. An injury getting worse needs a doctor or a physiotherapist — please see one. Your coach has been told, and your plan keeps working around it.',
+            'انحفظت. إصابة عم تسوء بدها دكتور أو أخصائي علاج طبيعي — راجع حدا لو سمحت. مدربك وصله تنبيه، وخطتك بتضل ماشية حواليها.',
+          )),
+        ));
+        return;
+      }
       messenger?.showSnackBar(SnackBar(
         content: Text(tired
             ? L.t(
@@ -421,6 +552,13 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
       },
     );
     final planned = prefs.isCoach ? 0 : (setup?.daysPerWeek ?? 0);
+    final injuries =
+        ref.watch(healthScreenProvider).asData?.value.knownInjuryAreas ??
+            const <String>[];
+    _injured = injuries.isNotEmpty;
+    final injuryNames = [
+      for (final id in injuries) injuryLabel(id, ar: _isAr),
+    ].join(_isAr ? '، ' : ', ');
 
     final trendText = switch (log.trend) {
       'up' => L.t('Your lifts went up', 'أوزانك طلعت'),
@@ -537,6 +675,33 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                 height: 1.45,
               ),
             ),
+          ],
+          if (_injured) ...[
+            _q(L.t('How is your injury? ($injuryNames)',
+                'كيف إصابتك؟ ($injuryNames)')),
+            _chips<String>(
+              selected: _injury,
+              options: {
+                'better': L.t('Better', 'أحسن'),
+                'same': L.t('The same', 'نفس الشي'),
+                'worse': L.t('Worse', 'أسوأ'),
+              },
+              onTap: (v) => setState(() => _injury = v),
+            ),
+            if (_injury == 'worse') ...[
+              SizedBox(height: 1.h),
+              Text(
+                L.t(
+                  'Please see a doctor or a physiotherapist. Your coach gets a notification.',
+                  'راجع دكتور أو أخصائي علاج طبيعي لو سمحت. ومدربك بيوصله تنبيه.',
+                ),
+                style: Ax.caption.copyWith(
+                  color: Ax.warn,
+                  fontWeight: FontWeight.w700,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ],
           SizedBox(height: 3.h),
           ElevatedButton(

@@ -11,6 +11,7 @@ import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../profile/data/body_data.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../models/injury_catalog.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
@@ -91,7 +92,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   List<String>? _liked;
   Map<String, bool>? _health;
 
-  /// Where the injury is (kPainRegions ids / kInjuryOtherArea).
+  /// Which injury (kInjuryTypes ids / kInjuryOtherArea).
   List<String>? _areas;
   String? _daysNote;
   String? _goal;
@@ -167,9 +168,14 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     final uid = ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null) return;
     try {
-      await ref
-          .read(healthScreenRepositoryProvider)
-          .saveAnswers(uid, answers, injuryAreas: areas);
+      // What was saved before, so an injury that is gone now is recorded
+      // as healed (its movements come back gradually).
+      await ref.read(healthScreenRepositoryProvider).saveAnswers(
+            uid,
+            answers,
+            injuryAreas: areas,
+            previous: ref.read(healthScreenProvider).asData?.value,
+          );
       widget.onChanged?.call();
     } catch (_) {
       // The next answer tries again; nothing else depends on this write.
@@ -586,23 +592,39 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
 
   // ── Health check ──────────────────────────────────────────────────────────
 
-  /// The health check. A "yes" to the injury question asks WHERE: a known
-  /// area lets the automatic plan go on without that area's movements (and
-  /// the coach is told); «مكان ثاني», or any medical "yes" (heart, chest
-  /// pain / dizziness, regular medication, another condition), stops the
-  /// automatic plan until the coach looks — see HealthScreen.holds.
-  Widget _healthSection(Map<String, bool> answers, List<String> areas) {
+  /// The health check. A "yes" to the injury question asks WHICH injury
+  /// (injury_catalog.dart, grouped by body area): a known one lets the
+  /// automatic plan go on around it (and the coach is told); «إصابة ثانية»,
+  /// or any medical "yes" (heart, chest pain / dizziness, regular medication,
+  /// another condition), stops the automatic plan until the coach looks —
+  /// see HealthScreen.holds.
+  Widget _healthSection(Map<String, bool> answers, List<String> rawAreas) {
+    // Answers saved by the first version name a pain area ('knee'): shown,
+    // and kept, as the injury it stands for.
+    final areas = [
+      for (final a in rawAreas) injuryById(a)?.id ?? a,
+    ];
     final injury = (answers['injury'] ?? false);
     final holds = HealthScreen.holdsFor(answers, injury ? areas : const []);
     final anyYes = answers.values.any((v) => v);
     final needArea = injury && areas.isEmpty;
+    final picked = [
+      for (final a in areas) ?injuryById(a),
+    ];
 
     // Saved once every question has an answer — and, for an injury, once
-    // its area is picked — so a half-done screen never reads as "all clear".
+    // its kind is picked — so a half-done screen never reads as "all clear".
     void saveIfComplete(Map<String, bool> a, List<String> ar) {
       if (!HealthScreen.questions.every(a.containsKey)) return;
       if ((a['injury'] ?? false) && ar.isEmpty) return;
       _saveHealth(a, ar);
+    }
+
+    void toggle(String k) {
+      final next = [...areas];
+      if (!next.remove(k)) next.add(k);
+      setState(() => _areas = next);
+      saveIfComplete(answers, next);
     }
 
     return _section(
@@ -637,28 +659,39 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             if (id == 'injury' && injury) ...[
               SizedBox(height: 1.2.h),
               Text(
-                L.t('Where? (pick all that apply)', 'وين؟ (اختار كل اللي بينطبق)'),
+                L.t('Which injury? (pick all that apply)',
+                    'شو الإصابة؟ (اختار كل اللي بينطبق)'),
                 style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
               ),
-              SizedBox(height: 0.8.h),
+              for (final area in kInjuryAreas) ...[
+                SizedBox(height: 1.1.h),
+                Text(
+                  _isAr ? area.ar : area.en,
+                  style: Ax.caption.copyWith(color: Ax.inkSoft),
+                ),
+                SizedBox(height: 0.6.h),
+                _multi(
+                  selected: areas.toSet(),
+                  options: {
+                    for (final t in kInjuryTypes)
+                      if (t.area == area.id) t.id: _isAr ? t.ar : t.en,
+                  },
+                  onToggle: toggle,
+                ),
+              ],
+              SizedBox(height: 1.1.h),
               _multi(
                 selected: areas.toSet(),
                 options: {
-                  for (final r in kPainRegions) r.id: _isAr ? r.ar : r.en,
-                  kInjuryOtherArea: L.t('Somewhere else', 'مكان ثاني'),
+                  kInjuryOtherArea: L.t('Another injury', 'إصابة ثانية'),
                 },
-                onToggle: (k) {
-                  final next = [...areas];
-                  if (!next.remove(k)) next.add(k);
-                  setState(() => _areas = next);
-                  saveIfComplete(answers, next);
-                },
+                onToggle: toggle,
               ),
               if (needArea) ...[
                 SizedBox(height: 0.8.h),
                 Text(
-                  L.t('Pick where, so the plan can leave those movements out.',
-                      'اختار وين، عشان الخطة تشيل التمارين اللي بتضغط عليها.'),
+                  L.t('Pick the injury, so the plan can work around it.',
+                      'اختار الإصابة، عشان الخطة تمشي حواليها.'),
                   style: Ax.caption.copyWith(
                     color: Ax.warn,
                     fontWeight: FontWeight.w700,
@@ -694,8 +727,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                               'مدربك بيراجع جوابك قبل ما تشتغل الخطة التلقائية — وبيوصله تنبيه هلّق. ومدربك بيقدر يبنيلك خطتك بإيده.',
                             )
                           : L.t(
-                              'Your plan goes on without the movements that load that area, until you say it has healed. Your coach is told too.',
-                              'خطتك بتكمّل بدون التمارين اللي بتضغط على هالمنطقة، لحد ما تحكي إنها طابت. ومدربك بيوصله تنبيه كمان.',
+                              'Your plan works around it: the movements that load it are out, the muscles around it train lighter on steadier machines, and a gentle rehab exercise opens those sessions. When it has healed, they come back gradually. Your coach is told too.${_tips(picked)}',
+                              'خطتك بتمشي حوالين الإصابة: التمارين اللي بتضغط عليها طلعت، والعضلات اللي حواليها بتتمرّن أخف وعلى أجهزة أثبت، وبتبلّش هالجلسات بتمرين تأهيل خفيف. ولما تطيب بترجع التمارين بالتدريج. ومدربك بيوصله تنبيه كمان.${_tips(picked)}',
                             ),
                       style: Ax.caption.copyWith(
                         color: holds ? Ax.warn : Ax.blueText,
@@ -711,6 +744,11 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
       ),
     );
   }
+
+  /// The picked injuries' own advice, one line each.
+  String _tips(List<InjuryType> picked) => [
+        for (final t in picked) '\n• ${_isAr ? t.tipAr : t.tipEn}',
+      ].join();
 
   // ── Pieces ────────────────────────────────────────────────────────────────
 

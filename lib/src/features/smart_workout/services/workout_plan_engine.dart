@@ -83,6 +83,21 @@ class TrainingProfile {
   /// -1 one set fewer on the assistance exercises, 0 the usual.
   final int volumeStep;
 
+  /// A current injury from the health check (injury_catalog.dart). Its
+  /// movements are already in [avoidPatterns] / [avoidTokens]; on top:
+  ///   [cautionMuscles] — the muscles around it: machines and cables first,
+  ///     one set fewer, one more rep in reserve, no weight increase;
+  ///   [rehabNames] — library names (lower case, without the " Video
+  ///     Exercise Guide" suffix), in order of preference: the first one that
+  ///     can be done opens each session that trains a caution muscle.
+  final Set<String> cautionMuscles;
+  final List<String> rehabNames;
+
+  /// An injury healed in the last two weeks: the movements it kept out are
+  /// back, at 70 % of the last weight.
+  final Set<String> returnPatterns;
+  final Set<String> returnTokens;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -103,9 +118,46 @@ class TrainingProfile {
     this.lowRecovery = false,
     this.meta = const {},
     this.volumeStep = 0,
+    this.cautionMuscles = const {},
+    this.rehabNames = const [],
+    this.returnPatterns = const {},
+    this.returnTokens = const {},
   });
 
   static const TrainingProfile none = TrainingProfile();
+
+  /// This profile with what a current (or just healed) injury asks of it.
+  TrainingProfile withInjury({
+    required Set<String> cautionMuscles,
+    required List<String> rehabNames,
+    required Set<String> returnPatterns,
+    required Set<String> returnTokens,
+  }) =>
+      TrainingProfile(
+        goal: goal,
+        bodyFat: bodyFat,
+        bmi: bmi,
+        gender: gender,
+        age: age,
+        muscleMass: muscleMass,
+        weight: weight,
+        seed: seed,
+        history: history,
+        excluded: excluded,
+        avoidPatterns: avoidPatterns,
+        avoidTokens: avoidTokens,
+        last: last,
+        place: place,
+        homeEquipment: homeEquipment,
+        preferred: preferred,
+        lowRecovery: lowRecovery,
+        meta: meta,
+        volumeStep: volumeStep,
+        cautionMuscles: cautionMuscles,
+        rehabNames: rehabNames,
+        returnPatterns: returnPatterns,
+        returnTokens: returnTokens,
+      );
 
   /// This profile with what the player told the setup about where and how
   /// they train.
@@ -143,6 +195,10 @@ class TrainingProfile {
         lowRecovery: lowRecovery,
         meta: meta,
         volumeStep: volumeStep,
+        cautionMuscles: cautionMuscles,
+        rehabNames: rehabNames,
+        returnPatterns: returnPatterns,
+        returnTokens: returnTokens,
       );
 
   /// This profile with the coach-reviewed exercise facts.
@@ -166,6 +222,10 @@ class TrainingProfile {
         lowRecovery: lowRecovery,
         meta: meta,
         volumeStep: volumeStep,
+        cautionMuscles: cautionMuscles,
+        rehabNames: rehabNames,
+        returnPatterns: returnPatterns,
+        returnTokens: returnTokens,
       );
 
   /// Whether [e] may be put in this player's plan as far as their own
@@ -236,9 +296,29 @@ class TrainingProfile {
       return false;
     }
     for (final t in avoidTokens) {
-      if (n.contains(t)) return false;
+      if (nameHasToken(n, t)) return false;
     }
     return true;
+  }
+
+  /// [lowerName] contains [token]. A token "a+b" needs every part
+  /// ("barbell+squat": a barbell squat of any kind, not a leg press).
+  static bool nameHasToken(String lowerName, String token) {
+    if (!token.contains('+')) return lowerName.contains(token);
+    for (final part in token.split('+')) {
+      if (part.isNotEmpty && !lowerName.contains(part)) return false;
+    }
+    return true;
+  }
+
+  /// [name] was kept out by an injury that healed in the last two weeks.
+  bool isReturning(String name) {
+    if (returnPatterns.isEmpty && returnTokens.isEmpty) return false;
+    if (returnPatterns.contains(WorkoutPlanEngine.movementPatternOf(name))) {
+      return true;
+    }
+    final n = name.toLowerCase();
+    return returnTokens.any((t) => nameHasToken(n, t));
   }
 
   bool get hasExclusions =>
@@ -1566,6 +1646,7 @@ class WorkoutPlanEngine {
         .where(avoid.allows)
         .toList();
     final rnd = seed != 0 ? Random(seed ^ muscle.hashCode) : null;
+    final injured = avoid.cautionMuscles.contains(muscle);
     final scored = <ExerciseModel, double>{
       for (final e in filtered)
         e: scoreExercise(e, level: level, goal: goal) +
@@ -1573,10 +1654,23 @@ class WorkoutPlanEngine {
             // An exercise the player likes moves up — enough to beat a
             // similar one, not enough to beat a clearly better one.
             (avoid.preferred.contains(e.name.toLowerCase()) ? 1.5 : 0.0) +
-            _reviewedGoalFit(avoid.meta[e.name], goal),
+            _reviewedGoalFit(avoid.meta[e.name], goal) +
+            (injured ? _injurySafeScore(e) : 0.0),
     };
     filtered.sort((a, b) => scored[b]!.compareTo(scored[a]!));
     return filtered;
+  }
+
+  /// Around an injury (TrainingProfile.cautionMuscles) the steadier option
+  /// first: a machine or cable guides the movement, a free bar asks the most
+  /// of the joints around it.
+  static double _injurySafeScore(ExerciseModel e) {
+    final eq = e.equipmentRequired.trim().toLowerCase();
+    final n = e.name.toLowerCase();
+    if (eq == 'machine' || eq == 'cable' || n.contains('smith')) return 1.0;
+    if (n.contains('seated') || n.contains('supported')) return 0.4;
+    if (eq == 'barbell' || eq == 'trap bar' || eq == 'safety bar') return -0.6;
+    return 0.0;
   }
 
   /// The exercises an AI planner (Gemini) may choose from for this player:
@@ -1714,8 +1808,49 @@ class WorkoutPlanEngine {
     required String level,
     TrainingProfile profile = TrainingProfile.none,
   }) =>
-      _progressiveWeight(ex, profile.history, true,
-          level: level, profile: profile);
+      _weightFor(ex, profile.history, true, level: level, profile: profile);
+
+  /// [_progressiveWeight], with an injury in mind:
+  ///   a movement back after an injury healed (TrainingProfile.isReturning)
+  ///     starts at 70 % of its last weight, for two weeks;
+  ///   a muscle around a current injury (TrainingProfile.cautionMuscles)
+  ///     holds its weight — no step up until it has healed.
+  static double _weightFor(
+    ExerciseModel ex,
+    Map<String, double> history,
+    bool focal, {
+    required String level,
+    required TrainingProfile profile,
+    String? muscle,
+  }) {
+    if (profile.isReturning(ex.name)) {
+      final last = profile.last[ex.name]?.weight ?? 0;
+      final before = last > 0 ? last : (history[ex.name] ?? 0);
+      if (before > 0) return _roundForEquipment(ex.equipmentRequired, before * 0.7);
+      return _startingWeight(ex, level, profile);
+    }
+    if (profile.cautionMuscles.contains(muscle ?? ex.targetMuscleGroup)) {
+      final last = profile.last[ex.name];
+      if (last != null && last.weight > 0) return last.weight;
+      final pr = history[ex.name] ?? 0;
+      if (pr > 0) return _round2_5(pr);
+      return _startingWeight(ex, level, profile);
+    }
+    return _progressiveWeight(ex, history, focal,
+        level: level, profile: profile);
+  }
+
+  /// [kg] rounded the way [equipment] is loaded (as [_startingWeight] does).
+  static double _roundForEquipment(String equipment, double kg) {
+    final eq = equipment.trim().toLowerCase();
+    if (eq == 'dumbbell' || eq == 'kettle bells') {
+      return max(2, kg.round()).toDouble();
+    }
+    final rounded = _round2_5(kg);
+    if (eq == 'barbell') return max(20.0, rounded);
+    if (eq == 'ez bar') return max(10.0, rounded);
+    return max(2.5, rounded);
+  }
 
   /// One step up for [equipment], in kg: a stack 5, a dumbbell 2, a bar 2.5.
   static double _stepKgFor(String equipment) {
@@ -1836,19 +1971,101 @@ class WorkoutPlanEngine {
     var sets = focus ? min(baseSets + 1, 5) : baseSets;
     if (profile.volumeStep > 0 && focal) sets = min(sets + 1, 5);
     if (profile.volumeStep < 0 && !focal) sets = max(2, sets - 1);
+    // A muscle around a current injury: one set fewer and one more rep in
+    // reserve (its weight holds — see _weightFor).
+    final caution =
+        profile.cautionMuscles.contains(muscle ?? ex.targetMuscleGroup);
+    if (caution) sets = max(2, sets - 1);
+    final rir = targetRirFor(level,
+        isolation: isolation, goal: goal, lowRecovery: profile.lowRecovery);
     return RoutineExercise(
       name: ex.name,
       sets: sets,
       reps: _reps(level, goal, focal, isolation: isolation),
       restTime: _rest(level, goal, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
-      weight: _progressiveWeight(ex, history, focal,
-          level: level, profile: profile),
-      targetRir: targetRirFor(level,
-          isolation: isolation,
-          goal: goal,
-          lowRecovery: profile.lowRecovery),
+      weight: _weightFor(ex, history, focal,
+          level: level, profile: profile, muscle: muscle),
+      targetRir: caution ? min(4, rir + 1) : rir,
     );
+  }
+
+  /// [RoutineExercise.note] of the rehab exercise [withRehab] puts first.
+  static const rehabNote = 'rehab';
+
+  /// Library name without the scraped suffix, lower case — how
+  /// TrainingProfile.rehabNames are written.
+  static String _plainName(String name) {
+    final n = name.toLowerCase().trim();
+    const suffix = ' video exercise guide';
+    return n.endsWith(suffix) ? n.substring(0, n.length - suffix.length) : n;
+  }
+
+  /// The rehab / mobility exercise for this player's injury: the first of
+  /// TrainingProfile.rehabNames in the library that they can do where they
+  /// train and haven't taken out of their plan. Null when there is none.
+  static (ExerciseModel, String)? rehabPick(
+    Map<String, List<ExerciseModel>> catalog,
+    TrainingProfile profile,
+  ) {
+    for (final wanted in profile.rehabNames) {
+      for (final g in catalog.entries) {
+        for (final e in g.value) {
+          if (_plainName(e.name) != wanted) continue;
+          if (!profile.allows(e)) continue;
+          return (e, g.key);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Every routine that trains a muscle around a current injury opens with
+  /// a gentle rehab exercise (2 × 12-15, light, short rest) — once, and only
+  /// when the library has one this player can do. Applied where the plan is
+  /// read (overlayPlanRoutines), so it reaches the rule engine's plan, a
+  /// cached AI plan and the player's own edits alike; nothing is saved.
+  static Map<String, RoutineModel> withRehab(
+    Map<String, RoutineModel> routines, {
+    required Map<String, List<ExerciseModel>> catalog,
+    required TrainingProfile profile,
+  }) {
+    if (profile.cautionMuscles.isEmpty || profile.rehabNames.isEmpty) {
+      return routines;
+    }
+    final pick = rehabPick(catalog, profile);
+    if (pick == null) return routines;
+    final (ex, muscle) = pick;
+    final eq = ex.equipmentRequired.trim().toLowerCase();
+    final loaded = eq == 'machine' || eq == 'cable';
+    final rehab = RoutineExercise(
+      name: ex.name,
+      sets: 2,
+      reps: '12-15',
+      restTime: 45,
+      muscleGroup: muscle,
+      // Bodyweight or a band: no number. A stack or a cable: the lightest
+      // sensible start.
+      weight: loaded ? _startingWeight(ex, 'beginner', profile) : 0,
+      targetRir: 4,
+      note: rehabNote,
+    );
+    return {
+      for (final e in routines.entries)
+        e.key: _needsRehab(e.value, profile, ex.name)
+            ? e.value.copyWith(exercises: [rehab, ...e.value.exercises])
+            : e.value,
+    };
+  }
+
+  static bool _needsRehab(
+      RoutineModel r, TrainingProfile profile, String rehabName) {
+    if (r.exercises.isEmpty) return false;
+    if (r.exercises.any((x) => x.name == rehabName || x.note == rehabNote)) {
+      return false;
+    }
+    return r.exercises
+        .any((x) => profile.cautionMuscles.contains(x.muscleGroup ?? ''));
   }
 
   /// Builds a few level-aware routine options for a SINGLE muscle group, drawn

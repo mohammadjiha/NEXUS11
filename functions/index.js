@@ -5032,6 +5032,27 @@ exports.onWeeklyReviewWritten = functions.firestore
       updatedAt: FieldValue.serverTimestamp(),
     });
 
+    // «كيف إصابتك؟» answered "worse" (a new answer, not a re-save of the
+    // same) → the coach (or the gym's staff), and the player is reminded to
+    // see a doctor. The plan keeps training around the injury either way.
+    const wasWorse = change.before.exists && (change.before.data() || {}).injuryStatus === "worse";
+    if (change.after.id === reviewsSnap.docs[0].id && r0.injuryStatus === "worse" && !wasWorse) {
+      const hs = user.healthScreen || {};
+      const ids = (hs.answers || {}).injury === true && Array.isArray(hs.injuryAreas) ? hs.injuryAreas : [];
+      const pname = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "لاعب";
+      const what = ids.length ? ` (${_injuryText(ids)})` : "";
+      await _tellHealthReviewers(db, user, uid, {
+        title: "⚠️ إصابة لاعب صارت أسوأ",
+        body: `${pname} قال بمراجعته الأسبوعية إن إصابته${what} صارت أسوأ. نصحه التطبيق يراجع دكتور — تواصل معه وراجع خطته.`,
+      });
+      await userRef.collection("notifications").add({
+        title: "🩹 إصابتك صارت أسوأ",
+        body: "راجع دكتور أو أخصائي علاج طبيعي لو سمحت. مدربك وصله تنبيه، وخطتك بتضل ماشية حوالين الإصابة.",
+        type: "health_review", route: "/dashboard", read: false,
+        senderId: uid, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+
     const coachUid = user.assignedCoachUid || null;
     const prefs = prefsSnap.data() || {};
     const target = prefs.source === "coach" && coachUid ? "coach" : "self";
@@ -5112,15 +5133,63 @@ exports.onWeeklyReviewWritten = functions.firestore
 //     closed (the high-importance channel).
 //   • the coach clears it (healthClearance written) → the player is told their
 //     automatic plan runs again.
+// Injury ids (lib/.../models/injury_catalog.dart), plus the pain areas the
+// first version of the question saved.
 const _INJURY_AREA_AR = {
+  shoulder_tendon: "التهاب أو ألم أوتار الكتف",
+  shoulder_instability: "خلع أو رخاوة بالكتف",
+  chest_strain: "شد بعضلة الصدر",
+  neck_strain: "شد بالرقبة",
+  elbow_tendon: "التهاب وتر الكوع",
+  wrist: "التواء أو ألم بالرسغ",
+  disc: "ديسك (انزلاق غضروفي)",
+  lower_back_strain: "شد بأسفل الظهر",
+  hip_groin: "شد بالورك أو الفخذ الداخلي",
+  hamstring: "شد بالعضلة الخلفية للفخذ",
+  knee_pain: "ألم الركبة أو وتر الرضفة",
+  knee_ligament: "رباط صليبي أو غضروف الركبة",
+  ankle: "التواء الكاحل",
   shoulder: "الكتف",
   elbow: "الكوع",
-  wrist: "الرسغ",
   lower_back: "أسفل الظهر",
   hip: "الورك",
   knee: "الركبة",
-  other: "مكان ثاني",
+  other: "إصابة مش موجودة بالقائمة",
 };
+
+const _injuryText = (ids) => (ids || []).map((a) => _INJURY_AREA_AR[a] || a).join("، ");
+
+// Who hears about a player's health: their coach, or the gym's owner and
+// admins when no coach is assigned.
+async function _healthReviewers(db, user) {
+  const coachUid = user.assignedCoachUid || null;
+  if (coachUid) return [{ uid: coachUid, route: "/coach_dashboard" }];
+  if (!user.gymId) return [];
+  const staff = await db.collection("users")
+    .where("gymId", "==", user.gymId)
+    .where("role", "in", ["owner", "admin"])
+    .get();
+  return staff.docs.map((d) => ({ uid: d.id, route: "/admin" }));
+}
+
+async function _tellHealthReviewers(db, user, playerUid, { title, body }) {
+  const recipients = await _healthReviewers(db, user);
+  if (!recipients.length) return 0;
+  const batch = db.batch();
+  for (const r of recipients) {
+    batch.set(db.collection("users").doc(r.uid).collection("notifications").doc(), {
+      title, body,
+      type: "health_review",
+      route: r.route,
+      playerId: playerUid,
+      read: false,
+      senderId: playerUid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  await batch.commit();
+  return recipients.length;
+}
 
 const _HEALTH_Q_AR = {
   heart: "القلب أو الضغط",
@@ -5172,38 +5241,32 @@ exports.onHealthScreenChanged = functions.firestore
     const injuryNews = !holdNews && newAreas.length > 0 && !needsReview(after);
     if (holdNews || injuryNews) {
       const labels = yesAfter.map((k) => _HEALTH_Q_AR[k] || k).join("، ");
-      const areaText = areasAfter.map((a) => _INJURY_AREA_AR[a] || a).join("، ");
-      const coachUid = after.assignedCoachUid || null;
-      let recipients = [];
-      if (coachUid) {
-        recipients = [{ uid: coachUid, route: "/coach_dashboard" }];
-      } else if (after.gymId) {
-        const staff = await db.collection("users")
-          .where("gymId", "==", after.gymId)
-          .where("role", "in", ["owner", "admin"])
-          .get();
-        recipients = staff.docs.map((d) => ({ uid: d.id, route: "/admin" }));
-      }
-      if (recipients.length) {
-        const batch = db.batch();
-        for (const r of recipients) {
-          batch.set(db.collection("users").doc(r.uid).collection("notifications").doc(), {
-            title: holdNews ? "🩺 فحص صحي بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
-            body: holdNews
-              ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`
-              : `${name} عنده إصابة بـ${areaText}. التطبيق شال التمارين اللي بتضغط عليها من خطته التلقائية — إذا على خطتك، عدّل تمارينه وراجع معه.`,
-            type: "health_review",
-            route: r.route,
-            playerId: uid,
-            read: false,
-            senderId: uid,
-            createdAt: FieldValue.serverTimestamp(),
-          });
-        }
-        await batch.commit();
-        console.log(`[health] uid=${uid} ${holdNews ? "hold" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${recipients.length} reviewer(s)`);
+      const areaText = _injuryText(areasAfter);
+      const told = await _tellHealthReviewers(db, after, uid, {
+        title: holdNews ? "🩺 فحص صحي بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
+        body: holdNews
+          ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`
+          : `${name} عنده إصابة: ${areaText}. خطته التلقائية صارت تمشي حواليها: شالت التمارين اللي بتضغط عليها، وخفّفت العضلات اللي حواليها، وزادت تمرين تأهيل. إذا على خطتك، عدّل تمارينه وراجع معه.`,
+      });
+      if (told) {
+        console.log(`[health] uid=${uid} ${holdNews ? "hold" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${told} reviewer(s)`);
       } else {
         console.warn(`[health] uid=${uid} flagged but no coach or gym staff to tell`);
+      }
+    }
+
+    // 1b) The player said an injury has healed (healthScreen.healed, see
+    //     HealthScreenRepository.saveAnswers) → the coach, so they know its
+    //     movements are back — at 70 % for two weeks.
+    const healedOf = (d) => ((d.healthScreen || {}).healed) || {};
+    const healedAt = ms(healedOf(after).at);
+    if (healedAt > 0 && healedAt !== ms(healedOf(before).at)) {
+      const ids = Array.isArray(healedOf(after).injuries) ? healedOf(after).injuries : [];
+      if (ids.length) {
+        await _tellHealthReviewers(db, after, uid, {
+          title: "✅ لاعب طابت إصابته",
+          body: `${name} حكى إنه طاب من: ${_injuryText(ids)}. التمارين رجعت لخطته التلقائية بالتدريج (70% من آخر وزن لأسبوعين).`,
+        });
       }
     }
 

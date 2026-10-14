@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
-import 'exercise_prefs_provider.dart';
+import '../models/injury_catalog.dart';
 
 /// The short health check before an automatic plan (pre-participation
 /// screening). The app does not diagnose anything: a "yes" to any question
@@ -10,16 +10,21 @@ import 'exercise_prefs_provider.dart';
 /// at it and either clears them or builds their plan by hand.
 ///
 /// On users/{uid}:
-///   healthScreen     { answers: {id: bool}, flagged, at }  — the player's
-///                    own answers (self-editable in firestore.rules);
+///   healthScreen     { answers: {id: bool}, injuryAreas, flagged, at,
+///                      healed: {injuries, at} } — the player's own answers
+///                    (self-editable in firestore.rules); `healed` is the
+///                    injuries they said have healed, and when;
 ///   healthClearance  { at, byUid, byName }                 — the coach's
 ///                    "reviewed, the automatic plan may go ahead"; only gym
 ///                    staff and the super admin can write it.
 /// A clearance counts only if it is newer than the answers: answering again
 /// with a "yes" asks for a fresh look.
-/// An injury somewhere the pain areas (kPainRegions) don't cover: the app
-/// can't steer the plan around it, so it waits for the coach.
-const kInjuryOtherArea = 'other';
+/// An injury the list (kInjuryTypes) doesn't cover: the app can't steer the
+/// plan around it, so it waits for the coach.
+const kInjuryOtherArea = kInjuryOther;
+
+/// How long a healed injury's movements come back lighter (70 %).
+const kInjuryReturnDays = 14;
 
 class HealthScreen {
   const HealthScreen({
@@ -28,6 +33,8 @@ class HealthScreen {
     required this.clearedAt,
     required this.clearedBy,
     this.injuryAreas = const [],
+    this.healedInjuries = const [],
+    this.healedAt,
   });
 
   /// Question ids, in the order they are asked.
@@ -43,9 +50,14 @@ class HealthScreen {
   final DateTime? clearedAt;
   final String clearedBy;
 
-  /// Where the injury is (kPainRegions ids, or [kInjuryOtherArea]) — asked
-  /// when the injury question is a "yes".
+  /// Which injury (kInjuryTypes ids — or the pain-area ids the first
+  /// version saved, see injuryById — or [kInjuryOtherArea]); asked when the
+  /// injury question is a "yes".
   final List<String> injuryAreas;
+
+  /// The injuries the player last said have healed, and when.
+  final List<String> healedInjuries;
+  final DateTime? healedAt;
 
   bool get answered => answers.isNotEmpty;
 
@@ -55,11 +67,27 @@ class HealthScreen {
   /// A current injury or recent surgery.
   bool get injury => (answers['injury'] ?? false);
 
-  /// The injury areas the app can train around: their movements are left
-  /// out of the automatic plan while the injury answer stays "yes".
+  /// The injuries the app can train around (see injury_catalog.dart), while
+  /// the injury answer stays "yes".
   List<String> get knownInjuryAreas => injury
-      ? [for (final a in injuryAreas) if (a != kInjuryOtherArea) a]
+      ? [for (final a in injuryAreas) if (injuryById(a) != null) a]
       : const [];
+
+  /// Healed in the last [kInjuryReturnDays] days (and not back since): their
+  /// movements are in the plan again, at 70 % of the last weight.
+  List<String> returningInjuries([DateTime? now]) {
+    final h = healedAt;
+    if (h == null || healedInjuries.isEmpty) return const [];
+    final t = now ?? DateTime.now();
+    if (t.difference(h).inDays >= kInjuryReturnDays) return const [];
+    final current = knownInjuryAreas.map(_key).toSet();
+    return [
+      for (final a in healedInjuries)
+        if (injuryById(a) != null && !current.contains(_key(a))) a,
+    ];
+  }
+
+  static String _key(String id) => injuryById(id)?.id ?? id;
 
   /// The automatic plan stops for the coach: a medical "yes", or an injury
   /// the app can't place (no area given — as every answer before areas were
@@ -115,10 +143,19 @@ class HealthScreen {
     final hc = d['healthClearance'];
     final answers = <String, bool>{};
     final areas = <String>[];
+    final healed = <String>[];
     DateTime? at;
+    DateTime? healedAt;
     if (hs is Map) {
       final rawAreas = hs['injuryAreas'];
       if (rawAreas is List) areas.addAll(rawAreas.whereType<String>());
+      final h = hs['healed'];
+      if (h is Map) {
+        final ids = h['injuries'];
+        if (ids is List) healed.addAll(ids.whereType<String>());
+        final t = h['at'];
+        if (t is Timestamp) healedAt = t.toDate();
+      }
       final raw = hs['answers'];
       if (raw is Map) {
         raw.forEach((k, v) {
@@ -141,25 +178,22 @@ class HealthScreen {
       clearedAt: clearedAt,
       clearedBy: clearedBy,
       injuryAreas: areas,
+      healedInjuries: healed,
+      healedAt: healedAt,
     );
   }
 }
 
-/// What a current injury keeps out of the automatic plan: the movement
-/// patterns and name tokens of its areas (the same lists the pain button
-/// and the weekly check-in use — kPainRegions), for as long as the injury
+/// What a current injury asks of the automatic plan (injury_catalog.dart):
+/// the movements kept out, the muscles around it that train lighter, the
+/// rehab exercise that opens their sessions — for as long as the injury
 /// answer stays "yes". Used by the player's plan and the coach's view of it.
-({Set<String> patterns, Set<String> tokens}) injuryAvoidance(HealthScreen? h) {
-  final patterns = <String>{};
-  final tokens = <String>{};
-  for (final id in h?.knownInjuryAreas ?? const <String>[]) {
-    final r = painRegionById(id);
-    if (r == null) continue;
-    patterns.addAll(r.patterns);
-    tokens.addAll(r.tokens);
-  }
-  return (patterns: patterns, tokens: tokens);
-}
+InjuryPlan injuryPlanOf(HealthScreen? h) =>
+    InjuryPlan.of(h?.knownInjuryAreas ?? const <String>[]);
+
+/// The injuries healed in the last two weeks: their movements, back at 70 %.
+InjuryPlan returningPlanOf(HealthScreen? h) =>
+    InjuryPlan.of(h?.returningInjuries() ?? const <String>[]);
 
 Stream<HealthScreen> _watch(String uid) => FirebaseFirestore.instance
     .collection('users')
@@ -189,23 +223,72 @@ class HealthScreenRepository {
   /// [injuryAreas] only count while the injury answer is "yes".
   /// `flagged` means "the automatic plan waits for the coach" ([HealthScreen.holds])
   /// — what the coach's lists (UserModel.healthNeedsReview) and the server
-  /// (onHealthScreenChanged) read; an injury in a known area is not one.
+  /// (onHealthScreenChanged) read; an injury the app knows is not one.
+  ///
+  /// [previous] — the answers before this save: an injury in them and not in
+  /// these has healed, and is written to `healed` (its movements come back
+  /// at 70 % for two weeks). One healed earlier is kept until then.
   Future<void> saveAnswers(
     String uid,
     Map<String, bool> answers, {
     List<String> injuryAreas = const [],
+    HealthScreen? previous,
   }) {
     final areas = (answers['injury'] ?? false) ? injuryAreas : const <String>[];
+    final after = HealthScreen(
+      answers: answers,
+      at: null,
+      clearedAt: null,
+      clearedBy: '',
+      injuryAreas: areas,
+    );
     return FirebaseFirestore.instance.collection('users').doc(uid).update({
       'healthScreen': {
         'answers': answers,
         'injuryAreas': areas,
-        'flagged': HealthScreen.holdsFor(answers, areas),
+        'flagged': after.holds,
         'at': FieldValue.serverTimestamp(),
+        ...?_healed(previous, after),
       },
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
+
+  static Map<String, dynamic>? _healed(HealthScreen? before, HealthScreen after) {
+    if (before == null) return null;
+    String key(String id) => injuryById(id)?.id ?? id;
+    final now = {for (final a in after.knownInjuryAreas) key(a)};
+    final healedNow = [
+      for (final a in before.knownInjuryAreas)
+        if (!now.contains(key(a))) key(a),
+    ];
+    if (healedNow.isNotEmpty) {
+      return {
+        'healed': {
+          'injuries': healedNow,
+          'at': FieldValue.serverTimestamp(),
+        },
+      };
+    }
+    // Healed earlier and still coming back: keep it, with its own date.
+    final still = [
+      for (final a in before.returningInjuries())
+        if (!now.contains(key(a))) key(a),
+    ];
+    final at = before.healedAt;
+    if (still.isEmpty || at == null) return null;
+    return {
+      'healed': {'injuries': still, 'at': Timestamp.fromDate(at)},
+    };
+  }
+
+  /// «طابت»: every injury the plan was training around has healed — the
+  /// injury answer goes to "no", the other answers stay as they are.
+  Future<void> markHealed(String uid, HealthScreen current) => saveAnswers(
+        uid,
+        {...current.answers, 'injury': false},
+        previous: current,
+      );
 
   /// The coach has looked at the answers and the automatic plan may run.
   Future<void> clear(
