@@ -5112,6 +5112,16 @@ exports.onWeeklyReviewWritten = functions.firestore
 //     closed (the high-importance channel).
 //   • the coach clears it (healthClearance written) → the player is told their
 //     automatic plan runs again.
+const _INJURY_AREA_AR = {
+  shoulder: "الكتف",
+  elbow: "الكوع",
+  wrist: "الرسغ",
+  lower_back: "أسفل الظهر",
+  hip: "الورك",
+  knee: "الركبة",
+  other: "مكان ثاني",
+};
+
 const _HEALTH_Q_AR = {
   heart: "القلب أو الضغط",
   symptoms: "ألم بالصدر أو دوخة",
@@ -5147,8 +5157,22 @@ exports.onHealthScreenChanged = functions.firestore
     const yesBefore = new Set(yesSet(before.healthScreen));
     const yesAfter = yesSet(after.healthScreen);
     const fresh = yesAfter.filter((k) => !yesBefore.has(k));
-    if (needsReview(after) && (!needsReview(before) || fresh.length > 0)) {
+    // An injury in a known area does not stop the plan (the app trains
+    // around it — HealthScreen.holds): the coach is told about a new injury
+    // or a new area, without the "on hold" wording.
+    const areasOf = (d) => {
+      const hs = d.healthScreen || {};
+      const a = hs.answers || {};
+      return a.injury === true && Array.isArray(hs.injuryAreas) ? hs.injuryAreas : [];
+    };
+    const areasBefore = new Set(areasOf(before));
+    const areasAfter = areasOf(after);
+    const newAreas = areasAfter.filter((a) => !areasBefore.has(a));
+    const holdNews = needsReview(after) && (!needsReview(before) || fresh.length > 0);
+    const injuryNews = !holdNews && newAreas.length > 0 && !needsReview(after);
+    if (holdNews || injuryNews) {
       const labels = yesAfter.map((k) => _HEALTH_Q_AR[k] || k).join("، ");
+      const areaText = areasAfter.map((a) => _INJURY_AREA_AR[a] || a).join("، ");
       const coachUid = after.assignedCoachUid || null;
       let recipients = [];
       if (coachUid) {
@@ -5164,8 +5188,10 @@ exports.onHealthScreenChanged = functions.firestore
         const batch = db.batch();
         for (const r of recipients) {
           batch.set(db.collection("users").doc(r.uid).collection("notifications").doc(), {
-            title: "🩺 فحص صحي بحاجة لمراجعتك",
-            body: `${name} جاوب «نعم» بالفحص الصحي: ${labels}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`,
+            title: holdNews ? "🩺 فحص صحي بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
+            body: holdNews
+              ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`
+              : `${name} عنده إصابة بـ${areaText}. التطبيق شال التمارين اللي بتضغط عليها من خطته التلقائية — إذا على خطتك، عدّل تمارينه وراجع معه.`,
             type: "health_review",
             route: r.route,
             playerId: uid,
@@ -5175,7 +5201,7 @@ exports.onHealthScreenChanged = functions.firestore
           });
         }
         await batch.commit();
-        console.log(`[health] uid=${uid} flagged (${yesAfter.join(",")}) → ${recipients.length} reviewer(s)`);
+        console.log(`[health] uid=${uid} ${holdNews ? "hold" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${recipients.length} reviewer(s)`);
       } else {
         console.warn(`[health] uid=${uid} flagged but no coach or gym staff to tell`);
       }

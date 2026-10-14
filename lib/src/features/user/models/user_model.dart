@@ -174,6 +174,11 @@ class UserModel {
   /// health_screen_provider.dart). Read-only here, not in toMap.
   final bool healthNeedsReview;
 
+  /// Injury areas from the health check (kPainRegions ids), while the
+  /// injury answer is "yes" — the automatic plan trains around them; the
+  /// coach sees them. Read-only here, not in toMap.
+  final List<String> healthInjuryAreas;
+
   /// The super admin made this coach a reviewer of the exercise facts the
   /// plan engine uses (exerciseMeta). Read-only here, not in toMap.
   final bool exerciseReviewer;
@@ -260,6 +265,7 @@ class UserModel {
     this.pendingPlanSuggestions = 0,
     this.lastPainFlagAt,
     this.healthNeedsReview = false,
+    this.healthInjuryAreas = const [],
     this.exerciseReviewer = false,
   });
 
@@ -419,6 +425,7 @@ class UserModel {
             (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
         lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
         healthNeedsReview: _healthNeedsReview(map),
+        healthInjuryAreas: _healthInjuryAreas(map),
         exerciseReviewer: map['exerciseReviewer'] == true,
       );
     } catch (e, stack) {
@@ -427,6 +434,15 @@ class UserModel {
       debugPrint('UserModel.fromMap error: $e\n$stack');
       rethrow;
     }
+  }
+
+  static List<String> _healthInjuryAreas(Map<String, dynamic> map) {
+    final hs = map['healthScreen'];
+    if (hs is! Map) return const [];
+    final answers = hs['answers'];
+    if (answers is! Map || answers['injury'] != true) return const [];
+    final areas = hs['injuryAreas'];
+    return areas is List ? areas.whereType<String>().toList() : const [];
   }
 
   static bool _healthNeedsReview(Map<String, dynamic> map) {
@@ -601,6 +617,7 @@ class UserModel {
       pendingPlanSuggestions: pendingPlanSuggestions,
       lastPainFlagAt: lastPainFlagAt,
       healthNeedsReview: healthNeedsReview,
+      healthInjuryAreas: healthInjuryAreas,
       exerciseReviewer: exerciseReviewer,
     );
   }

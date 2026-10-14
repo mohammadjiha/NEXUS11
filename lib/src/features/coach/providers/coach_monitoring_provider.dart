@@ -10,6 +10,7 @@ import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
+import '../../smart_workout/providers/health_screen_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../smart_workout/providers/weekly_review_provider.dart'
@@ -139,20 +140,25 @@ final playerTrainingProfileProvider =
   final setup = ref.watch(playerSplitSetupProvider(playerId)).value;
   final variant = setup?.planVariant ?? 0;
   final seed = playerId.hashCode ^ (variant * 0x9E3779B9);
+  // The player's current injury, as their own app applies it.
+  final injury = injuryAvoidance(
+      ref.watch(playerHealthScreenProvider(playerId)).asData?.value);
+  final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
+  final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
   final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
           seed: seed,
           history: history,
           excluded: excluded,
-          avoidPatterns: prefs.avoidPatterns(now),
-          avoidTokens: prefs.avoidTokens(now),
+          avoidPatterns: avoidPatterns,
+          avoidTokens: avoidTokens,
           last: last)
       : TrainingProfile(
           seed: seed,
           history: history,
           excluded: excluded,
-          avoidPatterns: prefs.avoidPatterns(now),
-          avoidTokens: prefs.avoidTokens(now),
+          avoidPatterns: avoidPatterns,
+          avoidTokens: avoidTokens,
           last: last);
   // The rest of what the player's own app adds (trainingProfileProvider):
   // where they train and with what, what they like, short recovery, and the

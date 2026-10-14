@@ -37,6 +37,13 @@ class TrainingCheckCards extends ConsumerWidget {
         setup != null &&
         setup.experienceLevel.isNotEmpty;
     final onHold = ref.watch(autoPlanOnHoldProvider);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final injuryAreas = [
+      for (final id
+          in ref.watch(healthScreenProvider).asData?.value.knownInjuryAreas ??
+              const <String>[])
+        if (painRegionById(id) case final r?) isAr ? r.ar : r.en,
+    ];
     final reviewWeek = ref.watch(weeklyReviewDueProvider);
     final cycleBlock = ref.watch(cycleReviewDueProvider);
     // Kept loaded so a session started from here already knows which
@@ -81,6 +88,20 @@ class TrainingCheckCards extends ConsumerWidget {
             action: L.t('Review', 'راجع'),
             onTap: () =>
                 openPlanQuestionnaire(context, mode: QuestionnaireMode.review),
+          ),
+        // An injury the plan trains around (no hold): say so, and where to
+        // say it has healed.
+        if (ownPlan && !onHold && injuryAreas.isNotEmpty)
+          _CheckCard(
+            icon: Icons.healing_rounded,
+            tone: _Tone.blue,
+            title: L.t('Training around your injury', 'خطتك ماشية حوالين إصابتك'),
+            body: L.t(
+              'Movements that load ${injuryAreas.join(', ')} are out of your plan, and your coach has been told. When it has healed, update your health check and they come back.',
+              'التمارين اللي بتضغط على ${injuryAreas.join('، ')} طلعت من خطتك، ومدربك وصله تنبيه. لما تطيب، حدّث فحصك الصحي وبترجع.',
+            ),
+            action: L.t('It has healed', 'طابت'),
+            onTap: () => _openProfile(context),
           ),
         if (ownPlan && onHold)
           _CheckCard(

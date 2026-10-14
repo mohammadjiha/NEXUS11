@@ -90,6 +90,9 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   Set<String>? _days;
   List<String>? _liked;
   Map<String, bool>? _health;
+
+  /// Where the injury is (kPainRegions ids / kInjuryOtherArea).
+  List<String>? _areas;
   String? _daysNote;
   String? _goal;
 
@@ -157,11 +160,16 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     return t.length == s.daysPerWeek ? t : <String>{};
   }
 
-  Future<void> _saveHealth(Map<String, bool> answers) async {
+  Future<void> _saveHealth(
+    Map<String, bool> answers,
+    List<String> areas,
+  ) async {
     final uid = ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null) return;
     try {
-      await ref.read(healthScreenRepositoryProvider).saveAnswers(uid, answers);
+      await ref
+          .read(healthScreenRepositoryProvider)
+          .saveAnswers(uid, answers, injuryAreas: areas);
       widget.onChanged?.call();
     } catch (_) {
       // The next answer tries again; nothing else depends on this write.
@@ -189,6 +197,9 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     final health = _health ??
         ref.watch(healthScreenProvider).asData?.value.answers ??
         const <String, bool>{};
+    final areas = _areas ??
+        ref.watch(healthScreenProvider).asData?.value.injuryAreas ??
+        const <String>[];
     final prefs =
         ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
     final disliked = [
@@ -464,7 +475,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
-        if (_shows(QItem.health)) _healthSection(health),
+        if (_shows(QItem.health)) _healthSection(health, areas),
       ],
     );
   }
@@ -575,13 +586,30 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
 
   // ── Health check ──────────────────────────────────────────────────────────
 
-  Widget _healthSection(Map<String, bool> answers) {
+  /// The health check. A "yes" to the injury question asks WHERE: a known
+  /// area lets the automatic plan go on without that area's movements (and
+  /// the coach is told); «مكان ثاني», or any medical "yes" (heart, chest
+  /// pain / dizziness, regular medication, another condition), stops the
+  /// automatic plan until the coach looks — see HealthScreen.holds.
+  Widget _healthSection(Map<String, bool> answers, List<String> areas) {
+    final injury = (answers['injury'] ?? false);
+    final holds = HealthScreen.holdsFor(answers, injury ? areas : const []);
     final anyYes = answers.values.any((v) => v);
+    final needArea = injury && areas.isEmpty;
+
+    // Saved once every question has an answer — and, for an injury, once
+    // its area is picked — so a half-done screen never reads as "all clear".
+    void saveIfComplete(Map<String, bool> a, List<String> ar) {
+      if (!HealthScreen.questions.every(a.containsKey)) return;
+      if ((a['injury'] ?? false) && ar.isEmpty) return;
+      _saveHealth(a, ar);
+    }
+
     return _section(
       L.t('Before we build your plan', 'قبل ما نبني خطتك'),
       L.t(
-        'A quick health check. The app doesn\'t diagnose anything — a "yes" just means your coach looks first.',
-        'فحص صحي سريع. التطبيق ما بيشخّص شي، بس إذا جاوبت «نعم» مدربك بيراجع أول.',
+        'A quick health check. The app doesn\'t diagnose anything — an injury shapes your plan around it, and a medical "yes" means your coach looks first.',
+        'فحص صحي سريع. التطبيق ما بيشخّص شي — الإصابة بتنبني خطتك حواليها، وأي «نعم» طبية مدربك بيراجعها أول.',
       ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -597,37 +625,80 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               },
               onTap: (v) {
                 final next = {...answers, id: v};
-                setState(() => _health = next);
-                // Saved once every question has an answer, so a half-done
-                // screen never reads as "all clear".
-                if (HealthScreen.questions.every(next.containsKey)) {
-                  _saveHealth(next);
-                }
+                final nextAreas =
+                    id == 'injury' && !v ? const <String>[] : areas;
+                setState(() {
+                  _health = next;
+                  _areas = nextAreas;
+                });
+                saveIfComplete(next, nextAreas);
               },
             ),
+            if (id == 'injury' && injury) ...[
+              SizedBox(height: 1.2.h),
+              Text(
+                L.t('Where? (pick all that apply)', 'وين؟ (اختار كل اللي بينطبق)'),
+                style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 0.8.h),
+              _multi(
+                selected: areas.toSet(),
+                options: {
+                  for (final r in kPainRegions) r.id: _isAr ? r.ar : r.en,
+                  kInjuryOtherArea: L.t('Somewhere else', 'مكان ثاني'),
+                },
+                onToggle: (k) {
+                  final next = [...areas];
+                  if (!next.remove(k)) next.add(k);
+                  setState(() => _areas = next);
+                  saveIfComplete(answers, next);
+                },
+              ),
+              if (needArea) ...[
+                SizedBox(height: 0.8.h),
+                Text(
+                  L.t('Pick where, so the plan can leave those movements out.',
+                      'اختار وين، عشان الخطة تشيل التمارين اللي بتضغط عليها.'),
+                  style: Ax.caption.copyWith(
+                    color: Ax.warn,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
             SizedBox(height: 1.6.h),
           ],
-          if (anyYes)
+          if (anyYes && !needArea)
             Container(
               padding: EdgeInsets.all(3.5.w),
               decoration: BoxDecoration(
-                color: Ax.warnBg,
+                color: holds ? Ax.warnBg : Ax.blueBg,
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.health_and_safety_rounded,
-                      color: Ax.warn, size: 18.sp),
+                  Icon(
+                    holds
+                        ? Icons.health_and_safety_rounded
+                        : Icons.healing_rounded,
+                    color: holds ? Ax.warn : Ax.blueText,
+                    size: 18.sp,
+                  ),
                   SizedBox(width: 2.5.w),
                   Expanded(
                     child: Text(
-                      L.t(
-                        'Your coach will review this before an automatic plan is built. Your coach can still build your plan by hand.',
-                        'رح يراجع مدربك جوابك قبل ما تنبني خطة تلقائية. ومدربك بيقدر يبنيلك خطتك بإيده.',
-                      ),
+                      holds
+                          ? L.t(
+                              'Your coach reviews this before the automatic plan runs — they get a notification now. Your coach can also build your plan by hand.',
+                              'مدربك بيراجع جوابك قبل ما تشتغل الخطة التلقائية — وبيوصله تنبيه هلّق. ومدربك بيقدر يبنيلك خطتك بإيده.',
+                            )
+                          : L.t(
+                              'Your plan goes on without the movements that load that area, until you say it has healed. Your coach is told too.',
+                              'خطتك بتكمّل بدون التمارين اللي بتضغط على هالمنطقة، لحد ما تحكي إنها طابت. ومدربك بيوصله تنبيه كمان.',
+                            ),
                       style: Ax.caption.copyWith(
-                        color: Ax.warn,
+                        color: holds ? Ax.warn : Ax.blueText,
                         fontWeight: FontWeight.w700,
                         height: 1.45,
                       ),

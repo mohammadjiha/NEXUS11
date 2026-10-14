@@ -10,6 +10,8 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
+import '../../../smart_workout/providers/exercise_prefs_provider.dart'
+    show painRegionById;
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import '../../../journey/journey_model.dart';
@@ -192,6 +194,20 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         _Why.health,
         L.t('Health check — plan on hold', 'فحص صحي — خطته واقفة'),
         _red,
+      ));
+    }
+    // An injury the app trains around (no hold): the coach should still
+    // know — and adjust their own plan if the player is on it.
+    if (!p.healthNeedsReview && p.healthInjuryAreas.isNotEmpty) {
+      final where = [
+        for (final id in p.healthInjuryAreas)
+          painRegionById(id)?.ar ?? L.t('elsewhere', 'مكان ثاني'),
+      ].join('، ');
+      score += 30;
+      reasons.add(_Reason(
+        _Why.health,
+        L.t('Injury: $where', 'إصابة: $where'),
+        _amber,
       ));
     }
     final pending = p.pendingPlanSuggestions;

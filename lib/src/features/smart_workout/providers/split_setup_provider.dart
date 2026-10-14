@@ -14,6 +14,7 @@ import '../services/gemini_workout_service.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
+import 'health_screen_provider.dart';
 import 'exercise_meta_provider.dart';
 import 'weekly_review_provider.dart';
 import 'routines_provider.dart';
@@ -844,8 +845,12 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     ...prefs.excludedNames,
     ...ref.watch(gymHiddenExerciseNamesProvider),
   };
-  final avoidPatterns = prefs.avoidPatterns(now);
-  final avoidTokens = prefs.avoidTokens(now);
+  // A current injury from the health check: its area's movements stay out
+  // for as long as the answer is "yes" (the pain button rests an area for
+  // two weeks; an injury is until the player says it has healed).
+  final injury = injuryAvoidance(ref.watch(healthScreenProvider).asData?.value);
+  final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
+  final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
   final setup = ref.watch(splitSetupDataProvider).value;
   final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,

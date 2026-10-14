@@ -151,6 +151,15 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
     );
   }
 
+  String _areasText(List<String> ids) => [
+        for (final id in ids)
+          id == kInjuryOtherArea
+              ? L.t('somewhere else', 'مكان ثاني')
+              : (painRegionById(id) == null
+                  ? id
+                  : (_isAr ? painRegionById(id)!.ar : painRegionById(id)!.en)),
+      ].join(_isAr ? '، ' : ', ');
+
   List<Widget> _health(HealthScreen hs) {
     final yes = [
       for (final id in HealthScreen.questions)
@@ -193,7 +202,9 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
                 Text('• ', style: Ax.body.copyWith(color: Ax.warn)),
                 Expanded(
                   child: Text(
-                    healthQuestionText(id),
+                    id == 'injury' && hs.injuryAreas.isNotEmpty
+                        ? '${healthQuestionText(id)}\n→ ${_areasText(hs.injuryAreas)}'
+                        : healthQuestionText(id),
                     style: Ax.body.copyWith(height: 1.45),
                   ),
                 ),
@@ -233,7 +244,17 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
               ),
             ),
           ),
-        ] else
+        ] else if (!hs.holds && hs.knownInjuryAreas.isNotEmpty)
+          // An injury in a known area: nothing to clear — the app already
+          // trains around it; the coach adjusts their own plan if needed.
+          Text(
+            L.t(
+              'Injury: ${_areasText(hs.knownInjuryAreas)}. The automatic plan leaves out the movements that load it until they say it has healed. If they are on your plan, adjust it.',
+              'إصابة: ${_areasText(hs.knownInjuryAreas)}. الخطة التلقائية شالت التمارين اللي بتضغط عليها لحد ما يحكي إنها طابت. وإذا على خطتك، عدّل تمارينه.',
+            ),
+            style: Ax.caption.copyWith(height: 1.5, color: Ax.blueText),
+          )
+        else
           Text(
             hs.clearedBy.isEmpty
                 ? L.t('Cleared.', 'معتمد.')
