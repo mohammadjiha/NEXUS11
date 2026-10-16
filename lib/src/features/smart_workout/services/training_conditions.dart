@@ -214,3 +214,81 @@ double? repRangeFactor(int lastReps, String reps) {
   if (bottom >= 8 && lastReps <= 6) return 0.88;
   return null;
 }
+
+// ── Ramadan ─────────────────────────────────────────────────────────────────
+//
+// Ramadan mode only works in Ramadan. Its days come from the arithmetic
+// (tabular) Islamic calendar — no package, no network — which lands within
+// a day of the announced dates (1445: 11 Mar – 9 Apr 2024; 1447: 18 Feb –
+// 19 Mar 2026). Moon sighting can move the start or the end by a day, so
+// the window is one day wider on each side.
+
+/// Julian day number of a Gregorian date (Fliegel – Van Flandern).
+int _julianDay(int y, int m, int d) {
+  final a = (m - 14) ~/ 12;
+  return (1461 * (y + 4800 + a)) ~/ 4 +
+      (367 * (m - 2 - 12 * a)) ~/ 12 -
+      (3 * ((y + 4900 + a) ~/ 100)) ~/ 4 +
+      d -
+      32075;
+}
+
+/// The Hijri (arithmetic calendar) month and day of [date].
+({int month, int day}) _hijri(DateTime date) {
+  var l = _julianDay(date.year, date.month, date.day) - 1948440 + 10632;
+  final n = (l - 1) ~/ 10631;
+  l = l - 10631 * n + 354;
+  final j = ((10985 - l) ~/ 5316) * ((50 * l) ~/ 17719) +
+      (l ~/ 5670) * ((43 * l) ~/ 15238);
+  l = l -
+      ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) -
+      (j ~/ 16) * ((15238 * j) ~/ 43) +
+      29;
+  final month = (24 * l) ~/ 709;
+  final day = l - (709 * month) ~/ 24;
+  return (month: month, day: day);
+}
+
+bool _isRamadan(DateTime d) => _hijri(d).month == 9;
+
+/// The Ramadan [now] falls in — its first and last day, a day of margin
+/// each side for the moon sighting — or null outside it.
+({DateTime start, DateTime end})? ramadanAround(DateTime now) {
+  final today = _day(now);
+  DateTime? inside;
+  for (final d in [
+    today,
+    today.add(const Duration(days: 1)), // starts tomorrow by sighting
+    today.subtract(const Duration(days: 1)), // ended yesterday by the table
+  ]) {
+    if (_isRamadan(d)) {
+      inside = d;
+      break;
+    }
+  }
+  if (inside == null) return null;
+  var start = inside;
+  while (_isRamadan(start.subtract(const Duration(days: 1)))) {
+    start = start.subtract(const Duration(days: 1));
+  }
+  var end = inside;
+  while (_isRamadan(end.add(const Duration(days: 1)))) {
+    end = end.add(const Duration(days: 1));
+  }
+  return (
+    start: start.subtract(const Duration(days: 1)),
+    end: end.add(const Duration(days: 1)),
+  );
+}
+
+/// The first day of the next Ramadan after [now] (by the table).
+DateTime nextRamadanStart(DateTime now) {
+  var d = _day(now).add(const Duration(days: 1));
+  while (_isRamadan(d)) {
+    d = d.add(const Duration(days: 1));
+  }
+  while (!_isRamadan(d)) {
+    d = d.add(const Duration(days: 1));
+  }
+  return d;
+}

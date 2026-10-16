@@ -289,7 +289,10 @@ class SplitSetupData {
 
   bool sickOn(DateTime now) => _on(sickUntil, now);
   bool travelOn(DateTime now) => _on(travelUntil, now);
-  bool ramadanOn(DateTime now) => _on(ramadanUntil, now);
+  /// Ramadan mode counts only in Ramadan (training_conditions.dart
+  /// ramadanAround) — never outside it, whatever was saved.
+  bool ramadanOn(DateTime now) =>
+      _on(ramadanUntil, now) && ramadanAround(now) != null;
 
   /// Where the plan is built for today: travelling counts as home, with the
   /// kit the player has on the trip.

@@ -4,7 +4,9 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/training_conditions.dart';
 
 /// Temporary situations for the app's own plan — sick, travelling, Ramadan
 /// (SplitSetupData.sickUntil / travelUntil / ramadanUntil). A row of three
@@ -31,30 +33,38 @@ class TemporaryModesRow extends ConsumerWidget {
     final setup = ref.watch(splitSetupDataProvider).value;
     if (setup == null) return const SizedBox.shrink();
     final now = DateTime.now();
-    Widget pill(IconData icon, String label, bool on, VoidCallback onTap) =>
+    // Ramadan mode only in Ramadan: outside it the button is greyed and
+    // says when the next one starts.
+    final inRamadan = ramadanAround(now) != null;
+    Widget pill(IconData icon, String label, bool on, VoidCallback onTap,
+            {bool enabled = true}) =>
         Expanded(
           child: GestureDetector(
             onTap: onTap,
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 1.h),
-              decoration: BoxDecoration(
-                color: on ? Ax.blueBg : Ax.fill,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 13.sp, color: on ? Ax.blueText : Ax.inkSoft),
-                  SizedBox(width: 1.2.w),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: on ? Ax.blueText : Ax.inkSoft,
+            child: Opacity(
+              opacity: enabled ? 1 : 0.45,
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 1.h),
+                decoration: BoxDecoration(
+                  color: on ? Ax.blueBg : Ax.fill,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon,
+                        size: 13.sp, color: on ? Ax.blueText : Ax.inkSoft),
+                    SizedBox(width: 1.2.w),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: on ? Ax.blueText : Ax.inkSoft,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -75,9 +85,27 @@ class TemporaryModesRow extends ConsumerWidget {
             pill(Icons.luggage_rounded, L.t('Travelling', 'مسافر'),
                 setup.travelOn(now), () => _show(context, const _TravelSheet())),
             SizedBox(width: 2.w),
-            pill(Icons.nightlight_round, L.t('Ramadan', 'رمضان'),
-                setup.ramadanOn(now),
-                () => _show(context, const _RamadanSheet())),
+            pill(
+              Icons.nightlight_round,
+              L.t('Ramadan', 'رمضان'),
+              setup.ramadanOn(now),
+              () {
+                if (inRamadan) {
+                  _show(context, const _RamadanSheet());
+                  return;
+                }
+                final next = nextRamadanStart(now);
+                AppSnackbar.show(
+                  context,
+                  L.t(
+                    'Ramadan mode works in Ramadan only — the next one starts around ${next.day}/${next.month}/${next.year}.',
+                    'وضع رمضان بيشتغل برمضان بس — رمضان الجاي تقريباً ${next.day}/${next.month}/${next.year}.',
+                  ),
+                  type: SnackType.info,
+                );
+              },
+              enabled: inRamadan,
+            ),
           ],
         ),
       ],
@@ -309,12 +337,14 @@ class _RamadanSheet extends ConsumerStatefulWidget {
 }
 
 class _RamadanSheetState extends ConsumerState<_RamadanSheet> {
-  int? _days;
   TimeOfDay? _reminder = const TimeOfDay(hour: 21, minute: 30);
 
   @override
   Widget build(BuildContext context) {
     final r = _reminder;
+    // Until the end of this Ramadan (by the calendar, a day of margin).
+    final ramadan = ramadanAround(DateTime.now());
+    final end = ramadan?.end;
     return _SheetFrame(
       title: L.t('Ramadan mode', 'وضع رمضان'),
       sub: L.t(
@@ -322,27 +352,21 @@ class _RamadanSheetState extends ConsumerState<_RamadanSheet> {
         'حصص أقصر (45 دقيقة)، تمرين أقل وعدّة زيادة بالخزان — بتحافظ على اللي بنيته بدون ما تتعب حالك. أحسن وقت: ساعة ونص لساعتين بعد الإفطار.',
       ),
       action: L.t('Start Ramadan mode', 'شغّل وضع رمضان'),
-      onSave: _days == null
+      onSave: end == null
           ? null
           : () {
               ref
                   .read(splitSetupDataProvider.notifier)
-                  .setRamadan(_inDays(_days!), reminder: _reminder);
+                  .setRamadan(end, reminder: _reminder);
               Navigator.pop(context);
             },
       children: [
-        Text(L.t('Days of Ramadan left', 'كم يوم باقي من رمضان؟'),
-            style: Ax.heading),
-        SizedBox(height: 1.h),
-        _chips<int>(
-          selected: _days,
-          options: {
-            10: L.t('10 days', '10 أيام'),
-            20: L.t('20 days', '20 يوم'),
-            30: L.t('The whole month', 'الشهر كله'),
-          },
-          onTap: (v) => setState(() => _days = v),
-        ),
+        if (end != null)
+          Text(
+            L.t('Until the end of Ramadan (around ${end.day}/${end.month}), then back to normal by itself.',
+                'لآخر رمضان (تقريباً ${end.day}/${end.month})، وبعدها بترجع خطتك عادي لحالها.'),
+            style: Ax.body.copyWith(fontWeight: FontWeight.w700),
+          ),
         SizedBox(height: 2.h),
         Text(L.t('Workout reminder', 'تذكير التمرين'), style: Ax.heading),
         SizedBox(height: 1.h),
