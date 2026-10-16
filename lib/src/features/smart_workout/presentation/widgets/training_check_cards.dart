@@ -116,6 +116,9 @@ class TrainingCheckCards extends ConsumerWidget {
         completion < kLowCompletion &&
         !recently(st.levelDownDismissedAt);
     final lowerLevel = level == 'advanced' ? 'intermediate' : 'beginner';
+    // Plain values for the texts below (no null checks inside them).
+    final monthsAway = (comeback?.gapDays ?? 0) ~/ 30;
+    final completionPct = ((completion ?? 0) * 100).round();
     String until(DateTime d) => '${d.day}/${d.month}';
     final sick = ownPlan && st.sickOn(now);
     final travel = ownPlan && st.travelOn(now);
@@ -166,8 +169,8 @@ class TrainingCheckCards extends ConsumerWidget {
             title: L.t('Start one block at an easier level?',
                 'نبلّش دورة بمستوى أسهل؟'),
             body: L.t(
-              'After ${comeback.gapDays ~/ 30} months off, one block at ${_levelName(lowerLevel)} rebuilds the base safely. When it ends, we offer to bring your level back.',
-              'بعد ${comeback.gapDays ~/ 30} شهور غياب، دورة وحدة بمستوى ${_levelName(lowerLevel)} بترجعلك الأساس بأمان. لما تخلص، بنعرض نرجّع مستواك.',
+              'After $monthsAway months off, one block at ${_levelName(lowerLevel)} rebuilds the base safely. When it ends, we offer to bring your level back.',
+              'بعد $monthsAway شهور غياب، دورة وحدة بمستوى ${_levelName(lowerLevel)} بترجعلك الأساس بأمان. لما تخلص، بنعرض نرجّع مستواك.',
             ),
             action: L.t('Yes, an easier block', 'إيه، دورة أسهل'),
             onTap: notifier.stepDownLevel,
@@ -180,8 +183,8 @@ class TrainingCheckCards extends ConsumerWidget {
             tone: _Tone.orange,
             title: L.t('Is the plan too much?', 'الخطة تقيلة عليك؟'),
             body: L.t(
-              'Your last 8 sessions finished ${(completion * 100).round()} % of their sets. ${_levelName(lowerLevel)} may fit better for now — you can go back any time.',
-              'آخر 8 حصص خلّصت ${(completion * 100).round()}% من جولاتها بس. مستوى ${_levelName(lowerLevel)} ممكن يناسبك أكثر هلّق — وبتقدر ترجع وقت ما بدك.',
+              'Your last 8 sessions finished $completionPct % of their sets. ${_levelName(lowerLevel)} may fit better for now — you can go back any time.',
+              'آخر 8 حصص خلّصت $completionPct% من جولاتها بس. مستوى ${_levelName(lowerLevel)} ممكن يناسبك أكثر هلّق — وبتقدر ترجع وقت ما بدك.',
             ),
             action: L.t('Try ${_levelName(lowerLevel)}',
                 'جرّب ${_levelName(lowerLevel)}'),
