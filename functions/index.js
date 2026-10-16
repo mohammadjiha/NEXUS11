@@ -5287,6 +5287,71 @@ exports.onHealthScreenChanged = functions.firestore
     return null;
   });
 
+// ─── onTrainingSetupChanged ──────────────────────────────────────────────────
+//
+// The player's own plan over the months (training_conditions.dart): their
+// coach hears when the level changes (up after a level-up offer, down for a
+// while after a long break or a plan that was too much, back up again) and
+// when they mark themselves sick. Only the assigned coach — the gym's
+// owner/admins are not told about every player's level.
+const _LEVEL_AR = { beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" };
+
+exports.onTrainingSetupChanged = functions.firestore
+  .document("users/{uid}/appData/split_setup")
+  .onUpdate(async (change, context) => {
+    const b = (change.before.data() || {}).setupData || {};
+    const a = (change.after.data() || {}).setupData || {};
+    const levelFrom = String(b.experienceLevel || "").toLowerCase();
+    const levelTo = String(a.experienceLevel || "").toLowerCase();
+    const levelChanged = levelFrom && levelTo && levelFrom !== levelTo;
+    const sickBefore = typeof b.sickUntil === "string" ? b.sickUntil : "";
+    const sickAfter = typeof a.sickUntil === "string" ? a.sickUntil : "";
+    const sickNew = sickAfter && sickAfter !== sickBefore &&
+      Date.parse(sickAfter) + 86400000 > Date.now() &&
+      (!sickBefore || Date.parse(sickAfter) > Date.parse(sickBefore));
+    if (!levelChanged && !sickNew) return null;
+
+    const { uid } = context.params;
+    const db = getFirestore();
+    const user = (await db.collection("users").doc(uid).get()).data() || {};
+    const coachUid = user.assignedCoachUid || null;
+    if (!coachUid) return null;
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "لاعب";
+    const notes = [];
+    if (levelChanged) {
+      const order = ["beginner", "intermediate", "advanced"];
+      const up = order.indexOf(levelTo) > order.indexOf(levelFrom);
+      const temp = !up && typeof a.levelBefore === "string" && a.levelBefore;
+      notes.push({
+        title: up ? "📈 لاعب طلع مستوى" : "📉 لاعب نزل مستوى",
+        body: up
+          ? `${name} صار ${_LEVEL_AR[levelTo] || levelTo} بخطته التلقائية (كان ${_LEVEL_AR[levelFrom] || levelFrom}). بلّشت دورة جديدة.`
+          : `${name} نزل لمستوى ${_LEVEL_AR[levelTo] || levelTo}${temp ? " مؤقتاً لدورة" : ""} (كان ${_LEVEL_AR[levelFrom] || levelFrom})${temp ? " — بعد غياب طويل أو خطة تقيلة عليه" : ""}. احكي معه إذا لزم.`,
+      });
+    }
+    if (sickNew) {
+      const d = new Date(Date.parse(sickAfter));
+      notes.push({
+        title: "🤒 لاعب مريض",
+        body: `${name} علّم حاله مريض لحد ${d.getUTCDate()}/${d.getUTCMonth() + 1}. خطته التلقائية موقّفة، وبعدها بترجع أخف أسبوع.`,
+      });
+    }
+    const batch = db.batch();
+    for (const n of notes) {
+      batch.set(db.collection("users").doc(coachUid).collection("notifications").doc(), {
+        ...n,
+        type: "training_update",
+        route: "/coach_dashboard",
+        playerId: uid,
+        read: false,
+        senderId: uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return null;
+  });
+
 // ─── sendInactivityNudges ─────────────────────────────────────────────────────
 //
 // One personal message to a player who has stopped training, before the gap

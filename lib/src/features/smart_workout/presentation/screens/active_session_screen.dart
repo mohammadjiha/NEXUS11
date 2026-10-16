@@ -527,18 +527,37 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final equipment =
         ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
     final reached = rec?.lastReachedTarget ?? false;
+    // The app's own plan: around an injury, back from one or from a break,
+    // or in a new rep range (a strength block), the plan's own rules decide
+    // the weight — the same ones its screens show (conditionWeight). Before
+    // this, the session always went one step up after a full session, and
+    // a "no increase" or "70 %" never reached the bar.
+    final condition = widget.routine.id.startsWith('gen_') && !firstTime
+        ? WorkoutPlanEngine.conditionWeight(
+            name: ex.name,
+            muscle: ex.muscleGroup ?? '',
+            equipment: equipment,
+            lastWeight: lastWeight,
+            lastReps: lastReps,
+            reps: ex.reps,
+            profile: ref.read(trainingProfileProvider),
+          )
+        : null;
     final suggestedWeight = firstTime
         ? ex.weight
-        : reached
-            ? lastWeight + _unit.stepKgFor(equipment)
-            : lastWeight;
-    // Reps to aim for: after a weight step, the bottom of the range; at the
-    // same weight, one more than last time (up to the top).
+        : condition ??
+            (reached
+                ? lastWeight + _unit.stepKgFor(equipment)
+                : lastWeight);
+    // Reps to aim for: after a weight change, the bottom of the range; at
+    // the same weight, one more than last time (up to the top).
     final bottom = _repsBottom(ex.reps);
     final top = _repsTop(ex.reps);
+    final weightMoved =
+        condition != null ? condition != lastWeight : reached;
     final targetReps = lastReps <= 0
         ? 0
-        : reached
+        : weightMoved
             ? (bottom ?? lastReps)
             : (top == null
                 ? lastReps

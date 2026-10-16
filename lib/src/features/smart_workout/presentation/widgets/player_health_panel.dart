@@ -7,7 +7,10 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/providers/coach_monitoring_provider.dart'
-    show playerTrainingProfileProvider;
+    show
+        playerComebackProvider,
+        playerSplitSetupProvider,
+        playerTrainingProfileProvider;
 import '../../models/injury_catalog.dart';
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
@@ -95,7 +98,39 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
         const <String, MuscleSignal>{};
     final cycle =
         ref.watch(playerLatestCycleReviewProvider(widget.playerId)).asData?.value;
-    if (health == null && review == null && signals.isEmpty && cycle == null) {
+    final now = DateTime.now();
+    final setup = ref.watch(playerSplitSetupProvider(widget.playerId)).value;
+    final comeback = ref.watch(playerComebackProvider(widget.playerId));
+    String day(DateTime d) => '${d.day}/${d.month}';
+    // What is going on with them over the months (training_conditions.dart).
+    final situation = [
+      if (comeback != null)
+        comeback.fromSick
+            ? L.t('Lighter week after being sick (85 %) until ${day(comeback.until)}',
+                'أسبوع أخف بعد المرض (85%) لحد ${day(comeback.until)}')
+            : comeback.pending
+                ? L.t('Away ${comeback.gapDays} days — the plan starts him back at ${comeback.percent} %',
+                    'غايب ${comeback.gapDays} يوم — الخطة بترجّعه بـ${comeback.percent}%')
+                : L.t('Coming back after ${comeback.gapDays} days off: ${comeback.percent} % until ${day(comeback.until)}',
+                    'راجع بعد ${comeback.gapDays} يوم غياب: ${comeback.percent}% لحد ${day(comeback.until)}'),
+      if (setup != null && setup.sickOn(now))
+        L.t('Sick until ${day(setup.sickUntil!)} — no sessions',
+            'مريض لحد ${day(setup.sickUntil!)} — بلا حصص'),
+      if (setup != null && setup.travelOn(now))
+        L.t('Travelling until ${day(setup.travelUntil!)} — home-style plan',
+            'مسافر لحد ${day(setup.travelUntil!)} — خطة بالمتوفّر'),
+      if (setup != null && setup.ramadanOn(now))
+        L.t('Ramadan mode until ${day(setup.ramadanUntil!)} — shorter, lighter',
+            'وضع رمضان لحد ${day(setup.ramadanUntil!)} — أقصر وأخف'),
+      if (setup != null && setup.levelBefore.isNotEmpty)
+        L.t('Training a level lower for now (was ${setup.levelBefore})',
+            'متمرّن بمستوى أقل مؤقتاً (كان ${setup.levelBefore == 'advanced' ? 'متقدم' : 'متوسط'})'),
+    ];
+    if (health == null &&
+        review == null &&
+        signals.isEmpty &&
+        cycle == null &&
+        situation.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -112,6 +147,36 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (situation.isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(Icons.event_note_rounded, size: 17.sp, color: Ax.blueText),
+                SizedBox(width: 2.4.w),
+                Expanded(
+                  child: Text(
+                    L.t('Right now', 'وضعه هلّق'),
+                    style: TextStyle(
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Ax.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 0.8.h),
+            for (final line in situation)
+              Padding(
+                padding: EdgeInsets.only(bottom: 0.5.h),
+                child: Text('• $line',
+                    style: Ax.caption.copyWith(height: 1.45, color: Ax.inkSoft)),
+              ),
+            if (health != null || review != null) ...[
+              SizedBox(height: 1.2.h),
+              const Divider(color: Ax.line, height: 1),
+              SizedBox(height: 1.2.h),
+            ],
+          ],
           if (health != null) ..._health(health),
           if (hs != null && !hs.holds) ..._injuryMode(hs, review),
           if (health != null && review != null) ...[

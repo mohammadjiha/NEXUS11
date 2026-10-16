@@ -8,6 +8,7 @@ import '../../profile/providers/body_metrics_provider.dart';
 import '../models/exercise_meta.dart';
 import '../models/routine_model.dart';
 import '../providers/split_setup_provider.dart';
+import 'training_conditions.dart';
 
 /// Per-player training profile derived from InBody / body-composition data.
 /// Personalizes the plan beyond the experience level so two players at the same
@@ -54,7 +55,7 @@ class TrainingProfile {
   /// Per exercise, the LAST session's working weight (kg) and whether every
   /// set reached the top of the rep range. Drives double progression: the
   /// weight goes up one step only after the reps are all there.
-  final Map<String, ({double weight, bool reached})> last;
+  final Map<String, ({double weight, bool reached, int reps})> last;
 
   /// Where the player trains: 'gym' (every exercise) or 'home' (only what
   /// [homeEquipment] allows). From the training profile in the setup.
@@ -98,6 +99,13 @@ class TrainingProfile {
   final Set<String> returnPatterns;
   final Set<String> returnTokens;
 
+  /// Back after a break (training_conditions.dart Comeback): every weight
+  /// at [comebackFactor] of the last one (1 = no break), [comebackSetDrop]
+  /// sets fewer and [comebackRirPlus] more reps in reserve, no step up.
+  final double comebackFactor;
+  final int comebackSetDrop;
+  final int comebackRirPlus;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -122,19 +130,37 @@ class TrainingProfile {
     this.rehabNames = const [],
     this.returnPatterns = const {},
     this.returnTokens = const {},
+    this.comebackFactor = 1.0,
+    this.comebackSetDrop = 0,
+    this.comebackRirPlus = 0,
   });
 
   static const TrainingProfile none = TrainingProfile();
 
-  /// This profile with what a current (or just healed) injury asks of it.
-  TrainingProfile withInjury({
-    required Set<String> cautionMuscles,
-    required List<String> rehabNames,
-    required Set<String> returnPatterns,
-    required Set<String> returnTokens,
+  /// Back after a break.
+  bool get comingBack => comebackFactor < 1.0;
+
+  /// This profile with some fields replaced — what every with… below uses,
+  /// so a new field is copied in one place.
+  TrainingProfile _copy({
+    String? goal,
+    Set<String>? excluded,
+    String? place,
+    Set<String>? homeEquipment,
+    Set<String>? preferred,
+    bool? lowRecovery,
+    Map<String, ExerciseMeta>? meta,
+    int? volumeStep,
+    Set<String>? cautionMuscles,
+    List<String>? rehabNames,
+    Set<String>? returnPatterns,
+    Set<String>? returnTokens,
+    double? comebackFactor,
+    int? comebackSetDrop,
+    int? comebackRirPlus,
   }) =>
       TrainingProfile(
-        goal: goal,
+        goal: goal ?? this.goal,
         bodyFat: bodyFat,
         bmi: bmi,
         gender: gender,
@@ -143,21 +169,49 @@ class TrainingProfile {
         weight: weight,
         seed: seed,
         history: history,
-        excluded: excluded,
+        excluded: excluded ?? this.excluded,
         avoidPatterns: avoidPatterns,
         avoidTokens: avoidTokens,
         last: last,
-        place: place,
-        homeEquipment: homeEquipment,
-        preferred: preferred,
-        lowRecovery: lowRecovery,
-        meta: meta,
-        volumeStep: volumeStep,
+        place: place ?? this.place,
+        homeEquipment: homeEquipment ?? this.homeEquipment,
+        preferred: preferred ?? this.preferred,
+        lowRecovery: lowRecovery ?? this.lowRecovery,
+        meta: meta ?? this.meta,
+        volumeStep: volumeStep ?? this.volumeStep,
+        cautionMuscles: cautionMuscles ?? this.cautionMuscles,
+        rehabNames: rehabNames ?? this.rehabNames,
+        returnPatterns: returnPatterns ?? this.returnPatterns,
+        returnTokens: returnTokens ?? this.returnTokens,
+        comebackFactor: comebackFactor ?? this.comebackFactor,
+        comebackSetDrop: comebackSetDrop ?? this.comebackSetDrop,
+        comebackRirPlus: comebackRirPlus ?? this.comebackRirPlus,
+      );
+
+  /// This profile with what a current (or just healed) injury asks of it.
+  TrainingProfile withInjury({
+    required Set<String> cautionMuscles,
+    required List<String> rehabNames,
+    required Set<String> returnPatterns,
+    required Set<String> returnTokens,
+  }) =>
+      _copy(
         cautionMuscles: cautionMuscles,
         rehabNames: rehabNames,
         returnPatterns: returnPatterns,
         returnTokens: returnTokens,
       );
+
+  /// This profile back after a break (null = training as usual).
+  TrainingProfile withComeback(
+          ({double factor, int setDrop, int rirPlus})? c) =>
+      c == null
+          ? this
+          : _copy(
+              comebackFactor: c.factor,
+              comebackSetDrop: c.setDrop,
+              comebackRirPlus: c.rirPlus,
+            );
 
   /// This profile with what the player told the setup about where and how
   /// they train.
@@ -170,63 +224,23 @@ class TrainingProfile {
     int volumeStep = 0,
     Set<String> extraExcluded = const {},
   }) =>
-      TrainingProfile(
+      _copy(
         // The goal the player picked for training, when they picked one;
         // otherwise the one from their body profile.
         goal: goal ?? this.goal,
-        bodyFat: bodyFat,
-        bmi: bmi,
-        gender: gender,
-        age: age,
-        muscleMass: muscleMass,
-        weight: weight,
-        seed: seed,
-        history: history,
         // Plus, for one block, what the cycle review swapped out.
         excluded: extraExcluded.isEmpty
             ? excluded
             : {...excluded, ...extraExcluded},
-        avoidPatterns: avoidPatterns,
-        avoidTokens: avoidTokens,
-        last: last,
         place: place,
         homeEquipment: homeEquipment,
         preferred: preferred,
         lowRecovery: lowRecovery,
-        meta: meta,
         volumeStep: volumeStep,
-        cautionMuscles: cautionMuscles,
-        rehabNames: rehabNames,
-        returnPatterns: returnPatterns,
-        returnTokens: returnTokens,
       );
 
   /// This profile with the coach-reviewed exercise facts.
-  TrainingProfile withMeta(Map<String, ExerciseMeta> meta) => TrainingProfile(
-        goal: goal,
-        bodyFat: bodyFat,
-        bmi: bmi,
-        gender: gender,
-        age: age,
-        muscleMass: muscleMass,
-        weight: weight,
-        seed: seed,
-        history: history,
-        excluded: excluded,
-        avoidPatterns: avoidPatterns,
-        avoidTokens: avoidTokens,
-        last: last,
-        place: place,
-        homeEquipment: homeEquipment,
-        preferred: preferred,
-        lowRecovery: lowRecovery,
-        meta: meta,
-        volumeStep: volumeStep,
-        cautionMuscles: cautionMuscles,
-        rehabNames: rehabNames,
-        returnPatterns: returnPatterns,
-        returnTokens: returnTokens,
-      );
+  TrainingProfile withMeta(Map<String, ExerciseMeta> meta) => _copy(meta: meta);
 
   /// Whether [e] may be put in this player's plan as far as their own
   /// exclusions and their equipment go (the safety gates are checked
@@ -335,7 +349,7 @@ class TrainingProfile {
     Set<String> excluded = const {},
     Set<String> avoidPatterns = const {},
     Set<String> avoidTokens = const {},
-    Map<String, ({double weight, bool reached})> last = const {},
+    Map<String, ({double weight, bool reached, int reps})> last = const {},
   }) {
     return TrainingProfile(
       goal: m.goal,
@@ -615,6 +629,25 @@ class WorkoutPlanEngine {
   /// start: four building weeks, then a lighter (deload) week; each new
   /// block changes the accessory exercises while the main lifts stay.
   static const int blockWeeks = 5;
+
+  /// How many blocks a main lift stays before it moves to its next variant
+  /// (intermediate and advanced — see generate).
+  static const int mainLiftBlocks = 3;
+
+  /// What block [block] is about, for an intermediate or advanced player
+  /// with [goal]: 'heavy' (the main lifts go heavy) or 'muscle'; '' for a
+  /// beginner or a goal that doesn't alternate.
+  static String blockEmphasis(int block, String level, String goal) {
+    if (normalizeLevel(level) == 'beginner') return '';
+    if (goal != 'muscle_gain' && goal != 'recomp') return '';
+    return block.isOdd ? 'heavy' : 'muscle';
+  }
+
+  /// The main lifts change at the start of block [block].
+  static bool mainLiftsChange(int block, String level) =>
+      normalizeLevel(level) != 'beginner' &&
+      block > 0 &&
+      block % mainLiftBlocks == 0;
 
   /// Where [now] falls: block number (0 = first), week inside it (0-based),
   /// and whether it is the lighter week.
@@ -1810,11 +1843,42 @@ class WorkoutPlanEngine {
   }) =>
       _weightFor(ex, profile.history, true, level: level, profile: profile);
 
-  /// [_progressiveWeight], with an injury in mind:
-  ///   a movement back after an injury healed (TrainingProfile.isReturning)
-  ///     starts at 70 % of its last weight, for two weeks;
-  ///   a muscle around a current injury (TrainingProfile.cautionMuscles)
-  ///     holds its weight — no step up until it has healed.
+  /// What a condition does to [name]'s weight, or null when none applies
+  /// (the usual double progression then):
+  ///   back after an injury healed (TrainingProfile.isReturning) → 70 %;
+  ///   back after a break (TrainingProfile.comingBack) → its factor;
+  ///     (the lower of the two when both)
+  ///   a muscle around a current injury → the same weight, no step up;
+  ///   a new rep range ([reps] against the last session's [lastReps]) →
+  ///     heavier for 4-6 after 8-12, lighter the other way.
+  /// [factor] multiplies the last weight; [hold] = no step up.
+  static ({double factor, bool hold})? _condition(
+    String name,
+    String muscle,
+    TrainingProfile profile, {
+    int lastReps = 0,
+    String? reps,
+  }) {
+    var factor = 1.0;
+    var hold = false;
+    if (profile.isReturning(name)) {
+      factor = 0.7;
+      hold = true;
+    }
+    if (profile.comingBack) {
+      factor = min(factor, profile.comebackFactor);
+      hold = true;
+    }
+    if (profile.cautionMuscles.contains(muscle)) hold = true;
+    final range = reps == null ? null : repRangeFactor(lastReps, reps);
+    if (range != null) {
+      factor *= range;
+      hold = true;
+    }
+    return hold ? (factor: factor, hold: hold) : null;
+  }
+
+  /// [_progressiveWeight], with the conditions above ([_condition]).
   static double _weightFor(
     ExerciseModel ex,
     Map<String, double> history,
@@ -1822,22 +1886,43 @@ class WorkoutPlanEngine {
     required String level,
     required TrainingProfile profile,
     String? muscle,
+    String? reps,
   }) {
-    if (profile.isReturning(ex.name)) {
-      final last = profile.last[ex.name]?.weight ?? 0;
-      final before = last > 0 ? last : (history[ex.name] ?? 0);
-      if (before > 0) return _roundForEquipment(ex.equipmentRequired, before * 0.7);
-      return _startingWeight(ex, level, profile);
+    final last = profile.last[ex.name];
+    final lastW = last != null && last.weight > 0 ? last.weight : 0.0;
+    final before = lastW > 0 ? lastW : (history[ex.name] ?? 0);
+    if (before <= 0) return _startingWeight(ex, level, profile);
+    final c = _condition(ex.name, muscle ?? ex.targetMuscleGroup, profile,
+        lastReps: last?.reps ?? 0, reps: reps);
+    if (c == null) {
+      return _progressiveWeight(ex, history, focal,
+          level: level, profile: profile);
     }
-    if (profile.cautionMuscles.contains(muscle ?? ex.targetMuscleGroup)) {
-      final last = profile.last[ex.name];
-      if (last != null && last.weight > 0) return last.weight;
-      final pr = history[ex.name] ?? 0;
-      if (pr > 0) return _round2_5(pr);
-      return _startingWeight(ex, level, profile);
+    if (c.factor != 1.0) {
+      return _roundForEquipment(ex.equipmentRequired, before * c.factor);
     }
-    return _progressiveWeight(ex, history, focal,
-        level: level, profile: profile);
+    return lastW > 0 ? lastW : _round2_5(before);
+  }
+
+  /// The weight a session of the app's own plan pre-fills for an exercise
+  /// last lifted at [lastWeight] × [lastReps] — when a condition applies
+  /// ([_condition]: an injury, a break, a new rep range); null otherwise,
+  /// and the session keeps its usual "one step up after a full session".
+  static double? conditionWeight({
+    required String name,
+    required String muscle,
+    required String equipment,
+    required double lastWeight,
+    required int lastReps,
+    required String reps,
+    required TrainingProfile profile,
+  }) {
+    if (lastWeight <= 0) return null;
+    final c = _condition(name, muscle, profile, lastReps: lastReps, reps: reps);
+    if (c == null) return null;
+    return c.factor == 1.0
+        ? lastWeight
+        : _roundForEquipment(equipment, lastWeight * c.factor);
   }
 
   /// [kg] rounded the way [equipment] is loaded (as [_startingWeight] does).
@@ -1962,7 +2047,11 @@ class WorkoutPlanEngine {
     Map<String, double> history = const {},
     bool focus = false,
     TrainingProfile profile = TrainingProfile.none,
+    bool heavy = false,
   }) {
+    // A strength block (see generate): the main lift goes heavy — the
+    // strength goal's reps, rest and reps in reserve.
+    final g = heavy && focal ? 'strength' : goal;
     final baseSets = focal ? _focalSets(level) : _normalSets(level);
     final isolation = ex.mechanics.trim().toLowerCase() != 'compound';
     // A focus muscle (the player wants it to grow) gets one more set; the
@@ -1976,17 +2065,24 @@ class WorkoutPlanEngine {
     final caution =
         profile.cautionMuscles.contains(muscle ?? ex.targetMuscleGroup);
     if (caution) sets = max(2, sets - 1);
+    // Back after a break: fewer sets and more in reserve for two weeks.
+    if (profile.comebackSetDrop > 0) {
+      sets = max(2, sets - profile.comebackSetDrop);
+    }
     final rir = targetRirFor(level,
-        isolation: isolation, goal: goal, lowRecovery: profile.lowRecovery);
+            isolation: isolation, goal: g, lowRecovery: profile.lowRecovery) +
+        (caution ? 1 : 0) +
+        profile.comebackRirPlus;
+    final reps = _reps(level, g, focal, isolation: isolation);
     return RoutineExercise(
       name: ex.name,
       sets: sets,
-      reps: _reps(level, goal, focal, isolation: isolation),
-      restTime: _rest(level, goal, focal),
+      reps: reps,
+      restTime: _rest(level, g, focal),
       muscleGroup: muscle ?? ex.targetMuscleGroup,
       weight: _weightFor(ex, history, focal,
-          level: level, profile: profile, muscle: muscle),
-      targetRir: caution ? min(4, rir + 1) : rir,
+          level: level, profile: profile, muscle: muscle, reps: reps),
+      targetRir: min(4, rir),
     );
   }
 
@@ -2422,6 +2518,19 @@ class WorkoutPlanEngine {
     final target =
         profile.lowRecovery ? max(3, fullTarget - 1) : fullTarget;
     final cap = _perMuscleCap(level);
+    // Over the months (intermediate and advanced; a beginner keeps the same
+    // lifts and the same ranges — steady progress is the whole point then):
+    //  * for muscle gain and recomp the blocks take turns — a muscle block,
+    //    then a strength block where each muscle's main lift goes heavy
+    //    (4-6 reps, longer rest), then a muscle block again;
+    //  * every third block the main lift moves to the next of its best
+    //    variants (bar bench → the next press, and back after three turns),
+    //    so the same joints don't take the same lift for a year.
+    final longTerm = level != 'beginner';
+    final heavyBlock = longTerm &&
+        (goal == 'muscle_gain' || goal == 'recomp') &&
+        block.isOdd;
+    final mainTurn = longTerm ? block ~/ mainLiftBlocks : 0;
     final used = <String>{}; // exercise names already placed this week (dedupe)
     final coveredMuscles = <String>{};
     final routines = <String, RoutineModel>{};
@@ -2609,7 +2718,11 @@ class WorkoutPlanEngine {
           if (chosen.isEmpty &&
               !weeklyOnly &&
               _mainLiftPatterns.containsKey(mg)) {
-            fillFrom([for (final e in pool) if (_isMainLift(mg, e)) e],
+            final mains = [for (final e in pool) if (_isMainLift(mg, e)) e];
+            final int turn = mains.isEmpty
+                ? 0
+                : (mainTurn % (mains.length < 3 ? mains.length : 3)).toInt();
+            fillFrom([...mains.skip(turn), ...mains.take(turn)],
                 min(1, count));
           }
           fillFrom(pool, min(1, count));
@@ -2662,7 +2775,8 @@ class WorkoutPlanEngine {
                   muscle: mg,
                   history: history,
                   focus: focusMuscles.contains(mg),
-                  profile: profile),
+                  profile: profile,
+                  heavy: heavyBlock),
             );
           }
           if (chosen.isNotEmpty) coveredMuscles.add(mg);

@@ -86,6 +86,17 @@ final cycleReviewDueProvider = Provider<int?>((ref) {
   if (latest.isLoading) return null;
   final last = latest.asData?.value;
   if (last != null && last.block >= block) return null;
+  // A block the player was away for (a break, then a new block on the way
+  // back) has nothing to review.
+  final range = blockRange(setup.blockAnchor, block);
+  final trained = ref
+      .watch(workoutHistoryProvider)
+      .where((s) {
+        final t = s.timestamp;
+        return t != null && !t.isBefore(range.start) && t.isBefore(range.end);
+      })
+      .length;
+  if (trained < 2) return null;
   return block;
 });
 

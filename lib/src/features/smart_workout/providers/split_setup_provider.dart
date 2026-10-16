@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../core/services/reminder_defaults.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
@@ -11,6 +13,7 @@ import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
+import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
@@ -18,6 +21,7 @@ import 'health_screen_provider.dart';
 import 'exercise_meta_provider.dart';
 import 'weekly_review_provider.dart';
 import 'routines_provider.dart';
+import 'workout_history_provider.dart';
 
 /// Stable notification ids for the weekly workout-reminder alarms — one slot
 /// per weekday so re-scheduling a day cancels/replaces only that day's alarm.
@@ -243,8 +247,60 @@ class SplitSetupData {
   final List<String> cycleSwapOut;
   final int cycleSwapBlock;
 
+  // ── Over the months (training_conditions.dart) ──────────────────────────
+  //
+  /// The level-up offer was turned down — for [levelUpDismissedFor] — then.
+  /// It comes back [kLevelOfferAgainDays] later.
+  final DateTime? levelUpDismissedAt;
+  final String levelUpDismissedFor;
+
+  /// A suggestion to train a level lower (after a long break, or when the
+  /// log says the level is too much) was turned down then.
+  final DateTime? levelDownDismissedAt;
+
+  /// Trained a level lower for a while: the level to go back to, and the
+  /// block the lower level started in (the offer to go back comes once that
+  /// block is over). '' / -1 = not stepped down.
+  final String levelBefore;
+  final int levelDownBlock;
+
+  /// Temporary situations, each until its day (inclusive):
+  ///   sick     — no training; the days after it come back lighter;
+  ///   travel   — the plan uses what is at hand ([travelKit], like home);
+  ///   ramadan  — shorter, lighter sessions.
+  final DateTime? sickUntil;
+  final DateTime? travelUntil;
+  final List<String> travelKit;
+  final DateTime? ramadanUntil;
+
+  /// The workout reminder before Ramadan moved it after iftar: 'HH:MM',
+  /// 'none' (there was none), or '' (not moved). Put back when it ends.
+  final String ramadanPrevReminder;
+
   /// What the block count runs from.
   DateTime? get blockAnchor => blockStart ?? planStartDate;
+
+  static bool _on(DateTime? until, DateTime now) {
+    if (until == null) return false;
+    final end = DateTime(until.year, until.month, until.day)
+        .add(const Duration(days: 1));
+    return now.isBefore(end);
+  }
+
+  bool sickOn(DateTime now) => _on(sickUntil, now);
+  bool travelOn(DateTime now) => _on(travelUntil, now);
+  bool ramadanOn(DateTime now) => _on(ramadanUntil, now);
+
+  /// Where the plan is built for today: travelling counts as home, with the
+  /// kit the player has on the trip.
+  String placeOn(DateTime now) => travelOn(now) ? 'home' : trainingPlace;
+  List<String> kitOn(DateTime now) => travelOn(now) ? travelKit : homeEquipment;
+
+  /// Session length for the plan today: Ramadan caps it at 45 minutes.
+  int sessionMinutesOn(DateTime now) {
+    if (!ramadanOn(now)) return sessionMinutes;
+    return sessionMinutes == 0 ? 45 : min(sessionMinutes, 45);
+  }
 
   /// Short sleep, the input to [TrainingProfile.lowRecovery].
   bool get sleepsShort => sleepBucket == 0;
@@ -274,6 +330,16 @@ class SplitSetupData {
     this.volumeStep = 0,
     this.cycleSwapOut = const [],
     this.cycleSwapBlock = -1,
+    this.levelUpDismissedAt,
+    this.levelUpDismissedFor = '',
+    this.levelDownDismissedAt,
+    this.levelBefore = '',
+    this.levelDownBlock = -1,
+    this.sickUntil,
+    this.travelUntil,
+    this.travelKit = const [],
+    this.ramadanUntil,
+    this.ramadanPrevReminder = '',
   });
 
   SplitSetupData copyWith({
@@ -302,6 +368,19 @@ class SplitSetupData {
     int? volumeStep,
     List<String>? cycleSwapOut,
     int? cycleSwapBlock,
+    DateTime? levelUpDismissedAt,
+    String? levelUpDismissedFor,
+    DateTime? levelDownDismissedAt,
+    String? levelBefore,
+    int? levelDownBlock,
+    DateTime? sickUntil,
+    bool clearSick = false,
+    DateTime? travelUntil,
+    bool clearTravel = false,
+    List<String>? travelKit,
+    DateTime? ramadanUntil,
+    bool clearRamadan = false,
+    String? ramadanPrevReminder,
   }) {
     return SplitSetupData(
       daysPerWeek: daysPerWeek ?? this.daysPerWeek,
@@ -329,6 +408,16 @@ class SplitSetupData {
       volumeStep: volumeStep ?? this.volumeStep,
       cycleSwapOut: cycleSwapOut ?? this.cycleSwapOut,
       cycleSwapBlock: cycleSwapBlock ?? this.cycleSwapBlock,
+      levelUpDismissedAt: levelUpDismissedAt ?? this.levelUpDismissedAt,
+      levelUpDismissedFor: levelUpDismissedFor ?? this.levelUpDismissedFor,
+      levelDownDismissedAt: levelDownDismissedAt ?? this.levelDownDismissedAt,
+      levelBefore: levelBefore ?? this.levelBefore,
+      levelDownBlock: levelDownBlock ?? this.levelDownBlock,
+      sickUntil: clearSick ? null : (sickUntil ?? this.sickUntil),
+      travelUntil: clearTravel ? null : (travelUntil ?? this.travelUntil),
+      travelKit: travelKit ?? this.travelKit,
+      ramadanUntil: clearRamadan ? null : (ramadanUntil ?? this.ramadanUntil),
+      ramadanPrevReminder: ramadanPrevReminder ?? this.ramadanPrevReminder,
     );
   }
 
@@ -358,6 +447,16 @@ class SplitSetupData {
       'volumeStep': volumeStep,
       'cycleSwapOut': cycleSwapOut,
       'cycleSwapBlock': cycleSwapBlock,
+      'levelUpDismissedAt': levelUpDismissedAt?.toIso8601String(),
+      'levelUpDismissedFor': levelUpDismissedFor,
+      'levelDownDismissedAt': levelDownDismissedAt?.toIso8601String(),
+      'levelBefore': levelBefore,
+      'levelDownBlock': levelDownBlock,
+      'sickUntil': sickUntil?.toIso8601String(),
+      'travelUntil': travelUntil?.toIso8601String(),
+      'travelKit': travelKit,
+      'ramadanUntil': ramadanUntil?.toIso8601String(),
+      'ramadanPrevReminder': ramadanPrevReminder,
     };
   }
 
@@ -414,8 +513,26 @@ class SplitSetupData {
       volumeStep: ((json['volumeStep'] as num?)?.toInt() ?? 0).clamp(-1, 1),
       cycleSwapOut: _strings(json['cycleSwapOut']),
       cycleSwapBlock: (json['cycleSwapBlock'] as num?)?.toInt() ?? -1,
+      levelUpDismissedAt: _date(json['levelUpDismissedAt']),
+      levelUpDismissedFor: json['levelUpDismissedFor'] is String
+          ? json['levelUpDismissedFor'] as String
+          : '',
+      levelDownDismissedAt: _date(json['levelDownDismissedAt']),
+      levelBefore:
+          json['levelBefore'] is String ? json['levelBefore'] as String : '',
+      levelDownBlock: (json['levelDownBlock'] as num?)?.toInt() ?? -1,
+      sickUntil: _date(json['sickUntil']),
+      travelUntil: _date(json['travelUntil']),
+      travelKit: _strings(json['travelKit']),
+      ramadanUntil: _date(json['ramadanUntil']),
+      ramadanPrevReminder: json['ramadanPrevReminder'] is String
+          ? json['ramadanPrevReminder'] as String
+          : '',
     );
   }
+
+  static DateTime? _date(Object? v) =>
+      v is String ? DateTime.tryParse(v) : null;
 
   static List<String> _strings(Object? v) =>
       v is List ? v.whereType<String>().toList() : const <String>[];
@@ -648,6 +765,203 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _saveData(data);
   }
 
+  // ── Over the months (training_conditions.dart) ──────────────────────────
+
+  void _commit(SplitSetupData data) {
+    state = AsyncData(data);
+    _saveData(data);
+  }
+
+  /// [data] with a new block starting today (week 1). The numbering carries
+  /// on — the block after the one today falls in — so cycle reviews and
+  /// swaps keep their order. Already week 1: unchanged.
+  static SplitSetupData _newBlockToday(SplitSetupData data, DateTime now) {
+    final pos = WorkoutPlanEngine.blockOf(data.blockAnchor, now);
+    if (pos.week == 0) return data;
+    final today = DateTime(now.year, now.month, now.day);
+    return data.copyWith(
+      blockStart: today.subtract(Duration(
+          days: (pos.block + 1) * WorkoutPlanEngine.blockWeeks * 7)),
+    );
+  }
+
+  /// Back after a break: the way back starts a block of its own, so it
+  /// never lands mid-block or on a lighter week.
+  void startNewBlockToday() {
+    final current = state.value;
+    if (current == null || current.experienceLevel.isEmpty) return;
+    final data = _newBlockToday(current, DateTime.now());
+    if (!identical(data, current)) _commit(data);
+  }
+
+  /// Moves up to [next] (the offer on the plan card): a new block starts.
+  void levelUp(String next) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(_newBlockToday(
+      current.copyWith(
+        experienceLevel: next,
+        levelUpDismissedFor: '',
+        levelBefore: '',
+        levelDownBlock: -1,
+      ),
+      DateTime.now(),
+    ));
+  }
+
+  /// "Not now" to the level-up: asked again kLevelOfferAgainDays later.
+  void dismissLevelUp(String level) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(
+      levelUpDismissedAt: DateTime.now(),
+      levelUpDismissedFor: level,
+    ));
+  }
+
+  /// One level lower for a while (after a long break, or when the plan is
+  /// too much): a new block at the lower level; the offer to go back comes
+  /// once that block is over.
+  void stepDownLevel() {
+    final current = state.value;
+    if (current == null) return;
+    final level = WorkoutPlanEngine.normalizeLevel(current.experienceLevel);
+    if (level == 'beginner') return;
+    final now = DateTime.now();
+    final data = _newBlockToday(
+      current.copyWith(
+        experienceLevel: level == 'advanced' ? 'intermediate' : 'beginner',
+        levelBefore:
+            current.levelBefore.isNotEmpty ? current.levelBefore : level,
+      ),
+      now,
+    );
+    _commit(data.copyWith(
+      levelDownBlock: WorkoutPlanEngine.blockOf(data.blockAnchor, now).block,
+    ));
+  }
+
+  /// "No, I'll keep my level": asked again kLevelOfferAgainDays later.
+  void dismissLevelDown() {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(levelDownDismissedAt: DateTime.now()));
+  }
+
+  /// Back to the level before stepping down: a new block starts.
+  void restoreLevel() {
+    final current = state.value;
+    if (current == null || current.levelBefore.isEmpty) return;
+    _commit(_newBlockToday(
+      current.copyWith(
+        experienceLevel: current.levelBefore,
+        levelBefore: '',
+        levelDownBlock: -1,
+      ),
+      DateTime.now(),
+    ));
+  }
+
+  /// "Later" to going back up: asked again after the next block.
+  void postponeRestore() {
+    final current = state.value;
+    if (current == null || current.levelBefore.isEmpty) return;
+    _commit(current.copyWith(
+      levelDownBlock:
+          WorkoutPlanEngine.blockOf(current.blockAnchor, DateTime.now()).block,
+    ));
+  }
+
+  /// Sick until [until] (inclusive): no training; the week after it comes
+  /// back lighter (comebackOf).
+  void setSick(DateTime until) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(sickUntil: until));
+  }
+
+  /// "I'm better": the sick days end yesterday, so the lighter week starts
+  /// today.
+  void endSick() {
+    final current = state.value;
+    if (current == null || current.sickUntil == null) return;
+    final now = DateTime.now();
+    _commit(current.copyWith(
+      sickUntil: DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1)),
+    ));
+  }
+
+  /// Travelling until [until] with [kit] (home equipment keys; none =
+  /// bodyweight): the plan uses what is at hand.
+  void setTravel(DateTime until, List<String> kit) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(travelUntil: until, travelKit: kit));
+  }
+
+  void endTravel() {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(clearTravel: true, travelKit: const []));
+  }
+
+  /// Ramadan until [until]: shorter, lighter sessions
+  /// (SplitSetupData.sessionMinutesOn, TrainingProfile.lowRecovery) and,
+  /// with [reminder], the workout reminder moved after iftar — the old time
+  /// is kept and put back when Ramadan ends.
+  Future<void> setRamadan(DateTime until, {TimeOfDay? reminder}) async {
+    final current = state.value;
+    if (current == null) return;
+    final prev = current.ramadanPrevReminder.isNotEmpty
+        ? current.ramadanPrevReminder
+        : (current.reminderHour == null || current.reminderMinute == null)
+            ? 'none'
+            : '${current.reminderHour}:${current.reminderMinute}';
+    _commit(current.copyWith(
+      ramadanUntil: until,
+      ramadanPrevReminder: reminder == null ? current.ramadanPrevReminder : prev,
+    ));
+    if (reminder != null) {
+      await setReminderTime(
+        reminder,
+        title: L.t('Workout time!', 'وقت التمرين!'),
+        body: L.t('Your Ramadan session — light and short. Drink water first.',
+            'حصة رمضان — خفيفة وقصيرة. اشرب مي قبلها.'),
+      );
+    }
+  }
+
+  /// Ramadan over (by hand, or its day has passed): normal sessions, and
+  /// the reminder back where it was.
+  Future<void> endRamadan() async {
+    final current = state.value;
+    if (current == null) return;
+    final prev = current.ramadanPrevReminder;
+    _commit(current.copyWith(clearRamadan: true, ramadanPrevReminder: ''));
+    if (prev.isEmpty) return;
+    final parts = prev.split(':');
+    final h = parts.length == 2 ? int.tryParse(parts[0]) : null;
+    final m = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    await setReminderTime(
+      h == null || m == null ? null : TimeOfDay(hour: h, minute: m),
+      title: L.t('Workout time!', 'وقت التمرين!'),
+      body: L.t("It's time for today's training session — let's go!",
+          'حان وقت تمرين اليوم — يلا!'),
+    );
+  }
+
+  /// Puts away what has run out: Ramadan past its day gives the reminder
+  /// back. Called when the workout home opens.
+  Future<void> settleExpired() async {
+    final current = state.value;
+    if (current == null) return;
+    final until = current.ramadanUntil;
+    if (until != null && !current.ramadanOn(DateTime.now())) {
+      await endRamadan();
+    }
+  }
+
   /// Session length in minutes (0 = no limit).
   void setSessionMinutes(int minutes) {
     final current =
@@ -831,7 +1145,11 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   };
   final last = {
     for (final e in records.entries)
-      e.key: (weight: e.value.lastWeight, reached: e.value.lastReachedTarget),
+      e.key: (
+        weight: e.value.lastWeight,
+        reached: e.value.lastReachedTarget,
+        reps: e.value.lastReps,
+      ),
   };
   final variant = ref.watch(splitSetupDataProvider).value?.planVariant ?? 0;
   // Golden-ratio mixing keeps consecutive variants well spread out.
@@ -869,16 +1187,19 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
           avoidPatterns: avoidPatterns,
           avoidTokens: avoidTokens,
           last: last);
+  final comeback = ref.watch(comebackProvider);
   return base.withTraining(
-    place: setup?.trainingPlace ?? 'gym',
-    homeEquipment: {...?setup?.homeEquipment},
+    // Travelling: what is at hand on the trip, like home.
+    place: setup?.placeOn(now) ?? 'gym',
+    homeEquipment: {...?setup?.kitOn(now)},
     preferred: {
       for (final n in setup?.preferredExercises ?? const <String>[])
         n.toLowerCase(),
     },
-    // Short sleep, or a hard week in the latest weekly review.
+    // Short sleep, a hard week in the latest weekly review, or Ramadan.
     lowRecovery: (setup?.sleepsShort ?? false) ||
-        ref.watch(recentFatigueProvider),
+        ref.watch(recentFatigueProvider) ||
+        (setup?.ramadanOn(now) ?? false),
     goal: (setup?.trainingGoal ?? '').isEmpty ? null : setup!.trainingGoal,
     volumeStep: setup?.volumeStep ?? 0,
     extraExcluded: cycleSwapsNow(setup),
@@ -889,7 +1210,25 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
         rehabNames: injury.rehabNames,
         returnPatterns: returning.patterns,
         returnTokens: returning.tokens,
-      );
+      )
+      .withComeback(comeback == null
+          ? null
+          : (
+              factor: comeback.factor,
+              setDrop: comeback.setDrop,
+              rirPlus: comeback.rirPlus,
+            ));
+});
+
+/// The signed-in player coming back after a break or after being sick
+/// (training_conditions.dart), or null.
+final comebackProvider = Provider<Comeback?>((ref) {
+  final setup = ref.watch(splitSetupDataProvider).value;
+  return comebackOf(
+    sessionTimes(ref.watch(workoutHistoryProvider)),
+    DateTime.now(),
+    sickUntil: setup?.sickUntil,
+  );
 });
 
 /// The exercises the cycle review swapped out, while their block runs.
@@ -917,7 +1256,8 @@ class AiWorkoutPlan {
 String _planSignature(SplitSetupData d, String goal) =>
     '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
     '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
-    '${d.sessionMinutes}|${d.focusMuscles.join(',')}|$goal';
+    '${d.sessionMinutesOn(DateTime.now())}|${d.focusMuscles.join(',')}|$goal|'
+    '${d.placeOn(DateTime.now())}';
 
 /// Holds the current AI plan (null = use the rule engine).
 final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
@@ -949,7 +1289,7 @@ Future<bool> generateAiWorkoutPlan(WidgetRef ref) async {
       startDate: setup.planStartDate ?? DateTime.now(),
       customDayMuscles: setup.customDayMuscles,
       profile: profile,
-      sessionMinutes: setup.sessionMinutes,
+      sessionMinutes: setup.sessionMinutesOn(DateTime.now()),
       focusMuscles: setup.focusMuscles,
     );
     if (!result.ai) return false;
@@ -996,7 +1336,8 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
     startDate: setupData.planStartDate ?? DateTime.now(),
     customDayMuscles: setupData.customDayMuscles,
     profile: profile,
-    sessionMinutes: setupData.sessionMinutes,
+    // Ramadan: shorter sessions.
+    sessionMinutes: setupData.sessionMinutesOn(DateTime.now()),
     focusMuscles: setupData.focusMuscles,
     block: WorkoutPlanEngine.blockOf(setupData.blockAnchor, DateTime.now())
         .block,

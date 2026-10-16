@@ -16,6 +16,7 @@ import '../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../smart_workout/providers/weekly_review_provider.dart'
     show playerLatestWeeklyReviewProvider;
 import '../../smart_workout/providers/workout_history_provider.dart';
+import '../../smart_workout/services/training_conditions.dart';
 import '../../smart_workout/services/workout_plan_engine.dart';
 
 // 1. Workout History Provider for a specific player
@@ -123,7 +124,11 @@ final playerTrainingProfileProvider =
   };
   final last = {
     for (final e in records.entries)
-      e.key: (weight: e.value.lastWeight, reached: e.value.lastReachedTarget),
+      e.key: (
+        weight: e.value.lastWeight,
+        reached: e.value.lastReachedTarget,
+        reps: e.value.lastReps,
+      ),
   };
   final prefs = ref.watch(playerExercisePrefsProvider(playerId)).value ??
       ExercisePrefs.empty;
@@ -170,15 +175,18 @@ final playerTrainingProfileProvider =
       review.fatigue &&
       reviewAt != null &&
       now.difference(reviewAt) < const Duration(days: 8);
+  final comeback = ref.watch(playerComebackProvider(playerId));
   return base
       .withTraining(
-        place: setup?.trainingPlace ?? 'gym',
-        homeEquipment: {...?setup?.homeEquipment},
+        place: setup?.placeOn(now) ?? 'gym',
+        homeEquipment: {...?setup?.kitOn(now)},
         preferred: {
           for (final n in setup?.preferredExercises ?? const <String>[])
             n.toLowerCase(),
         },
-        lowRecovery: (setup?.sleepsShort ?? false) || tired,
+        lowRecovery: (setup?.sleepsShort ?? false) ||
+            tired ||
+            (setup?.ramadanOn(now) ?? false),
         goal: (setup?.trainingGoal ?? '').isEmpty ? null : setup!.trainingGoal,
         volumeStep: setup?.volumeStep ?? 0,
         extraExcluded: cycleSwapsNow(setup),
@@ -189,7 +197,28 @@ final playerTrainingProfileProvider =
         rehabNames: injury.rehabNames,
         returnPatterns: returning.patterns,
         returnTokens: returning.tokens,
-      );
+      )
+      .withComeback(comeback == null
+          ? null
+          : (
+              factor: comeback.factor,
+              setDrop: comeback.setDrop,
+              rirPlus: comeback.rirPlus,
+            ));
+});
+
+/// A player coming back after a break or after being sick, for their coach
+/// — the same reading as the player's own app (comebackProvider).
+final playerComebackProvider =
+    Provider.family<Comeback?, String>((ref, playerId) {
+  final history =
+      ref.watch(playerWorkoutHistoryProvider(playerId)).value ?? const [];
+  final setup = ref.watch(playerSplitSetupProvider(playerId)).value;
+  return comebackOf(
+    sessionTimes(history),
+    DateTime.now(),
+    sickUntil: setup?.sickUntil,
+  );
 });
 
 // Helper: Player Base + Modified Routines — real-time stream
@@ -273,7 +302,7 @@ final playerWorkoutPlanResultProvider =
     startDate: splitSetupData.planStartDate ?? DateTime.now(),
     customDayMuscles: splitSetupData.customDayMuscles,
     profile: profile,
-    sessionMinutes: splitSetupData.sessionMinutes,
+    sessionMinutes: splitSetupData.sessionMinutesOn(DateTime.now()),
     focusMuscles: splitSetupData.focusMuscles,
     block: WorkoutPlanEngine.blockOf(
             splitSetupData.blockAnchor, DateTime.now())

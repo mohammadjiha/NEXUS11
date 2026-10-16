@@ -4,15 +4,18 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
-import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/training_conditions.dart';
 import '../../services/workout_plan_engine.dart';
+import 'temporary_modes_sheet.dart';
 
 /// Where the player is in their training block — "Block 2 · week 3 of 5",
-/// the lighter week when it comes — and, once they have trained long and
-/// often enough, an offer to move up a level.
+/// the lighter week when it comes, what the block is about (muscle or
+/// heavy) — and, once they have trained long and often enough and their
+/// lifts went up, an offer to move up a level. Under it, the temporary
+/// situations (sick, travelling, Ramadan).
 ///
 /// Only for the app's own plan: a coach's plan follows the coach.
 class PlanBlockCard extends ConsumerStatefulWidget {
@@ -23,28 +26,21 @@ class PlanBlockCard extends ConsumerStatefulWidget {
 }
 
 class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
-  static const _dismissKey = 'level_up_dismissed_';
-
-  /// Weeks on the plan and sessions logged before a level-up is offered.
+  /// Weeks on the plan and sessions logged before a level-up is offered —
+  /// and the lifts must have gone up over the last three blocks
+  /// (liftsProgressed).
   static const _levelUpRules = {
     'beginner': (next: 'intermediate', weeks: 12, sessions: 30),
     'intermediate': (next: 'advanced', weeks: 40, sessions: 110),
   };
 
-  bool _dismissed(String level) {
-    try {
-      return ref.read(sharedPreferencesProvider).getBool('$_dismissKey$level') ??
-          false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  void _dismiss(String level) {
-    try {
-      ref.read(sharedPreferencesProvider).setBool('$_dismissKey$level', true);
-    } catch (_) {}
-    setState(() {});
+  /// "Not yet" for [level], recently (it comes back kLevelOfferAgainDays
+  /// later). Kept with the setup, so it holds on every phone.
+  bool _dismissed(SplitSetupData setup, String level, DateTime now) {
+    final at = setup.levelUpDismissedAt;
+    return setup.levelUpDismissedFor == level &&
+        at != null &&
+        now.difference(at).inDays < kLevelOfferAgainDays;
   }
 
   String _levelName(String level) => switch (level) {
@@ -65,26 +61,48 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
     final now = DateTime.now();
     final pos = WorkoutPlanEngine.blockOf(setup.blockAnchor, now);
 
-    // Level-up: long enough on the plan, and trained often enough.
+    // Level-up: long enough on the plan, trained often enough, the lifts
+    // went up — and not while stepped down for a while (that has its own
+    // way back) or coming back from a break.
     final level = WorkoutPlanEngine.normalizeLevel(setup.experienceLevel);
     final rule = _levelUpRules[level];
     var offerLevelUp = false;
-    if (rule != null && !_dismissed(level)) {
+    if (rule != null &&
+        setup.levelBefore.isEmpty &&
+        ref.watch(comebackProvider) == null &&
+        !_dismissed(setup, level, now)) {
       final weeks = now.difference(start).inDays ~/ 7;
       if (weeks >= rule.weeks) {
-        final sessions = ref
-            .watch(workoutHistoryProvider)
+        final history = ref.watch(workoutHistoryProvider);
+        final sessions = history
             .where((s) => s.timestamp?.isAfter(start) ?? false)
             .length;
-        offerLevelUp = sessions >= rule.sessions;
+        offerLevelUp =
+            sessions >= rule.sessions && liftsProgressed(history, now);
       }
     }
+    // Over the months (intermediate and advanced): muscle and heavy blocks
+    // take turns, and the main lifts move on every few blocks.
+    final emphasis = WorkoutPlanEngine.blockEmphasis(pos.block, level,
+        ref.watch(trainingProfileProvider).normalizedGoal);
+    final liftsNew = WorkoutPlanEngine.mainLiftsChange(pos.block, level);
 
     final weekNo = pos.week + 1;
     final title = pos.deload
         ? L.t('Lighter week', 'أسبوع خفيف')
         : L.t('Block ${pos.block + 1} · week $weekNo of ${WorkoutPlanEngine.blockWeeks}',
             'الدورة ${pos.block + 1} · الأسبوع $weekNo من ${WorkoutPlanEngine.blockWeeks}');
+    final blockLine = [
+      if (emphasis == 'heavy')
+        L.t('A heavy block: each main lift at 4-6 reps, with longer rest.',
+            'دورة قوة: كل تمرين أساسي 4-6 تكرارات أثقل، وراحة أطول.'),
+      if (emphasis == 'muscle' && pos.block > 0)
+        L.t('A muscle block: the usual ranges, more reps.',
+            'دورة تضخيم: التكرارات المعتادة، عدد أكثر.'),
+      if (liftsNew)
+        L.t('New main lifts this block — start light and find your weights.',
+            'تمارين أساسية جديدة هالدورة — ابدأ خفيف ولاقي أوزانك.'),
+    ].join(' ');
     final sub = pos.deload
         ? L.t(
             'Fewer sets this week, same exercises and weights — your body catches up and comes back stronger. A new block starts next week.',
@@ -159,6 +177,18 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
               height: 1.4,
             ),
           ),
+          if (blockLine.isNotEmpty && !pos.deload) ...[
+            SizedBox(height: 0.6.h),
+            Text(
+              blockLine,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Ax.inkSoft,
+                height: 1.4,
+              ),
+            ),
+          ],
           if (offerLevelUp && rule != null) ...[
             SizedBox(height: 1.6.h),
             Container(
@@ -182,8 +212,8 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                   SizedBox(height: 0.4.h),
                   Text(
                     L.t(
-                      'You have trained steadily for a while. Moving up brings more volume and more exercise choices.',
-                      'إلك فترة ملتزم بالتمرين. المستوى الأعلى بيعطيك حجم أكبر وتمارين أكثر.',
+                      'You have trained steadily for a while and your lifts went up. Moving up brings more volume and more exercise choices — a new block starts.',
+                      'إلك فترة ملتزم وأوزانك طلعت. المستوى الأعلى بيعطيك حجم أكبر وتمارين أكثر — وبتبلّش دورة جديدة.',
                     ),
                     style: TextStyle(
                       fontSize: 12.5.sp,
@@ -199,7 +229,7 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                         child: ElevatedButton(
                           onPressed: () => ref
                               .read(splitSetupDataProvider.notifier)
-                              .setExperienceLevel(rule.next),
+                              .levelUp(rule.next),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Ax.ink,
                             foregroundColor: Colors.white,
@@ -220,7 +250,9 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                       ),
                       SizedBox(width: 2.w),
                       TextButton(
-                        onPressed: () => _dismiss(level),
+                        onPressed: () => ref
+                            .read(splitSetupDataProvider.notifier)
+                            .dismissLevelUp(level),
                         style: TextButton.styleFrom(
                           foregroundColor: Ax.muted,
                         ),
@@ -238,6 +270,8 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
               ),
             ),
           ],
+          SizedBox(height: 1.6.h),
+          const TemporaryModesRow(),
         ],
       ),
     );

@@ -15,7 +15,9 @@ import '../../providers/health_screen_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/training_conditions.dart';
 import '../../services/workout_plan_engine.dart';
+import 'temporary_modes_sheet.dart' show travelKitLabel;
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import 'cycle_review_sheet.dart';
@@ -73,9 +75,162 @@ class TrainingCheckCards extends ConsumerWidget {
     final qMissing = q.loaded && q.hasPlan && !q.complete;
     final qPain = q.loaded && q.hasPlan && q.review == QReview.pain;
 
+    // ── Over the months (training_conditions.dart) ──
+    final now = DateTime.now();
+    // The setup, or an empty one (every card below needs ownPlan, which
+    // means there is a setup).
+    final st = setup ?? SplitSetupData();
+    final comeback = ownPlan ? ref.watch(comebackProvider) : null;
+    final notifier = ref.read(splitSetupDataProvider.notifier);
+    if (ownPlan) {
+      // Back after a break: the way back starts a block of its own. And
+      // what has run out (Ramadan past its day) is put away.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (comeback?.pending ?? false) notifier.startNewBlockToday();
+        notifier.settleExpired();
+      });
+    }
+    final level = WorkoutPlanEngine.normalizeLevel(st.experienceLevel);
+    bool recently(DateTime? at) =>
+        at != null && now.difference(at).inDays < kLevelOfferAgainDays;
+    final block = WorkoutPlanEngine.blockOf(st.blockAnchor, now).block;
+    final steppedDown = st.levelBefore.isNotEmpty;
+    final offerRestore =
+        ownPlan && steppedDown && block > st.levelDownBlock;
+    final offerDownBreak = ownPlan &&
+        level != 'beginner' &&
+        !steppedDown &&
+        (comeback?.longBreak ?? false) &&
+        !recently(st.levelDownDismissedAt);
+    final planStart = st.planStartDate;
+    final planDays = planStart == null ? 0 : now.difference(planStart).inDays;
+    final completion =
+        ownPlan ? recentCompletion(ref.watch(workoutHistoryProvider)) : null;
+    final offerDownHeavy = ownPlan &&
+        !offerDownBreak &&
+        level != 'beginner' &&
+        !steppedDown &&
+        comeback == null &&
+        planDays >= 70 &&
+        completion != null &&
+        completion < kLowCompletion &&
+        !recently(st.levelDownDismissedAt);
+    final lowerLevel = level == 'advanced' ? 'intermediate' : 'beginner';
+    String until(DateTime d) => '${d.day}/${d.month}';
+    final sick = ownPlan && st.sickOn(now);
+    final travel = ownPlan && st.travelOn(now);
+    final ramadan = ownPlan && st.ramadanOn(now);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (sick)
+          _CheckCard(
+            icon: Icons.sick_rounded,
+            tone: _Tone.warn,
+            title: L.t('You are sick — rest', 'إنت مريض — ارتاح'),
+            body: L.t(
+              'No training until ${until(st.sickUntil!)}. The week after comes back lighter (85 % of your weights). Fever or a chest infection: no training at all.',
+              'ما في تمرين لحد ${until(st.sickUntil!)}. الأسبوع اللي بعده بيرجع أخف (85% من أوزانك). إذا عندك حرارة أو التهاب بالصدر، لا تتمرّن أبداً.',
+            ),
+            action: L.t("I'm better", 'طبت'),
+            onTap: notifier.endSick,
+          ),
+        if (comeback != null && !sick)
+          _CheckCard(
+            icon: comeback.fromSick
+                ? Icons.healing_rounded
+                : Icons.waving_hand_rounded,
+            tone: _Tone.blue,
+            title: comeback.fromSick
+                ? L.t('A lighter week after being sick',
+                    'أسبوع أخف بعد المرض')
+                : comeback.pending
+                    ? L.t('Welcome back!', 'أهلاً برجعتك!')
+                    : L.t('Coming back gradually until ${until(comeback.until)}',
+                        'رجوع تدريجي لحد ${until(comeback.until)}'),
+            body: comeback.fromSick
+                ? L.t(
+                    'Until ${until(comeback.until)} your weights are at 85 % of last time. If the symptoms come back, rest.',
+                    'لحد ${until(comeback.until)} أوزانك 85% من آخر مرة. إذا رجعت الأعراض، ارتاح.',
+                  )
+                : L.t(
+                    '${comeback.pending ? 'You were away ${comeback.gapDays} days, so we come back step by step: ' : ''}for two weeks your weights are at ${comeback.percent} % of last time${comeback.setDrop > 0 ? ', one set fewer' : ''}${comeback.rirPlus > 0 ? ', one more rep in reserve' : ''}${comeback.pending ? ', and a new block has started' : ''}. Then the increases come back as usual.',
+                    '${comeback.pending ? 'غبت ${comeback.gapDays} يوم، فبنرجع بالتدريج: ' : ''}لأسبوعين أوزانك ${comeback.percent}% من آخر مرة${comeback.setDrop > 0 ? '، وجولة أقل' : ''}${comeback.rirPlus > 0 ? '، وعدّة زيادة بالخزان' : ''}${comeback.pending ? '، وبلّشنا دورة جديدة' : ''}. بعدها بترجع الزيادة عادي.',
+                  ),
+          ),
+        if (offerDownBreak)
+          _CheckCard(
+            icon: Icons.south_rounded,
+            tone: _Tone.orange,
+            title: L.t('Start one block at an easier level?',
+                'نبلّش دورة بمستوى أسهل؟'),
+            body: L.t(
+              'After ${comeback.gapDays ~/ 30} months off, one block at ${_levelName(lowerLevel)} rebuilds the base safely. When it ends, we offer to bring your level back.',
+              'بعد ${comeback.gapDays ~/ 30} شهور غياب، دورة وحدة بمستوى ${_levelName(lowerLevel)} بترجعلك الأساس بأمان. لما تخلص، بنعرض نرجّع مستواك.',
+            ),
+            action: L.t('Yes, an easier block', 'إيه، دورة أسهل'),
+            onTap: notifier.stepDownLevel,
+            secondary: L.t('No, keep my level', 'لا، بكمّل بمستواي'),
+            onSecondary: notifier.dismissLevelDown,
+          ),
+        if (offerDownHeavy)
+          _CheckCard(
+            icon: Icons.tune_rounded,
+            tone: _Tone.orange,
+            title: L.t('Is the plan too much?', 'الخطة تقيلة عليك؟'),
+            body: L.t(
+              'Your last 8 sessions finished ${(completion * 100).round()} % of their sets. ${_levelName(lowerLevel)} may fit better for now — you can go back any time.',
+              'آخر 8 حصص خلّصت ${(completion * 100).round()}% من جولاتها بس. مستوى ${_levelName(lowerLevel)} ممكن يناسبك أكثر هلّق — وبتقدر ترجع وقت ما بدك.',
+            ),
+            action: L.t('Try ${_levelName(lowerLevel)}',
+                'جرّب ${_levelName(lowerLevel)}'),
+            onTap: notifier.stepDownLevel,
+            secondary: L.t('No, keep my level', 'لا، بكمّل بمستواي'),
+            onSecondary: notifier.dismissLevelDown,
+          ),
+        if (offerRestore)
+          _CheckCard(
+            icon: Icons.north_rounded,
+            tone: _Tone.orange,
+            title: L.t(
+                'Back to ${_levelName(st.levelBefore)}?',
+                'نرجّع مستواك ${_levelName(st.levelBefore)}؟'),
+            body: L.t(
+              'You finished a block at ${_levelName(level)}. Ready to go back up? A new block starts at your level.',
+              'خلّصت دورة بمستوى ${_levelName(level)}. جاهز ترجع؟ بتبلّش دورة جديدة بمستواك.',
+            ),
+            action: L.t('Bring it back', 'رجّعه'),
+            onTap: notifier.restoreLevel,
+            secondary: L.t('After the next block', 'بعد الدورة الجاية'),
+            onSecondary: notifier.postponeRestore,
+          ),
+        if (travel)
+          _CheckCard(
+            icon: Icons.luggage_rounded,
+            tone: _Tone.blue,
+            title: L.t('Travel plan until ${until(st.travelUntil!)}',
+                'خطة سفر لحد ${until(st.travelUntil!)}'),
+            body: L.t(
+              'Your exercises use what you have with you (${_kitText(st.travelKit)}). Back to the gym plan when you are back.',
+              'تمارينك صارت بالمتوفّر معك (${_kitText(st.travelKit)}). بترجع خطة النادي لما ترجع.',
+            ),
+            action: L.t("I'm back", 'رجعت'),
+            onTap: notifier.endTravel,
+          ),
+        if (ramadan)
+          _CheckCard(
+            icon: Icons.nightlight_round,
+            tone: _Tone.blue,
+            title: L.t('Ramadan mode until ${until(st.ramadanUntil!)}',
+                'وضع رمضان لحد ${until(st.ramadanUntil!)}'),
+            body: L.t(
+              'Shorter sessions (45 min), one exercise fewer and a rep more in reserve. Best time: 1½–2 hours after iftar, and drink plenty of water.',
+              'حصص أقصر (45 دقيقة)، تمرين أقل وعدّة زيادة بالخزان. أحسن وقت: ساعة ونص لساعتين بعد الإفطار، واشرب مي منيح.',
+            ),
+            action: L.t('Ramadan is over', 'خلص رمضان'),
+            onTap: notifier.endRamadan,
+          ),
         if (qMissing)
           _CheckCard(
             icon: Icons.assignment_rounded,
@@ -219,6 +374,18 @@ class TrainingCheckCards extends ConsumerWidget {
     openPlanQuestionnaire(context);
   }
 
+  static String _levelName(String level) =>
+      switch (WorkoutPlanEngine.normalizeLevel(level)) {
+        'intermediate' => L.t('Intermediate', 'متوسط'),
+        'advanced' => L.t('Advanced', 'متقدم'),
+        _ => L.t('Beginner', 'مبتدئ'),
+      };
+
+  static String _kitText(List<String> kit) {
+    if (kit.isEmpty) return L.t('bodyweight', 'وزن الجسم');
+    return [for (final k in kit) travelKitLabel(k)].join(L.isAr ? '، ' : ', ');
+  }
+
   /// «طابت»: asks once, then records every current injury as healed — its
   /// movements come back at 70 % for two weeks.
   static Future<void> _confirmHealed(
@@ -286,6 +453,20 @@ bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
     BodyDataSheet.show(context);
     return false;
   }
+  // Marked sick: rest. "I'm better" on the card ends it.
+  final setup = ref.read(splitSetupDataProvider).value;
+  if (setup != null && setup.sickOn(DateTime.now())) {
+    AppSnackbar.show(
+      context,
+      L.t(
+        'You marked yourself sick — rest today. Feeling better? Tap "I\'m better" on the card.',
+        'معلّم حالك مريض — ارتاح اليوم. إذا طبت، اضغط «طبت» عالكارد.',
+      ),
+      type: SnackType.warning,
+      duration: const Duration(seconds: 4),
+    );
+    return false;
+  }
   if (!ref.read(autoPlanOnHoldProvider)) return true;
   final health = ref.read(healthScreenProvider).asData?.value;
   // Only the injury's area is missing: ask for it right here instead of
@@ -340,16 +521,24 @@ class _CheckCard extends StatelessWidget {
     required this.tone,
     required this.title,
     required this.body,
-    required this.action,
-    required this.onTap,
+    this.action,
+    this.onTap,
+    this.secondary,
+    this.onSecondary,
   });
 
   final IconData icon;
   final _Tone tone;
   final String title;
   final String body;
-  final String action;
-  final VoidCallback onTap;
+
+  /// The main button; none for a card that only informs.
+  final String? action;
+  final VoidCallback? onTap;
+
+  /// A quieter second choice under it ("no, keep my level").
+  final String? secondary;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -392,26 +581,46 @@ class _CheckCard extends StatelessWidget {
           ),
           SizedBox(height: 1.h),
           Text(body, style: Ax.caption.copyWith(height: 1.5)),
-          SizedBox(height: 1.4.h),
-          GestureDetector(
-            onTap: onTap,
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 1.3.h),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                action,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w900,
-                  color: fg,
+          if (action != null) ...[
+            SizedBox(height: 1.4.h),
+            GestureDetector(
+              onTap: onTap,
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 1.3.h),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  action!,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w900,
+                    color: fg,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
+          if (secondary != null)
+            GestureDetector(
+              onTap: onSecondary,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.only(top: 1.2.h),
+                child: Center(
+                  child: Text(
+                    secondary!,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.inkSoft,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
