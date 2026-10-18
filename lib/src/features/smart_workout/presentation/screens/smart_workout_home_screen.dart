@@ -768,7 +768,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 14.sp,
+                                fontSize: 15.5.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Ax.ink,
                               ),
@@ -779,7 +779,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                   ? '${r.exercises.length} تمارين · $sets جولة'
                                   : '${r.exercises.length} exercises · $sets sets',
                               style: TextStyle(
-                                fontSize: 11.5.sp,
+                                fontSize: 13.sp,
                                 color: Ax.muted,
                               ),
                             ),
