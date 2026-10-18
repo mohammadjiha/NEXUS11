@@ -33,6 +33,7 @@ import 'package:flutter/foundation.dart';
 // AppLifecycleListener lives in widgets; ScaffoldMessenger in material.
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 import '../../../core/localization/app_localizations.dart';
 import '../constants/app_constants.dart';
@@ -148,6 +149,14 @@ class NotificationService {
 
         if (user == null) return;
 
+        // Set BEFORE the permission check, not after it. It used to be set
+        // only once permission was granted, so a player who had said no left
+        // `_uid` null — and when they later switched notifications on in the
+        // phone's settings and came back, [_onResume] found no uid and did
+        // nothing. Their phone stayed unreachable until a full relaunch, and
+        // every push to them was skipped as "no token".
+        _uid = user.uid;
+
         // On iOS this is what actually surfaces the OS permission sheet; on
         // Android 13+ it surfaces POST_NOTIFICATIONS. Without a grant the
         // token still exists but nothing is ever displayed, which is
@@ -156,10 +165,14 @@ class NotificationService {
             await FirebaseMessaging.instance.requestPermission();
         if (settings.authorizationStatus == AuthorizationStatus.denied) {
           debugPrint('NotificationService: notifications denied by the user');
+          // A token stored while they were still allowed would make the
+          // server report "sent" for pushes the phone will never show. Clear
+          // it, so the super admin sees the account as not reachable — which
+          // is the truth — and the player sees the banner to turn them on.
+          await _clearToken(user.uid);
           return;
         }
 
-        _uid = user.uid;
         await _registerToken(user.uid);
 
         // Rotation, mid-session. Without this the app would still be one
@@ -303,7 +316,55 @@ class NotificationService {
     if (_tokenStored) return;
     final uid = _uid;
     if (uid == null) return;
-    unawaited(_registerToken(uid));
+    unawaited(_registerIfAllowed(uid));
+  }
+
+  /// [_registerToken], but only once the player has allowed notifications —
+  /// coming back from the phone's settings is the usual way that happens.
+  static Future<void> _registerIfAllowed(String uid) async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      if (s.authorizationStatus == AuthorizationStatus.denied) return;
+      await _registerToken(uid);
+    } catch (e) {
+      debugPrint('NotificationService: resume check failed — $e');
+    }
+  }
+
+  static Future<void> _clearToken(String uid) async {
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'fcmToken': FieldValue.delete(),
+        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('NotificationService: could not clear FCM token: $e');
+    }
+  }
+
+  /// Whether notifications can reach this phone from outside the app.
+  static Future<bool> pushAllowed() async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      return s.authorizationStatus == AuthorizationStatus.authorized ||
+          s.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      // Unknown is not "off": no banner on a guess.
+      return true;
+    }
+  }
+
+  /// Asks for notifications. The OS only shows its own prompt the first
+  /// time; after a "no" the only way back is the phone's settings, so those
+  /// are opened instead. The token is registered when the app resumes.
+  static Future<void> enablePush() async {
+    final s = await FirebaseMessaging.instance.requestPermission();
+    if (s.authorizationStatus == AuthorizationStatus.denied) {
+      await openAppSettings();
+      return;
+    }
+    final uid = _uid;
+    if (uid != null) await _registerToken(uid);
   }
 
   /// Shows a local notification banner from app code (no FCM involved) —

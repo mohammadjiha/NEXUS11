@@ -1164,14 +1164,28 @@ exports.updatePlayerPassword = functions
   });
 
 // ─── Helper: send FCM push to a single user ──────────────────────────────────
+//
+// Returns what became of the push, as one word:
+//   sent        FCM accepted it for the device
+//   no_user     no users/{uid} document
+//   no_token    the account has no device token — it never opened a recent
+//               build, or refused notifications on the phone
+//   token_dead  FCM refused the token (app removed / reinstalled); cleared
+//   apns_key    Apple refused it: the APNs key in Firebase is missing/wrong
+//   failed      anything else
+//
+// It used to return nothing, and "no token" was a console.warn nobody read:
+// the in-app notification still appeared, the sender saw "sent ✅", and the
+// phone stayed silent. onNotificationCreated now stores this word on the
+// notification, so the sender can be told the truth.
 async function sendFcmToUser(uid, title, body, data = {}) {
   const db = getFirestore();
   const userSnap = await db.collection("users").doc(uid).get();
-  if (!userSnap.exists) return;
+  if (!userSnap.exists) return "no_user";
   const token = userSnap.data().fcmToken;
   if (!token) {
     console.warn(`[FCM] uid=${uid} has no fcmToken — nothing sent`);
-    return;
+    return "no_token";
   }
   try {
     await admin.messaging().send({
@@ -1215,6 +1229,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
     // that was never attempted looked identical in the log — both silent —
     // and "did it go out?" could not be answered from the console.
     console.log(`[FCM] sent to uid=${uid} type=${data.type || "-"}`);
+    return "sent";
   } catch (e) {
     // A token that FCM rejects as unregistered is DEAD — the app was
     // uninstalled, its data cleared, or the token rotated while the device was
@@ -1237,6 +1252,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         .doc(uid)
         .update({ fcmToken: FieldValue.delete() })
         .catch(() => {});
+      return "token_dead";
     } else if (e.code === "messaging/third-party-auth-error") {
       // FCM accepted the message but Apple refused it: the project has no
       // (or a wrong) APNs authentication key. Every iPhone fails this way at
@@ -1245,9 +1261,11 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         `[FCM] APNs rejected the push for uid=${uid} — upload the APNs ` +
         `Auth Key (.p8) in Firebase → Project settings → Cloud Messaging.`
       );
+      return "apns_key";
     } else {
       console.warn(`[FCM] Failed to send to uid=${uid}: ${e.code} ${e.message}`);
     }
+    return "failed";
   }
 }
 
@@ -1428,13 +1446,18 @@ exports.onNotificationCreated = functions.firestore
     // An unknown or missing route still falls back to /dashboard, and the
     // allowlist on the client is what decides — a route named here that the
     // app does not permit goes nowhere.
-    await sendFcmToUser(userId, pushTitle, body, {
+    const status = await sendFcmToUser(userId, pushTitle, body, {
       type: type || "general",
       ...(typeof route === "string" && route ? { route } : {}),
       // Which in-app notification this push is — tapping it in the shade
       // clears the same one from the list.
       notifId: context.params.notifId,
     });
+    // What reached the phone, on the notification itself — the super admin's
+    // send dialog waits for this field. An update, so onCreate cannot loop.
+    await snap.ref
+      .update({ push: { status, at: FieldValue.serverTimestamp() } })
+      .catch(() => {});
     return null;
   });
 
@@ -3759,6 +3782,7 @@ exports.broadcastToGym = functions
     let batch = db.batch();
     let ops = 0;
     let sent = 0;
+    let reachable = 0;
     const flush = async () => {
       if (ops > 0) {
         await batch.commit();
@@ -3805,12 +3829,13 @@ exports.broadcastToGym = functions
           },
         );
         sent++;
+        if (m.data().fcmToken) reachable++;
       }
     }
 
     await flush();
-    console.log(`[broadcastToGym] gyms=${gymIds.length} recipients=${sent}`);
-    return { sent, gyms: gymIds.length };
+    console.log(`[broadcastToGym] gyms=${gymIds.length} recipients=${sent} with a device=${reachable}`);
+    return { sent, reachable, gyms: gymIds.length };
   });
 
 exports.broadcastToAllUsers = functions
@@ -3867,6 +3892,9 @@ exports.broadcastToAllUsers = functions
     let batch = db.batch();
     let opCount = 0;
     let sentTo = 0;
+    // Of those, how many have a device to ring. Everyone gets the in-app
+    // copy; only these get a notification outside the app.
+    let reachable = 0;
 
     const flushBroadcast = async () => {
       if (opCount > 0) {
@@ -3893,6 +3921,7 @@ exports.broadcastToAllUsers = functions
       });
       opCount++;
       sentTo++;
+      if (doc.data().fcmToken) reachable++;
 
       if (opCount >= BATCH_LIMIT) await flushBroadcast();
     }
@@ -3906,12 +3935,13 @@ exports.broadcastToAllUsers = functions
       route,
       sentBy: context.auth.uid,
       sentCount: sentTo,
+      reachable,
       sentAt: FieldValue.serverTimestamp(),
     });
 
-    console.log(`[broadcastToAllUsers] sent by ${context.auth.uid}, recipients=${sentTo}`);
+    console.log(`[broadcastToAllUsers] sent by ${context.auth.uid}, recipients=${sentTo}, with a device=${reachable}`);
 
-    return { success: true, sentCount: sentTo };
+    return { success: true, sentCount: sentTo, reachable };
   });
 
 // ─── createMealVendor ─────────────────────────────────────────────────────────

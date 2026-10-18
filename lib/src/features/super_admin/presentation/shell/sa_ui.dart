@@ -467,3 +467,37 @@ Color saRoleColor(String? role) => switch ((role ?? '').toLowerCase()) {
   'super_admin' || 'superadmin' => Ax.danger,
   _ => Ax.muted,
 };
+
+// ── Push reach ───────────────────────────────────────────────────────────────
+
+/// What the server's `push.status` on a notification means, for the person
+/// who sent it (see sendFcmToUser in functions/index.js). The in-app copy is
+/// always delivered; this is about the notification OUTSIDE the app.
+String pushOutcomeText(String? status) => switch (status) {
+      'sent' => 'وصل كإشعار على جواله ✅',
+      'no_token' =>
+        'وصل داخل التطبيق بس، مش على جواله: ما عنده إشعارات مفعّلة — يا ما فتح التطبيق بعد آخر تحديث، يا رافض الإشعارات من إعدادات الجوال. بيظهرله تنبيه يفعّلها أول ما يفتح التطبيق.',
+      'token_dead' =>
+        'ما وصل لجواله: التطبيق انحذف أو انعاد تنزيله. أول ما يفتحه من جديد بترجع الإشعارات تشتغل.',
+      'apns_key' =>
+        'ما وصل لجواله (آيفون): مفتاح APNs ناقص أو غلط بإعدادات Firebase ← Cloud Messaging. هاي بتوقف الإشعارات عن كل الآيفونات.',
+      'failed' => 'وصل داخل التطبيق، بس الإرسال لجواله فشل. جرّب كمان مرة.',
+      'no_user' => 'الحساب مش موجود.',
+      _ =>
+        'وصل داخل التطبيق. ما إجا رد من السيرفر عن الجوال — تأكد إن الـ Cloud Functions منشورة (onNotificationCreated).',
+    };
+
+/// Whether [user]'s phone can be reached by a notification at all: the
+/// device token the app stores on every launch (NotificationService).
+String pushReachText(Map<String, dynamic> user) {
+  final token = user['fcmToken'];
+  if (token is! String || token.length < 20) {
+    return '📵 الإشعارات على جواله مش مفعّلة — بيوصله داخل التطبيق بس';
+  }
+  final at = saDate(user['fcmTokenUpdatedAt']);
+  if (at == null) return '📱 الإشعارات على جواله مفعّلة';
+  final days = DateTime.now().difference(at).inDays;
+  return days > 60
+      ? '📱 مفعّلة، بس آخر مرة فتح التطبيق من $days يوم — ممكن ما توصل'
+      : '📱 الإشعارات على جواله مفعّلة';
+}

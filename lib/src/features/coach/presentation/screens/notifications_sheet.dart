@@ -11,6 +11,7 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 
@@ -181,6 +182,9 @@ class NotificationsSheet extends ConsumerWidget {
             ],
           ),
           SizedBox(height: NxSpace.md),
+          // Shown only when the phone refuses notifications — the list below
+          // is then the ONLY place these messages appear.
+          const PushPermissionBanner(),
           Expanded(
             child: notificationsAsync.when(
               data: (notifications) {

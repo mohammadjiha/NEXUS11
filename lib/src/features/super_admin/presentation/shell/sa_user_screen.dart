@@ -194,6 +194,9 @@ Expanded(child: ListView(
                 SaTile(
                   icon: Icons.notifications_active_rounded,
                   title: 'ابعتله إشعار',
+                  // Whether a notification can ring their phone at all, before
+                  // one is sent — not just after.
+                  subtitle: pushReachText(u),
                   color: Ax.orangeText,
                   onTap: () => _notify(context, u, me?.uid ?? ''),
                 ),
@@ -506,8 +509,15 @@ Expanded(child: ListView(
       ),
     );
     if (ok == true && t.text.trim().isNotEmpty && context.mounted) {
-      await _run(context, () => SaActions.notify(uid, t.text, b.text, senderUid: me),
-          ok: 'انبعت ✅');
+      DocumentReference<Map<String, dynamic>>? sent;
+      await _run(context, () async {
+        sent = await SaActions.notify(uid, t.text, b.text, senderUid: me);
+      }, ok: 'انبعت داخل التطبيق ✅ — عم نتأكد إذا وصل لجواله…');
+      if (sent == null) return;
+      // "Sent" used to be the end of it, even when the phone could not be
+      // reached at all. Wait for the server's verdict and say it.
+      final status = await SaActions.pushOutcome(sent!);
+      if (context.mounted) AppSnackbar.auto(context, pushOutcomeText(status));
     }
   }
 
