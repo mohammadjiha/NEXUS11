@@ -17,6 +17,7 @@ import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
+import 'gym_training_provider.dart';
 import 'health_screen_provider.dart';
 import 'exercise_meta_provider.dart';
 import 'weekly_review_provider.dart';
@@ -1305,6 +1306,8 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     extraExcluded: cycleSwapsNow(setup),
   )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      // «أجهزة النادي»: what the gym said it doesn't have.
+      .withGym(ref.watch(gymAbsentEquipmentProvider).asData?.value ?? const {})
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,

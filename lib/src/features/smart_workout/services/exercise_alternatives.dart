@@ -59,6 +59,13 @@ int _steadiness(String equipment) => switch (equipment.toLowerCase().trim()) {
 /// back; [avoidPatterns] / [avoidTokens] (an injury, a sore area being
 /// rested) are left out too, so a swap can't put back what the plan is
 /// keeping away.
+///
+/// [picks] — names people chose for this exercise, in order: the gym's
+/// coach first («بدائل النادي»), then the coach-reviewed library facts
+/// (ExerciseMeta.alternatives). They come first, whatever their muscle (a
+/// coach may well swap a fly for a press), under the same exclusions.
+/// [fits] — whether the player can do one where they train (the gym's
+/// equipment, the home kit); what doesn't fit is never offered.
 List<ExerciseModel> alternativesFor(
   List<ExerciseModel> all,
   ExerciseModel current, {
@@ -66,10 +73,12 @@ List<ExerciseModel> alternativesFor(
   Set<String> excluded = const {},
   Set<String> avoidPatterns = const {},
   Set<String> avoidTokens = const {},
+  List<String> picks = const [],
+  bool Function(ExerciseModel)? fits,
   int limit = 20,
 }) {
   final muscle = current.targetMuscleGroup.toLowerCase().trim();
-  if (muscle.isEmpty) return const [];
+  if (muscle.isEmpty && picks.isEmpty) return const [];
   final pattern = WorkoutPlanEngine.movementPatternOf(current.name);
   final level = _levelRank(current.experienceLevel);
 
@@ -81,15 +90,27 @@ List<ExerciseModel> alternativesFor(
     return avoidTokens.any((t) => TrainingProfile.nameHasToken(lower, t));
   }
 
+  bool offered(ExerciseModel e) =>
+      e.name != current.name &&
+      !excluded.contains(e.name.toLowerCase()) &&
+      !avoided(e) &&
+      (fits == null || fits(e)) &&
+      // Pain: never the movement that hurt.
+      !(reason == NotForMe.pain &&
+          WorkoutPlanEngine.movementPatternOf(e.name) == pattern);
+
+  final byName = {for (final e in all) e.name.toLowerCase(): e};
+  final first = <ExerciseModel>[];
+  for (final n in picks) {
+    final e = byName[n.toLowerCase()];
+    if (e != null && offered(e) && !first.contains(e)) first.add(e);
+  }
+
   final pool = [
     for (final e in all)
-      if (e.name != current.name &&
-          !excluded.contains(e.name.toLowerCase()) &&
-          e.targetMuscleGroup.toLowerCase().trim() == muscle &&
-          !avoided(e) &&
-          // Pain: never the movement that hurt.
-          !(reason == NotForMe.pain &&
-              WorkoutPlanEngine.movementPatternOf(e.name) == pattern))
+      if (e.targetMuscleGroup.toLowerCase().trim() == muscle &&
+          offered(e) &&
+          !first.contains(e))
         e,
   ];
 
@@ -123,5 +144,5 @@ List<ExerciseModel> alternativesFor(
   }
 
   pool.sort((a, b) => rank(a).compareTo(rank(b)));
-  return pool.take(limit).toList();
+  return [...first, ...pool].take(limit).toList();
 }

@@ -543,6 +543,38 @@ service cloud.firestore {
         allow delete: if canManageGym() && gymId == currentUserGymId();
       }
 
+      // «أجهزة النادي»: what the gym does NOT have (training/equipment), set by
+      // its owner or a coach. Every member reads it — their plan leaves out
+      // what needs a missing piece. No gymId on the doc, so the gym-scoped
+      // catch-all below never applies to it.
+      match /training/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create, update: if canManageGym() && gymId == currentUserGymId() &&
+          docId == 'equipment' &&
+          request.resource.data.keys().hasOnly(['absent', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.absent is list &&
+          request.resource.data.absent.size() <= 40 &&
+          request.resource.data.updatedBy == request.auth.uid;
+      }
+
+      // «بدائل النادي»: for an exercise, what a coach of this gym says to do
+      // instead — offered first when a member swaps it.
+      match /exercise_alternatives/{slug} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create, update: if canManageGym() && gymId == currentUserGymId() &&
+          request.resource.data.keys().hasOnly(['name', 'alternatives', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() > 0 &&
+          request.resource.data.name.size() <= 200 &&
+          request.resource.data.alternatives is list &&
+          request.resource.data.alternatives.size() > 0 &&
+          request.resource.data.alternatives.size() <= 8 &&
+          request.resource.data.updatedBy == request.auth.uid;
+        allow delete: if canManageGym() && gymId == currentUserGymId();
+      }
+
       // Private allow-list: an email must exist here before it can join this gym.
       // Doc id is the normalized email, for example player@example.com.
       match /memberEmails/{email} {

@@ -7,7 +7,9 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/exercise_media_provider.dart';
+import '../../providers/exercise_meta_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
+import '../../providers/gym_training_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/exercise_alternatives.dart';
 import 'exercise_video_sheet.dart';
@@ -69,6 +71,18 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
         for (final g in groups) ...g.exercises,
     ];
     final searching = _query.trim().isNotEmpty;
+    final gymPicks = current == null
+        ? const <String>[]
+        : (ref.watch(gymAlternativesProvider).asData?.value ??
+                const <String, List<String>>{})[current.name.toLowerCase()] ??
+            const <String>[];
+    final libraryPicks = current == null
+        ? const <String>[]
+        : ref.watch(reviewedExerciseMetaProvider).value?[current.name]
+                ?.alternatives ??
+            const <String>[];
+    final gymSet = {for (final n in gymPicks) n.toLowerCase()};
+    final librarySet = {for (final n in libraryPicks) n.toLowerCase()};
     final List<ExerciseModel> list;
     if (searching) {
       final scored = <(int, ExerciseModel)>[
@@ -92,6 +106,10 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                   const <String>{},
               avoidPatterns: profile.avoidPatterns,
               avoidTokens: profile.avoidTokens,
+              // The gym's coach first, then the reviewed library facts.
+              picks: [...gymPicks, ...libraryPicks],
+              // Only what can be done here: the gym's equipment, the home kit.
+              fits: profile.fitsPlace,
             );
     }
 
@@ -202,6 +220,25 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                           color: Ax.ink,
                                         ),
                                       ),
+                                      if (!searching &&
+                                          (gymSet.contains(e.name.toLowerCase()) ||
+                                              librarySet
+                                                  .contains(e.name.toLowerCase())))
+                                        Padding(
+                                          padding: EdgeInsets.only(top: 0.3.h),
+                                          child: Text(
+                                            gymSet.contains(e.name.toLowerCase())
+                                                ? L.t("Your gym coach's pick",
+                                                    'بديل مدرب النادي')
+                                                : L.t('Coach-reviewed alternative',
+                                                    'بديل معتمد من المدربين'),
+                                            style: TextStyle(
+                                              fontSize: 11.5.sp,
+                                              fontWeight: FontWeight.w800,
+                                              color: Ax.orangeText,
+                                            ),
+                                          ),
+                                        ),
                                       SizedBox(height: 0.2.h),
                                       Text(
                                         '${e.localizedTargetMuscleGroup(lang)} · ${e.localizedEquipmentRequired(lang)}',

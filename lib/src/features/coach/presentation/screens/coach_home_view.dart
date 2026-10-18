@@ -15,6 +15,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../profile/data/body_data.dart';
+import '../../../smart_workout/presentation/screens/gym_training_screen.dart';
 import '../../../spotter/spotter_widgets.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
@@ -448,6 +449,16 @@ class _ActionGrid extends ConsumerWidget {
         title: L.t('What I sent', 'شو بعتت'),
         hint: L.t('Messages history', 'سجل رسائلك'),
         onTap: () => context.push('/coach_notifications'),
+      ),
+      _ActionTile(
+        icon: Icons.fitness_center_rounded,
+        color: Ax.orangeText,
+        bg: Ax.orangeBg,
+        title: L.t('Gym equipment', 'أجهزة النادي'),
+        hint: L.t('What is here, and alternatives', 'الموجود، وبدائل التمارين'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GymTrainingScreen()),
+        ),
       ),
       // Only for a coach the super admin made an exercise reviewer.
       if (me?.exerciseReviewer ?? false)

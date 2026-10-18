@@ -278,8 +278,6 @@ void main() {
           at: DateTime(2026, 10, 2),
           clearedAt: null,
           clearedBy: '',
-          injuryAreas: const [],
-          painMovements: const [],
         );
 
     test('heart, chest pain or dizziness, another condition: a draft', () {
@@ -327,7 +325,7 @@ void main() {
     });
 
     test('answers for an older break do not carry over', () {
-      expect(comebackOf(sessions, now, answeredFrom: DateTime(2026, 9, 1)), isNull);
+      expect(comebackOf(sessions, now, answeredFrom: DateTime(2026, 9, 2)), isNull);
     });
   });
 
@@ -359,6 +357,43 @@ void main() {
       final shoulder = kPainRegions.firstWhere((r) => r.id == 'shoulder');
       expect(loadsRegion('Barbell Overhead Press', shoulder), isTrue);
       expect(loadsRegion('Leg Extension', shoulder), isFalse);
+    });
+  });
+
+  group('«أجهزة وبدائل النادي»', () {
+    final bench = ex('Barbell Bench Press');
+    final all = [
+      bench,
+      ex('Dumbbell Bench Press', eq: 'Dumbbell'),
+      ex('Machine Chest Press', eq: 'Machine'),
+      ex('Cable Fly', eq: 'Cable'),
+      ex('Push Up', eq: 'Bodyweight'),
+      ex('Barbell Squat', muscle: 'Quads'),
+    ];
+
+    test('the plan leaves out what the gym said it lacks', () {
+      final p = const TrainingProfile().withGym({'cable', 'bench'});
+      expect(p.fitsPlace(all[3]), isFalse); // cable
+      expect(p.fitsPlace(bench), isFalse); // needs a bench
+      expect(p.fitsPlace(all[4]), isTrue); // bodyweight
+      expect(p.fitsPlace(all[5]), isTrue);
+      // Nothing said = everything is there.
+      expect(const TrainingProfile().fitsPlace(all[3]), isTrue);
+    });
+
+    test("the gym coach's picks come first, under the same exclusions", () {
+      final r = alternativesFor(all, bench,
+          picks: ['Machine Chest Press', 'Push Up']);
+      expect(r.take(2).map((e) => e.name), ['Machine Chest Press', 'Push Up']);
+      final r2 = alternativesFor(all, bench,
+          picks: ['Machine Chest Press'], excluded: {'machine chest press'});
+      expect(r2.map((e) => e.name), isNot(contains('Machine Chest Press')));
+    });
+
+    test('a swap never offers what the gym lacks', () {
+      final p = const TrainingProfile().withGym({'cable'});
+      final r = alternativesFor(all, bench, picks: ['Cable Fly'], fits: p.fitsPlace);
+      expect(r.map((e) => e.name), isNot(contains('Cable Fly')));
     });
   });
 }
