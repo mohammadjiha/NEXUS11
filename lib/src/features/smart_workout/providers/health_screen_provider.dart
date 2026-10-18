@@ -54,6 +54,14 @@ class HealthScreen {
   /// decide around these: the automatic plan waits for the coach.
   static const medicalQuestions = ['heart', 'symptoms', 'meds', 'other'];
 
+  /// The "yes" answers serious enough that the plan stays a DRAFT until the
+  /// coach reviews it: a heart or blood-pressure condition, chest pain or
+  /// dizziness on effort, another condition (pregnancy, chronic illness —
+  /// training changes a lot then). Regular medication is not one of them:
+  /// the plan runs and the coach reviews it at the same time ([lookWanted]),
+  /// so the coach is not asked to unlock every player on daily pills.
+  static const draftQuestions = ['heart', 'symptoms', 'other'];
+
   final Map<String, bool> answers;
   final DateTime? at;
   final DateTime? clearedAt;
@@ -108,7 +116,7 @@ class HealthScreen {
   /// reviews it at the same time ([lookWanted]). Without a movement, the app
   /// has nothing to steer by, so it still waits.
   bool get holds =>
-      medicalQuestions.any((q) => (answers[q] ?? false)) ||
+      draftQuestions.any((q) => (answers[q] ?? false)) ||
       (injury &&
           (injuryAreas.isEmpty ||
               (injuryAreas.contains(kInjuryOtherArea) &&
@@ -117,11 +125,13 @@ class HealthScreen {
   /// An injury the app is training around on the player's word alone —
   /// «إصابة ثانية» plus the movement that hurts: the coach should look, but
   /// the plan does not wait for it.
+  /// Regular medication («دوا دائم») is the same: worth a look, not a stop.
   bool get lookWanted =>
       !holds &&
-      injury &&
-      injuryAreas.contains(kInjuryOtherArea) &&
-      painMovementsNow.isNotEmpty;
+      ((answers['meds'] ?? false) ||
+          (injury &&
+              injuryAreas.contains(kInjuryOtherArea) &&
+              painMovementsNow.isNotEmpty));
 
   /// [lookWanted] and nobody has looked since the answers were given.
   bool get needsLook {
@@ -142,7 +152,9 @@ class HealthScreen {
   /// given before the area was asked. Picking the area lifts it; no coach
   /// needed.
   bool get holdsForAreaOnly =>
-      injury && injuryAreas.isEmpty && medicalYes.isEmpty;
+      injury &&
+      injuryAreas.isEmpty &&
+      !draftQuestions.any((q) => answers[q] ?? false);
 
   /// A hold nobody has looked at since it was given.
   bool get needsReview {

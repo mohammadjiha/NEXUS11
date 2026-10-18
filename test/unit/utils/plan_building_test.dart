@@ -3,10 +3,13 @@ import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/features/gym/models/exercise_model.dart';
 import 'package:nexus/src/features/smart_workout/models/injury_catalog.dart';
 import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
+import 'package:nexus/src/features/smart_workout/providers/exercise_prefs_provider.dart';
 import 'package:nexus/src/features/smart_workout/providers/health_screen_provider.dart';
 import 'package:nexus/src/features/smart_workout/services/exercise_alternatives.dart';
 import 'package:nexus/src/features/smart_workout/services/intro_week.dart';
 import 'package:nexus/src/features/smart_workout/services/plan_explainer.dart';
+import 'package:nexus/src/features/smart_workout/services/readiness.dart';
+import 'package:nexus/src/features/smart_workout/services/training_conditions.dart';
 import 'package:nexus/src/features/smart_workout/services/workout_plan_engine.dart';
 
 ExerciseModel ex(String name,
@@ -266,6 +269,96 @@ void main() {
       expect(notes, contains('نومك قليل'));
       expect(notes, contains('طابت: الركبة'));
       expect(notes, contains('رح تستنى مدربك'));
+    });
+  });
+
+  group('the draft: only what is serious waits for the coach', () {
+    HealthScreen only(String q) => HealthScreen(
+          answers: {q: true},
+          at: DateTime(2026, 10, 2),
+          clearedAt: null,
+          clearedBy: '',
+          injuryAreas: const [],
+          painMovements: const [],
+        );
+
+    test('heart, chest pain or dizziness, another condition: a draft', () {
+      for (final q in HealthScreen.draftQuestions) {
+        expect(only(q).holds, isTrue, reason: q);
+      }
+    });
+
+    test('regular medication: the plan runs, the coach looks', () {
+      final h = only('meds');
+      expect(h.holds, isFalse);
+      expect(h.lookWanted, isTrue);
+    });
+  });
+
+  group('«راجع بعد انقطاع»', () {
+    final now = DateTime(2026, 10, 18);
+    final last = DateTime(2026, 10, 9); // 9 days ago
+    final sessions = [last, DateTime(2026, 10, 7), DateTime(2026, 10, 5)];
+
+    test('a 9-day gap is no break on its own…', () {
+      expect(comebackOf(sessions, now), isNull);
+    });
+
+    test('…but it is once they say they were away', () {
+      final c = comebackOf(sessions, now, answeredFrom: last)!;
+      expect(c.pending, isTrue);
+      expect(c.gapDays, 9);
+      expect(c.percent, 85);
+    });
+
+    test('"a bit tired": a notch lighter, a set fewer, one more in reserve', () {
+      final c = comebackOf(sessions, now, answeredFrom: last, tired: true)!;
+      expect(c.percent, 75);
+      expect(c.setDrop, 1);
+      expect(c.rirPlus, 1);
+    });
+
+    test('back already: the told break still counts for two weeks', () {
+      final back = [DateTime(2026, 10, 16), ...sessions];
+      final c = comebackOf(back, now, answeredFrom: last, tired: true)!;
+      expect(c.pending, isFalse);
+      expect(c.start, DateTime(2026, 10, 16));
+      expect(c.tired, isTrue);
+    });
+
+    test('answers for an older break do not carry over', () {
+      expect(comebackOf(sessions, now, answeredFrom: DateTime(2026, 9, 1)), isNull);
+    });
+  });
+
+  group('«جاهز اليوم؟»', () {
+    test('a normal day goes as planned', () {
+      expect(const Readiness(sleep: 1, energy: 1, soreness: 1).verdict,
+          ReadinessVerdict.go);
+    });
+
+    test('tired: lighter; worn out: lighter or rest', () {
+      expect(const Readiness(sleep: 2, energy: 1, soreness: 1).verdict,
+          ReadinessVerdict.lighter);
+      expect(const Readiness(sleep: 2, energy: 2, soreness: 1).verdict,
+          ReadinessVerdict.rest);
+    });
+
+    test('the lighter session: a set fewer (not under 2), one more in reserve',
+        () {
+      final out = lighterSession([
+        RoutineExercise(name: 'a', sets: 4, reps: '8', targetRir: 2),
+        RoutineExercise(name: 'b', sets: 2, reps: '8', targetRir: 4),
+        RoutineExercise(name: 'c', sets: 3, reps: '8'),
+      ]);
+      expect(out.map((e) => e.sets), [3, 2, 2]);
+      expect(out.map((e) => e.targetRir), [3, 4, 3]);
+    });
+
+    test('pain in the shoulder takes out what loads it', () {
+      final shoulder = kPainRegions.firstWhere((r) => r.id == 'shoulder');
+      expect(loadsRegion('Barbell Overhead Press', shoulder), isTrue);
+      expect(loadsRegion('Leg Extension', shoulder), isFalse);
     });
   });
 }

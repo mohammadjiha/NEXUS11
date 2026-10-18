@@ -412,10 +412,18 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
           // «إصابة ثانية» + the movement that hurts: the plan already runs
           // without those movements; the coach's look is asked in parallel.
           Text(
-            L.t(
-              'An injury the app doesn\'t know. Their plan is running without: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.en].join(', ')}. Talk to them and check it fits; if it needs more, adjust their plan.',
-              'إصابة التطبيق ما بيعرفها. خطته شغّالة بدون: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.ar].join('، ')}. احكي معه وتأكد إنها مناسبة؛ وإذا بدها أكثر عدّل خطته.',
-            ),
+            [
+              if (hs.answers['meds'] ?? false)
+                L.t(
+                  'They take regular medication (heart, blood pressure or diabetes). Their plan is running; ask about it and adjust if needed.',
+                  'بياخد دوا دائم (قلب أو ضغط أو سكري). خطته شغّالة؛ اسأله عنه وعدّل إذا لزم.',
+                ),
+              if (hs.painMovementsNow.isNotEmpty)
+                L.t(
+                  'An injury the app doesn\'t know. Their plan is running without: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.en].join(', ')}. Talk to them and check it fits; if it needs more, adjust their plan.',
+                  'إصابة التطبيق ما بيعرفها. خطته شغّالة بدون: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.ar].join('، ')}. احكي معه وتأكد إنها مناسبة؛ وإذا بدها أكثر عدّل خطته.',
+                ),
+            ].join('\n\n'),
             style: Ax.caption.copyWith(height: 1.5),
           ),
           SizedBox(height: 1.2.h),

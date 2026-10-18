@@ -33,6 +33,7 @@ import '../../providers/workout_history_provider.dart';
 import '../../services/ai_training_text.dart' show whyFallback;
 import '../../services/exercise_alternatives.dart';
 import '../../services/intro_week.dart';
+import '../../services/readiness.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/ai_text_sheet.dart';
@@ -42,6 +43,7 @@ import '../widgets/not_for_me_sheet.dart';
 import '../widgets/plan_suggestions_panel.dart'
     show muscleLabel, muscleReliefProvider, relievedSets;
 import '../widgets/plate_calculator_sheet.dart';
+import '../widgets/quick_check_sheets.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -77,6 +79,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// Exercises (by index) whose muscle is on an approved lighter week —
   /// they start with about a third fewer sets (muscleReliefProvider).
   final Set<int> _relieved = {};
+
+  /// «جاهز اليوم؟» said tired and the player took the lighter session:
+  /// one set fewer, one more in reserve (already in [_exercises]) and no
+  /// weight increase today (_prefillFromHistory).
+  bool _lightToday = false;
 
   bool _isResting = false;
   int _restSeconds = 90;
@@ -158,6 +165,116 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     for (int i = 0; i < _exercises.length; i++) {
       _exerciseSets[i] = _newSets(_exercises[i]);
     }
+
+    if (!widget.isViewOnly) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askReadiness());
+    }
+  }
+
+  /// «جاهز اليوم؟» (readiness.dart) — before the first set, once per workout
+  /// a day (a session reopened the same day isn't asked again), skippable.
+  /// Tired → the lighter session, or rest today. Pain → today's movements
+  /// that load the sore area are out, the own plan rests it for two weeks,
+  /// and the coach is told.
+  Future<void> _askReadiness() async {
+    if (!mounted) return;
+    final last = ref.read(splitSetupDataProvider).value?.lastReadiness ??
+        const <String, dynamic>{};
+    final at = DateTime.tryParse('${last['at'] ?? ''}');
+    if (at != null &&
+        last['routine'] == widget.routine.id &&
+        DateUtils.isSameDay(at, DateTime.now())) {
+      return;
+    }
+    final out = await askReadiness(context, coachPlan: _isCoachSession);
+    if (out == null || !mounted) return;
+    final r = out.readiness;
+    ref.read(splitSetupDataProvider.notifier).saveReadiness({
+      ...r.toJson(),
+      'routine': widget.routine.id,
+      'choice': out.choice.name,
+    });
+    if (r.pain) unawaited(_painBeforeSession(r.painRegion));
+    if (out.choice == ReadinessChoice.rest) {
+      context.pop();
+      return;
+    }
+    var exercises = _exercises;
+    final region = r.pain
+        ? kPainRegions.where((x) => x.id == r.painRegion).firstOrNull
+        : null;
+    if (region != null) {
+      final kept = [
+        for (final e in exercises)
+          if (!loadsRegion(e.name, region)) e,
+      ];
+      // Never an empty session: with nothing left, the coach decides.
+      if (kept.isNotEmpty) exercises = kept;
+    }
+    if (out.choice == ReadinessChoice.lighter) {
+      exercises = lighterSession(exercises);
+      _lightToday = true;
+    }
+    if (identical(exercises, _exercises)) return;
+    _restartWith(exercises);
+  }
+
+  /// Replaces this session's exercises before any set is done (the
+  /// readiness answer): fresh sets, the lighter-week relief kept by name,
+  /// and the weights pre-filled again.
+  void _restartWith(List<RoutineExercise> exercises) {
+    final relieved = {for (final i in _relieved) _exercises[i].name};
+    for (final sets in _exerciseSets.values) {
+      for (final s in sets) {
+        (s['repsCtrl'] as TextEditingController).dispose();
+        (s['kgCtrl'] as TextEditingController).dispose();
+      }
+    }
+    setState(() {
+      _exercises = List.of(exercises);
+      _currentExerciseIndex = 0;
+      _relieved
+        ..clear()
+        ..addAll([
+          for (int i = 0; i < _exercises.length; i++)
+            if (relieved.contains(_exercises[i].name)) i,
+        ]);
+      _restDurations = {for (int i = 0; i < _exercises.length; i++) i: 90};
+      _exerciseSets = {
+        for (int i = 0; i < _exercises.length; i++) i: _newSets(_exercises[i]),
+      };
+      final history = ref.read(exerciseHistoryProvider).value;
+      if (history != null) {
+        for (int i = 0; i < _exercises.length; i++) {
+          _prefillFromHistory(i, history);
+        }
+      }
+    });
+  }
+
+  /// Pain reported before the session: the sore area rests in the own plan
+  /// for two weeks, and the coach hears of it. Best-effort.
+  Future<void> _painBeforeSession(String regionId) async {
+    // Everything read now: the player may already be leaving (rest today).
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final uid = me?.uid ?? ref.read(authStateProvider).asData?.value?.uid;
+    final prefs = ref.read(exercisePrefsRepositoryProvider);
+    final coachSession = _isCoachSession;
+    final routineName = widget.routine.routineName;
+    if (uid == null) return;
+    if (!coachSession && regionId.isNotEmpty) {
+      try {
+        await prefs.avoidRegion(uid, regionId);
+      } catch (_) {}
+    }
+    final where = regionId.isEmpty ? '' : ' بـ${painRegionLabelAr(regionId)}';
+    await tellCoach(
+      me,
+      title: '🩹 وجع قبل التمرين',
+      body: coachSession
+          ? 'قال قبل «$routineName» إنو عنده وجع$where — الحركات اللي بتضغط عليه طلعت من حصة اليوم. راجع خطته.'
+          : 'قال قبل تمرينه إنو عنده وجع$where — خطته بتريّح هالمنطقة أسبوعين. راجعه إذا لازم.',
+    );
   }
 
   List<Map<String, dynamic>> _newSets(RoutineExercise ex) {
@@ -500,23 +617,31 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             step: step,
           )
         : null;
-    final suggestedWeight = firstTime
+    // The lighter session (readiness check): never more than last time.
+    final light = _lightToday && !firstTime && lastWeight > 0;
+    final planned = firstTime
         ? (intro ? introStartWeight(ex.weight, equipment, step) : ex.weight)
         : condition ??
             calibrated ??
             (reached ? lastWeight + step : lastWeight);
+    final suggestedWeight =
+        light && planned > lastWeight ? lastWeight : planned;
     // Reps to aim for: after a weight change, the bottom of the range; at
     // the same weight, one more than last time (up to the top).
     final bottom = _repsBottom(ex.reps);
     final top = _repsTop(ex.reps);
-    final weightMoved = condition != null
+    final weightMoved = light
+        ? suggestedWeight != lastWeight
+        : condition != null
         ? condition != lastWeight
         : calibrated != null
             ? calibrated != lastWeight
             : reached;
     final targetReps = lastReps <= 0
         ? 0
-        : weightMoved
+        : light && !weightMoved
+            ? lastReps
+            : weightMoved
             ? (bottom ?? lastReps)
             : (top == null
                 ? lastReps

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -23,6 +25,7 @@ import '../../providers/plan_questionnaire_provider.dart';
 import 'cycle_review_sheet.dart';
 import 'plan_questionnaire_widgets.dart';
 import 'plan_suggestions_panel.dart' show muscleReliefProvider;
+import 'quick_check_sheets.dart';
 import 'training_profile_form.dart';
 
 /// The three training check-ins on the workout home, in the order they
@@ -123,6 +126,20 @@ class TrainingCheckCards extends ConsumerWidget {
     final sick = ownPlan && st.sickOn(now);
     final travel = ownPlan && st.travelOn(now);
     final ramadan = ownPlan && st.ramadanOn(now);
+    // «رجعت بعد انقطاع؟» — a week or more since the last session, and not
+    // yet answered for this break (the answers carry its first day).
+    final times = ownPlan
+        ? sessionTimes(ref.watch(workoutHistoryProvider))
+        : const <DateTime>[];
+    final lastDay = times.isEmpty ? null : DateUtils.dateOnly(times.first);
+    final idle =
+        lastDay == null ? 0 : DateUtils.dateOnly(now).difference(lastDay).inDays;
+    final askBack = ownPlan &&
+        !sick &&
+        lastDay != null &&
+        idle >= kToldBreakDays &&
+        !(st.comebackFrom != null &&
+            DateUtils.isSameDay(st.comebackFrom, lastDay));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,7 +156,19 @@ class TrainingCheckCards extends ConsumerWidget {
             action: L.t("I'm better", 'طبت'),
             onTap: notifier.endSick,
           ),
-        if (comeback != null && !sick)
+        if (askBack)
+          _CheckCard(
+            icon: Icons.waving_hand_rounded,
+            tone: _Tone.blue,
+            title: L.t('Back after a break?', 'راجع بعد انقطاع؟'),
+            body: L.t(
+              '$idle days since your last workout. Two quick questions and the way back fits how you are — lighter at first, or your coach takes a look.',
+              'صرلك $idle يوم بدون تمرين. سؤالين سريعين وبنرتّبلك الرجعة على قدّك — أخف بالأول، أو مدربك بيراجعها.',
+            ),
+            action: L.t('Answer two questions', 'جاوب سؤالين'),
+            onTap: () => _answerComeback(context, ref, lastDay, idle),
+          ),
+        if (comeback != null && !sick && !askBack)
           _CheckCard(
             icon: comeback.fromSick
                 ? Icons.healing_rounded
@@ -335,10 +364,11 @@ class TrainingCheckCards extends ConsumerWidget {
           _CheckCard(
             icon: Icons.health_and_safety_rounded,
             tone: _Tone.warn,
-            title: L.t('Your coach looks first', 'مدربك بيراجع أول'),
+            title: L.t('Your plan is a draft — waiting for your coach',
+                'خطتك مسودة — بانتظار مدربك'),
             body: L.t(
-              'You answered "yes" to: ${_holdWhy(health)}. That is a medical question, so your automatic plan waits for your coach — they have been notified. If you answered by mistake, change your answer.',
-              'جاوبت «نعم» على: ${_holdWhy(health)}. هاد سؤال طبي، فخطتك التلقائية بتستنى مدربك يراجع — ووصله تنبيه. إذا جاوبت غلط، غيّر جوابك.',
+              'You answered "yes" to: ${_holdWhy(health)}. That needs a person to look first, so your plan stays a draft until your coach reviews it — they have been notified. You can see it; it starts once they approve. If you answered by mistake, change your answer.',
+              'جاوبت «نعم» على: ${_holdWhy(health)}. هاد بدّه حدا يراجعه أول، فخطتك بتضل مسودة لحد ما يراجعها مدربك — ووصله تنبيه. بتقدر تشوفها، وبتبلّش أول ما يعتمدها. إذا جاوبت غلط، غيّر جوابك.',
             ),
             action: L.t('Change my answers', 'غيّر جوابي'),
             onTap: () => _openProfile(context),
@@ -487,8 +517,8 @@ bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
   AppSnackbar.show(
     context,
     L.t(
-      'Your automatic plan waits for your coach: you answered "yes" to ${_holdWhy(health)}.',
-      'خطتك التلقائية بتستنى مدربك: جاوبت «نعم» على ${_holdWhy(health)}.',
+      'Your plan is a draft until your coach reviews it: you answered "yes" to ${_holdWhy(health)}.',
+      'خطتك مسودة لحد ما يراجعها مدربك: جاوبت «نعم» على ${_holdWhy(health)}.',
     ),
     type: SnackType.warning,
     duration: const Duration(seconds: 4),
@@ -501,7 +531,9 @@ bool autoPlanMayStart(BuildContext context, WidgetRef ref) {
 String _holdWhy(HealthScreen? h) {
   if (h == null) return L.t('the health check', 'الفحص الصحي');
   final parts = [
+    // Only what makes it a draft: regular medication doesn't.
     for (final q in h.medicalYes)
+      if (HealthScreen.draftQuestions.contains(q))
       switch (q) {
         'heart' => L.t('heart or blood pressure', 'القلب أو الضغط'),
         'symptoms' => L.t('chest pain or dizziness', 'ألم بالصدر أو دوخة'),
@@ -517,6 +549,60 @@ String _holdWhy(HealthScreen? h) {
 }
 
 enum _Tone { orange, blue, warn }
+
+/// «راجع بعد انقطاع»: the two questions, then what follows — the way back
+/// (comebackOf: lighter from a week's break, a notch lighter again when
+/// tired), a sore area rested two weeks, and the coach told when something
+/// hurts or the break was an injury.
+Future<void> _answerComeback(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime lastDay,
+  int days,
+) async {
+  final a = await askComeback(context, days: days);
+  if (a == null || !context.mounted) return;
+  final me = ref.read(currentUserModelProvider).asData?.value;
+  final uid = me?.uid ?? ref.read(authStateProvider).asData?.value?.uid;
+  ref.read(splitSetupDataProvider.notifier).answerComeback(
+        from: lastDay,
+        reason: a.reason,
+        tired: a.tired,
+        pain: a.pain,
+        region: a.region,
+      );
+  if (a.pain && a.region.isNotEmpty && uid != null) {
+    unawaited(ref
+        .read(exercisePrefsRepositoryProvider)
+        .avoidRegion(uid, a.region)
+        .catchError((Object _) {}));
+  }
+  if (a.coachReview) {
+    final where =
+        a.region.isEmpty ? '' : ' بـ${painRegionLabelAr(a.region)}';
+    unawaited(tellCoach(
+      me,
+      title: '👋 رجع بعد انقطاع',
+      body: a.pain
+          ? 'رجع بعد $days يوم${a.reason == 'injury' ? ' (إصابة)' : ''} ولسا عنده وجع$where. رجعته بتبلّش أخف${a.region.isEmpty ? '' : ' وهالمنطقة مرتاحة أسبوعين'} — راجع خطته.'
+          : 'رجع بعد $days يوم انقطاع بسبب إصابة. رجعته بتبلّش أخف — راجع خطته.',
+    ));
+  }
+  if (!context.mounted) return;
+  AppSnackbar.success(
+    context,
+    a.coachReview
+        ? L.t('Your way back starts lighter, and your coach will look at it.',
+            'رجعتك بتبلّش أخف، ومدربك وصله خبر يراجعها.')
+        : L.t('Welcome back — the first two weeks are lighter.',
+            'أهلاً برجعتك — أول أسبوعين أخف.'),
+  );
+  // A break for an injury: the health check is where its movements are
+  // kept out of the plan.
+  if (a.reason == 'injury') {
+    await openPlanQuestionnaire(context, mode: QuestionnaireMode.review);
+  }
+}
 
 class _CheckCard extends StatelessWidget {
   const _CheckCard({

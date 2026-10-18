@@ -465,6 +465,24 @@ class UserModel {
   static bool _healthNeedsReview(Map<String, dynamic> map) {
     final hs = map['healthScreen'];
     if (hs is! Map || hs['flagged'] != true) return false;
+    // `flagged` was written by the rules of its day: regular medication used
+    // to make the plan a draft and no longer does (HealthScreen.draftQuestions).
+    // Read the answers again so an old flag doesn't keep saying "on hold".
+    final a = hs['answers'];
+    if (a is Map) {
+      bool yes(String k) => a[k] == true;
+      final areas = hs['injuryAreas'];
+      final moves = hs['painMovements'];
+      final list = areas is List ? areas : const [];
+      final draft = yes('heart') ||
+          yes('symptoms') ||
+          yes('other') ||
+          (yes('injury') &&
+              (list.isEmpty ||
+                  (list.contains('other') &&
+                      !(moves is List && moves.isNotEmpty))));
+      if (!draft) return false;
+    }
     final hc = map['healthClearance'];
     final cleared = hc is Map ? _parseDate(hc['at']) : null;
     if (cleared == null) return true;

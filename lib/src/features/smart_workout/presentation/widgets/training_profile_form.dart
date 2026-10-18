@@ -637,7 +637,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     // coach.
     final other = injury && areas.contains(kInjuryOtherArea);
     final needMove = other && moves.isEmpty;
-    final look = other && moves.isNotEmpty && !holds;
+    final look = !holds &&
+        ((answers['meds'] ?? false) || (other && moves.isNotEmpty));
     final picked = [
       for (final a in areas) ?injuryById(a),
     ];
@@ -667,8 +668,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     return _section(
       L.t('Before we build your plan', 'قبل ما نبني خطتك'),
       L.t(
-        'A quick health check. The app doesn\'t diagnose anything — an injury shapes your plan around it, and a medical "yes" means your coach looks first.',
-        'فحص صحي سريع. التطبيق ما بيشخّص شي — الإصابة بتنبني خطتك حواليها، وأي «نعم» طبية مدربك بيراجعها أول.',
+        'A quick health check. The app doesn\'t diagnose anything — an injury shapes your plan around it, and a "yes" on the heart, chest pain or another condition keeps your plan a draft until your coach reviews it.',
+        'فحص صحي سريع. التطبيق ما بيشخّص شي — الإصابة بتنبني خطتك حواليها، و«نعم» للقلب أو ألم الصدر أو حالة صحية ثانية بتخلّي خطتك مسودة لحد ما يراجعها مدربك.',
       ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -803,8 +804,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                             )
                           : look
                               ? L.t(
-                                  "Your plan carries on without the movements you picked, and your coach is asked to review it now. The app doesn't diagnose — if it keeps hurting, see a specialist.",
-                                  'خطتك بتكمّل بدون الحركات اللي اخترتها، ومدربك بيوصله طلب يراجعها هلّق. التطبيق ما بيشخّص — إذا ضل الوجع راجع مختص.',
+                                  "Your plan works right away${other ? ', without the movements you picked' : ''}, and your coach is asked to review it now. The app doesn't diagnose — if something hurts or worries you, see a specialist.",
+                                  'خطتك بتشتغل هلّق${other ? ' بدون الحركات اللي اخترتها' : ''}، ومدربك بيوصله طلب يراجعها. التطبيق ما بيشخّص — إذا في شي بيوجعك أو مقلقك راجع مختص.',
                                 )
                               : L.t(
                               'Your plan works around it: the movements that load it are out, the muscles around it train lighter on steadier machines, and a gentle rehab exercise opens those sessions. When it has healed, they come back gradually. Your coach is told too.${_tips(picked)}',
