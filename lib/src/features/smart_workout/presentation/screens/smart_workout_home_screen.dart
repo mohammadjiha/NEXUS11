@@ -22,6 +22,7 @@ import '../../providers/week_pool_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
+import '../widgets/intro_week_card.dart';
 import '../widgets/plan_block_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
@@ -161,6 +162,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Health hold, training profile to finish, weekly check-in.
                   const TrainingCheckCards(),
+
+                  // A brand-new player's first week: easy weights, reps and
+                  // reps-left logged, weights from real performance after.
+                  const IntroWeekCard(),
 
                   // Own plan: where they are in the 5-week block (the lighter
                   // week included), and a level-up offer when it's earned.

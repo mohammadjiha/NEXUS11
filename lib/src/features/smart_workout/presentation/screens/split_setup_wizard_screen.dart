@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -6,13 +8,21 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../models/routine_model.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/body_data.dart';
+import '../../models/injury_catalog.dart';
+import '../../models/routine_model.dart';
+import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
+import '../../providers/intro_week_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
+import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/exercise_alternatives.dart';
+import '../../services/plan_explainer.dart';
 import '../../services/workout_plan_engine.dart';
+import '../widgets/exercise_swap_sheet.dart';
+import '../widgets/not_for_me_sheet.dart';
 import '../widgets/training_profile_form.dart';
 
 class SplitSetupWizardScreen extends ConsumerStatefulWidget {
@@ -27,6 +37,9 @@ class _SplitSetupWizardScreenState
     extends ConsumerState<SplitSetupWizardScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+
+  /// The day opened in the plan preview (its routine id), if any.
+  String? _openDay;
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -2051,22 +2064,19 @@ class _SplitSetupWizardScreenState
                 SizedBox(height: 1.5.h),
                 ...generatedPlan.map((workoutDay) {
                   if (!workoutDay.isRest) {
-                    // FIX: calculate estimated time from actual routine sets
-                    String estTime = '~45 min';
-                    if (workoutDay.assignedRoutineId != null) {
-                      try {
-                        final routine = routines.firstWhere(
-                          (r) => r.id == workoutDay.assignedRoutineId,
-                        );
-                        final totalSets = routine.exercises.fold<int>(
-                          0,
-                          (sum, ex) => sum + ex.sets,
-                        );
-                        final minutes = totalSets * 3;
-                        estTime = '~$minutes min';
-                      } catch (_) {}
+                    RoutineModel? routine;
+                    for (final r in routines) {
+                      if (r.id == workoutDay.assignedRoutineId) routine = r;
                     }
-                    return _buildWeekBreakdownRow(
+                    // Sets × (work + rest), not a flat 3 min a set — the
+                    // same arithmetic the engine sizes a session with.
+                    final estTime = routine == null
+                        ? ''
+                        : _isAr
+                            ? '~${routineMinutes(routine)} د'
+                            : '~${routineMinutes(routine)} min';
+                    final open = routine != null && _openDay == routine.id;
+                    final row = _buildWeekBreakdownRow(
                       _dayName(workoutDay.dayName),
                       _workoutTitle(workoutDay.title),
                       workoutDay.categories.map(_categoryLabel).join(' · '),
@@ -2078,6 +2088,30 @@ class _SplitSetupWizardScreenState
                       _getCategoryTextColor(
                         workoutDay.categories.firstOrNull ?? '',
                       ),
+                    );
+                    if (routine == null) return row;
+                    final r = routine;
+                    // Tap a day to see its exercises, and swap any of them
+                    // before the plan starts.
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        InkWell(
+                          onTap: () => setState(
+                              () => _openDay = open ? null : r.id),
+                          child: Row(children: [
+                            Expanded(child: row),
+                            Icon(
+                              open
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              color: Colors.white.withValues(alpha: 0.6),
+                              size: 20.sp,
+                            ),
+                          ]),
+                        ),
+                        if (open) _previewDayExercises(r),
+                      ],
                     );
                   } else {
                     return _buildWeekBreakdownRow(
@@ -2096,11 +2130,10 @@ class _SplitSetupWizardScreenState
             ),
           ),
           SizedBox(height: 2.h),
-          _buildAIInsight(
-            'Your split is optimized for ',
-            'fat loss',
-            '. I\'ll auto-adjust weights weekly based on your performance and recovery score. You can edit any day anytime.',
-          ),
+          // «ليش هيك؟» — from this plan's own facts. It used to be one English
+          // sentence for every player: "optimized for fat loss", whatever
+          // their goal.
+          _buildPlanWhy(routines),
           SizedBox(height: 2.h),
           _buildSessionTimeCard(),
           SizedBox(height: 2.h),
@@ -2511,6 +2544,228 @@ class _SplitSetupWizardScreenState
                 color: Colors.white.withValues(alpha: 0.4),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Plan preview: a day's exercises, «ما بناسبني», «ليش هيك؟» ──────────────
+
+  /// The exercises of an opened day, each with «ما بناسبني».
+  Widget _previewDayExercises(RoutineModel r) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 13.w, bottom: 1.4.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final e in r.exercises)
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.6.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.shownName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          '\u2066${e.sets} × ${e.reps}\u2069',
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            color: Colors.white.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _previewSwap(r, e),
+                    child: Text(
+                      L.t('Not for me', 'ما بناسبني'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.orange,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// «ما بناسبني» before the plan starts: the reason, a fitting alternative,
+  /// and the swap saved into the plan — the same as "for good" from inside a
+  /// workout (there is no "just today" here).
+  Future<void> _previewSwap(RoutineModel r, RoutineExercise old) async {
+    final choice = await askNotForMe(
+      context,
+      exerciseLabel: old.shownName,
+      allowToday: false,
+    );
+    if (choice == null || !mounted) return;
+    final picked =
+        await ExerciseSwapSheet.show(context, old.name, reason: choice.reason);
+    if (picked == null || !mounted || picked.name == old.name) return;
+    final list = [...r.exercises];
+    final at = list.indexWhere((e) => e.name == old.name);
+    if (at < 0) return;
+    list[at] = RoutineExercise(
+      name: picked.name,
+      sets: old.sets,
+      reps: old.reps,
+      weight: 0,
+      restTime: old.restTime,
+      note: old.note,
+      muscleGroup: picked.targetMuscleGroup,
+    );
+    ref
+        .read(msRoutinesProvider.notifier)
+        .updateRoutine(r.id, r.copyWith(exercises: list));
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    final uid = me?.uid ?? ref.read(authStateProvider).asData?.value?.uid;
+    if (uid != null) {
+      unawaited(rememberNotForMe(ref, uid, old.name, choice)
+          .catchError((Object _) {}));
+      final gymId = me?.gymId ?? '';
+      if (choice.reason == NotForMe.missing && gymId.isNotEmpty) {
+        unawaited(ref
+            .read(gymMissingRepositoryProvider)
+            .vote(gymId, uid, old.name)
+            .catchError((Object _) {}));
+      }
+    }
+    if (mounted) {
+      AppSnackbar.success(
+        context,
+        L.t('Swapped — it won\'t come back in your plan',
+            'تبدّل، وما رح يرجع بخطتك ✅'),
+      );
+    }
+  }
+
+  /// «ليش هيك؟» — a few lines on why this plan looks the way it does
+  /// (plan_explainer.dart), from the same inputs the engine used.
+  Widget _buildPlanWhy(List<RoutineModel> routines) {
+    final setup = ref.watch(splitSetupDataProvider).value ?? SplitSetupData();
+    final profile = ref.watch(trainingProfileProvider);
+    final plan = ref.watch(generatedPlanProvider);
+    final health = ref.watch(healthScreenProvider).asData?.value;
+    final prefs =
+        ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
+    final now = DateTime.now();
+    final ids = {
+      for (final d in plan)
+        if (!d.isRest && d.assignedRoutineId != null) d.assignedRoutineId!,
+    };
+    final days = [for (final r in routines) if (ids.contains(r.id)) r];
+    final exs = [for (final r in days) ...r.exercises];
+    final split = resolvedSplit(setup.splitType, setup.daysPerWeek);
+    final lines = planReasons(PlanFacts(
+      days: setup.daysPerWeek,
+      split: split,
+      goal: profile.normalizedGoal,
+      level: WorkoutPlanEngine.normalizeLevel(setup.experienceLevel),
+      weeklyHits: setup.splitType == 'custom'
+          ? const {}
+          : WorkoutPlanEngine.weeklyHitsForSplit(setup.daysPerWeek, split),
+      sessionMinutes: setup.sessionMinutesOn(now),
+      exercisesPerDay: days.isEmpty ? 0 : (exs.length / days.length).round(),
+      reps: mostCommon(exs.map((e) => e.reps)) ?? '',
+      restSeconds: mostCommon(exs.map((e) => e.restTime)) ?? 0,
+      place: setup.placeOn(now),
+      homeEquipment: setup.kitOn(now),
+      injuries: [
+        for (final id in health?.knownInjuryAreas ?? const <String>[])
+          if (injuryById(id) case final t?) _isAr ? t.ar : t.en,
+      ],
+      painMovements: [
+        for (final m in health?.painMovementsNow ?? const <String>[])
+          if (painMovementById(m) case final pm?) _isAr ? pm.ar : pm.en,
+      ],
+      focusMuscles: [for (final m in setup.focusMuscles) _categoryLabel(m)],
+      lowRecovery: profile.lowRecovery,
+      excludedCount: prefs.excluded.length,
+      introWeek: ref.watch(introWeekProvider).active,
+    ));
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4.8.w),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Ax.orange.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(4.5.w),
+        border: Border.all(color: Ax.orange.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.lightbulb_outline_rounded,
+                color: Ax.orangeText, size: 18.sp),
+            SizedBox(width: 2.w),
+            Text(
+              L.t('Why this plan?', 'ليش هيك؟'),
+              style: TextStyle(
+                fontSize: 15.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+          ]),
+          SizedBox(height: 1.h),
+          for (final l in lines)
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.8.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 0.9.h),
+                    child: Container(
+                      width: 1.4.w,
+                      height: 1.4.w,
+                      decoration: const BoxDecoration(
+                        color: Ax.orange,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 2.4.w),
+                  Expanded(
+                    child: Text(
+                      l,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: Ax.inkSoft,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Text(
+            L.t('Tap a day to see its exercises and swap any you don\'t want.',
+                'اضغط على أي يوم لتشوف تمارينه وتبدّل اللي ما بناسبك.'),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Ax.orangeText,
+            ),
+          ),
         ],
       ),
     );

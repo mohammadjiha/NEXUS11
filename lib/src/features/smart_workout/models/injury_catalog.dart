@@ -388,3 +388,111 @@ String injuryAvoidedText(InjuryType t, {required bool ar}) {
   ];
   return parts.join(ar ? ' — ' : ' — ');
 }
+
+// ── «أي حركة بتوجعك؟» ─────────────────────────────────────────────────────────
+//
+// The follow-up to "a current injury?": which MOVEMENT hurts. Asked for any
+// injury (it narrows what is kept out to what the player feels) and needed
+// for «إصابة ثانية» — an injury the list above does not know. With a
+// movement the app can still train around it: the plan carries on without
+// those movements and the coach reviews it at the same time, instead of the
+// whole plan waiting for the coach (HealthScreen.holds / needsLook).
+//
+// [patterns] are WorkoutPlanEngine.movementPatternOf keys; [tokens] are name
+// words for the lifts no pattern covers ("a+b" needs both words), matched
+// like the injuries' own tokens.
+class PainMovement {
+  const PainMovement({
+    required this.id,
+    required this.ar,
+    required this.en,
+    required this.patterns,
+    this.tokens = const [],
+  });
+  final String id;
+  final String ar;
+  final String en;
+  final Set<String> patterns;
+  final List<String> tokens;
+}
+
+const List<PainMovement> kPainMovements = [
+  PainMovement(
+    id: 'overhead',
+    ar: 'رفع اليدين فوق الراس',
+    en: 'Lifting overhead',
+    patterns: {'overhead_press', 'front_raise', 'lateral_raise',
+      'tri_overhead', 'upright_row'},
+    tokens: ['overhead', 'snatch', 'jerk', 'handstand'],
+  ),
+  PainMovement(
+    id: 'press',
+    ar: 'الدفع من الصدر',
+    en: 'Pressing from the chest',
+    patterns: {'flat_press', 'incline_press', 'decline_press', 'dip', 'fly',
+      'close_grip_press'},
+    tokens: ['push up', 'push-up', 'pushup'],
+  ),
+  PainMovement(
+    id: 'pull',
+    ar: 'السحب',
+    en: 'Pulling',
+    patterns: {'row', 'vertical_pull', 'pullover', 'straight_arm', 'rear_delt'},
+    tokens: ['pull up', 'pull-up', 'chin up', 'chin-up'],
+  ),
+  PainMovement(
+    id: 'squat',
+    ar: 'ثني الركبة (القرفصاء والطعنات)',
+    en: 'Bending the knee (squats, lunges)',
+    patterns: {'squat', 'lunge', 'leg_extension'},
+    tokens: ['step up', 'step-up', 'jump', 'pistol', 'sissy'],
+  ),
+  PainMovement(
+    id: 'hinge',
+    ar: 'الانحناء للأمام والرفع عن الأرض',
+    en: 'Bending forward, lifting from the floor',
+    patterns: {'hinge'},
+    tokens: ['bent over', 'good morning', 'swing', 'clean'],
+  ),
+  PainMovement(
+    id: 'trunk',
+    ar: 'ثني الجذع (البطن)',
+    en: 'Curling the trunk (sit-ups)',
+    patterns: {'ab_flexion', 'ab_raise'},
+    tokens: ['sit up', 'sit-up', 'v up', 'v-up'],
+  ),
+  PainMovement(
+    id: 'twist',
+    ar: 'لفّ الجذع',
+    en: 'Twisting',
+    patterns: {'ab_rotation'},
+    tokens: ['twist', 'woodchop', 'wood chop', 'rotation'],
+  ),
+  PainMovement(
+    id: 'grip',
+    ar: 'القبض وثني الرسغ',
+    en: 'Gripping, bending the wrist',
+    patterns: {'wrist', 'carry', 'curl_reverse'},
+    tokens: ['farmer', 'dead hang'],
+  ),
+];
+
+PainMovement? painMovementById(String id) {
+  for (final m in kPainMovements) {
+    if (m.id == id) return m;
+  }
+  return null;
+}
+
+/// What sore movements keep out of the plan.
+InjuryPlan painMovementsPlan(Iterable<String> ids) {
+  final patterns = <String>{};
+  final tokens = <String>{};
+  for (final id in ids) {
+    final m = painMovementById(id);
+    if (m == null) continue;
+    patterns.addAll(m.patterns);
+    tokens.addAll(m.tokens);
+  }
+  return InjuryPlan(patterns: patterns, tokens: tokens);
+}

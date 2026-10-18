@@ -174,6 +174,11 @@ class UserModel {
   /// health_screen_provider.dart). Read-only here, not in toMap.
   final bool healthNeedsReview;
 
+  /// An injury the app is training around on the player's word alone
+  /// («إصابة ثانية» + the movement that hurts): the plan runs, and the coach
+  /// is asked to look (HealthScreen.needsLook).
+  final bool healthLookWanted;
+
   /// Injury areas from the health check (kPainRegions ids), while the
   /// injury answer is "yes" — the automatic plan trains around them; the
   /// coach sees them. Read-only here, not in toMap.
@@ -265,6 +270,7 @@ class UserModel {
     this.pendingPlanSuggestions = 0,
     this.lastPainFlagAt,
     this.healthNeedsReview = false,
+    this.healthLookWanted = false,
     this.healthInjuryAreas = const [],
     this.exerciseReviewer = false,
   });
@@ -425,6 +431,7 @@ class UserModel {
             (map['pendingPlanSuggestions'] as num?)?.toInt() ?? 0,
         lastPainFlagAt: _parseDate(map['lastPainFlagAt']),
         healthNeedsReview: _healthNeedsReview(map),
+        healthLookWanted: _healthLookWanted(map),
         healthInjuryAreas: _healthInjuryAreas(map),
         exerciseReviewer: map['exerciseReviewer'] == true,
       );
@@ -443,6 +450,16 @@ class UserModel {
     if (answers is! Map || answers['injury'] != true) return const [];
     final areas = hs['injuryAreas'];
     return areas is List ? areas.whereType<String>().toList() : const [];
+  }
+
+  static bool _healthLookWanted(Map<String, dynamic> map) {
+    final hs = map['healthScreen'];
+    if (hs is! Map || hs['reviewWanted'] != true) return false;
+    final hc = map['healthClearance'];
+    final cleared = hc is Map ? _parseDate(hc['at']) : null;
+    if (cleared == null) return true;
+    final answered = _parseDate(hs['at']);
+    return answered != null && cleared.isBefore(answered);
   }
 
   static bool _healthNeedsReview(Map<String, dynamic> map) {
@@ -617,6 +634,7 @@ class UserModel {
       pendingPlanSuggestions: pendingPlanSuggestions,
       lastPainFlagAt: lastPainFlagAt,
       healthNeedsReview: healthNeedsReview,
+      healthLookWanted: healthLookWanted,
       healthInjuryAreas: healthInjuryAreas,
       exerciseReviewer: exerciseReviewer,
     );

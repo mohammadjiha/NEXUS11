@@ -35,6 +35,10 @@ class ExcludedExercisesSheet extends ConsumerWidget {
             : L.t('Pain · ${r.en}', 'ألم · ${r.ar}');
       case ExcludeReason.missing:
         return L.t('Not at my gym', 'مش موجود بالنادي');
+      case ExcludeReason.hard:
+        return L.t('Too hard', 'صعب عليّ');
+      case ExcludeReason.dislike:
+        return L.t("Didn't like it", 'ما حبيته');
       default:
         return L.t('Removed by you', 'شلته إنت');
     }

@@ -8,7 +8,8 @@ import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/exercise_media_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
-import '../../services/workout_plan_engine.dart';
+import '../../providers/split_setup_provider.dart';
+import '../../services/exercise_alternatives.dart';
 import 'exercise_video_sheet.dart';
 
 /// "Swap this exercise" — picked from inside a running session.
@@ -19,12 +20,24 @@ import 'exercise_video_sheet.dart';
 ///
 /// Returns the chosen library exercise, or null.
 class ExerciseSwapSheet extends ConsumerStatefulWidget {
-  const ExerciseSwapSheet({super.key, required this.currentName});
+  const ExerciseSwapSheet({
+    super.key,
+    required this.currentName,
+    this.reason = NotForMe.today,
+  });
 
   /// The library name of the exercise being replaced.
   final String currentName;
 
-  static Future<ExerciseModel?> show(BuildContext context, String currentName) {
+  /// Why — «ما بناسبني»: decides which alternatives come first (an easier
+  /// one for "too hard", a different movement for "it hurts").
+  final NotForMe reason;
+
+  static Future<ExerciseModel?> show(
+    BuildContext context,
+    String currentName, {
+    NotForMe reason = NotForMe.today,
+  }) {
     return showModalBottomSheet<ExerciseModel>(
       context: context,
       useSafeArea: true,
@@ -33,7 +46,8 @@ class ExerciseSwapSheet extends ConsumerStatefulWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
       ),
-      builder: (_) => ExerciseSwapSheet(currentName: currentName),
+      builder: (_) =>
+          ExerciseSwapSheet(currentName: currentName, reason: reason),
     );
   }
 
@@ -43,37 +57,6 @@ class ExerciseSwapSheet extends ConsumerStatefulWidget {
 
 class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
   String _query = '';
-
-  static const _loadable = {
-    'barbell', 'dumbbell', 'machine', 'cable', 'ez bar', 'trap bar',
-  };
-
-  /// Same muscle; same movement pattern first, then loadable equipment,
-  /// then shorter (usually more standard) names.
-  /// Exercises the player took out of their plan (pain, not at the gym)
-  /// are not offered back as alternatives; search still finds them.
-  List<ExerciseModel> _alternatives(
-      List<ExerciseModel> all, ExerciseModel? current,
-      {Set<String> excluded = const {}}) {
-    final muscle = (current?.targetMuscleGroup ?? '').toLowerCase().trim();
-    if (muscle.isEmpty) return const [];
-    final pattern = WorkoutPlanEngine.movementPatternOf(
-        current?.name ?? widget.currentName);
-    final same = all
-        .where((e) =>
-            e.name != current?.name &&
-            !excluded.contains(e.name.toLowerCase()) &&
-            e.targetMuscleGroup.toLowerCase().trim() == muscle)
-        .toList();
-    int rank(ExerciseModel e) {
-      var r = 0;
-      if (WorkoutPlanEngine.movementPatternOf(e.name) == pattern) r -= 100;
-      if (_loadable.contains(e.equipmentRequired.toLowerCase().trim())) r -= 10;
-      return r + cleanExerciseName(e.name).length ~/ 6;
-    }
-    same.sort((a, b) => rank(a).compareTo(rank(b)));
-    return same.take(20).toList();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +78,21 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
       ]..sort((a, b) => b.$1.compareTo(a.$1));
       list = [for (final r in scored.take(40)) r.$2];
     } else {
-      list = _alternatives(all, current,
-          excluded: ref.watch(exercisePrefsProvider).asData?.value
-                  .excludedNames ??
-              const <String>{});
+      // What the plan keeps away (an injury, a sore area) stays away in a
+      // swap too — see alternativesFor.
+      final profile = ref.watch(trainingProfileProvider);
+      list = current == null
+          ? const []
+          : alternativesFor(
+              all,
+              current,
+              reason: widget.reason,
+              excluded: ref.watch(exercisePrefsProvider).asData?.value
+                      .excludedNames ??
+                  const <String>{},
+              avoidPatterns: profile.avoidPatterns,
+              avoidTokens: profile.avoidTokens,
+            );
     }
 
     return DraggableScrollableSheet(
@@ -160,8 +154,15 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                       ? L.t('Nothing found — try another word',
                           'ما لقينا شي — جرّب كلمة ثانية')
                       : L.t('Results', 'النتائج'))
-                  : L.t('Same muscle — same movement first',
-                      'لنفس العضلة — الحركة الأقرب أول'),
+                  : switch (widget.reason) {
+                      NotForMe.hard => L.t('Same muscle — easier first',
+                          'لنفس العضلة — الأسهل أول'),
+                      NotForMe.pain => L.t(
+                          'Same muscle — a different movement, steadier first',
+                          'لنفس العضلة — حركة ثانية، والأثبت أول'),
+                      _ => L.t('Same muscle — same movement first',
+                          'لنفس العضلة — الحركة الأقرب أول'),
+                    },
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,

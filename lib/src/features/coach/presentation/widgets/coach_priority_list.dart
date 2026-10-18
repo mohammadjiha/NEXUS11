@@ -195,9 +195,21 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
         _red,
       ));
     }
+    // An injury the app doesn't know, trained around on the player's word
+    // (the movement that hurts): the plan runs, but this coach should look.
+    if (!p.healthNeedsReview && p.healthLookWanted) {
+      score += 45;
+      reasons.add(_Reason(
+        _Why.health,
+        L.t('Injury to review — plan running', 'إصابة بحاجة مراجعة — خطته شغّالة'),
+        _amber,
+      ));
+    }
     // An injury the app trains around (no hold): the coach should still
     // know — and adjust their own plan if the player is on it.
-    if (!p.healthNeedsReview && p.healthInjuryAreas.isNotEmpty) {
+    if (!p.healthNeedsReview &&
+        !p.healthLookWanted &&
+        p.healthInjuryAreas.isNotEmpty) {
       final where = [
         for (final id in p.healthInjuryAreas)
           injuryLabel(id, ar: L.isAr),

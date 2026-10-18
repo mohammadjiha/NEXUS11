@@ -35,7 +35,16 @@ class HealthScreen {
     this.injuryAreas = const [],
     this.healedInjuries = const [],
     this.healedAt,
+    this.painMovements = const [],
   });
+
+  /// «أي حركة بتوجعك؟» — kPainMovements ids, asked with the injury.
+  final List<String> painMovements;
+
+  /// The sore movements, while the injury answer stays "yes".
+  List<String> get painMovementsNow => injury
+      ? [for (final m in painMovements) if (painMovementById(m) != null) m]
+      : const [];
 
   /// Question ids, in the order they are asked.
   static const questions = ['heart', 'symptoms', 'injury', 'meds', 'other'];
@@ -93,10 +102,35 @@ class HealthScreen {
   /// the app can't place (no area given — as every answer before areas were
   /// asked — or «مكان ثاني»). An injury in a known area does NOT stop it:
   /// the app leaves that area's movements out and tells the coach.
+  ///
+  /// «إصابة ثانية» with the movement that hurts named does not stop it
+  /// either: the plan carries on without that movement, and the coach
+  /// reviews it at the same time ([lookWanted]). Without a movement, the app
+  /// has nothing to steer by, so it still waits.
   bool get holds =>
       medicalQuestions.any((q) => (answers[q] ?? false)) ||
       (injury &&
-          (injuryAreas.isEmpty || injuryAreas.contains(kInjuryOtherArea)));
+          (injuryAreas.isEmpty ||
+              (injuryAreas.contains(kInjuryOtherArea) &&
+                  painMovementsNow.isEmpty)));
+
+  /// An injury the app is training around on the player's word alone —
+  /// «إصابة ثانية» plus the movement that hurts: the coach should look, but
+  /// the plan does not wait for it.
+  bool get lookWanted =>
+      !holds &&
+      injury &&
+      injuryAreas.contains(kInjuryOtherArea) &&
+      painMovementsNow.isNotEmpty;
+
+  /// [lookWanted] and nobody has looked since the answers were given.
+  bool get needsLook {
+    if (!lookWanted) return false;
+    final c = clearedAt;
+    if (c == null) return true;
+    final a = at;
+    return a != null && c.isBefore(a);
+  }
 
   /// The medical questions answered "yes".
   List<String> get medicalYes => [
@@ -128,13 +162,18 @@ class HealthScreen {
 
   /// What a set of answers stops: written as `flagged` on the document, the
   /// field the coach's lists and the server read.
-  static bool holdsFor(Map<String, bool> answers, List<String> areas) =>
+  static bool holdsFor(
+    Map<String, bool> answers,
+    List<String> areas, {
+    List<String> movements = const [],
+  }) =>
       HealthScreen(
         answers: answers,
         at: null,
         clearedAt: null,
         clearedBy: '',
         injuryAreas: areas,
+        painMovements: movements,
       ).holds;
 
   factory HealthScreen.fromUserDoc(Map<String, dynamic>? d) {
@@ -144,11 +183,14 @@ class HealthScreen {
     final answers = <String, bool>{};
     final areas = <String>[];
     final healed = <String>[];
+    final moves = <String>[];
     DateTime? at;
     DateTime? healedAt;
     if (hs is Map) {
       final rawAreas = hs['injuryAreas'];
       if (rawAreas is List) areas.addAll(rawAreas.whereType<String>());
+      final rawMoves = hs['painMovements'];
+      if (rawMoves is List) moves.addAll(rawMoves.whereType<String>());
       final h = hs['healed'];
       if (h is Map) {
         final ids = h['injuries'];
@@ -180,6 +222,7 @@ class HealthScreen {
       injuryAreas: areas,
       healedInjuries: healed,
       healedAt: healedAt,
+      painMovements: moves,
     );
   }
 }
@@ -188,8 +231,18 @@ class HealthScreen {
 /// the movements kept out, the muscles around it that train lighter, the
 /// rehab exercise that opens their sessions — for as long as the injury
 /// answer stays "yes". Used by the player's plan and the coach's view of it.
-InjuryPlan injuryPlanOf(HealthScreen? h) =>
-    InjuryPlan.of(h?.knownInjuryAreas ?? const <String>[]);
+InjuryPlan injuryPlanOf(HealthScreen? h) {
+  final known = InjuryPlan.of(h?.knownInjuryAreas ?? const <String>[]);
+  final moves = painMovementsPlan(h?.painMovementsNow ?? const <String>[]);
+  if (moves.isEmpty) return known;
+  // The movements that hurt join what the known injuries keep out.
+  return InjuryPlan(
+    patterns: {...known.patterns, ...moves.patterns},
+    tokens: {...known.tokens, ...moves.tokens},
+    cautionMuscles: known.cautionMuscles,
+    rehabNames: known.rehabNames,
+  );
+}
 
 /// The injuries healed in the last two weeks: their movements, back at 70 %.
 InjuryPlan returningPlanOf(HealthScreen? h) =>
@@ -232,21 +285,29 @@ class HealthScreenRepository {
     String uid,
     Map<String, bool> answers, {
     List<String> injuryAreas = const [],
+    List<String> painMovements = const [],
     HealthScreen? previous,
   }) {
     final areas = (answers['injury'] ?? false) ? injuryAreas : const <String>[];
+    final moves =
+        (answers['injury'] ?? false) ? painMovements : const <String>[];
     final after = HealthScreen(
       answers: answers,
       at: null,
       clearedAt: null,
       clearedBy: '',
       injuryAreas: areas,
+      painMovements: moves,
     );
     return FirebaseFirestore.instance.collection('users').doc(uid).update({
       'healthScreen': {
         'answers': answers,
         'injuryAreas': areas,
+        'painMovements': moves,
         'flagged': after.holds,
+        // The plan goes on, the coach looks in parallel (lookWanted) — what
+        // the coach's lists (UserModel.healthLookWanted) and the server read.
+        'reviewWanted': after.lookWanted,
         'at': FieldValue.serverTimestamp(),
         ...?_healed(previous, after),
       },

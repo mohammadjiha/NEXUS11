@@ -4875,7 +4875,22 @@ exports.onWorkoutFeedback = functions.firestore
         playerId: uid, read: false, senderId: uid,
         createdAt: FieldValue.serverTimestamp(),
       });
-    } else if (loadCount > 0) {
+    } else {
+      // Pain on the player's OWN plan: the app has already acted (the
+      // exercise left the plan, the area rests two weeks) and doesn't
+      // diagnose — but their coach should know and check in. Before, only
+      // lastPainFlagAt was set, which the coach saw only by opening a list.
+      if (pain.length && coachUid) {
+        await db.collection("users").doc(coachUid).collection("notifications").add({
+          title: "🩹 لاعبك حسّ بألم",
+          body: `${name} حسّ بألم بـ ${pain.join("، ")} بخطته التلقائية. التطبيق شال التمرين وريّح المنطقة أسبوعين. راجع معه، وإذا ضل الوجع وجّهه لمختص.`,
+          type: "plan_suggestion", route: "/coach_dashboard",
+          playerId: uid, read: false, senderId: uid,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+    if (target !== "coach" && loadCount > 0) {
       await userRef.collection("notifications").add({
         title: "💡 خطتك جاهزة تتطوّر",
         body: `عندك ${loadCount} اقتراح لتعديل تمارينك حسب أدائك. راجعها بصفحة التمرين.`,
@@ -5203,6 +5218,12 @@ const _INJURY_AREA_AR = {
   other: "إصابة مش موجودة بالقائمة",
 };
 
+// injury_catalog.dart → kPainMovements, in the coach's words.
+const _PAIN_MOVE_AR = {
+  overhead: "رفع اليدين فوق الراس", press: "الدفع من الصدر", pull: "السحب",
+  squat: "ثني الركبة", hinge: "الانحناء للأمام", trunk: "ثني الجذع",
+  twist: "لفّ الجذع", grip: "القبض وثني الرسغ",
+};
 const _injuryText = (ids) => (ids || []).map((a) => _INJURY_AREA_AR[a] || a).join("، ");
 
 // Who hears about a player's health: their coach, or the gym's owner and
@@ -5283,19 +5304,35 @@ exports.onHealthScreenChanged = functions.firestore
     const areasBefore = new Set(areasOf(before));
     const areasAfter = areasOf(after);
     const newAreas = areasAfter.filter((a) => !areasBefore.has(a));
+    // 1c) «إصابة ثانية» with the movement that hurts: the plan runs without
+    //     that movement (HealthScreen.lookWanted) and the coach is asked to
+    //     review it at the same time — not "on hold".
+    const needsLook = (d) => {
+      const hs = d.healthScreen || {};
+      if (hs.reviewWanted !== true) return false;
+      const cleared = ms((d.healthClearance || {}).at);
+      return cleared === 0 || cleared < ms(hs.at);
+    };
     const holdNews = needsReview(after) && (!needsReview(before) || fresh.length > 0);
-    const injuryNews = !holdNews && newAreas.length > 0 && !needsReview(after);
-    if (holdNews || injuryNews) {
+    const lookNews = !holdNews && needsLook(after) && !needsLook(before);
+    const injuryNews = !holdNews && !lookNews && newAreas.length > 0 && !needsReview(after);
+    if (holdNews || injuryNews || lookNews) {
       const labels = yesAfter.map((k) => _HEALTH_Q_AR[k] || k).join("، ");
       const areaText = _injuryText(areasAfter);
+      const moves = ((after.healthScreen || {}).painMovements || [])
+        .map((m) => _PAIN_MOVE_AR[m] || m).join("، ");
       const told = await _tellHealthReviewers(db, after, uid, {
-        title: holdNews ? "🩺 فحص صحي بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
+        title: holdNews
+          ? "🩺 فحص صحي بحاجة لمراجعتك"
+          : lookNews ? "🩹 إصابة بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
         body: holdNews
           ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`
-          : `${name} عنده إصابة: ${areaText}. خطته التلقائية صارت تمشي حواليها: شالت التمارين اللي بتضغط عليها، وخفّفت العضلات اللي حواليها، وزادت تمرين تأهيل. إذا على خطتك، عدّل تمارينه وراجع معه.`,
+          : lookNews
+            ? `${name} عنده إصابة مش من القائمة، وحكى إنه بتوجعه: ${moves}. خطته التلقائية كمّلت بدون هالحركات. راجع معه وتأكد إنها مناسبة.`
+            : `${name} عنده إصابة: ${areaText}. خطته التلقائية صارت تمشي حواليها: شالت التمارين اللي بتضغط عليها، وخفّفت العضلات اللي حواليها، وزادت تمرين تأهيل. إذا على خطتك، عدّل تمارينه وراجع معه.`,
       });
       if (told) {
-        console.log(`[health] uid=${uid} ${holdNews ? "hold" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${told} reviewer(s)`);
+        console.log(`[health] uid=${uid} ${holdNews ? "hold" : lookNews ? "look" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${told} reviewer(s)`);
       } else {
         console.warn(`[health] uid=${uid} flagged but no coach or gym staff to tell`);
       }

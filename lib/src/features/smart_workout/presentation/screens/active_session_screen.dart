@@ -9,35 +9,39 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/services/ad_manager.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/celebration_burst.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
+import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../spotter/spotter_widgets.dart';
+import '../../models/exercise_meta.dart' show kJointActions;
 import '../../models/routine_model.dart';
 import '../../providers/active_session_timer_provider.dart';
 import '../../providers/exercise_history_provider.dart';
 import '../../providers/exercise_media_provider.dart';
 import '../../providers/exercise_meta_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
-import '../../providers/workout_history_provider.dart';
-import '../../utils/workout_labels.dart';
-import '../widgets/exercise_swap_sheet.dart';
-import '../../../spotter/spotter_widgets.dart';
-import '../widgets/exercise_video_sheet.dart';
-import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../../providers/intro_week_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
-import '../../services/workout_plan_engine.dart';
-import '../../models/exercise_meta.dart' show kJointActions;
+import '../../providers/workout_history_provider.dart';
 import '../../services/ai_training_text.dart' show whyFallback;
+import '../../services/exercise_alternatives.dart';
+import '../../services/intro_week.dart';
+import '../../services/workout_plan_engine.dart';
+import '../../utils/workout_labels.dart';
 import '../widgets/ai_text_sheet.dart';
+import '../widgets/exercise_swap_sheet.dart';
+import '../widgets/exercise_video_sheet.dart';
+import '../widgets/not_for_me_sheet.dart';
 import '../widgets/plan_suggestions_panel.dart'
     show muscleLabel, muscleReliefProvider, relievedSets;
 import '../widgets/plate_calculator_sheet.dart';
-import '../../../../core/design/nexus_athletic.dart';
-import '../../../../core/units/weight_unit.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -200,16 +204,39 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   bool get _isCoachSession =>
       widget.source == 'coach' || widget.routine.id.startsWith('coach_');
 
-  /// Replace the current exercise with another one, from inside the session.
+  /// This session is in the player's intro week (intro_week.dart): their own
+  /// plan, and brand new to it. Decided once, when the session starts: the
+  /// session is saved before its exercise records, and the last intro
+  /// session would otherwise no longer count as one by the time they are.
+  late final bool _introSession = !_isCoachSession &&
+      widget.routine.id.startsWith('gen_') &&
+      ref.read(introWeekProvider).active;
+
+  /// «هذا التمرين ما بناسبني» — replace the current exercise, from inside
+  /// the session.
   ///
-  /// The player picks an alternative (same muscle, same movement first) or
-  /// searches the library. Their own plan: they choose "today only" or
-  /// "always in my plan". A coach's plan: today only, and the coach is told.
+  /// The reason comes first, because it decides the rest:
+  ///   just today  → swapped for this session, the plan unchanged;
+  ///   not here    → out of the plan for good, a vote on the gym's list;
+  ///   it hurts    → out for good, the area rested two weeks, and the
+  ///                 alternatives are a DIFFERENT movement, steadier first;
+  ///   too hard    → out for good, easier alternatives first;
+  ///   don't like  → out for good.
+  /// In every "for good" case the chosen alternative takes its place in the
+  /// plan right away. A coach's plan is the coach's: today only, and the
+  /// coach is told the reason.
   Future<void> _swapCurrentExercise() async {
     if (widget.isViewOnly) return;
     final i = _currentExerciseIndex;
     final old = _exercises[i];
-    final picked = await ExerciseSwapSheet.show(context, old.name);
+    final choice = await askNotForMe(
+      context,
+      exerciseLabel: old.shownName,
+      coachPlan: _isCoachSession,
+    );
+    if (choice == null || !mounted) return;
+    final picked =
+        await ExerciseSwapSheet.show(context, old.name, reason: choice.reason);
     if (picked == null || !mounted) return;
     if (picked.name == old.name) return;
 
@@ -240,110 +267,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       if (ok != true || !mounted) return;
     }
 
-    // Where the swap lives: today only, always in the player's own plan, or
-    // "it isn't at my gym" — which also keeps it out of their plan and adds
-    // their vote to the gym's list (enough votes hide it gym-wide). A coach's
-    // plan is the coach's: today only (the coach is told), or "not here".
-    Widget choiceButton(BuildContext ctx, String value, String label,
-            {required bool primary}) =>
-        ElevatedButton(
-          onPressed: () => Navigator.pop(ctx, value),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primary ? Ax.orange : Ax.fill,
-            foregroundColor: primary ? Ax.onOrange : Ax.ink,
-            elevation: 0,
-            padding: EdgeInsets.symmetric(vertical: 1.6.h),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(3.w),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: primary ? FontWeight.w900 : FontWeight.w800,
-            ),
-          ),
-        );
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              L.t('Keep this swap?', 'التبديل لوين؟'),
-              style: TextStyle(
-                fontSize: 17.sp,
-                fontWeight: FontWeight.w900,
-                color: Ax.ink,
-              ),
-            ),
-            SizedBox(height: 0.6.h),
-            Text(
-              '${old.shownName}  ←  ${picked.localizedName(Localizations.localeOf(ctx).languageCode)}',
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-            ),
-            SizedBox(height: 2.h),
-            choiceButton(ctx, 'today', L.t('Today only', 'بس اليوم'),
-                primary: false),
-            if (!_isCoachSession) ...[
-              SizedBox(height: 1.h),
-              choiceButton(
-                  ctx, 'always', L.t('Always, in my plan', 'دايماً بخطتي'),
-                  primary: true),
-            ],
-            SizedBox(height: 1.h),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(ctx, 'missing'),
-              icon: Icon(Icons.store_mall_directory_outlined, size: 16.sp),
-              label: Text(
-                L.t("It isn't at my gym", 'مش موجود بالنادي'),
-                style:
-                    TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Ax.inkSoft,
-                side: const BorderSide(color: Ax.line),
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(3.w),
-                ),
-              ),
-            ),
-            SizedBox(height: 0.6.h),
-            Text(
-              _isCoachSession
-                  ? L.t(
-                      'Your coach is told. If enough members say the same, it leaves the plans the app makes at this gym.',
-                      'مدربك رح يعرف. وإذا كذا لاعب قالوا نفس الشي، بيطلع من الخطط اللي بيعملها التطبيق بالنادي.',
-                    )
-                  : L.t(
-                      'It leaves your plan for good (you can bring it back in Settings).',
-                      'بيطلع من خطتك دايماً (بترجّعه من الإعدادات).',
-                    ),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w600,
-                color: Ax.muted,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (choice == null || !mounted) return;
-    final missing = choice == 'missing';
-    final always = choice == 'always' || (missing && !_isCoachSession);
+    final missing = choice.reason == NotForMe.missing;
+    final always = choice.permanent && !_isCoachSession;
 
     final replacement = RoutineExercise(
       name: picked.name,
@@ -377,26 +302,32 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       if (mounted) setState(() {});
     }
 
-    if (always) {
-      _saveSwapToPlan(old.name, replacement);
-    } else if (_isCoachSession) {
+    if (always) _saveSwapToPlan(old.name, replacement);
+    if (_isCoachSession) {
       _notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name),
-          missing: missing);
+          reason: choice.reason);
     }
-    if (missing) _reportMissing(old.name);
+    if (missing) {
+      // Excludes it from the player's own plan and votes on the gym's list.
+      _reportMissing(old.name);
+    } else if (always) {
+      final uid = ref.read(authStateProvider).asData?.value?.uid;
+      if (uid != null) {
+        unawaited(rememberNotForMe(ref, uid, old.name, choice)
+            .catchError((Object _) {}));
+      }
+    }
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            missing
-                ? (_isCoachSession
-                    ? L.t('Swapped for today — reported as not at the gym',
-                        'تبدّل لليوم، وانحسب إنه مش موجود بالنادي ✅')
-                    : L.t('Swapped — it won\'t come back in your plan',
-                        'تبدّل، وما رح يرجع بخطتك ✅'))
+            _isCoachSession
+                ? L.t('Swapped for today — your coach is told why',
+                    'تبدّل لليوم، ومدربك رح يعرف السبب ✅')
                 : always
-                    ? L.t('Swapped — saved in your plan', 'تبدّل وانحفظ بخطتك ✅')
+                    ? L.t("Swapped — it won't come back in your plan",
+                        'تبدّل، وما رح يرجع بخطتك ✅')
                     : L.t('Swapped for today', 'تبدّل لليوم ✅'),
           ),
         ),
@@ -449,7 +380,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
   Future<void> _notifyCoachOfSwap(String from, String to,
-      {bool missing = false}) async {
+      {NotForMe reason = NotForMe.today}) async {
     final me = ref.read(currentUserModelProvider).asData?.value;
     final coachUid = me?.assignedCoachUid;
     if (me == null || coachUid == null || coachUid.isEmpty) return;
@@ -462,9 +393,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           .collection('notifications')
           .add({
             'title': '🔁 بدّل تمريناً',
-            'body': missing
-                ? '$who بدّل "$from" بـ "$to" بجلسة اليوم — مش موجود بالنادي.'
-                : '$who بدّل "$from" بـ "$to" بجلسة اليوم.',
+            // The reason is the point: "it hurts" is something a coach acts
+            // on, "not here" is something the gym does.
+            'body': reason == NotForMe.today
+                ? '$who بدّل "$from" بـ "$to" بجلسة اليوم.'
+                : '$who بدّل "$from" بـ "$to" بجلسة اليوم — السبب: ${switch (reason) {
+                    NotForMe.missing => 'الجهاز مش موجود بالنادي',
+                    NotForMe.pain => 'الحركة بتوجعه',
+                    NotForMe.hard => 'صعب عليه',
+                    NotForMe.dislike => 'ما بحبه',
+                    NotForMe.today => '',
+                  }}.',
             'type': 'workout_skip',
             'route': '/coach_monitoring',
             'read': false,
@@ -543,18 +482,38 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             profile: ref.read(trainingProfileProvider),
           )
         : null;
+    // The intro week (intro_week.dart): a new player's first weights start
+    // lighter than the estimate, and the session after an intro one is
+    // weighed from what they actually did — weight, reps and reps left —
+    // not from the guess or the usual single step.
+    final step = _unit.stepKgFor(equipment);
+    final intro = _introSession;
+    final calibrated = !firstTime &&
+            (rec?.lastIntro ?? false) &&
+            widget.routine.id.startsWith('gen_')
+        ? calibratedWeight(
+            weight: lastWeight,
+            reps: lastReps,
+            rir: rec?.lastRir,
+            targetReps: _repsBottom(ex.reps) ?? lastReps,
+            targetRir: ex.targetRir ?? 2,
+            step: step,
+          )
+        : null;
     final suggestedWeight = firstTime
-        ? ex.weight
+        ? (intro ? introStartWeight(ex.weight, equipment, step) : ex.weight)
         : condition ??
-            (reached
-                ? lastWeight + _unit.stepKgFor(equipment)
-                : lastWeight);
+            calibrated ??
+            (reached ? lastWeight + step : lastWeight);
     // Reps to aim for: after a weight change, the bottom of the range; at
     // the same weight, one more than last time (up to the top).
     final bottom = _repsBottom(ex.reps);
     final top = _repsTop(ex.reps);
-    final weightMoved =
-        condition != null ? condition != lastWeight : reached;
+    final weightMoved = condition != null
+        ? condition != lastWeight
+        : calibrated != null
+            ? calibrated != lastWeight
+            : reached;
     final targetReps = lastReps <= 0
         ? 0
         : weightMoved
@@ -1004,6 +963,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       final sets = _exerciseSets[i]!;
       double workWeight = 0.0; // heaviest completed set's weight
       int workReps = 0; // reps of that heaviest completed set
+      int? workRir; // reps left on it — what the intro week calibrates from
       int doneCount = 0;
       for (var set in sets) {
         if (set['done'] == true) {
@@ -1014,6 +974,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           if (kg >= workWeight) {
             workWeight = kg;
             workReps = reps;
+            final v = set['rir'];
+            workRir = v is int ? v : null;
           }
         }
       }
@@ -1040,6 +1002,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           weight: workWeight,
           reps: workReps,
           reachedTarget: reachedTarget,
+          rir: workRir,
+          intro: _introSession,
         );
       }
     }
@@ -1959,7 +1923,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   ),
                                   SizedBox(width: 1.2.w),
                                   Text(
-                                    L.t('Swap', 'بدّل'),
+                                    L.t('Not for me', 'ما بناسبني'),
                                     style: TextStyle(
                                       fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w900,
@@ -3281,6 +3245,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             color: Ax.onHeroMuted,
           ),
         ),
+        if (_introSession) ...[
+          SizedBox(height: 0.4.h),
+          Text(
+            L.t('Intro week: your weights are worked out from this answer.',
+                'أسبوع التعرّف: من هالجواب بنحسب أوزانك.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w800,
+              color: kBrandOrange,
+            ),
+          ),
+        ],
         SizedBox(height: 1.2.h),
         _rirChoices(set, target: target, onDark: true),
       ],
