@@ -1384,6 +1384,16 @@ exports.syncPublicProfile = functions.firestore
     return null;
   });
 
+// The ids a tapped notification opens by, as FCM data (strings only).
+function _linkIds(n) {
+  const out = {};
+  for (const k of ["chatId", "postId", "playerId", "playerUid", "senderId", "senderName"]) {
+    const v = n && n[k];
+    if (typeof v === "string" && v && v.length <= 128) out[k] = v;
+  }
+  return out;
+}
+
 // ─── onNotificationCreated ────────────────────────────────────────────────────
 // Fires whenever a coach/admin writes a notification doc to users/{uid}/notifications.
 // Sends the FCM push to the recipient's device.
@@ -1391,7 +1401,8 @@ exports.onNotificationCreated = functions.firestore
   .document("users/{userId}/notifications/{notifId}")
   .onCreate(async (snap, context) => {
     const { userId } = context.params;
-    const { title, body, type, route } = snap.data();
+    const n = snap.data();
+    const { title, body, type, route } = n;
     if (!title || !body) return null;
     // Prefix the push title with a type emoji so the alert is easy to notice
     // at a glance. Applies to every notification (admin AND coach broadcasts).
@@ -1452,6 +1463,11 @@ exports.onNotificationCreated = functions.firestore
       // Which in-app notification this push is — tapping it in the shade
       // clears the same one from the list.
       notifId: context.params.notifId,
+      // What it is about, so a tap opens that exact thing — the chat, the
+      // post, the player (notification_links.dart in the app). The app reads
+      // the notification document for these too; this is for when it can't.
+      // FCM data values must be strings.
+      ..._linkIds(n),
     });
     // What reached the phone, on the notification itself — the super admin's
     // send dialog waits for this field. An update, so onCreate cannot loop.

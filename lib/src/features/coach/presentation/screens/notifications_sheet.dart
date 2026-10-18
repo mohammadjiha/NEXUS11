@@ -8,7 +8,6 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
@@ -235,17 +234,21 @@ class NotificationsSheet extends ConsumerWidget {
                         final r = await NotificationService.resolveTapped(
                           route: note.route,
                           notifId: note.id,
+                          type: note.type,
+                          title: note.title,
+                          body: note.body,
                         );
+                        nav.pop();
                         if (r.target != null) {
-                          nav.pop();
-                          // Home is already underneath the sheet.
-                          if (r.target != '/dashboard' &&
-                              r.target != '/coach_dashboard') {
-                            appRouter.push(r.target!);
-                          }
+                          // The same as a push tapped in the shade: the
+                          // chat, the post, the player — on top of home.
+                          NotificationService.openLink(r.target!);
                         } else if (r.ended) {
-                          nav.pop();
                           NotificationService.endedNote(null);
+                        } else {
+                          // Nowhere to go: it is a message, so show it.
+                          NotificationService.showMessage(
+                              null, r.title, r.body);
                         }
                       },
                       child: AnimatedContainer(

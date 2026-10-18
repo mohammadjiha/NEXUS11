@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -27,7 +28,13 @@ import 'sa_user_screen.dart';
 /// The Super Admin's home inside the app — the same reach as the web panel,
 /// in the player's look. Five tabs: home, gyms, people, kitchens, more.
 class SuperAdminShell extends ConsumerStatefulWidget {
-  const SuperAdminShell({super.key});
+  const SuperAdminShell({super.key, this.linkOpen, this.linkId});
+
+  /// From a tapped notification (`/super_admin?open=…&id=…`, see
+  /// notification_links.dart): the inbox to open on top of the shell, and
+  /// for support, which conversation.
+  final String? linkOpen;
+  final String? linkId;
 
   @override
   ConsumerState<SuperAdminShell> createState() => _SuperAdminShellState();
@@ -41,6 +48,47 @@ class _SuperAdminShellState extends ConsumerState<SuperAdminShell> {
     _tab = i;
     _visited.add(i);
   });
+
+  @override
+  void initState() {
+    super.initState();
+    _followLink();
+  }
+
+  @override
+  void didUpdateWidget(covariant SuperAdminShell old) {
+    super.didUpdateWidget(old);
+    if (widget.linkOpen != old.linkOpen || widget.linkId != old.linkId) {
+      _followLink();
+    }
+  }
+
+  /// Opens the inbox a notification is about — the new suggestion, the
+  /// support message, the device request — instead of leaving the super
+  /// admin on the home tab to find it.
+  void _followLink() {
+    final id = (widget.linkId ?? '').trim();
+    final Widget? page = switch (widget.linkOpen) {
+      'feedback' => const SuperAdminFeedbackScreen(),
+      'support' => id.isEmpty
+          ? const SaSupportInboxScreen()
+          : SaSupportChatScreen(ticketId: id),
+      'devices' => const SuperAdminDeviceRequestsScreen(),
+      'pro' => const SaProRequestsScreen(),
+      'kitchens' => const SaKitchenReviewListScreen(),
+      'library' => const SaLibrarySubmissionsScreen(),
+      _ => null,
+    };
+    if (page == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Plain URL again, so the same kind of notification opens next time.
+      GoRouter.of(context).go('/super_admin');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _push(context, page);
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

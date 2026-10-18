@@ -15,6 +15,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/providers/pro_features_provider.dart';
+import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
@@ -242,7 +243,13 @@ String _weekdayCode(DateTime date) {
 }
 
 class PlayerDashboardScreen extends ConsumerStatefulWidget {
-  const PlayerDashboardScreen({super.key});
+  const PlayerDashboardScreen({super.key, this.linkTab, this.linkPost});
+
+  /// From a tapped notification (`/dashboard?tab=…&post=…`, see
+  /// notification_links.dart): the tab to show, and a community post whose
+  /// comments to open.
+  final String? linkTab;
+  final String? linkPost;
 
   @override
   ConsumerState<PlayerDashboardScreen> createState() =>
@@ -303,8 +310,41 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   }
 
   @override
+  void didUpdateWidget(covariant PlayerDashboardScreen old) {
+    super.didUpdateWidget(old);
+    // Already on the dashboard when the notification was tapped: the route
+    // rebuilds this same page with the new query.
+    if (widget.linkTab != old.linkTab || widget.linkPost != old.linkPost) {
+      _followLink();
+    }
+  }
+
+  /// Shows what a notification pointed at: its tab, and for a comment or a
+  /// like, the post itself with its comments open.
+  void _followLink() {
+    final post = (widget.linkPost ?? '').trim();
+    final tab = post.isNotEmpty
+        ? kDashboardTabs['community']
+        : kDashboardTabs[widget.linkTab ?? ''];
+    if (tab == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(bottomNavIndexProvider.notifier).setIndex(tab);
+      // Back to the plain URL, so the next notification for the same place
+      // still changes something — the same query twice is no change at all.
+      GoRouter.of(context).go('/dashboard');
+      if (post.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) openPostComments(context, post);
+        });
+      }
+    });
+  }
+
+  @override
   void initState() {
     super.initState();
+    _followLink();
     WidgetsBinding.instance.addObserver(this);
     _attendanceTimer = Timer.periodic(
       const Duration(minutes: 5),

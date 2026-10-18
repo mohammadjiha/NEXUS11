@@ -24,6 +24,8 @@ import '../../features/coach/presentation/screens/coach_notifications_view.dart'
 import '../../features/coach/presentation/screens/coach_player_detail_screen.dart';
 import '../../features/coach/presentation/screens/coach_templates_screen.dart';
 import '../../features/coach/presentation/screens/members_management_screen.dart';
+import '../../features/coach/presentation/screens/player_detail_link_screen.dart';
+import '../../features/coaching/presentation/screens/chat_link_screen.dart';
 import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/support/support_chat.dart';
@@ -1264,7 +1266,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/dashboard',
       pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const PlayerDashboardScreen()),
+          _buildPageWithFastFade(
+            state,
+            // ?tab=… and ?post=… come from a tapped notification
+            // (notification_links.dart).
+            PlayerDashboardScreen(
+              linkTab: state.uri.queryParameters['tab'],
+              linkPost: state.uri.queryParameters['post'],
+            ),
+          ),
     ),
     GoRoute(
       path: '/vendor',
@@ -1300,7 +1310,13 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/super_admin',
       pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const SuperAdminShell()),
+          _buildPageWithFastFade(
+            state,
+            SuperAdminShell(
+              linkOpen: state.uri.queryParameters['open'],
+              linkId: state.uri.queryParameters['id'],
+            ),
+          ),
     ),
     GoRoute(
       path: '/coach_player_detail',
@@ -1311,6 +1327,11 @@ final appRouter = GoRouter(
             state,
             CoachPlayerDetailScreen(player: extra),
           );
+        }
+        // From a notification: only the uid travels in a link.
+        final uid = state.uri.queryParameters['uid'] ?? '';
+        if (extra == null && uid.isNotEmpty) {
+          return _buildPageWithFastFade(state, PlayerDetailLinkScreen(uid: uid));
         }
         final playerName = extra as String? ?? 'Player';
         return _buildPageWithFastFade(
@@ -1479,6 +1500,17 @@ final appRouter = GoRouter(
       path: '/support_chat',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const SupportChatScreen()),
+    ),
+    // A coach ↔ player conversation, opened from its notification.
+    GoRoute(
+      path: '/chat',
+      pageBuilder: (context, state) => _buildPageWithFastFade(
+        state,
+        ChatLinkScreen(
+          chatId: state.uri.queryParameters['id'] ?? '',
+          name: state.uri.queryParameters['name'],
+        ),
+      ),
     ),
     // The user's library suggestions — also where a review's push lands.
     GoRoute(

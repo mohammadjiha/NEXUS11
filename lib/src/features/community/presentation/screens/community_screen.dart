@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -2321,6 +2324,38 @@ String _displayName(UserModel user) {
   if (name.isNotEmpty) return name;
   if (user.email.trim().isNotEmpty) return user.email.split('@').first;
   return 'Player';
+}
+
+/// Opens [postId] with its comments — where a "new comment" or "new like"
+/// notification leads, the way Facebook opens the post itself rather than
+/// the feed. A post deleted since then says so instead of opening nothing.
+Future<void> openPostComments(BuildContext context, String postId) async {
+  DocumentSnapshot<Map<String, dynamic>>? snap;
+  try {
+    snap = await FirebaseFirestore.instance
+        .collection('communityPosts')
+        .doc(postId)
+        .get();
+  } catch (_) {}
+  if (!context.mounted) return;
+  if (snap == null || !snap.exists) {
+    AppSnackbar.auto(
+      context,
+      L.t('This post is no longer here.', 'هالمنشور ما عاد موجود.'),
+    );
+    return;
+  }
+  final post = Post.fromFirestore(snap);
+  await showModalBottomSheet<void>(
+    useSafeArea: true,
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
+    ),
+    builder: (ctx) => _CommentsSheet(post: post),
+  );
 }
 
 /// The comments sheet, as a widget that OWNS its controllers.
