@@ -9,6 +9,8 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../library_submissions/data/library_submissions_repository.dart';
+import '../../../library_submissions/presentation/suggest_exercise_screen.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../controllers/exercises_screen_provider.dart';
 import '../../data/exercises_repository.dart';
@@ -180,6 +182,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             children: [
               Expanded(child: _searchField(context)),
               SizedBox(width: 2.5.w),
+              // Suggest an exercise the library lacks — reviewed by the super
+              // admin before anyone else sees it.
+              _circleButton(
+                icon: Icons.add_rounded,
+                onTap: () => _openSuggest(context),
+                size: 12.w,
+              ),
+              SizedBox(width: 2.5.w),
               _circleButton(
                 icon: Icons.tune_rounded,
                 onTap: () => _showFilterBottomSheet(context, ref),
@@ -188,6 +198,16 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _openSuggest(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SuggestExerciseScreen(
+          initialName: ref.read(searchQueryProvider).trim(),
+        ),
       ),
     );
   }
@@ -483,6 +503,20 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                SizedBox(height: 2.h),
+                TextButton.icon(
+                  onPressed: () => _openSuggest(context),
+                  icon: Icon(Icons.add_circle_outline_rounded,
+                      size: 16.sp, color: Ax.orangeText),
+                  label: Text(
+                    L.t('Suggest this exercise', 'اقترح هالتمرين'),
+                    style: TextStyle(
+                      color: Ax.orangeText,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -580,6 +614,18 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               start: 4.w,
               child: _muscleTag(_muscleLabel(muscle, locale)),
             ),
+            // The player's own suggestion, visible only to them until a super
+            // admin approves it.
+            if (ref
+                .watch(myCustomExerciseNamesProvider)
+                .contains(exercise.name.toLowerCase().trim()))
+              PositionedDirectional(
+                top: 1.8.h,
+                end: 4.w,
+                child: _muscleTag(
+                  L.t('⏳ Awaiting approval', '⏳ بانتظار الموافقة'),
+                ),
+              ),
             PositionedDirectional(
               start: 4.w,
               end: 4.w,

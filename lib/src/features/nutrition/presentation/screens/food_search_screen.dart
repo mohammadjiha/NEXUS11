@@ -7,6 +7,7 @@ import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
+import '../../../library_submissions/presentation/suggest_food_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
@@ -440,9 +441,54 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               ),
             ),
           ),
+          const Spacer(),
+          // A food the library lacks: the player suggests it, sees it in their
+          // own search at once, and everyone gets it once a super admin
+          // approves it.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _openSuggest,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: Ax.orangeBg,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_rounded, size: 15.sp, color: Ax.orangeText),
+                  SizedBox(width: 1.w),
+                  Text(
+                    L.t('Suggest a food', 'اقترح طعام'),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.orangeText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _openSuggest() async {
+    // The root navigator: this screen lives in the nutrition tab's own
+    // navigator, and the form should cover the bottom bar like the scanners.
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            SuggestFoodScreen(initialName: _searchController.text.trim()),
+      ),
+    );
+    if (!mounted) return;
+    // A sent suggestion is now in the player's own list; show it.
+    final q = _searchController.text.trim();
+    await (q.isEmpty ? _loadTopPicks() : _searchFoods(q));
   }
 
   Widget _buildSearchBox(BuildContext context) {

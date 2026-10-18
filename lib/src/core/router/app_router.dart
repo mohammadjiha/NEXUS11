@@ -27,6 +27,7 @@ import '../../features/coach/presentation/screens/members_management_screen.dart
 import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/support/support_chat.dart';
+import '../../features/library_submissions/presentation/my_submissions_screen.dart';
 import '../../features/progress_mirror/mirror_home_screen.dart';
 import '../../features/gym/models/exercise_model.dart';
 import '../../features/gym/presentation/screens/exercise_details_screen.dart';
@@ -1478,6 +1479,12 @@ final appRouter = GoRouter(
       path: '/support_chat',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const SupportChatScreen()),
+    ),
+    // The user's library suggestions — also where a review's push lands.
+    GoRoute(
+      path: '/my_submissions',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const MySubmissionsScreen()),
     ),
     GoRoute(
       path: '/feedback',

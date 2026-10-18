@@ -327,15 +327,37 @@ service cloud.firestore {
       return !suspended && !frozen && !expired;
     }
 
+    // The shared library: every player of every gym reads it, so only the
+    // super admin writes it. It used to be canManageGym() — any coach or
+    // owner, of any gym, could rewrite what the whole platform sees. A
+    // player's or coach's own suggestion reaches it only through
+    // reviewLibrarySubmission (Admin SDK, after a super admin approves).
     match /foods/{foodId} {
       allow read: if true;
-      // Only gym staff manage the shared curated library.
-      allow write: if canManageGym();
+      allow write: if isSuperAdmin();
     }
 
     match /exercises/{exerciseId} {
       allow read: if true;
-      allow write: if canManageGym();
+      allow write: if isSuperAdmin();
+    }
+
+    // Suggestions for that library, waiting for the super admin. Written ONLY
+    // by the submitLibraryItem / reviewLibrarySubmission functions, which run
+    // library_moderation.js on every one — a client write here would skip
+    // the filter, so there is none. The author reads their own (status and
+    // rejection reason); nobody else but the super admin reads any.
+    match /librarySubmissions/{submissionId} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // The super admin's own blocked-word list for those suggestions. Not in
+    // /config, which every signed-in user may read: a list of what is blocked
+    // is a guide to writing around it.
+    match /moderation/{docId} {
+      allow read, write: if isSuperAdmin();
     }
 
     // What a coach knows about each exercise (joint actions, skill and
@@ -1451,6 +1473,14 @@ service cloud.firestore {
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      // The author's private copy of an exercise they suggested, usable by
+      // them while it waits for review. Written only by the library
+      // functions; removed when the suggestion is approved or rejected.
+      match /customExercises/{exerciseId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+      }
+
       match /scannedFoods/{foodId} {
         // Each user's OWN scanned-product library — private to them (plus the
         // usual super-admin/gym-staff visibility). Not part of the shared
@@ -2337,7 +2367,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions',
+                         'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2352,7 +2387,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions',
+                         'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2371,7 +2411,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions',
+                         'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2379,7 +2424,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions',
+                         'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

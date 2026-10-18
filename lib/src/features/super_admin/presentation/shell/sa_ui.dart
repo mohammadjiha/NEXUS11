@@ -419,6 +419,7 @@ final saCountProvider =
         'disputes' => db.collection('mealOrders').where('receipt', isEqualTo: 'disputed'),
         'support' => db.collection('supportTickets').where('unreadForAdmin', isEqualTo: true),
         'kitchenReview' => db.collection('vendors').where('status', isEqualTo: 'pending_review'),
+        'library' => db.collection('librarySubmissions').where('status', isEqualTo: 'pending'),
         _ => db.collection('feedback').limit(0),
       };
       // A disputed order the super admin cancelled is settled; it keeps

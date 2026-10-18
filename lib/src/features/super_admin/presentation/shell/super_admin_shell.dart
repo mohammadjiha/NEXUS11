@@ -20,6 +20,7 @@ import 'sa_support_screens.dart';
 import 'sa_trophy_recompute_sheet.dart';
 import 'sa_kitchen_review_screen.dart';
 import 'sa_kitchen_screen.dart';
+import 'sa_library_submissions_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -181,6 +182,8 @@ class _HomeTab extends ConsumerWidget {
           () => _push(context, const SaProRequestsScreen())),
       ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
           Ax.orangeText, () => _push(context, const SaKitchenReviewListScreen())),
+      ('library', Icons.playlist_add_check_rounded, 'اقتراحات تمارين وأطعمة',
+          Ax.goodText, () => _push(context, const SaLibrarySubmissionsScreen())),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
           Ax.danger, () => onGo(3)),
     ];
@@ -742,6 +745,14 @@ Expanded(child: ListView(
                   subtitle: 'انشر قالب لكل الأندية أو لنادي واحد',
                   color: Ax.blueText,
                   onTap: () => _push(context, const SaTemplatesScreen()),
+                ),
+                SaTile(
+                  icon: Icons.playlist_add_check_rounded,
+                  title: 'اقتراحات المكتبة',
+                  subtitle: 'تمارين وأطعمة من اللاعبين والمدربين — ما بتظهر لحدا قبل موافقتك',
+                  color: Ax.goodText,
+                  badge: c('library'),
+                  onTap: () => _push(context, const SaLibrarySubmissionsScreen()),
                 ),
                 SaTile(
                   icon: Icons.menu_book_rounded,

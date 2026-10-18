@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../gym/data/exercises_repository.dart';
 import '../../gym/models/exercise_model.dart';
+import '../../library_submissions/data/library_submissions_repository.dart';
 
 /// Looks an exercise up in the bundled library by name.
 ///
@@ -16,8 +17,14 @@ final exerciseByNameProvider = Provider.family<ExerciseModel?, String>((
   ref,
   name,
 ) {
-  final groups = ref.watch(allExercisesProvider).asData?.value;
-  if (groups == null || name.trim().isEmpty) return null;
+  final library = ref.watch(allExercisesProvider).asData?.value;
+  if (library == null || name.trim().isEmpty) return null;
+  // The user's own suggested exercises too, so one they put in a routine
+  // while it waits for review still finds its video and details.
+  final groups = [
+    ...library,
+    ...?ref.watch(myCustomExercisesProvider).asData?.value,
+  ];
 
   final needle = name.toLowerCase().trim();
 

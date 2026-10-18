@@ -441,6 +441,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               label: L.t('Feedback & Support', 'الملاحظات والدعم'),
               onTap: () => context.push('/feedback'),
             ),
+            _buildSettingsRow(
+              icon: Icons.playlist_add_rounded,
+              bg: Ax.fill,
+              iconColor: Ax.goodText,
+              label: L.t('Suggest an exercise or food', 'اقترح تمرين أو طعام'),
+              onTap: () => context.push('/my_submissions'),
+            ),
           ]),
           SizedBox(height: 1.h),
           // ── Legal (required by App Store / Google Play) ──────────────────

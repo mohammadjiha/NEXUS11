@@ -557,6 +557,9 @@ class NotificationService {
     '/vendor',
     // A super-admin reply in the live support chat (onSupportMessageCreated).
     '/support_chat',
+    // A super admin's decision on a suggested exercise or food
+    // (reviewLibrarySubmission).
+    '/my_submissions',
     // Spotter: the request (accept) and its live chat. These carry ?id=…,
     // which _isAllowed checks separately — the path alone is allowlisted.
     '/spot_request',
