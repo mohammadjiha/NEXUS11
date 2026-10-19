@@ -33,9 +33,12 @@ void main() {
     expect(tourCardShows(state: unseen, role: 'player', accountCreated: now, now: now), isFalse);
   });
 
-  test('seven screens, welcome first, the start last', () {
-    expect(kTourSlides, hasLength(7));
+  test('six screens, welcome first, the start last', () {
+    expect(kTourSlides, hasLength(6));
     expect(kTourSlides.first, TourSlide.welcome);
     expect(kTourSlides.last, TourSlide.start);
+    // The hands-on step, and where the tour picks up after it.
+    expect(kTourSlides.indexOf(TourSlide.workout), 1);
+    expect(kTourSlides.indexOf(TourSlide.progress), 2);
   });
 }

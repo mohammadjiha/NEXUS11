@@ -25,6 +25,7 @@ import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/app_tour/app_tour_gate.dart';
+import '../../../../features/app_tour/tour_practice.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
@@ -450,6 +451,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             }),
           ),
           _buildBottomNav(context, ref),
+          // The tour's hands-on step: the real Workout tab, lit.
+          const TourWorkoutCoach(),
         ],
       ),
     );
@@ -2495,6 +2498,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       child: SizedBox(
+        // The tour lights this one (TourWorkoutCoach).
+        key: index == 1 ? tourWorkoutTabKey : null,
         // 18.w: 'الرئيسية' is the longest label and must not lose its tail.
         width: 18.w,
         child: Column(

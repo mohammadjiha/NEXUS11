@@ -30,6 +30,8 @@ import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/support/support_chat.dart';
 import '../../features/app_tour/app_tour_screen.dart';
+import '../../features/app_tour/app_tour_state.dart' show TourSlide;
+import '../../features/app_tour/tour_practice.dart' show tourPracticeRoutine;
 import '../../features/buddy/presentation/buddy_screen.dart';
 import '../../features/library_submissions/presentation/my_submissions_screen.dart';
 import '../../features/machines/presentation/gym_machines_screen.dart';
@@ -1485,7 +1487,14 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/tour',
       pageBuilder: (context, state) =>
-          _buildPageWithFastFade(state, const AppTourScreen()),
+          _buildPageWithFastFade(state, AppTourScreen(start: state.extra is TourSlide ? state.extra as TourSlide : null)),
+    ),
+    // The tour's hands-on step: the real workout screen on a practice
+    // exercise; nothing is saved. Pops true to go on, false to end the tour.
+    GoRoute(
+      path: '/tour_practice',
+      pageBuilder: (context, state) => _buildPageWithFastFade(
+          state, ActiveSessionScreen(routine: tourPracticeRoutine(), practice: true)),
     ),
     GoRoute(
       path: '/buddy',

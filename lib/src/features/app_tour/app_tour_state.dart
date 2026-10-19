@@ -10,8 +10,9 @@ import '../auth/data/auth_repository.dart';
 /// Pure parts (which slides, when to show it) are tested in
 /// test/unit/utils/app_tour_test.dart.
 
-/// The tour's screens.
-enum TourSlide { welcome, plan, session, progress, food, people, start }
+/// The tour's screens. [workout] is hands-on: the player taps the real
+/// Workout tab and logs a practice set (tour_practice.dart).
+enum TourSlide { welcome, workout, progress, food, people, start }
 
 /// The slides, in order. What a slide says adapts to the player (their
 /// coach, their gym's machines) — see the tour screen.

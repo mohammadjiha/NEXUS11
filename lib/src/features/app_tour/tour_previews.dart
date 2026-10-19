@@ -19,14 +19,12 @@ class TourPreview extends StatelessWidget {
     required this.t,
     this.name = '',
     this.hasCoach = false,
-    this.hasMachines = false,
   });
 
   final TourSlide slide;
   final double t;
   final String name;
   final bool hasCoach;
-  final bool hasMachines;
 
   static const w = 220.0;
   static const h = 440.0;
@@ -38,8 +36,7 @@ class TourPreview extends StatelessWidget {
         child: _Phone(
           child: switch (slide) {
             TourSlide.welcome => _Welcome(name: name, t: t),
-            TourSlide.plan => _Plan(t: t),
-            TourSlide.session => _Session(t: t, scan: hasMachines),
+            TourSlide.workout => _TryIt(t: t),
             TourSlide.progress => _Progress(t: t),
             TourSlide.food => _Food(t: t),
             TourSlide.people => _People(t: t, coach: hasCoach),
@@ -50,39 +47,6 @@ class TourPreview extends StatelessWidget {
 }
 
 const _ts = TextStyle(fontFamily: 'Tajawal', color: Ax.ink);
-
-/// A pulsing finger at [at] (fractions of the screen), pressing at the top
-/// of the loop.
-class _Finger extends StatelessWidget {
-  const _Finger({required this.t, required this.at});
-  final double t;
-  final Alignment at;
-
-  @override
-  Widget build(BuildContext context) {
-    final press = (math.sin(t * 2 * math.pi) + 1) / 2; // 0…1
-    return Align(
-      alignment: at,
-      child: Transform.scale(
-        scale: 0.9 + 0.12 * press,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 34 + 14 * press,
-              height: 34 + 14 * press,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Ax.orange.withValues(alpha: 0.22 * (1 - press) + 0.08),
-              ),
-            ),
-            const Icon(Icons.touch_app_rounded, size: 26, color: Ax.ink),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _Phone extends StatelessWidget {
   const _Phone({required this.child});
@@ -210,172 +174,54 @@ class _Welcome extends StatelessWidget {
   }
 }
 
-class _Plan extends StatelessWidget {
-  const _Plan({required this.t});
+/// The hands-on slide: no picture of the Workout tab — an invitation to
+/// tap the real one.
+class _TryIt extends StatelessWidget {
+  const _TryIt({required this.t});
   final double t;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-        children: [
-          Column(
-            children: [
-              _title(L.t('What are you training today?', 'شو بدك تلعب اليوم؟')),
-              for (final (en, ar, sets, first) in [
-                ('Push', 'صدر وأكتاف', 18, true),
-                ('Pull', 'ظهر وبايسبس', 16, false),
-                ('Legs', 'أرجل', 17, false),
-              ])
-                _card(
-                  color: first ? Ax.orangeBg : null,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: first ? Ax.orange : Ax.fill,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(Icons.fitness_center_rounded,
-                            size: 16, color: first ? Ax.onOrange : Ax.muted),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(L.t(en, ar),
-                                style: _ts.copyWith(
-                                    fontSize: 13, fontWeight: FontWeight.w900)),
-                            Text(L.t('$sets sets', '$sets جولة'),
-                                style: _ts.copyWith(
-                                    fontSize: 10.5, color: Ax.muted)),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.play_circle_fill_rounded,
-                          size: 22, color: first ? Ax.orange : Ax.line),
-                    ],
-                  ),
-                ),
-              _card(
-                color: Ax.fill,
-                child: Text(
-                  L.t('3 workouts · 5 days left', '3 تمارين · 5 أيام متبقية'),
-                  style: _ts.copyWith(
-                      fontSize: 11, fontWeight: FontWeight.w700, color: Ax.muted),
-                ),
-              ),
-            ],
-          ),
-          _Finger(t: t, at: const AlignmentDirectional(0.7, -0.42).resolve(Directionality.of(context))),
-        ],
-      );
-}
-
-class _Session extends StatelessWidget {
-  const _Session({required this.t, required this.scan});
-  final double t;
-  final bool scan;
 
   @override
   Widget build(BuildContext context) {
-    final ticked = t > 0.5;
-    return Stack(
-      children: [
-        Column(
-          children: [
-            _card(
-              color: Ax.ink,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(L.t('Bench press', 'ضغط صدر'),
-                            style: _ts.copyWith(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900)),
-                      ),
-                      if (scan)
-                        const Icon(Icons.qr_code_scanner_rounded,
-                            color: Colors.white, size: 16),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(L.t('Not for me', 'ما بناسبني'),
-                              style: _ts.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(L.t('3 × 8–12 · 2 left in the tank', '3 × 8–12 · خلّي 2 بالخزان'),
-                      style: _ts.copyWith(
-                          color: Colors.white70, fontSize: 10)),
-                ],
-              ),
-            ),
-            for (final (i, kg) in [(1, 40), (2, 40), (3, 42.5)])
-              _card(
-                pad: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                color: i == 1 || (i == 2 && ticked) ? Ax.goodBg : null,
-                child: Row(
-                  children: [
-                    Text('$i',
-                        style: _ts.copyWith(
-                            fontSize: 12, fontWeight: FontWeight.w900)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(L.t('$kg kg × 10', '$kg كغ × 10'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _ts.copyWith(fontSize: 12)),
-                    ),
-                    Icon(
-                      i == 1 || (i == 2 && ticked)
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      size: 18,
-                      color: i == 1 || (i == 2 && ticked) ? Ax.good : Ax.line,
-                    ),
-                  ],
+    final press = (math.sin(t * 2 * math.pi) + 1) / 2; // 0…1
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 120 + 30 * press,
+                height: 120 + 30 * press,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Ax.orange.withValues(alpha: 0.10 + 0.12 * (1 - press)),
                 ),
               ),
-            _card(
-              color: Ax.orangeBg,
-              child: Row(
-                children: [
-                  const Icon(Icons.timer_outlined, size: 16, color: Ax.orangeText),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(L.t('Rest 01:30', 'راحة 01:30'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _ts.copyWith(
-                            fontSize: 12, fontWeight: FontWeight.w900)),
-                  ),
-                ],
+              Container(
+                width: 92,
+                height: 92,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Ax.orange,
+                ),
+                child: const Icon(Icons.fitness_center_rounded,
+                    size: 44, color: Ax.onOrange),
               ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              L.t('On the app itself — no pictures.',
+                  'على التطبيق نفسه — مش صورة.'),
+              textAlign: TextAlign.center,
+              style: _ts.copyWith(fontSize: 13, fontWeight: FontWeight.w800),
             ),
-          ],
-        ),
-        _Finger(
-          t: t,
-          at: const AlignmentDirectional(0.8, -0.18).resolve(Directionality.of(context)),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
