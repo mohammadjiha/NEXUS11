@@ -1838,6 +1838,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       ),
       child: Text(
         text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 12.sp,
           fontWeight: FontWeight.w800,
@@ -2087,13 +2089,21 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Two rows: on a narrow phone the count, the spot and
+                    // scan buttons, «not for me» and «watch form» don't fit
+                    // on one line.
                     Row(
                       children: [
-                        _heroChip(
-                          '${'exercise_of_1'.tr(context)}${_currentExerciseIndex + 1}${'exercise_of_2'.tr(context)}$count',
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: _heroChip(
+                              '${'exercise_of_1'.tr(context)}${_currentExerciseIndex + 1}${'exercise_of_2'.tr(context)}$count',
+                            ),
+                          ),
                         ),
-                        const Spacer(),
                         if (!widget.isViewOnly) ...[
+                          SizedBox(width: 2.w),
                           // «حدا يسنّدني؟» — ask for a spot on this exercise.
                           GestureDetector(
                             onTap: _askForSpot,
@@ -2167,7 +2177,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               ),
                             ),
                           ),
-                          SizedBox(width: 2.w),
+                        ],
+                      ],
+                    ),
+                    SizedBox(height: 1.2.h),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (!widget.isViewOnly) ...[
                           GestureDetector(
                             onTap: _swapCurrentExercise,
                             child: Container(
@@ -2251,7 +2268,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ),
 
                     // Room for the photo to be seen.
-                    SizedBox(height: 7.5.h),
+                    SizedBox(height: 5.h),
 
                     // The gentle rehab exercise an injury puts first
                     // (WorkoutPlanEngine.withRehab): say how to do it.
