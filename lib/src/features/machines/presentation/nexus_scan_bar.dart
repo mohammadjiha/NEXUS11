@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/nexus_tokens.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
@@ -30,13 +31,17 @@ class NexusScanBar extends ConsumerWidget {
     Future<void> open(bool search) async {
       if (machines.isEmpty) {
         if (canManage) {
-          await Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const GymMachinesScreen()));
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const GymMachinesScreen()),
+          );
         } else {
           AppSnackbar.info(
-              context,
-              L.t("Your gym hasn't added its machines to NEXUS Scan yet.",
-                  'ناديك لسا ما ضاف أجهزته على NEXUS Scan.'));
+            context,
+            L.t(
+              "Your gym hasn't added its machines to NEXUS Scan yet.",
+              'ناديك لسا ما ضاف أجهزته على NEXUS Scan.',
+            ),
+          );
         }
         return;
       }
@@ -46,58 +51,94 @@ class NexusScanBar extends ConsumerWidget {
       if (m != null && context.mounted) await openMachineFromScan(context, m);
     }
 
+    // The same white card as the Home cards (Form Checker): an icon chip,
+    // the name and one line, with search as a quiet chip at the end.
     return Padding(
       padding: padding ?? EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(3.5.w),
-              onTap: () => open(false),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                decoration: BoxDecoration(
-                  color: Ax.ink,
-                  borderRadius: BorderRadius.circular(3.5.w),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: NxRadius.lgAll,
+          onTap: () => open(false),
+          child: Ink(
+            padding: EdgeInsets.all(NxSpace.md),
+            decoration: Ax.card,
+            child: Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  decoration: const BoxDecoration(
+                    color: Ax.orangeBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.qr_code_scanner_rounded,
+                    color: Ax.orangeText,
+                    size: NxIconSize.md,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.qr_code_scanner_rounded,
-                        color: Colors.white, size: 19.sp),
-                    SizedBox(width: 3.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('NEXUS Scan',
-                              style: TextStyle(
-                                  fontSize: 14.5.sp,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white)),
-                          Text(
-                            machines.isEmpty && canManage
-                                ? L.t('Add your machines and their exercise videos',
-                                    'ضيف أجهزة النادي وفيديوهات تمارينها')
-                                : L.t('Scan a machine — its exercises, videos and how-to',
-                                    'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله'),
-                            style: TextStyle(
-                                fontSize: 12.sp, color: Colors.white70),
-                          ),
-                        ],
+                SizedBox(width: NxSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'NEXUS Scan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxType.heading.copyWith(color: Ax.ink),
+                      ),
+                      SizedBox(height: NxSpace.xxs * 0.5),
+                      Text(
+                        machines.isEmpty && canManage
+                            ? L.t(
+                                'Add your machines and their exercise videos',
+                                'ضيف أجهزة النادي وفيديوهات تمارينها',
+                              )
+                            : L.t(
+                                'Scan a machine — its exercises, videos and how-to',
+                                'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله',
+                              ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxType.caption.copyWith(color: Ax.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: NxSpace.xs),
+                if (machines.isNotEmpty)
+                  Tooltip(
+                    message: L.t('Find a machine', 'دوّر على جهاز'),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => open(true),
+                      child: Container(
+                        width: 10.w,
+                        height: 10.w,
+                        decoration: const BoxDecoration(
+                          color: Ax.fill,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.search_rounded,
+                          color: Ax.ink,
+                          size: NxIconSize.xs,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  )
+                else
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: NxIconSize.xs * 0.8,
+                    color: Ax.muted,
+                  ),
+              ],
             ),
           ),
-          SizedBox(width: 2.w),
-          IconButton.filledTonal(
-            tooltip: L.t('Find a machine', 'دوّر على جهاز'),
-            onPressed: () => open(true),
-            icon: Icon(Icons.search_rounded, size: 20.sp),
-          ),
-        ],
+        ),
       ),
     );
   }
