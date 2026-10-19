@@ -19,6 +19,8 @@ import '../../../achievements/presentation/achievement_card_screen.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../../../machines/data/machines_repository.dart';
+import '../../../machines/presentation/machine_exercise_screen.dart';
 import '../../../machines/presentation/machine_profile_screen.dart';
 import '../../../machines/presentation/machine_scan_screen.dart';
 import '../../../machines/services/machine_matching.dart';
@@ -2041,7 +2043,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             children: [
               Positioned.fill(
                 child: GestureDetector(
-                  onTap: () => ExerciseVideoSheet.show(context, currentName),
+                  onTap: () => _watchForm(currentName),
                   child: Image.asset(
                     hero.assetPath,
                     fit: BoxFit.cover,
@@ -2225,8 +2227,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         // Always offered: the sheet works from the exercise
                         // name, not from whichever image happened to render.
                         GestureDetector(
-                          onTap: () =>
-                              ExerciseVideoSheet.show(context, currentName),
+                          onTap: () => _watchForm(currentName),
                           child: Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: 3.4.w,
@@ -3398,6 +3399,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       if (best == null || kg > best.$1) best = (kg, reps);
     }
     return best;
+  }
+
+  /// «شاهد الأداء»: on a scanned machine whose coach filmed this exercise,
+  /// the coach's own video and notes; otherwise the library's sheet.
+  void _watchForm(String name) {
+    final picked = _machineOf[_currentExerciseIndex];
+    if (picked != null) {
+      final machines = ref.read(gymMachinesProvider).asData?.value ?? const [];
+      for (final m in machines) {
+        if (m.id == picked.id &&
+            (m.detailOf(name)?.videoUrl ?? '').isNotEmpty) {
+          MachineExerciseScreen.open(context, m, name);
+          return;
+        }
+      }
+    }
+    ExerciseVideoSheet.show(context, name);
   }
 
   /// «امسح الجهاز» — NEXUS Scan from inside the session. The machine's page

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
@@ -171,6 +174,8 @@ class MachinesRepository {
   Future<void> updateMachine(String gymId, String uid, GymMachine m) =>
       _machines(gymId).doc(m.id).update({
         ...m.toJson(),
+        // The coach cleared them all.
+        if (m.detailsJson.isEmpty) 'exerciseDetails': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
       });
@@ -219,6 +224,29 @@ class MachinesRepository {
       'updatedBy': uid,
     });
     return t;
+  }
+
+  /// The coach's own video of an exercise on a machine, uploaded under the
+  /// gym's folder. Returns its download link.
+  Future<String> uploadExerciseVideo(String gymId, File file,
+      {void Function(double progress)? onProgress}) async {
+    final ext = file.path.split('.').last.toLowerCase();
+    final type = switch (ext) {
+      'mov' => 'video/quicktime',
+      'webm' => 'video/webm',
+      '3gp' => 'video/3gpp',
+      _ => 'video/mp4',
+    };
+    final ref = FirebaseStorage.instance.ref(
+        'gyms/$gymId/machine_videos/${DateTime.now().millisecondsSinceEpoch}_${newMachineToken().substring(0, 8)}.${ext.length <= 4 ? ext : 'mp4'}');
+    final task = ref.putFile(file, SettableMetadata(contentType: type));
+    if (onProgress != null) {
+      task.snapshotEvents.listen((s) {
+        if (s.totalBytes > 0) onProgress(s.bytesTransferred / s.totalBytes);
+      }, onError: (_) {});
+    }
+    await task;
+    return ref.getDownloadURL();
   }
 
   Future<void> deleteMachine(String gymId, String machineId) =>

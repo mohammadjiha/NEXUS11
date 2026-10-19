@@ -21,6 +21,7 @@ import '../models/machine_models.dart';
 import '../services/machine_matching.dart';
 import 'gym_machines_screen.dart'
     show machineStatusColors, machineStatusLabel, machineTypeName;
+import 'machine_exercise_screen.dart';
 
 /// What the player chose on a machine from inside a session: use [machine]
 /// for [exercise] — today's own, or ([swapped]) one of its approved
@@ -154,6 +155,8 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
       if (ok != true || !mounted) return;
       final ex = ref.read(exerciseByNameProvider(exercise));
       final lang = Localizations.localeOf(context).languageCode;
+      // The coach's target for it on this machine, when they set one.
+      final d = m.detailOf(exercise);
       final routine = RoutineModel(
         id: 'custom_scan_${m.id}',
         category: 'scan',
@@ -162,10 +165,10 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
         exercises: [
           RoutineExercise(
             name: exercise,
-            sets: 3,
-            reps: '8-12',
+            sets: (d?.sets ?? 0) > 0 ? d!.sets : 3,
+            reps: (d?.reps ?? '').isNotEmpty ? d!.reps : '8-12',
             weight: 0,
-            restTime: 90,
+            restTime: (d?.restSec ?? 0) > 0 ? d!.restSec : 90,
             muscleGroup: ex?.targetMuscleGroup,
           ),
         ],
@@ -395,20 +398,35 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
                   for (final e in m.exercises)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
+                      // The whole exercise: video, target and notes.
+                      onTap: () => MachineExerciseScreen.open(context, m, e,
+                          onStart: forEx == null && m.usable
+                              ? () => _startAlone(e)
+                              : null),
                       title: Text(_exName(e, lang),
                           style: TextStyle(
                               fontSize: 14.sp, fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        muscleLabel(ref
-                                .read(exerciseByNameProvider(e))
-                                ?.targetMuscleGroup ??
-                            ''),
+                        [
+                          muscleLabel(ref
+                                  .read(exerciseByNameProvider(e))
+                                  ?.targetMuscleGroup ??
+                              ''),
+                          if ((m.detailOf(e)?.videoUrl ?? '').isNotEmpty)
+                            L.t("Coach's video", 'فيديو المدرب'),
+                        ].where((s) => s.isNotEmpty).join(' · '),
                         style: TextStyle(fontSize: 12.sp, color: Ax.muted),
                       ),
                       leading: IconButton(
                         tooltip: L.t('Watch', 'شوف التمرين'),
                         icon: const Icon(Icons.play_circle_outline_rounded),
-                        onPressed: () => ExerciseVideoSheet.show(context, e),
+                        onPressed: () => (m.detailOf(e)?.videoUrl ?? '')
+                                .isNotEmpty
+                            ? MachineExerciseScreen.open(context, m, e,
+                                onStart: forEx == null && m.usable
+                                    ? () => _startAlone(e)
+                                    : null)
+                            : ExerciseVideoSheet.show(context, e),
                       ),
                       trailing: forEx == null && m.usable
                           ? TextButton(

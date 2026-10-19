@@ -95,6 +95,52 @@ enum MachineStatus {
       };
 }
 
+/// What the coach set for one exercise on one machine: their own video (an
+/// upload or a link), the target and their notes. Empty fields fall back to
+/// the library's.
+class MachineExerciseDetail {
+  const MachineExerciseDetail({
+    required this.exercise,
+    this.videoUrl = '',
+    this.sets = 0,
+    this.reps = '',
+    this.restSec = 0,
+    this.tips = '',
+  });
+
+  /// The library name, as in [GymMachine.exercises].
+  final String exercise;
+
+  /// An uploaded video (Firebase Storage) or a YouTube / web link.
+  final String videoUrl;
+  final int sets;
+  final String reps;
+  final int restSec;
+  final String tips;
+
+  bool get isEmpty =>
+      videoUrl.isEmpty && sets == 0 && reps.isEmpty && restSec == 0 && tips.isEmpty;
+
+  Map<String, dynamic> toJson() => {
+        'exercise': exercise,
+        'videoUrl': videoUrl,
+        'sets': sets,
+        'reps': reps,
+        'restSec': restSec,
+        'tips': tips,
+      };
+
+  factory MachineExerciseDetail.fromJson(Map<String, dynamic> m) =>
+      MachineExerciseDetail(
+        exercise: _str(m['exercise']),
+        videoUrl: _str(m['videoUrl']),
+        sets: _int(m['sets']),
+        reps: _str(m['reps']),
+        restSec: _int(m['restSec']),
+        tips: _str(m['tips']),
+      );
+}
+
 /// One machine on a gym's floor.
 class GymMachine {
   const GymMachine({
@@ -109,6 +155,7 @@ class GymMachine {
     this.videoUrl = '',
     this.status = MachineStatus.available,
     this.flagged = false,
+    this.details = const [],
   });
 
   final String id;
@@ -140,6 +187,18 @@ class GymMachine {
   /// (set by the server, cleared by staff): «في بلاغ عطل — قيد التحقق».
   final bool flagged;
 
+  /// The coach's video and notes per exercise (only the ones they filled).
+  final List<MachineExerciseDetail> details;
+
+  /// What the coach set for [exerciseName], or null.
+  MachineExerciseDetail? detailOf(String exerciseName) {
+    final n = exerciseName.toLowerCase();
+    for (final d in details) {
+      if (d.exercise.toLowerCase() == n) return d;
+    }
+    return null;
+  }
+
   bool get usable => status == MachineStatus.available;
 
   /// Whether [exerciseName] is done on this machine.
@@ -158,7 +217,17 @@ class GymMachine {
         'howTo': howTo,
         'videoUrl': videoUrl,
         'status': status.wire,
+        // Left out when there are none, so a machine without them is
+        // written exactly as before.
+        if (detailsJson.isNotEmpty) 'exerciseDetails': detailsJson,
       };
+
+  /// The coach's details still worth keeping: filled in, and for an
+  /// exercise still on the machine.
+  List<Map<String, dynamic>> get detailsJson => [
+        for (final d in details)
+          if (!d.isEmpty && has(d.exercise)) d.toJson(),
+      ];
 
   GymMachine copyWith({
     String? typeId,
@@ -170,6 +239,7 @@ class GymMachine {
     String? howTo,
     String? videoUrl,
     MachineStatus? status,
+    List<MachineExerciseDetail>? details,
   }) =>
       GymMachine(
         id: id,
@@ -183,6 +253,7 @@ class GymMachine {
         videoUrl: videoUrl ?? this.videoUrl,
         status: status ?? this.status,
         flagged: flagged,
+        details: details ?? this.details,
       );
 
   factory GymMachine.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -199,12 +270,20 @@ class GymMachine {
       videoUrl: _str(m['videoUrl']),
       status: MachineStatus.parse(m['status']),
       flagged: m['flagged'] == true,
+      details: [
+        for (final x in (m['exerciseDetails'] is List
+            ? m['exerciseDetails'] as List
+            : const []))
+          if (x is Map) MachineExerciseDetail.fromJson(x.cast<String, dynamic>()),
+      ],
     );
   }
 }
 
 String _str(Object? v, [String fallback = '']) =>
     v is String ? v : fallback;
+
+int _int(Object? v) => v is num ? v.toInt() : 0;
 
 List<String> _strings(Object? v) =>
     v is List ? [for (final x in v) if (x is String && x.isNotEmpty) x] : const [];
