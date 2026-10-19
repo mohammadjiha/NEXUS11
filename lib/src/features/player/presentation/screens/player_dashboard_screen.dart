@@ -33,6 +33,7 @@ import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../features/community/presentation/screens/community_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
+import '../../../../features/machines/presentation/nexus_scan_bar.dart';
 import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
@@ -748,6 +749,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     // change.
                     const _ActivitySection(),
                     SizedBox(height: NxSpace.xl),
+
+                    // NEXUS Scan: scan a gym machine to see its exercises.
+                    const NexusScanBar(padding: EdgeInsets.zero),
+                    SizedBox(height: NxSpace.md),
 
                     // The Form Checker — a feature players already use, kept
                     // at the end as the one "extra".
