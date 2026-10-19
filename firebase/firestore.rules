@@ -51,6 +51,15 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/chats/$(chatId)).data.participants;
     }
 
+    /// A chat whose id is a buddy pair's («رفيق الالتزام», chatId == pairId)
+    /// takes messages only while that pair is active: not before the invite
+    /// is accepted, and not after either side ends or blocks the link. Any
+    /// other chat (coach ↔ player) has no buddies doc and is unaffected.
+    function buddyChatOpen(chatId) {
+      return !exists(/databases/$(database)/documents/buddies/$(chatId)) ||
+        get(/databases/$(database)/documents/buddies/$(chatId)).data.status == 'active';
+    }
+
     function chatNotificationAllowed(userId) {
       return signedIn() &&
         request.resource.data.type == 'chat' &&
@@ -2308,6 +2317,7 @@ service cloud.firestore {
           request.auth.uid == request.resource.data.senderId &&
           chatParticipantAfter(chatId) &&
           chatMessageAllowed(chatId, 1) &&
+          buddyChatOpen(chatId) &&
           withinSizeLimit(5000);
 
         // Content stays immutable (no edits), but a participant may DELETE
