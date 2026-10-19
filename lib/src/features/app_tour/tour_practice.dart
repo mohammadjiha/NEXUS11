@@ -14,18 +14,18 @@ import '../smart_workout/models/routine_model.dart';
 import 'app_tour_state.dart';
 import 'tour_spotlight.dart';
 
-/// «جرّبها بنفسك» — the tour's hands-on part. Instead of pictures of the
-/// app, the tour closes and the real bottom bar lights up on home, one tab
-/// at a time:
+/// «جولة NEXUS», on the live app — no slides. The real bottom bar lights up
+/// on home, one tab at a time:
 ///  1. «التمرين»: the player taps it, and the real workout screen opens on a
 ///     practice exercise ([tourPracticeRoutine], ActiveSessionScreen.practice)
 ///     where they log one set. Nothing of it is saved.
 ///  2. Back on home, the other tabs are shown from outside — «الرئيسية»,
 ///     «التغذية», «المركز», «المجتمع» — each lit with a line on what is in
 ///     it and «التالي», without opening it.
-/// Then the tour goes on from [TourSlide.start].
+/// Then it is marked seen and the player lands on the Workout tab to start.
+/// «تخطّي الجولة» on every step ends it (also marked seen).
 
-/// Where the hands-on part is.
+/// Where the tour is.
 enum TourPractice { off, tapWorkout, home, nutrition, hub, community }
 
 /// The tabs shown from outside, in order, and their bottom-bar index.
@@ -76,7 +76,15 @@ RoutineModel tourPracticeRoutine() => RoutineModel(
   ],
 );
 
-/// Finished or skipped from inside the hands-on step.
+/// Starts the tour: home, with the Workout tab lit. From anywhere — the
+/// dashboard's first frame, the home card, settings.
+void startTour(BuildContext context, WidgetRef ref) {
+  ref.read(bottomNavIndexProvider.notifier).setIndex(0);
+  ref.read(tourPracticeProvider.notifier).set(TourPractice.tapWorkout);
+  context.go('/dashboard');
+}
+
+/// Finished or skipped.
 Future<void> markTourSeen(WidgetRef ref) async {
   final uid = ref.read(authStateProvider).asData?.value?.uid;
   if (uid == null) return;
@@ -94,7 +102,11 @@ class TourWorkoutCoach extends ConsumerWidget {
   Future<void> _practice(BuildContext context, WidgetRef ref) async {
     // false: they skipped the tour from the workout screen.
     final goOn = await context.push<bool>('/tour_practice');
-    if (goOn == false || !context.mounted) return;
+    if (goOn == false) {
+      unawaited(markTourSeen(ref));
+      return;
+    }
+    if (!context.mounted) return;
     ref.read(bottomNavIndexProvider.notifier).setIndex(0);
     ref.read(tourPracticeProvider.notifier).set(kTourTabSteps.first.step);
   }
@@ -108,7 +120,9 @@ class TourWorkoutCoach extends ConsumerWidget {
     final next = nextTourTab(s);
     ref.read(tourPracticeProvider.notifier).set(next ?? TourPractice.off);
     if (next == null) {
-      unawaited(context.push('/tour', extra: TourSlide.start));
+      // Done: on to their plan.
+      unawaited(markTourSeen(ref));
+      ref.read(bottomNavIndexProvider.notifier).setIndex(1);
     }
   }
 
@@ -159,10 +173,11 @@ class TourWorkoutCoach extends ConsumerWidget {
         child: TourSpotlight(
           key: const ValueKey('tour-workout'),
           target: tourTabKeys[1],
-          title: L.t('Tap «Workout»', 'اضغط على «التمرين»'),
+          title: L.t('Welcome to NEXUS — tap «Workout»',
+              'أهلاً فيك بـ NEXUS — اضغط على «التمرين»'),
           body: L.t(
-            'Your plan and your workouts live here. Tap it — the real one.',
-            'هون بتلاقي خطتك وتمارينك. اضغط عليه — الزر الحقيقي.'),
+            'A quick tour on the app itself. Your plan and your workouts live here — tap it, and log your first set.',
+            'جولة سريعة على التطبيق نفسه. هون بتلاقي خطتك وتمارينك — اضغط عليه وسجّل أول جولة.'),
           onSkip: () => _skip(ref),
         ),
       );
@@ -186,7 +201,7 @@ class TourWorkoutCoach extends ConsumerWidget {
           onPressed: () => _next(context, ref, s),
           style: FilledButton.styleFrom(backgroundColor: Ax.orange),
           child: Text(
-              last ? L.t('Continue', 'كمّل') : L.t('Next', 'التالي'),
+              last ? L.t("Let's start", 'يلا نبلّش') : L.t('Next', 'التالي'),
               style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,

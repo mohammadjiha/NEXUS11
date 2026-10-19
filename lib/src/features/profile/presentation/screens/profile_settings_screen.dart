@@ -14,6 +14,7 @@ import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
@@ -425,7 +426,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               bg: Ax.fill,
               iconColor: kBrandOrange,
               label: L.t('NEXUS tour', 'جولة NEXUS'),
-              onTap: () => context.push('/tour'),
+              onTap: () => startTour(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.support_agent_rounded,

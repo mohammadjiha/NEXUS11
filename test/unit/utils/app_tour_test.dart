@@ -34,14 +34,6 @@ void main() {
     expect(tourCardShows(state: unseen, role: 'player', accountCreated: now, now: now), isFalse);
   });
 
-  test('three screens, welcome first, the start last', () {
-    expect(kTourSlides, hasLength(3));
-    expect(kTourSlides.first, TourSlide.welcome);
-    expect(kTourSlides.last, TourSlide.start);
-    // The hands-on step, and where the tour picks up after it.
-    expect(kTourSlides.indexOf(TourSlide.workout), 1);
-  });
-
   test('after the workout, the other tabs from outside, then the end', () {
     expect([for (final e in kTourTabSteps) e.tab], [0, 3, 2, 4]);
     expect(nextTourTab(TourPractice.home), TourPractice.nutrition);

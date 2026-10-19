@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../auth/data/auth_repository.dart';
 import 'app_tour_state.dart';
+import 'tour_practice.dart';
 
-/// Opens «جولة NEXUS» by itself once, for a new player (tourAutoOpens) —
-/// on the dashboard's first frame, before they start. Draws nothing.
+/// Starts «جولة NEXUS» by itself once, for a new player (tourAutoOpens) —
+/// on the dashboard's first frame, straight on the live app. Draws nothing.
 class AppTourGate extends ConsumerStatefulWidget {
   const AppTourGate({super.key});
 
@@ -35,7 +35,7 @@ class _AppTourGateState extends ConsumerState<AppTourGate> {
         )) {
       _opened = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.push('/tour');
+        if (mounted) startTour(context, ref);
       });
     }
     return const SizedBox.shrink();
@@ -86,7 +86,7 @@ class TourHomeCard extends ConsumerWidget {
             ),
           ),
           TextButton(
-            onPressed: () => context.push('/tour'),
+            onPressed: () => startTour(context, ref),
             child: Text(L.t('Take it', 'شوفها'),
                 style: TextStyle(
                     fontSize: 13.5.sp,
