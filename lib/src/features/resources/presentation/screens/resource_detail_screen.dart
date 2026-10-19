@@ -228,7 +228,7 @@ class ResourceDetailScreen extends ConsumerWidget {
     bool liked,
     VoidCallback onLike,
   ) {
-    // Locale-aware, and the app already calls initializeDateFormatting.
+    // Locale-aware; main() loads every locale's date symbols.
     final date = DateFormat.yMMMd(
       Localizations.localeOf(context).languageCode,
     ).format(item.createdAt);

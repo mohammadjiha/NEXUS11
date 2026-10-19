@@ -14,9 +14,25 @@
 // pass locale strings manually.
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
 
 abstract final class AppIntl {
+  // ── Setup ──────────────────────────────────────────────────────────────────
+
+  /// Loads intl's date symbols for every locale. Called once from main().
+  ///
+  /// intl itself ships only en_US, so `DateFormat(..., 'ar')` throws
+  /// LocaleDataException until symbols are loaded. MaterialApp's
+  /// GlobalMaterialLocalizations loads them on first build; this does the same
+  /// up front so a date formatted before that, or off the widget tree, is safe.
+  ///
+  /// Deliberately not intl's `initializeDateFormatting()`: its `ar` data uses
+  /// Western digits ("13 يونيو 2026") and, loaded first, would win over
+  /// Flutter's Arabic-Indic one ("١٣ يونيو ٢٠٢٦") that the app shows today.
+  static Future<void> ensureLocaleData() =>
+      GlobalMaterialLocalizations.delegate.load(const Locale('en'));
+
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   /// Returns the BCP-47 locale string for the current context.
