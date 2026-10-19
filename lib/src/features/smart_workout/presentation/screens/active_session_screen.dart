@@ -16,6 +16,7 @@ import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/celebration_burst.dart';
 import '../../../achievements/models/achievement.dart';
 import '../../../achievements/presentation/achievement_card_screen.dart';
+import '../../../app_tour/tour_spotlight.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
@@ -62,6 +63,12 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
   /// NEXUS Scan: the machine a stand-alone workout was started from —
   /// {id, name, exercise}; that exercise is logged on it.
   final Map<String, String>? startMachine;
+
+  /// The tour's hands-on step (tour_practice.dart): the same screen on a
+  /// practice exercise, where the player logs one set with a coach mark on
+  /// it. Nothing is saved, no one is told, no readiness check and no
+  /// session timer. Pops true when they go on, false to end the tour.
+  final bool practice;
   const ActiveSessionScreen({
     super.key,
     required this.routine,
@@ -69,6 +76,7 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
     this.scheduledDay,
     this.source = 'self',
     this.startMachine,
+    this.practice = false,
   });
 
   @override
@@ -145,6 +153,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Future<String?>? _savedSessionId;
   int? _pendingSetIndex;
 
+  /// [ActiveSessionScreen.practice]: the first set's row (the coach mark
+  /// lights it), and whether they logged it.
+  final _practiceRow = GlobalKey(debugLabel: 'practiceSet');
+  bool _practiceLogged = false;
+
   @override
   void initState() {
     super.initState();
@@ -163,7 +176,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     // Grab the notifier now, while the element is still mounted, so dispose()
     // can stop the timer without touching `ref`.
     _sessionTimer = ref.read(activeSessionTimerProvider.notifier);
-    if (!widget.isViewOnly) {
+    if (!widget.isViewOnly && !widget.practice) {
       Future.microtask(() => _sessionTimer?.start());
     }
 
@@ -192,8 +205,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       _exerciseSets[i] = _newSets(_exercises[i]);
     }
 
-    if (!widget.isViewOnly) {
+    if (!widget.isViewOnly && !widget.practice) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _askReadiness());
+    }
+    if (widget.practice) {
+      // The coach mark holds every touch but the set's, scrolling too: bring
+      // the set into view first.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final row = _practiceRow.currentContext;
+        if (row != null) {
+          Scrollable.ensureVisible(row,
+              alignment: 0.3, duration: const Duration(milliseconds: 300));
+        }
+      });
     }
   }
 
@@ -855,6 +879,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// Marks [setIdx] of the current exercise as pending and starts its rest.
   /// Any previously pending set is finalized as done first.
   void _beginSetRest(int setIdx) {
+    if (widget.practice) {
+      // No rest timer in the practice: the coach mark says what comes next.
+      setState(() {
+        _exerciseSets[_currentExerciseIndex]![setIdx]['done'] = true;
+        _practiceLogged = true;
+      });
+      return;
+    }
     _finalizePendingSet(asDone: true);
     setState(() {
       _pendingExerciseIndex = _currentExerciseIndex;
@@ -891,7 +923,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     int exerciseIndex,
     String exerciseName,
   ) async {
-    if (widget.isViewOnly) return;
+    if (widget.isViewOnly || widget.practice) return;
     if (!_coachSkipNotified.add(exerciseIndex)) return; // already pinged
     final me = ref.read(currentUserModelProvider).asData?.value;
     final coachUid = me?.assignedCoachUid;
@@ -1019,7 +1051,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
   void _finishSession(BuildContext context) {
-    if (_sessionFinished) return;
+    if (_sessionFinished || widget.practice) return;
     _sessionFinished = true;
     // A set still waiting on its rest decision was physically performed —
     // count it as done rather than dropping it.
@@ -1771,7 +1803,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         children: [
                           _buildSessionHeader(context),
                           _buildExerciseSection(currentEx, currentSets),
-                          if (!widget.isViewOnly) _buildPlateCalc(context),
+                          if (!widget.isViewOnly && !widget.practice)
+                            _buildPlateCalc(context),
                         ],
                       ),
                     ),
@@ -1782,7 +1815,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           ),
 
           // Finish Bar
-          if (!widget.isViewOnly)
+          if (!widget.isViewOnly && !widget.practice)
             PositionedDirectional(
               bottom: 0,
               start: 0,
@@ -1792,7 +1825,43 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
           // Rest Overlay (pulled down → the strip in the finish bar instead)
           if (_isResting && !_restMinimized) _buildRestOverlay(context),
+
+          if (widget.practice) Positioned.fill(child: _buildPracticeCoach()),
         ],
+      ),
+    );
+  }
+
+  /// [ActiveSessionScreen.practice]: the coach mark on the first set, then
+  /// "that's it" and on with the tour.
+  Widget _buildPracticeCoach() {
+    if (!_practiceLogged) {
+      return TourSpotlight(
+        key: const ValueKey('practice-log'),
+        target: _practiceRow,
+        title: L.t('Log your first set', 'سجّل أول جولة'),
+        body: L.t(
+          'Type the reps and the weight you lifted, then tap ✓. It is a practice — nothing is saved.',
+          'اكتب العدّات والوزن اللي رفعته، وبعدين اضغط ✓. هاي تجربة — ما رح ينحفظ شي.'),
+        onSkip: () => context.pop(false),
+      );
+    }
+    return TourSpotlight(
+      key: const ValueKey('practice-done'),
+      target: _practiceRow,
+      targetTappable: false,
+      title: L.t('That\'s how you log a set 👏', 'هيك بتسجّل كل جولة 👏'),
+      body: L.t(
+        'In a real workout the rest timer starts by itself after each set, and «Not for me» swaps an exercise that doesn\'t suit you.',
+        'بالتمرين الحقيقي، بعد كل جولة مؤقت الراحة بيشتغل لحاله، و«ما بناسبني» بيبدّل أي تمرين ما بناسبك.'),
+      action: FilledButton(
+        onPressed: () => context.pop(true),
+        style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+        child: Text(L.t('Continue the tour', 'كمّل الجولة'),
+            style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.onOrange)),
       ),
     );
   }
@@ -2851,6 +2920,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         isDone ||
                             isPending ||
                             widget.isViewOnly ||
+                            widget.practice ||
                             sets.length <= 1
                         ? DismissDirection.none
                         : DismissDirection.endToStart,
@@ -2872,6 +2942,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ),
                     ),
                     child: AnimatedContainer(
+                      key: widget.practice && idx == 0 ? _practiceRow : null,
                       duration: const Duration(milliseconds: 220),
                       margin: EdgeInsets.only(bottom: 1.h),
                       padding: EdgeInsets.symmetric(
@@ -3330,7 +3401,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// until it ends. Only here, at the start of a session: the plan itself
   /// is not rewritten, so it is back to normal on its own afterwards.
   void _applyMuscleRelief() {
-    if (widget.isViewOnly) return;
+    if (widget.isViewOnly || widget.practice) return;
     final relief = ref.read(muscleReliefProvider).value ?? const {};
     if (relief.isEmpty) return;
     final catalog =

@@ -40,11 +40,16 @@ void main() {
         await t.pumpWidget(_app(coach: ar, machines: !ar));
         await t.pump(const Duration(milliseconds: 100));
         final next = find.text(ar ? 'التالي' : 'Next');
-        for (var i = 1; i <= 7; i++) {
-          expect(find.text(ar ? '$i من 7' : '$i of 7'), findsOneWidget);
+        // The hands-on screen: «جرّبها بنفسك», or «مش هلأ» to go on.
+        final notNow = find.text(ar ? 'مش هلأ' : 'Not now');
+        for (var i = 1; i <= 6; i++) {
+          expect(find.text(ar ? '$i من 6' : '$i of 6'), findsOneWidget);
           expect(t.takeException(), isNull, reason: 'screen $i');
-          if (i < 7) {
-            await t.tap(next);
+          if (i == 2) {
+            expect(find.text(ar ? 'جرّبها بنفسك' : 'Try it'), findsOneWidget);
+          }
+          if (i < 6) {
+            await t.tap(i == 2 ? notNow : next);
             await t.pump();
             await t.pump(const Duration(milliseconds: 400));
           }
@@ -56,7 +61,7 @@ void main() {
         await t.tap(find.text(ar ? 'رجوع' : 'Back'));
         await t.pump();
             await t.pump(const Duration(milliseconds: 400));
-        expect(find.text(ar ? '6 من 7' : '6 of 7'), findsOneWidget);
+        expect(find.text(ar ? '5 من 6' : '5 of 6'), findsOneWidget);
       });
     }
   }
@@ -65,8 +70,8 @@ void main() {
     L.code = 'ar';
     await t.pumpWidget(_app());
     await t.pump(const Duration(milliseconds: 100));
-    for (var i = 0; i < 5; i++) {
-      await t.tap(find.text('التالي'));
+    for (var i = 0; i < 4; i++) {
+      await t.tap(find.text(i == 1 ? 'مش هلأ' : 'التالي'));
       await t.pump();
             await t.pump(const Duration(milliseconds: 400));
     }

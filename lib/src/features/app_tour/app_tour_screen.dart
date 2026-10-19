@@ -11,15 +11,21 @@ import '../machines/data/machines_repository.dart';
 import '../player/presentation/screens/player_dashboard_screen.dart'
     show bottomNavIndexProvider;
 import 'app_tour_state.dart';
+import 'tour_practice.dart';
 import 'tour_previews.dart';
 
 /// «جولة NEXUS» — a short, swipeable walk through the app before a new
 /// player starts: on each screen a live mock of the part it explains, a
 /// title and a line or two, «التالي» / «رجوع» / «تخطّي», and dots with
-/// "3 of 7". The last one turns notifications on and starts them on their
-/// plan. Finishing or skipping marks it seen on the account.
+/// "3 of 6". On [TourSlide.workout] they try the real app instead
+/// (tour_practice.dart) and come back here at [start]. The last one turns
+/// notifications on and starts them on their plan. Finishing or skipping
+/// marks it seen on the account.
 class AppTourScreen extends ConsumerStatefulWidget {
-  const AppTourScreen({super.key});
+  const AppTourScreen({super.key, this.start});
+
+  /// Where to open — back from the hands-on step.
+  final TourSlide? start;
 
   @override
   ConsumerState<AppTourScreen> createState() => _AppTourScreenState();
@@ -27,12 +33,12 @@ class AppTourScreen extends ConsumerStatefulWidget {
 
 class _AppTourScreenState extends ConsumerState<AppTourScreen>
     with SingleTickerProviderStateMixin {
-  final _pages = PageController();
+  late final _pages = PageController(initialPage: _i);
   late final AnimationController _loop = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   );
-  int _i = 0;
+  late int _i = widget.start == null ? 0 : kTourSlides.indexOf(widget.start!);
   bool _pushOn = true;
   bool _closing = false;
 
@@ -82,6 +88,17 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
     }
   }
 
+  /// «جرّبها بنفسك»: off the tour, onto home with the real Workout tab lit
+  /// (TourWorkoutCoach). Not seen yet — it comes back after the practice.
+  void _tryIt() {
+    if (_closing) return;
+    _closing = true;
+    ref.read(bottomNavIndexProvider.notifier).setIndex(0);
+    ref.read(tourPracticeProvider.notifier).set(TourPractice.tapWorkout);
+    // go, not pop: the tour may have been opened from settings.
+    context.go('/dashboard');
+  }
+
   void _go(int i) => _pages.animateToPage(
         i,
         duration: const Duration(milliseconds: 320),
@@ -96,21 +113,15 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
               'A minute to see how it works: your plan, your workouts, your progress — all in one place.',
               'دقيقة لتعرف كيف بيشتغل: خطتك، تمارينك، وتقدّمك — كلهم بمكان واحد.'),
           ),
-        TourSlide.plan => (
-            title: L.t('Your plan', 'خطتك'),
-            body: L.t(
-              'It is built from your answers. In the Workout tab, pick any workout left this week — whichever day suits you.',
-              'بتنبنى من أجوبتك. من تبويب التمرين، اختار أي تمرين باقي هالأسبوع — بالنهار اللي بيناسبك.'),
-          ),
-        TourSlide.session => (
-            title: L.t('During the workout', 'أثناء التمرين'),
+        TourSlide.workout => (
+            title: L.t('Your workout', 'تمرينك'),
             body: scan
                 ? L.t(
-                    'Log the weight and reps of each set; the rest timer runs by itself. «Not for me» swaps an exercise, and NEXUS Scan reads the machine you are on.',
-                    'سجّل الوزن والعدّات لكل جولة، ومؤقت الراحة بيشتغل لحاله. «ما بناسبني» بيبدّل التمرين، وNEXUS Scan بيعرّفك على الجهاز اللي عليه.')
+                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set. NEXUS Scan there reads the machine you are on.',
+                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة. وهناك NEXUS Scan بيعرّفك على الجهاز اللي عليه.')
                 : L.t(
-                    'Log the weight and reps of each set; the rest timer runs by itself. «Not for me» swaps an exercise that doesn\'t suit you.',
-                    'سجّل الوزن والعدّات لكل جولة، ومؤقت الراحة بيشتغل لحاله. «ما بناسبني» بيبدّل أي تمرين ما بناسبك.'),
+                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set.',
+                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة.'),
           ),
         TourSlide.progress => (
             title: L.t('Your progress', 'تقدّمك'),
@@ -152,6 +163,7 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
         (ref.watch(gymMachinesProvider).asData?.value ?? const []).isNotEmpty;
     const slides = kTourSlides;
     final last = _i == slides.length - 1;
+    final tryIt = slides[_i] == TourSlide.workout;
 
     return Scaffold(
       backgroundColor: Ax.ground,
@@ -205,7 +217,6 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
                                 t: _loop.value,
                                 name: me?.firstName ?? '',
                                 hasCoach: coach,
-                                hasMachines: scan,
                               ),
                             ),
                           ),
@@ -294,21 +305,41 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
                               color: Ax.inkSoft)),
                     ),
                   const Spacer(),
-                  FilledButton(
-                    onPressed: last ? () => _close(start: true) : () => _go(_i + 1),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Ax.orange,
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 8.w, vertical: 1.7.h),
+                  if (tryIt)
+                    TextButton(
+                      onPressed: () => _go(_i + 1),
+                      child: Text(L.t('Not now', 'مش هلأ'),
+                          style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.inkSoft)),
                     ),
-                    child: Text(
-                      last
-                          ? L.t("Let's start", 'يلا نبلّش')
-                          : L.t('Next', 'التالي'),
-                      style: TextStyle(
-                          fontSize: 15.5.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Ax.onOrange),
+                  Flexible(
+                    child: FilledButton(
+                      onPressed: last
+                          ? () => _close(start: true)
+                          : tryIt
+                              ? _tryIt
+                              : () => _go(_i + 1),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Ax.orange,
+                        padding: EdgeInsets.symmetric(
+                            horizontal: tryIt ? 5.w : 8.w, vertical: 1.7.h),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          last
+                              ? L.t("Let's start", 'يلا نبلّش')
+                              : tryIt
+                                  ? L.t('Try it', 'جرّبها بنفسك')
+                                  : L.t('Next', 'التالي'),
+                          style: TextStyle(
+                              fontSize: 15.5.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.onOrange),
+                        ),
+                      ),
                     ),
                   ),
                 ],
