@@ -589,11 +589,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(1),
                     ),
                     SizedBox(height: NxSpace.sm),
-                    Consumer(
-                      builder: (context, ref, _) => _buildTodayWorkoutCard(
-                        context,
-                        ref.watch(todaysRoutineProvider),
-                        ref,
+                    // The tour lights these sections (TourWorkoutCoach).
+                    KeyedSubtree(
+                      key: tourHomeKeys[TourPractice.homeToday],
+                      child: Consumer(
+                        builder: (context, ref, _) => _buildTodayWorkoutCard(
+                          context,
+                          ref.watch(todaysRoutineProvider),
+                          ref,
+                        ),
                       ),
                     ),
                     SizedBox(height: NxSpace.xl),
@@ -611,13 +615,16 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       ),
                     ),
                     SizedBox(height: NxSpace.sm),
-                    Consumer(
-                      builder: (context, ref, _) => _buildTodayStatsCard(
-                        context,
-                        ref,
-                        ref.watch(bodyMetricsProvider).value ??
-                            const BodyMetrics(),
-                        ref.watch(nutritionTodayProvider),
+                    KeyedSubtree(
+                      key: tourHomeKeys[TourPractice.homeMetrics],
+                      child: Consumer(
+                        builder: (context, ref, _) => _buildTodayStatsCard(
+                          context,
+                          ref,
+                          ref.watch(bodyMetricsProvider).value ??
+                              const BodyMetrics(),
+                          ref.watch(nutritionTodayProvider),
+                        ),
                       ),
                     ),
                     SizedBox(height: NxSpace.xl),
@@ -658,7 +665,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       style: _title,
                     ),
                     SizedBox(height: NxSpace.sm),
-                    Consumer(
+                    KeyedSubtree(
+                      key: tourHomeKeys[TourPractice.homeCoaches],
+                      child: Consumer(
                       builder: (context, ref, _) {
                         final coach =
                             ref.watch(assignedCoachProvider).asData?.value;
@@ -735,6 +744,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         );
                       },
                     ),
+                    ),
                     SizedBox(height: NxSpace.xl),
 
                     // ── Calories over time ────────────────────────────────────
@@ -769,14 +779,17 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           // Name, initials and body metrics — the header's business alone.
           LayoutId(
             id: _PinnedHeaderLayout.header,
-            child: Consumer(
-              builder: (context, ref, _) => _buildTopBar(
-                context: context,
-                ref: ref,
-                metrics:
-                    ref.watch(bodyMetricsProvider).value ?? const BodyMetrics(),
-                firstName: ref.watch(currentUserFirstNameProvider),
-                initials: ref.watch(currentUserInitialsProvider),
+            child: KeyedSubtree(
+              key: tourHomeKeys[TourPractice.homeHeader],
+              child: Consumer(
+                builder: (context, ref, _) => _buildTopBar(
+                  context: context,
+                  ref: ref,
+                  metrics:
+                      ref.watch(bodyMetricsProvider).value ?? const BodyMetrics(),
+                  firstName: ref.watch(currentUserFirstNameProvider),
+                  initials: ref.watch(currentUserInitialsProvider),
+                ),
               ),
             ),
           ),

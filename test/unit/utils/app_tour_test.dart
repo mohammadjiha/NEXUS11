@@ -34,11 +34,16 @@ void main() {
     expect(tourCardShows(state: unseen, role: 'player', accountCreated: now, now: now), isFalse);
   });
 
-  test('after the workout, the other tabs from outside, then the end', () {
-    expect([for (final e in kTourTabSteps) e.tab], [0, 3, 2, 4]);
-    expect(nextTourTab(TourPractice.home), TourPractice.nutrition);
-    expect(nextTourTab(TourPractice.nutrition), TourPractice.hub);
-    expect(nextTourTab(TourPractice.hub), TourPractice.community);
-    expect(nextTourTab(TourPractice.community), isNull);
+  test('after the workout: home in detail, the other tabs, then the end', () {
+    expect(kTourSteps.first, TourPractice.home);
+    expect(kTourSteps.last, TourPractice.community);
+    expect([for (final s in kTourSteps) tourStepTab(s)], [0, null, null, null, null, 3, 2, 4]);
+    // Every home section has its own key on the home screen.
+    for (final s in kTourSteps) {
+      if (tourStepTab(s) == null) expect(tourHomeKeys[s], isNotNull, reason: s.name);
+    }
+    expect(nextTourStep(TourPractice.home), TourPractice.homeHeader);
+    expect(nextTourStep(TourPractice.homeCoaches), TourPractice.nutrition);
+    expect(nextTourStep(TourPractice.community), isNull);
   });
 }
