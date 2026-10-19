@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/utils/subscription_action.dart';
@@ -163,22 +164,22 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   const PlanSourceBanner(),
 
                   // NEXUS Scan: scan a machine on the gym floor.
-                  const NexusScanBar(),
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wScan], child: const NexusScanBar()),
 
                   // Health hold, training profile to finish, weekly check-in.
-                  const TrainingCheckCards(),
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wChecks], child: const TrainingCheckCards()),
 
                   // A brand-new player's first week: easy weights, reps and
                   // reps-left logged, weights from real performance after.
-                  const IntroWeekCard(),
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wIntro], child: const IntroWeekCard()),
 
                   // Own plan: where they are in the 5-week block (the lighter
                   // week included), and a level-up offer when it's earned.
-                  const PlanBlockCard(),
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wBlock], child: const PlanBlockCard()),
 
                   // Sets per muscle this week vs the plan, on the useful
                   // range for the player's level.
-                  const WeeklyVolumeCard(),
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wVolume], child: const WeeklyVolumeCard()),
 
                   // Suggestions from the player's own sessions — shown here only
                   // for a player without a coach (a coach decides for the rest).
@@ -192,8 +193,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // the player turns it on).
                   const SpotAvailabilityCard(),
 
-                  // Today Card
-                  routinesAsync.when(
+                  // Today Card (lit by the app tour).
+                  KeyedSubtree(
+                    key: tourSectionKeys[TourPractice.wToday],
+                    child: routinesAsync.when(
                     data: (routines) {
                       if (routines.isEmpty) return const SizedBox();
 
@@ -299,17 +302,23 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     error: (err, stack) => Center(
                       child: Text("${'error_loading_routines'.tr(context)}: $err"),
                     ),
-                  ),
+                  )),
 
                   SizedBox(height: 2.h),
 
                   // Upcoming Strip
-                  _buildUpcomingStrip(ref, context),
+                  KeyedSubtree(
+                    key: tourSectionKeys[TourPractice.wUpcoming],
+                    child: _buildUpcomingStrip(ref, context),
+                  ),
 
                   SizedBox(height: 2.h),
 
                   // History Strip
-                  _buildHistoryStrip(ref, context),
+                  KeyedSubtree(
+                    key: tourSectionKeys[TourPractice.wHistory],
+                    child: _buildHistoryStrip(ref, context),
+                  ),
                   ],
                 ),
               ),
@@ -387,6 +396,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               ),
                             ),
                             child: Container(
+                              key: tourSectionKeys[TourPractice.wLog],
                               width: 11.w,
                               height: 11.w,
                               decoration: const BoxDecoration(
@@ -487,6 +497,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                     .resetSetup();
                               },
                               child: Container(
+                                key: tourSectionKeys[TourPractice.wEdit],
                                 width: 11.w,
                                 height: 11.w,
                                 decoration: const BoxDecoration(
@@ -506,7 +517,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ],
                   ),
                       SizedBox(height: 2.6.h),
-                      _buildWeekStrip(context, ref.watch(weekPoolProvider)),
+                      KeyedSubtree(
+                        key: tourSectionKeys[TourPractice.wWeek],
+                        child: _buildWeekStrip(context, ref.watch(weekPoolProvider)),
+                      ),
                     ],
                   ),
                 ),

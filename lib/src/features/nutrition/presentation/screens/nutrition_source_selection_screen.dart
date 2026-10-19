@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
@@ -129,6 +130,9 @@ class _NutritionSourceSelectionScreenState
                           ),
                           first: true,
                         ),
+                        KeyedSubtree(
+                          key: tourKeyIfTop(context, TourPractice.nPlan),
+                          child: Column(children: [
                         _buildFeaturedCard(context, selection, aiOpen),
                         SizedBox(height: NxSpace.sm),
                         IntrinsicHeight(
@@ -165,6 +169,7 @@ class _NutritionSourceSelectionScreenState
                             ],
                           ),
                         ),
+                        ])),
 
                         // Orders one meal today, not a plan — shaped unlike
                         // the plan cards on purpose.
@@ -176,6 +181,7 @@ class _NutritionSourceSelectionScreenState
                         // of the same size they competed with it.
                         _sectionHead(L.t('Tools', 'أدوات'), null),
                         Container(
+                          key: tourKeyIfTop(context, TourPractice.nTools),
                           decoration: Ax.card,
                           clipBehavior: Clip.antiAlias,
                           child: Column(

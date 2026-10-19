@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -138,7 +139,10 @@ class CommunityScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   _buildTopBar(context),
-                  _buildSectionSwitch(ref, context, showResources),
+                  KeyedSubtree(
+                    key: tourSectionKeys[TourPractice.cSwitch],
+                    child: _buildSectionSwitch(ref, context, showResources),
+                  ),
                 ],
               ),
             ),
@@ -146,7 +150,11 @@ class CommunityScreen extends ConsumerWidget {
             // The feed's four tabs belong to the feed. Showing them above the
             // Resources library would offer "Challenges" and "Rankings"
             // filters over content that has neither.
-            if (!showResources) _buildTabs(ref, context),
+            if (!showResources)
+              KeyedSubtree(
+                key: tourSectionKeys[TourPractice.cTabs],
+                child: _buildTabs(ref, context),
+              ),
             Expanded(
               child: showResources
                   ? const ResourcesTab()
@@ -183,6 +191,7 @@ class CommunityScreen extends ConsumerWidget {
           : Padding(
         padding: EdgeInsets.only(bottom: 9.h),
         child: FloatingActionButton(
+          key: tourSectionKeys[TourPractice.cAdd],
           onPressed: () {
             if (currentTab == 2) {
               if (!canCreateChallenge) {

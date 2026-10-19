@@ -34,16 +34,22 @@ void main() {
     expect(tourCardShows(state: unseen, role: 'player', accountCreated: now, now: now), isFalse);
   });
 
-  test('after the workout: home in detail, the other tabs, then the end', () {
-    expect(kTourSteps.first, TourPractice.home);
-    expect(kTourSteps.last, TourPractice.community);
-    expect([for (final s in kTourSteps) tourStepTab(s)], [0, null, null, null, null, 3, 2, 4]);
-    // Every home section has its own key on the home screen.
+  test('after the practice: the Workout tab in detail, then each tab, then the end', () {
+    expect(kTourSteps.first, TourPractice.wLog);
+    expect(kTourSteps.last, TourPractice.cAdd);
+    // Tabs: the Workout tab first and longest, then Home, Hub, Nutrition,
+    // Community — each opened by tapping it.
+    expect([for (final s in kTourSteps) if (tourStepIsTap(s)) tourStepTab(s)], [0, 2, 3, 4]);
+    expect(kTourSteps.where((s) => tourStepTab(s) == 1).length, 11);
+    expect(tourStepTab(TourPractice.homeCoaches), 0);
+    expect(tourStepTab(TourPractice.hubSupport), 2);
+    expect(tourStepTab(TourPractice.nMeals), 3);
+    expect(tourStepTab(TourPractice.cAdd), 4);
+    // Every section has its own key on the real screen.
     for (final s in kTourSteps) {
-      if (tourStepTab(s) == null) expect(tourHomeKeys[s], isNotNull, reason: s.name);
+      expect(tourSectionKeys.containsKey(s), !tourStepIsTap(s), reason: s.name);
     }
-    expect(nextTourStep(TourPractice.home), TourPractice.homeHeader);
-    expect(nextTourStep(TourPractice.homeCoaches), TourPractice.nutrition);
-    expect(nextTourStep(TourPractice.community), isNull);
+    expect(nextTourStep(TourPractice.wHistory), TourPractice.tapHome);
+    expect(nextTourStep(TourPractice.cAdd), isNull);
   });
 }

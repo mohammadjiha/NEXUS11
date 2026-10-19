@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -94,6 +95,9 @@ class HubScreen extends ConsumerWidget {
                     children: [
                       // ── AI tools: the grid ─────────────────────────────────
                       _sectionTitle('ai_tools'.tr(context)),
+                      KeyedSubtree(
+                        key: tourSectionKeys[TourPractice.hubAi],
+                        child: Column(children: [
                       IntrinsicHeight(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -169,10 +173,13 @@ class HubScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      ])),
 
                       // ── Lifestyle: a list ──────────────────────────────────
                       _sectionTitle('lifestyle'.tr(context)),
-                      _group([
+                      KeyedSubtree(
+                        key: tourSectionKeys[TourPractice.hubLife],
+                        child: _group([
                         _row(
                           title: 'my_profile'.tr(context),
                           subtitle: 'my_profile_desc'.tr(context),
@@ -206,11 +213,13 @@ class HubScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                      ]),
+                      ])),
 
                       // ── Support ────────────────────────────────────────────
                       _sectionTitle('support'.tr(context)),
-                      _group([
+                      KeyedSubtree(
+                        key: tourSectionKeys[TourPractice.hubSupport],
+                        child: _group([
                         _row(
                           title: 'human_coach'.tr(context),
                           subtitle: 'human_coach_desc'.tr(context),
@@ -218,7 +227,7 @@ class HubScreen extends ConsumerWidget {
                           tintable: false,
                           onTap: openHumanCoach,
                         ),
-                      ]),
+                      ])),
                     ],
                   ),
                 ),
