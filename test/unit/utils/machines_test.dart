@@ -194,4 +194,48 @@ void main() {
       expect(plain.toJson().containsKey('machineType'), isFalse);
     });
   });
+
+  group("the coach's details per exercise", () {
+    const base = GymMachine(
+      id: 'm1',
+      typeId: 'leg_press',
+      name: 'Leg press — machine 1',
+      code: 'LP-01',
+      qrToken: 'abcdefghijklmnopqrstuvwx',
+      exercises: ['Leg Press', 'Calf Press'],
+    );
+
+    test('a machine without them is written as before', () {
+      expect(base.toJson().containsKey('exerciseDetails'), isFalse);
+    });
+
+    test('filled ones are kept, found by name, and read back', () {
+      final m = base.copyWith(details: const [
+        MachineExerciseDetail(
+          exercise: 'Leg Press',
+          videoUrl: 'https://example.com/v.mp4',
+          sets: 4,
+          reps: '10',
+          restSec: 120,
+          tips: 'Feet shoulder-width',
+        ),
+        // Empty: dropped.
+        MachineExerciseDetail(exercise: 'Calf Press'),
+        // No longer on the machine: dropped.
+        MachineExerciseDetail(exercise: 'Hack Squat', tips: 'x'),
+      ]);
+      final json = m.toJson();
+      final list = json['exerciseDetails'] as List;
+      expect(list, hasLength(1));
+      final back = MachineExerciseDetail.fromJson(
+          (list.first as Map).cast<String, dynamic>());
+      expect(back.exercise, 'Leg Press');
+      expect(back.sets, 4);
+      expect(back.reps, '10');
+      expect(back.restSec, 120);
+      expect(back.videoUrl, 'https://example.com/v.mp4');
+      expect(m.detailOf('leg press')?.tips, 'Feet shoulder-width');
+      expect(m.detailOf('Chest Press'), isNull);
+    });
+  });
 }

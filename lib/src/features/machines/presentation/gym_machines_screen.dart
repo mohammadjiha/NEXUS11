@@ -13,6 +13,7 @@ import '../../smart_workout/presentation/screens/gym_training_screen.dart'
     show pickLibraryExercises;
 import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
+import 'machine_exercise_editor.dart';
 import 'machine_stickers.dart';
 
 String machineStatusLabel(MachineStatus s) => switch (s) {
@@ -444,6 +445,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
       TextEditingController(text: widget.machine?.videoUrl ?? '');
   late String _typeId = widget.machine?.typeId ?? '';
   late List<String> _exercises = [...?widget.machine?.exercises];
+  late List<MachineExerciseDetail> _details = [...?widget.machine?.details];
   late MachineStatus _status = widget.machine?.status ?? MachineStatus.available;
   late String _token = widget.machine?.qrToken ?? newMachineToken();
   bool _saving = false;
@@ -551,7 +553,41 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         videoUrl: _video.text.trim(),
         status: _status,
         flagged: widget.machine?.flagged ?? false,
+        details: _details,
       );
+
+  MachineExerciseDetail? _detailOf(String name) {
+    for (final d in _details) {
+      if (d.exercise.toLowerCase() == name.toLowerCase()) return d;
+    }
+    return null;
+  }
+
+  /// The coach's video, target and notes for [name] on this machine.
+  Future<void> _editDetail(String name, String shown) async {
+    final d = await editMachineExercise(context,
+        exercise: name, title: shown, detail: _detailOf(name));
+    if (d == null || !mounted) return;
+    setState(() {
+      _details = [
+        for (final x in _details)
+          if (x.exercise.toLowerCase() != name.toLowerCase()) x,
+        if (!d.isEmpty) d,
+      ];
+    });
+  }
+
+  String _detailSummary(MachineExerciseDetail? d) {
+    if (d == null || d.isEmpty) {
+      return L.t('Library video and tips', 'فيديو ونصائح المكتبة');
+    }
+    return [
+      if (d.videoUrl.isNotEmpty) L.t('Your video', 'فيديوك'),
+      if (d.sets > 0 || d.reps.isNotEmpty)
+        '${d.sets > 0 ? d.sets : 3} × ${d.reps.isNotEmpty ? d.reps : '8-12'}',
+      if (d.tips.isNotEmpty) L.t('Notes', 'ملاحظات'),
+    ].join(' · ');
+  }
 
   Future<void> _save() async {
     final me = ref.read(currentUserModelProvider).asData?.value;
@@ -777,20 +813,47 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
               ),
             ],
           ),
-          Wrap(
-            spacing: 2.w,
-            runSpacing: 0.8.h,
-            children: [
-              for (final n in _exercises)
-                Chip(
-                  label: Text(
-                    catalog[n.toLowerCase()]?.localizedName(lang) ??
-                        cleanExerciseName(n),
-                    style: TextStyle(fontSize: 12.5.sp),
+          if (_exercises.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.6.h),
+              child: Text(
+                L.t('Tap an exercise to add your video, target and notes.',
+                    'اضغط على التمرين لترفع فيديو وتحط الهدف وملاحظاتك.'),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              ),
+            ),
+          for (final n in _exercises)
+            Builder(builder: (context) {
+              final shown = catalog[n.toLowerCase()]?.localizedName(lang) ??
+                  cleanExerciseName(n);
+              final d = _detailOf(n);
+              final set = d != null && !d.isEmpty;
+              return Padding(
+                padding: EdgeInsets.only(bottom: 0.8.h),
+                child: ListTile(
+                  tileColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(3.w),
+                    side: const BorderSide(color: Ax.line),
                   ),
+                  leading: Icon(
+                    (d?.videoUrl ?? '').isNotEmpty
+                        ? Icons.videocam_rounded
+                        : Icons.videocam_outlined,
+                    color: set ? Ax.orangeText : Ax.faint,
+                  ),
+                  title: Text(shown,
+                      style: TextStyle(
+                          fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                  subtitle: Text(_detailSummary(d),
+                      style: TextStyle(
+                          fontSize: 12.sp,
+                          color: set ? Ax.goodText : Ax.muted)),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () => _editDetail(n, shown),
                 ),
-            ],
-          ),
+              );
+            }),
           SizedBox(height: 1.8.h),
           _field(_howTo, L.t('How to use it (optional)', 'طريقة الاستخدام (اختياري)'),
               lines: 4,

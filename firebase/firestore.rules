@@ -232,6 +232,9 @@ service cloud.firestore {
         d.howTo is string && d.howTo.size() <= 2000 &&
         d.videoUrl is string && d.videoUrl.size() <= 500 &&
         d.status in ['available', 'maintenance', 'out'] &&
+        // The coach's video, target and notes per exercise on it.
+        d.get('exerciseDetails', []) is list &&
+        d.get('exerciseDetails', []).size() <= 30 &&
         d.updatedBy == request.auth.uid;
     }
 
@@ -625,13 +628,13 @@ service cloud.firestore {
         allow create: if machineManager(gymId) &&
           request.resource.data.keys().hasOnly(['typeId', 'name', 'code', 'qrToken',
             'location', 'exercises', 'howTo', 'videoUrl', 'status', 'flagged',
-            'createdAt', 'updatedAt', 'updatedBy']) &&
+            'exerciseDetails', 'createdAt', 'updatedAt', 'updatedBy']) &&
           validMachine(request.resource.data) &&
           request.resource.data.flagged == false;
         allow update: if machineManager(gymId) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typeId',
             'name', 'code', 'qrToken', 'location', 'exercises', 'howTo', 'videoUrl',
-            'status', 'flagged', 'updatedAt', 'updatedBy']) &&
+            'exerciseDetails', 'status', 'flagged', 'updatedAt', 'updatedBy']) &&
           validMachine(request.resource.data) &&
           (request.resource.data.get('flagged', false) == false ||
            request.resource.data.get('flagged', false) == resource.data.get('flagged', false));

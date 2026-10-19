@@ -54,8 +54,8 @@ class NexusScanBar extends ConsumerWidget {
                                   fontWeight: FontWeight.w900,
                                   color: Colors.white)),
                           Text(
-                            L.t('Scan a machine — what it is and how to use it',
-                                'امسح الجهاز — شو هو وكيف تستعمله'),
+                            L.t('Scan a machine — its exercises, videos and how-to',
+                                'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله'),
                             style: TextStyle(
                                 fontSize: 12.sp, color: Colors.white70),
                           ),
