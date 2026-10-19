@@ -17,7 +17,7 @@ import 'tour_previews.dart';
 /// «جولة NEXUS» — a short, swipeable walk through the app before a new
 /// player starts: on each screen a live mock of the part it explains, a
 /// title and a line or two, «التالي» / «رجوع» / «تخطّي», and dots with
-/// "3 of 6". On [TourSlide.workout] they try the real app instead
+/// "2 of 3". On [TourSlide.workout] they try the real app instead
 /// (tour_practice.dart) and come back here at [start]. The last one turns
 /// notifications on and starts them on their plan. Finishing or skipping
 /// marks it seen on the account.
@@ -117,35 +117,11 @@ class _AppTourScreenState extends ConsumerState<AppTourScreen>
             title: L.t('Your workout', 'تمرينك'),
             body: scan
                 ? L.t(
-                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set. NEXUS Scan there reads the machine you are on.',
-                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة. وهناك NEXUS Scan بيعرّفك على الجهاز اللي عليه.')
+                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set, then see the other tabs. NEXUS Scan there reads the machine you are on.',
+                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة، وبعدها بنفرجيك باقي الأقسام. وهناك NEXUS Scan بيعرّفك على الجهاز اللي عليه.')
                 : L.t(
-                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set.',
-                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة.'),
-          ),
-        TourSlide.progress => (
-            title: L.t('Your progress', 'تقدّمك'),
-            body: L.t(
-              'Records, your streak and trophies grow as you train — and any achievement becomes a card you can share.',
-              'أرقامك وسلسلتك وكؤوسك بتكبر مع كل تمرين — وأي إنجاز بيصير بطاقة بتقدر تشاركها.'),
-          ),
-        TourSlide.food => (
-            title: L.t('Your food', 'أكلك'),
-            body: L.t(
-              'Your calories and macros for the day, and the meals of your plan — log what you eat in a tap.',
-              'سعراتك وموادك الغذائية لليوم، ووجبات خطتك — سجّل اللي بتاكله بكبسة.'),
-          ),
-        TourSlide.people => (
-            title: coach
-                ? L.t('Your coach and your gym', 'مدربك وناديك')
-                : L.t('Your gym', 'ناديك'),
-            body: coach
-                ? L.t(
-                    'Message your coach any time. In Community, follow your gym and pick a workout buddy to keep each other going.',
-                    'راسل مدربك وقت ما بدك. وبالمجتمع، تابع ناديك واختار رفيق التزام تشجّعوا بعض.')
-                : L.t(
-                    'In Community, follow your gym and pick a workout buddy to keep each other going.',
-                    'بالمجتمع، تابع ناديك واختار رفيق التزام تشجّعوا بعض.'),
+                    'Your plan is built from your answers and waits in the Workout tab. Try it now on the app itself: tap the real tab and log one set, then see the other tabs.',
+                    'خطتك بتنبنى من أجوبتك وبتلاقيها بتبويب «التمرين». جرّبها هلأ على التطبيق نفسه: اضغط على التبويب الحقيقي وسجّل جولة وحدة، وبعدها بنفرجيك باقي الأقسام.'),
           ),
         TourSlide.start => (
             title: L.t('Ready?', 'جاهز؟'),

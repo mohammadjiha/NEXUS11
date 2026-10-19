@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/features/app_tour/app_tour_state.dart';
+import 'package:nexus/src/features/app_tour/tour_practice.dart';
 
 void main() {
   final now = DateTime(2026, 10, 19, 12);
@@ -33,12 +34,19 @@ void main() {
     expect(tourCardShows(state: unseen, role: 'player', accountCreated: now, now: now), isFalse);
   });
 
-  test('six screens, welcome first, the start last', () {
-    expect(kTourSlides, hasLength(6));
+  test('three screens, welcome first, the start last', () {
+    expect(kTourSlides, hasLength(3));
     expect(kTourSlides.first, TourSlide.welcome);
     expect(kTourSlides.last, TourSlide.start);
     // The hands-on step, and where the tour picks up after it.
     expect(kTourSlides.indexOf(TourSlide.workout), 1);
-    expect(kTourSlides.indexOf(TourSlide.progress), 2);
+  });
+
+  test('after the workout, the other tabs from outside, then the end', () {
+    expect([for (final e in kTourTabSteps) e.tab], [0, 3, 2, 4]);
+    expect(nextTourTab(TourPractice.home), TourPractice.nutrition);
+    expect(nextTourTab(TourPractice.nutrition), TourPractice.hub);
+    expect(nextTourTab(TourPractice.hub), TourPractice.community);
+    expect(nextTourTab(TourPractice.community), isNull);
   });
 }
