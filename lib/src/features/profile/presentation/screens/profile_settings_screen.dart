@@ -421,6 +421,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               );
             }),
             _buildSettingsRow(
+              icon: Icons.explore_rounded,
+              bg: Ax.fill,
+              iconColor: kBrandOrange,
+              label: L.t('NEXUS tour', 'جولة NEXUS'),
+              onTap: () => context.push('/tour'),
+            ),
+            _buildSettingsRow(
               icon: Icons.support_agent_rounded,
               bg: Ax.fill,
               iconColor: kBrandOrange,

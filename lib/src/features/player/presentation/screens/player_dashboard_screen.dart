@@ -24,6 +24,7 @@ import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
+import '../../../../features/app_tour/app_tour_gate.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
@@ -425,6 +426,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           // had a plan before it existed and has something missing. Nothing
           // pops up on every open — the home card and the profile carry it.
           const PlanQuestionnairePrompt(),
+          // «جولة NEXUS»: opens once by itself for a brand-new player.
+          const AppTourGate(),
           // Tabs are kept alive once visited.
           //
           // This used to be an AnimatedSwitcher over KeyedSubtree(ValueKey(i)).
@@ -497,6 +500,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     // the player will see it, with the button that fixes it.
                     // Nothing (zero height) when they are on.
                     const PushPermissionBanner(),
+                    // «جولة سريعة بـ NEXUS» for players who joined before it.
+                    const TourHomeCard(),
                     // Both notices read the user document, and only the user
                     // document. Wrapped together so one Firestore tick redraws
                     // these two boxes instead of the page.

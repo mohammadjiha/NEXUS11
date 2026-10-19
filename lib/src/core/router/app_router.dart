@@ -29,6 +29,7 @@ import '../../features/coaching/presentation/screens/chat_link_screen.dart';
 import '../../features/feedback/presentation/contact_developer_screen.dart';
 import '../../features/feedback/presentation/feedback_screen.dart';
 import '../../features/support/support_chat.dart';
+import '../../features/app_tour/app_tour_screen.dart';
 import '../../features/buddy/presentation/buddy_screen.dart';
 import '../../features/library_submissions/presentation/my_submissions_screen.dart';
 import '../../features/machines/presentation/gym_machines_screen.dart';
@@ -1480,6 +1481,11 @@ final appRouter = GoRouter(
       path: '/coach_notifications',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const CoachNotificationsView()),
+    ),
+    GoRoute(
+      path: '/tour',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const AppTourScreen()),
     ),
     GoRoute(
       path: '/buddy',
