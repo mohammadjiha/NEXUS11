@@ -57,7 +57,7 @@ class GymTrainingScreen extends ConsumerWidget {
     Future<void> edit(String? name) async {
       if (gymId.isEmpty || me == null || all.isEmpty) return;
       final exercise = name ??
-          (await _pickExercises(
+          (await pickLibraryExercises(
             context,
             all,
             title: L.t('Which exercise?', 'أي تمرين؟'),
@@ -66,7 +66,7 @@ class GymTrainingScreen extends ConsumerWidget {
               ?.firstOrNull;
       if (exercise == null || !context.mounted) return;
       final current = byName[exercise.toLowerCase()];
-      final chosen = await _pickExercises(
+      final chosen = await pickLibraryExercises(
         context,
         all,
         title: L.t('Alternatives here for ${label(exercise)}',
@@ -229,9 +229,9 @@ class _Section extends StatelessWidget {
 }
 
 /// Picks exercises from the library: one ([single]) or several (up to
-/// [kMaxGymAlternatives], ticked). [suggestFor] — before typing, the
-/// alternatives the engine would offer for it. Null = closed.
-Future<List<String>?> _pickExercises(
+/// [max], ticked). Before typing it lists [suggestions], then — for
+/// [suggestFor] — the alternatives the engine would offer. Null = closed.
+Future<List<String>?> pickLibraryExercises(
   BuildContext context,
   List<ExerciseModel> all, {
   required String title,
@@ -239,6 +239,8 @@ Future<List<String>?> _pickExercises(
   List<String> selected = const [],
   ExerciseModel? suggestFor,
   String? exclude,
+  List<ExerciseModel> suggestions = const [],
+  int max = kMaxGymAlternatives,
 }) =>
     showModalBottomSheet<List<String>>(
       context: context,
@@ -255,6 +257,8 @@ Future<List<String>?> _pickExercises(
         selected: selected,
         suggestFor: suggestFor,
         exclude: exclude,
+        suggestions: suggestions,
+        max: max,
       ),
     );
 
@@ -266,7 +270,11 @@ class _ExercisePicker extends StatefulWidget {
     required this.selected,
     this.suggestFor,
     this.exclude,
+    this.suggestions = const [],
+    this.max = kMaxGymAlternatives,
   });
+  final List<ExerciseModel> suggestions;
+  final int max;
   final List<ExerciseModel> all;
   final String title;
   final bool single;
@@ -300,13 +308,15 @@ class _ExercisePickerState extends State<_ExercisePicker> {
       list = [
         // What is ticked stays on top, so it can be unticked.
         for (final n in _picked) ?byName[n.toLowerCase()],
+        for (final e in widget.suggestions)
+          if (!_picked.any((n) => n.toLowerCase() == e.name.toLowerCase())) e,
         if (s != null)
           for (final e in alternativesFor(widget.all, s, limit: 30))
             if (!_picked.any((n) => n.toLowerCase() == e.name.toLowerCase()))
               e,
       ];
     }
-    final full = _picked.length >= kMaxGymAlternatives;
+    final full = _picked.length >= widget.max;
 
     return DraggableScrollableSheet(
       expand: false,

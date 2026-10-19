@@ -12,6 +12,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../machines/presentation/gym_machines_screen.dart';
 import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../profile/data/body_data.dart';
@@ -458,6 +459,16 @@ class _ActionGrid extends ConsumerWidget {
         hint: L.t('What is here, and alternatives', 'الموجود، وبدائل التمارين'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const GymTrainingScreen()),
+        ),
+      ),
+      _ActionTile(
+        icon: Icons.qr_code_2_rounded,
+        color: Ax.ink,
+        bg: Ax.fill,
+        title: L.t('Machines & QR', 'الأجهزة والـQR'),
+        hint: L.t('NEXUS Scan', 'NEXUS Scan'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GymMachinesScreen()),
         ),
       ),
       // Only for a coach the super admin made an exercise reviewer.

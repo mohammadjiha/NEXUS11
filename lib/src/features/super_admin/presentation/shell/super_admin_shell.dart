@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../machines/presentation/sa_machine_types_screen.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
 import '../screens/create_gym_screen.dart';
 import '../screens/shop_products_screen.dart';
@@ -815,6 +816,13 @@ Expanded(child: ListView(
                   subtitle: 'وظيفة المفصل، المهارة، الهدف، البدائل، السلامة — المحرك بيستعمل المعتمد بس',
                   color: Ax.goodText,
                   onTap: () => _push(context, const SaExerciseReviewScreen()),
+                ),
+                SaTile(
+                  icon: Icons.qr_code_scanner_rounded,
+                  title: 'مكتبة الأجهزة (NEXUS Scan)',
+                  subtitle: 'أنواع الأجهزة وتعليماتها الافتراضية — الأندية بتضيف أجهزتها منها',
+                  color: Ax.orangeText,
+                  onTap: () => _push(context, const SaMachineTypesScreen()),
                 ),
               ]),
               const SaSectionTitle('المال والمتجر'),
