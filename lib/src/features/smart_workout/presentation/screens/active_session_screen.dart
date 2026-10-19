@@ -3321,10 +3321,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final machine = await scanMachine(context);
     if (machine == null || !mounted) return;
     final ex = _exercises[i];
-    // The coach's approved alternatives: the gym's, then the reviewed
-    // library's.
+    // The coach's approved alternatives: the plan's, the gym's, then the
+    // reviewed library's.
+    Map<String, List<String>> gymAlts = const {};
+    try {
+      gymAlts = await ref
+          .read(gymAlternativesProvider.future)
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    if (!mounted) return;
     final approved = <String>[
-      ...?ref.read(gymAlternativesProvider).asData?.value[ex.name.toLowerCase()],
+      // The plan's own allowed ones first (set by the coach for this plan).
+      ...ex.alternatives,
+      ...?gymAlts[ex.name.toLowerCase()],
       ...?ref.read(reviewedExerciseMetaProvider).value?[ex.name]?.alternatives,
     ];
     final past = _pastEntries();

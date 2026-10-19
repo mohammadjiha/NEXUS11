@@ -8,9 +8,17 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
+import '../../../machines/data/machines_repository.dart';
+import '../../../machines/models/machine_models.dart';
+import '../../../machines/presentation/gym_machines_screen.dart'
+    show machineTypeName;
+import '../../../machines/services/machine_matching.dart';
 import '../../../smart_workout/models/routine_model.dart';
+import '../../../smart_workout/presentation/screens/gym_training_screen.dart'
+    show pickLibraryExercises;
 import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
+import '../../../smart_workout/providers/gym_training_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
@@ -122,6 +130,7 @@ class _CoachWorkoutBuilderScreenState
       _toast(_isAr ? 'أضِف تمرين واحد على الأقل.' : 'Add at least one exercise.');
       return;
     }
+    if (!await _checkMachines()) return;
     setState(() => _saving = true);
     final coachId = ref.read(authStateProvider).asData?.value?.uid;
     final customName = _nameCtrl.text.trim();
@@ -155,6 +164,239 @@ class _CoachWorkoutBuilderScreenState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// NEXUS Scan: before the plan goes out, what the gym can't do with the
+  /// machines it registered (none there, or all under maintenance) — with an
+  /// alternative it can, from the coach's own allowed ones. Returns whether
+  /// to go on saving.
+  Future<bool> _checkMachines() async {
+    final list = _exercises ?? [];
+    final machines = ref.read(gymMachinesProvider).asData?.value ?? const [];
+    final types = ref.read(machineTypesProvider).asData?.value ?? const [];
+    final gaps = planMachineGaps(
+      [
+        for (final e in list)
+          (name: e.name, machineType: e.machineType, alternatives: e.alternatives),
+      ],
+      machines,
+      types,
+      gymAlternatives:
+          ref.read(gymAlternativesProvider).asData?.value ?? const {},
+    );
+    if (gaps.isEmpty) return true;
+    final fixable = gaps.where((g) => g.suggestion != null).toList();
+    final answer = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_isAr ? 'أجهزة مش متوفرة بالنادي' : "Machines the gym can't offer"),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final g in gaps)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 1.2.h),
+                  child: Text(
+                    '• ${cleanExerciseName(g.exercise)}: '
+                    '${g.down ? (_isAr ? 'الجهاز تحت الصيانة' : 'machine under maintenance') : (_isAr ? 'الجهاز مش موجود' : 'no such machine')}'
+                    '${g.types.isEmpty ? '' : ' (${g.types.map((t) => machineTypeName(machineTypeOf(types, t))).join(_isAr ? '، ' : ', ')})'}'
+                    '${g.suggestion == null ? (_isAr ? ' — ما في بديل معتمد متوفر' : ' — no allowed alternative available') : (_isAr ? ' → اقتراح: ${cleanExerciseName(g.suggestion!)}' : ' → suggested: ${cleanExerciseName(g.suggestion!)}')}',
+                    style: TextStyle(fontSize: 13.sp, height: 1.4),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, 'back'),
+              child: Text(_isAr ? 'رجوع' : 'Back')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, 'keep'),
+              child: Text(_isAr ? 'احفظ هيك' : 'Save as is')),
+          if (fixable.isNotEmpty)
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'fix'),
+                child: Text(_isAr ? 'استبدل بالمقترح' : 'Use the suggestions')),
+        ],
+      ),
+    );
+    if (!mounted || answer == null || answer == 'back') return false;
+    if (answer == 'fix') {
+      final catalog =
+          ref.read(firebaseExerciseCatalogProvider).asData?.value ?? const {};
+      final byName = {
+        for (final g in catalog.values)
+          for (final e in g) e.name: e,
+      };
+      setState(() {
+        for (final g in fixable) {
+          final old = _exercises![g.index];
+          _exercises![g.index] = RoutineExercise(
+            name: g.suggestion!,
+            sets: old.sets,
+            reps: old.reps,
+            weight: 0,
+            restTime: old.restTime,
+            note: old.note,
+            muscleGroup: byName[g.suggestion!]?.targetMuscleGroup ?? old.muscleGroup,
+            targetRir: old.targetRir,
+            // The one it replaced stays allowed, for when its machine is back.
+            alternatives: [
+              old.name,
+              ...old.alternatives.where((a) => a != g.suggestion),
+            ].take(6).toList(),
+          );
+        }
+      });
+    }
+    return true;
+  }
+
+  /// «الجهاز والبدائل»: the machine type this exercise needs, and the
+  /// alternatives the player may switch to when it is taken or down — what
+  /// a NEXUS Scan offers in the session.
+  Future<void> _editMachine(int i) async {
+    final ex = _exercises![i];
+    final types = [
+      ...?ref.read(machineTypesProvider).asData?.value,
+    ];
+    final suggested = [
+      for (final t in types)
+        if (t.suits(ex.name)) t,
+    ];
+    String? type = ex.machineType;
+    var alts = [...ex.alternatives];
+    final catalog =
+        ref.read(firebaseExerciseCatalogProvider).asData?.value ?? const {};
+    final all = [for (final g in catalog.values) ...g];
+    final current = all.where((e) => e.name == ex.name).firstOrNull;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(ex.shownName, style: Ax.title),
+                SizedBox(height: 1.6.h),
+                Text(_isAr ? 'الجهاز المطلوب' : 'Machine it needs',
+                    style: Ax.heading),
+                SizedBox(height: 0.8.h),
+                Wrap(
+                  spacing: 2.w,
+                  runSpacing: 0.8.h,
+                  children: [
+                    ChoiceChip(
+                      label: Text(_isAr ? 'أي جهاز مناسب' : 'Any that fits'),
+                      selected: type == null,
+                      onSelected: (_) => setS(() => type = null),
+                    ),
+                    for (final t in {
+                      ...suggested,
+                      if (type != null) ?machineTypeOf(types, type!),
+                    })
+                      ChoiceChip(
+                        label: Text(machineTypeName(t)),
+                        selected: type == t.id,
+                        onSelected: (_) => setS(() => type = t.id),
+                      ),
+                    ActionChip(
+                      label: Text(_isAr ? 'نوع تاني…' : 'Another type…'),
+                      onPressed: () async {
+                        final t = await showModalBottomSheet<MachineType>(
+                          context: ctx,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          builder: (c2) => ListView(
+                            padding: EdgeInsets.all(4.w),
+                            children: [
+                              for (final t in types)
+                                ListTile(
+                                  title: Text(machineTypeName(t)),
+                                  onTap: () => Navigator.pop(c2, t),
+                                ),
+                            ],
+                          ),
+                        );
+                        if (t != null) setS(() => type = t.id);
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                    _isAr
+                        ? 'البدائل المسموحة (${alts.length})'
+                        : 'Allowed alternatives (${alts.length})',
+                    style: Ax.heading),
+                SizedBox(height: 0.4.h),
+                Text(
+                  _isAr
+                      ? 'إذا الجهاز مشغول أو مش مناسب، اللاعب بيشوف هدول بس.'
+                      : 'When the machine is taken or wrong, the player sees only these.',
+                  style: Ax.caption,
+                ),
+                SizedBox(height: 0.8.h),
+                for (final a in alts)
+                  Text('• ${cleanExerciseName(a)}',
+                      style: TextStyle(fontSize: 13.5.sp)),
+                TextButton.icon(
+                  onPressed: all.isEmpty
+                      ? null
+                      : () async {
+                          final picked = await pickLibraryExercises(
+                            ctx,
+                            all,
+                            title: _isAr ? 'البدائل المسموحة' : 'Allowed alternatives',
+                            selected: alts,
+                            suggestFor: current,
+                            exclude: ex.name,
+                            max: 6,
+                          );
+                          if (picked != null) setS(() => alts = picked);
+                        },
+                  icon: const Icon(Icons.edit_rounded),
+                  label: Text(_isAr ? 'عدّل البدائل' : 'Edit alternatives'),
+                ),
+                SizedBox(height: 1.h),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(backgroundColor: Ax.orange),
+                  child: Text(_isAr ? 'تم' : 'Done',
+                      style: const TextStyle(color: Ax.onOrange)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    setState(() {
+      _exercises![i] = RoutineExercise(
+        name: ex.name,
+        sets: ex.sets,
+        reps: ex.reps,
+        weight: ex.weight,
+        restTime: ex.restTime,
+        note: ex.note,
+        muscleGroup: ex.muscleGroup,
+        displayName: ex.displayName,
+        targetRir: ex.targetRir,
+        machineType: type,
+        alternatives: alts,
+      );
+    });
   }
 
   void _toast(String m) {
@@ -235,6 +477,9 @@ class _CoachWorkoutBuilderScreenState
           note: ex.note,
           muscleGroup: ex.muscleGroup,
           displayName: shown.isEmpty ? null : shown,
+          targetRir: ex.targetRir,
+          machineType: ex.machineType,
+          alternatives: ex.alternatives,
         );
       });
     }
@@ -271,6 +516,10 @@ class _CoachWorkoutBuilderScreenState
   @override
   Widget build(BuildContext context) {
     ref.watch(weightUnitProvider); // redraw when kg|lb flips
+    // Kept loaded for the machine check on save (NEXUS Scan).
+    ref.watch(gymMachinesProvider);
+    ref.watch(machineTypesProvider);
+    ref.watch(gymAlternativesProvider);
     _seedIfNeeded();
     if (_exercises == null) {
       return const Scaffold(
@@ -570,6 +819,50 @@ class _CoachWorkoutBuilderScreenState
             ],
           ),
           SizedBox(height: 1.h),
+          // NEXUS Scan: the machine it needs and what the player may use
+          // instead.
+          GestureDetector(
+            onTap: () => _editMachine(i),
+            child: Container(
+              width: double.infinity,
+              margin: EdgeInsets.only(bottom: 1.h),
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF2F8),
+                borderRadius: BorderRadius.circular(2.w),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.qr_code_2_rounded,
+                      size: 15.sp, color: const Color(0xFF33456B)),
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: Text(
+                      [
+                        ex.machineType == null
+                            ? (_isAr ? 'أي جهاز مناسب' : 'Any machine that fits')
+                            : machineTypeName(machineTypeOf(
+                                ref.read(machineTypesProvider).asData?.value,
+                                ex.machineType!)),
+                        _isAr
+                            ? '${ex.alternatives.length} بدائل مسموحة'
+                            : '${ex.alternatives.length} allowed alternatives',
+                      ].join(' · '),
+                      style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF33456B)),
+                    ),
+                  ),
+                  Text(_isAr ? 'الجهاز والبدائل' : 'Machine & alternatives',
+                      style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.orangeText)),
+                ],
+              ),
+            ),
+          ),
           Row(
             children: [
               Text('${_isAr ? 'مجموعات' : 'Sets'}: ',

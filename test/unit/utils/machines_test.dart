@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/features/machines/models/default_machine_types.dart';
 import 'package:nexus/src/features/machines/models/machine_models.dart';
 import 'package:nexus/src/features/machines/services/machine_matching.dart';
+import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
 
 void main() {
   group('NEXUS Scan QR', () {
@@ -128,6 +129,69 @@ void main() {
       final other = lastOnMachine(log, 'Leg Press', 'lp9');
       expect(other.sameMachine, isFalse);
       expect(other.entry!['machineId'], 'lp2');
+    });
+  });
+
+  group("the coach's plan against the gym's machines", () {
+    const lp = GymMachine(
+        id: 'lp', typeId: 'leg_press', name: 'LP', code: 'LP-01', qrToken: 't');
+    const lpDown = GymMachine(
+        id: 'lp', typeId: 'leg_press', name: 'LP', code: 'LP-01', qrToken: 't',
+        status: MachineStatus.maintenance);
+    const cp = GymMachine(
+        id: 'cp', typeId: 'chest_press', name: 'CP', code: 'CP-01', qrToken: 't',
+        exercises: ['Machine Chest Press']);
+    ({String name, String? machineType, List<String> alternatives}) x(String n,
+            {String? type, List<String> alts = const []}) =>
+        (name: n, machineType: type, alternatives: alts);
+
+    test('a gym with no machines on NEXUS Scan is never second-guessed', () {
+      expect(planMachineGaps([x('Leg Press')], const [], kDefaultMachineTypes),
+          isEmpty);
+    });
+
+    test('free weights are fine; a missing machine is named, with a fix', () {
+      final g = planMachineGaps(
+        [
+          x('Barbell Squat'),
+          x('Pec Deck Fly', alts: ['Machine Chest Press']),
+          x('Leg Press'),
+        ],
+        const [cp, lp],
+        kDefaultMachineTypes,
+      );
+      expect(g, hasLength(1));
+      expect(g.first.exercise, 'Pec Deck Fly');
+      expect(g.first.down, isFalse);
+      expect(g.first.suggestion, 'Machine Chest Press');
+    });
+
+    test('under maintenance counts as not there, and says so', () {
+      final g = planMachineGaps(
+          [x('Leg Press')], const [lpDown, cp], kDefaultMachineTypes);
+      expect(g.single.down, isTrue);
+      expect(g.single.suggestion, isNull);
+    });
+
+    test('the coach can name the machine type an exercise needs', () {
+      final g = planMachineGaps([x('Hack Squat', type: 'hack_squat')],
+          const [lp], kDefaultMachineTypes,
+          gymAlternatives: {'hack squat': ['Leg Press']});
+      expect(g.single.types, ['hack_squat']);
+      expect(g.single.suggestion, 'Leg Press');
+    });
+
+    test('a plan keeps its machine type and allowed alternatives', () {
+      final e = RoutineExercise(
+          name: 'Leg Press', sets: 3, reps: '10',
+          machineType: 'leg_press', alternatives: ['Hack Squat']);
+      final back = RoutineExercise.fromJson(e.toJson());
+      expect(back.machineType, 'leg_press');
+      expect(back.alternatives, ['Hack Squat']);
+      final plain = RoutineExercise.fromJson(
+          RoutineExercise(name: 'a', sets: 1, reps: '1').toJson());
+      expect(plain.alternatives, isEmpty);
+      expect(plain.toJson().containsKey('machineType'), isFalse);
     });
   });
 }

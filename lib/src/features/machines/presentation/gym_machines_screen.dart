@@ -48,6 +48,10 @@ class GymMachinesScreen extends ConsumerWidget {
         const <MachineReport>[];
     final gymName =
         '${ref.watch(gymInfoProvider(gymId)).asData?.value['name'] ?? ''}';
+    // Loaded for «مين بيدير الأجهزة».
+    if (canGrantMachines(me) && gymId.isNotEmpty) {
+      ref.watch(adminCoachesProvider(gymId));
+    }
 
     return Scaffold(
       backgroundColor: Ax.ground,

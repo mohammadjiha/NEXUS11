@@ -91,3 +91,90 @@ List<GymMachine> searchMachines(
   }
   return (entry: newest, sameMachine: false);
 }
+
+/// Equipment a machine stands for — the exercises that need a machine on
+/// the floor (free weights and bodyweight don't).
+const _machineEquipment = {'machine', 'cable', 'smith machine'};
+
+/// One exercise of a plan the gym can't do right now.
+class MachineGap {
+  const MachineGap({
+    required this.index,
+    required this.exercise,
+    required this.types,
+    required this.down,
+    this.suggestion,
+  });
+
+  /// Its place in the plan.
+  final int index;
+  final String exercise;
+
+  /// The machine types it needs.
+  final List<String> types;
+
+  /// The gym has such a machine, but none is usable (maintenance / out).
+  final bool down;
+
+  /// An alternative the gym CAN do: the plan's own allowed ones first, then
+  /// the gym coach's.
+  final String? suggestion;
+}
+
+/// The machine types [exercise] needs: the coach's choice ([required]),
+/// else the library types whose exercises it is, when it is done on a
+/// machine at all.
+List<String> machineTypesNeeded(
+  String exercise,
+  List<MachineType> types, {
+  String? required,
+}) {
+  if (required != null && required.isNotEmpty) return [required];
+  return [
+    for (final t in types)
+      if (_machineEquipment.contains(t.equipment) && t.suits(exercise)) t.id,
+  ];
+}
+
+/// Before a plan is saved: which of its exercises ([plan], as
+/// (name, required machine type, allowed alternatives)) the gym can't do
+/// with the machines it registered. A gym with no machines on NEXUS Scan is
+/// never second-guessed — it returns nothing.
+List<MachineGap> planMachineGaps(
+  List<({String name, String? machineType, List<String> alternatives})> plan,
+  List<GymMachine> machines,
+  List<MachineType> types, {
+  Map<String, List<String>> gymAlternatives = const {},
+}) {
+  if (machines.isEmpty) return const [];
+  bool doable(String name, String? required) {
+    if (machinesFor(name, machines).isNotEmpty) return true;
+    final need = machineTypesNeeded(name, types, required: required);
+    if (need.isEmpty) return true; // free weights, bodyweight
+    return machines.any((m) => m.usable && need.contains(m.typeId));
+  }
+
+  final out = <MachineGap>[];
+  for (final (i, e) in plan.indexed) {
+    if (doable(e.name, e.machineType)) continue;
+    final need = machineTypesNeeded(e.name, types, required: e.machineType);
+    String? suggestion;
+    for (final a in [
+      ...e.alternatives,
+      ...?gymAlternatives[e.name.toLowerCase()],
+    ]) {
+      if (doable(a, null)) {
+        suggestion = a;
+        break;
+      }
+    }
+    out.add(MachineGap(
+      index: i,
+      exercise: e.name,
+      types: need,
+      down: machines.any((m) => need.contains(m.typeId)),
+      suggestion: suggestion,
+    ));
+  }
+  return out;
+}
