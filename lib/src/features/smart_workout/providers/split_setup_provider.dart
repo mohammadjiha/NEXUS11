@@ -289,6 +289,15 @@ class SplitSetupData {
   /// {at, sleep, energy, soreness, pain} — kept so the server can tell the
   /// coach about pain reported there.
   final Map<String, dynamic> lastReadiness;
+
+  /// «الجدول الاحتياطي»: the fewest days a week the player can still make in
+  /// a busy week (0 = not said) — what the backup week offers first.
+  final int busyWeekDays;
+
+  /// The backup week the player took (backup_week.dart), for the week that
+  /// starts on its weekStart: {weekStart, keepIds, sessions: [routine json],
+  /// days: [iso], left: [names]}. Another week ignores it ({} = none).
+  final Map<String, dynamic> backupWeek;
   final DateTime? travelUntil;
   final List<String> travelKit;
   final DateTime? ramadanUntil;
@@ -366,6 +375,8 @@ class SplitSetupData {
     this.comebackRegion = '',
     this.comebackAnsweredAt,
     this.lastReadiness = const {},
+    this.busyWeekDays = 0,
+    this.backupWeek = const {},
     this.travelUntil,
     this.travelKit = const [],
     this.ramadanUntil,
@@ -412,6 +423,8 @@ class SplitSetupData {
     String? comebackRegion,
     DateTime? comebackAnsweredAt,
     Map<String, dynamic>? lastReadiness,
+    int? busyWeekDays,
+    Map<String, dynamic>? backupWeek,
     DateTime? travelUntil,
     bool clearTravel = false,
     List<String>? travelKit,
@@ -458,6 +471,8 @@ class SplitSetupData {
       comebackRegion: comebackRegion ?? this.comebackRegion,
       comebackAnsweredAt: comebackAnsweredAt ?? this.comebackAnsweredAt,
       lastReadiness: lastReadiness ?? this.lastReadiness,
+      busyWeekDays: busyWeekDays ?? this.busyWeekDays,
+      backupWeek: backupWeek ?? this.backupWeek,
       travelUntil: clearTravel ? null : (travelUntil ?? this.travelUntil),
       travelKit: travelKit ?? this.travelKit,
       ramadanUntil: clearRamadan ? null : (ramadanUntil ?? this.ramadanUntil),
@@ -504,6 +519,8 @@ class SplitSetupData {
       'comebackRegion': comebackRegion,
       'comebackAnsweredAt': comebackAnsweredAt?.toIso8601String(),
       'lastReadiness': lastReadiness,
+      'busyWeekDays': busyWeekDays,
+      'backupWeek': backupWeek,
       'travelUntil': travelUntil?.toIso8601String(),
       'travelKit': travelKit,
       'ramadanUntil': ramadanUntil?.toIso8601String(),
@@ -585,6 +602,10 @@ class SplitSetupData {
       comebackAnsweredAt: _date(json['comebackAnsweredAt']),
       lastReadiness: json['lastReadiness'] is Map
           ? Map<String, dynamic>.from(json['lastReadiness'] as Map)
+          : const {},
+      busyWeekDays: (json['busyWeekDays'] as num?)?.toInt() ?? 0,
+      backupWeek: json['backupWeek'] is Map
+          ? Map<String, dynamic>.from(json['backupWeek'] as Map)
           : const {},
       travelUntil: _date(json['travelUntil']),
       travelKit: _strings(json['travelKit']),
@@ -979,6 +1000,20 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
       ...answers,
       'at': DateTime.now().toIso8601String(),
     }));
+  }
+
+  /// «الجدول الاحتياطي»: the fewest days of a busy week.
+  void setBusyWeekDays(int days) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(busyWeekDays: days));
+  }
+
+  /// The backup week taken ({} = back to the usual plan).
+  void setBackupWeek(Map<String, dynamic> week) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(backupWeek: week));
   }
 
   /// "I'm better": the sick days end yesterday, so the lighter week starts

@@ -306,6 +306,26 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
+        // «الجدول الاحتياطي»: what a busy week still has room for.
+        if (!widget.onlyMissing && setup.daysPerWeek > 1)
+        _section(
+          L.t('In a busy week, how many days can you still make?',
+              'بأسبوع مشغول، أقل عدد أيام بتقدر تجي؟'),
+          L.t(
+            'When the week runs out of days, the app folds the key exercises into these — never two sessions a day.',
+            'لما ما يضل أيام كفاية بالأسبوع، التطبيق بيجمع أهم التمارين بهالأيام — بدون حصتين بيوم.',
+          ),
+          _chips<int>(
+            selected: setup.busyWeekDays == 0 ? null : setup.busyWeekDays,
+            options: {
+              for (var n = 1; n < setup.daysPerWeek; n++)
+                n: L.t('$n ${n == 1 ? 'day' : 'days'}',
+                    n == 1 ? 'يوم' : n == 2 ? 'يومين' : '$n أيام'),
+            },
+            onTap: (v) =>
+                ref.read(splitSetupDataProvider.notifier).setBusyWeekDays(v),
+          ),
+        ),
         if (!widget.onlyMissing)
         _section(
           L.t('Where do you train?', 'وين بتتمرن؟'),

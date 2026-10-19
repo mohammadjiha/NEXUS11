@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/features/gym/models/exercise_model.dart';
@@ -5,6 +7,7 @@ import 'package:nexus/src/features/smart_workout/models/injury_catalog.dart';
 import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
 import 'package:nexus/src/features/smart_workout/providers/exercise_prefs_provider.dart';
 import 'package:nexus/src/features/smart_workout/providers/health_screen_provider.dart';
+import 'package:nexus/src/features/smart_workout/services/backup_week.dart';
 import 'package:nexus/src/features/smart_workout/services/exercise_alternatives.dart';
 import 'package:nexus/src/features/smart_workout/services/intro_week.dart';
 import 'package:nexus/src/features/smart_workout/services/plan_explainer.dart';
@@ -394,6 +397,93 @@ void main() {
       final p = const TrainingProfile().withGym({'cable'});
       final r = alternativesFor(all, bench, picks: ['Cable Fly'], fits: p.fitsPlace);
       expect(r.map((e) => e.name), isNot(contains('Cable Fly')));
+    });
+  });
+
+  group('«الجدول الاحتياطي»', () {
+    RoutineExercise e(String n, String m, [int sets = 3]) =>
+        RoutineExercise(name: n, sets: sets, reps: '8-12', restTime: 90, muscleGroup: m);
+    RoutineModel r(String id, List<RoutineExercise> x) => RoutineModel(
+        id: id, category: '', routineName: id, description: '', exercises: x);
+    final push = r('push', [
+      e('Bench Press', 'Chest', 4),
+      e('Incline Dumbbell Press', 'Chest'),
+      e('Overhead Press', 'Shoulders'),
+      e('Lateral Raise', 'Shoulders'),
+      e('Pushdown', 'Triceps'),
+    ]);
+    final pull = r('pull', [
+      e('Barbell Row', 'Back', 4),
+      e('Lat Pulldown', 'Back'),
+      e('Curl', 'Biceps'),
+    ]);
+    final legs = r('legs', [
+      e('Squat', 'Quads', 4),
+      e('Romanian Deadlift', 'Hamstrings'),
+      e('Leg Extension', 'Quads'),
+      e('Calf Raise', 'Calves'),
+    ]);
+    final mon = DateTime(2026, 10, 19), thu = DateTime(2026, 10, 22);
+
+    test('enough days: nothing to fold', () {
+      expect(
+        backupWeekOf(
+            remaining: [push, pull], openDays: [mon, thu], days: 2, sessionMinutes: 60),
+        isNull,
+      );
+    });
+
+    test("three workouts in two days: the missed one's main lifts move in", () {
+      final w = backupWeekOf(
+          remaining: [push, pull, legs],
+          openDays: [mon, thu],
+          days: 2,
+          sessionMinutes: 75)!;
+      expect(w.sessions, hasLength(2));
+      expect(w.days, [mon, thu]); // one session a day
+      final all = [for (final s in w.sessions) ...s.exercises.map((x) => x.name)];
+      expect(all, containsAll(['Squat', 'Romanian Deadlift']));
+      expect(all.toSet().length, all.length); // nothing twice
+      for (final s in w.sessions) {
+        expect(routineMinutes(s), lessThanOrEqualTo(75 + kBackupOverMinutes));
+        expect(s.id, startsWith('gen_'));
+      }
+      // A main lift goes in with the main lifts, not at the end.
+      final s = w.sessions.firstWhere((s) => s.exercises.any((x) => x.name == 'Squat'));
+      expect(s.exercises.indexWhere((x) => x.name == 'Squat'),
+          lessThan(s.exercises.length - 1));
+    });
+
+    test('short sessions: what does not fit is listed, nothing runs over', () {
+      final w = backupWeekOf(
+          remaining: [push, pull, legs],
+          openDays: [mon, thu],
+          days: 2,
+          sessionMinutes: 30)!;
+      for (final s in w.sessions) {
+        expect(routineMinutes(s),
+            lessThanOrEqualTo(max(routineMinutes(push), 30 + kBackupOverMinutes)));
+      }
+      expect(w.left, isNotEmpty);
+    });
+
+    test('no muscle into a session next to another that trains it', () {
+      final a = r('a', [e('Bench Press', 'Chest', 4), e('Squat', 'Quads', 4)]);
+      final b = r('b', [e('Barbell Row', 'Back', 4)]);
+      final c = r('c', [e('Dumbbell Press', 'Chest', 4)]);
+      final w = backupWeekOf(
+          remaining: [a, b, c],
+          openDays: [mon, mon.add(const Duration(days: 1))],
+          days: 2,
+          sessionMinutes: 90)!;
+      // Chest is on day 1, so it may not go to day 2.
+      expect(w.sessions[1].exercises.map((x) => x.name), isNot(contains('Dumbbell Press')));
+    });
+
+    test('days are spread out', () {
+      final open = [for (var i = 0; i < 5; i++) mon.add(Duration(days: i))];
+      expect(spreadDays(open, 2), [open.first, open.last]);
+      expect(spreadDays(open, 3), [open[0], open[2], open[4]]);
     });
   });
 }
