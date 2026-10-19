@@ -9019,3 +9019,71 @@ exports.reviewLibrarySubmission = functions
 
     return { success: true, status: approved ? "approved" : "rejected" };
   });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NEXUS Scan: «فيه عطل» — a member reported a machine broken.
+//
+// The gym's owner/admins and the coaches allowed to manage machines are told.
+// A second report from a DIFFERENT member while the first is still open marks
+// the machine `flagged` («في بلاغ عطل — قيد التحقق», shown to players); only
+// staff put it under maintenance or clear it. A member's repeat report on the
+// same machine is dropped quietly — no flood of notices.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.onMachineReport = functions.firestore
+  .document("gyms/{gymId}/machine_reports/{reportId}")
+  .onCreate(async (snap, context) => {
+    const { gymId } = context.params;
+    const r = snap.data() || {};
+    const db = getFirestore();
+    const machineRef = db.collection("gyms").doc(gymId).collection("machines").doc(String(r.machineId || "_"));
+    const machine = await machineRef.get();
+    if (!machine.exists) {
+      await snap.ref.delete();
+      return null;
+    }
+    const open = await db.collection("gyms").doc(gymId).collection("machine_reports")
+      .where("machineId", "==", machine.id)
+      .where("resolved", "==", false)
+      .get();
+    const others = open.docs.filter((d) => d.id !== snap.id);
+    if (others.some((d) => d.data().uid === r.uid)) {
+      await snap.ref.delete();
+      return { skipped: "repeat" };
+    }
+    const reporters = new Set(open.docs.map((d) => d.data().uid));
+    if (reporters.size >= 2 && machine.data().flagged !== true) {
+      await machineRef.update({ flagged: true });
+    }
+
+    const [staff, managers, reporter] = await Promise.all([
+      db.collection("users").where("gymId", "==", gymId).where("role", "in", ["owner", "admin"]).get(),
+      db.collection("gyms").doc(gymId).collection("training").doc("machine_managers").get(),
+      db.collection("users").doc(String(r.uid || "_")).get(),
+    ]);
+    const to = new Set(staff.docs.map((d) => d.id));
+    for (const u of ((managers.data() || {}).uids || [])) {
+      if (typeof u === "string") to.add(u);
+    }
+    to.delete(r.uid);
+    if (!to.size) return null;
+    const m = machine.data();
+    const who = [(reporter.data() || {}).firstName, (reporter.data() || {}).lastName]
+      .filter(Boolean).join(" ").trim() || "لاعب";
+    const note = typeof r.note === "string" && r.note.trim() ? ` — «${r.note.trim().slice(0, 300)}»` : "";
+    const body = `${who} بلّغ عن عطل بـ${m.name || "جهاز"} (${m.code || ""})${note}.` +
+      (reporters.size >= 2 ? ` صار في ${reporters.size} بلاغات، واللاعبين بيشوفوا «قيد التحقق».` : "");
+    const batch = db.batch();
+    for (const uid of to) {
+      batch.set(db.collection("users").doc(uid).collection("notifications").doc(), {
+        title: "🔧 بلاغ عطل بجهاز",
+        body,
+        type: "machine_report",
+        route: "/gym_machines",
+        read: false,
+        senderId: r.uid || "",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return { told: to.size };
+  });

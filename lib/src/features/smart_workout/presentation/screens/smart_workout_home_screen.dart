@@ -11,6 +11,7 @@ import '../../../../core/utils/subscription_action.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
+import '../../../machines/presentation/nexus_scan_bar.dart';
 import '../../../nutrition/services/alarm_service.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
@@ -160,6 +161,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
+
+                  // NEXUS Scan: scan a machine on the gym floor.
+                  const NexusScanBar(),
 
                   // Health hold, training profile to finish, weekly check-in.
                   const TrainingCheckCards(),

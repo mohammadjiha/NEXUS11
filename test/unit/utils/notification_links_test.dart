@@ -72,6 +72,7 @@ void main() {
       expect(link({'type': 'spot_message', 'route': '/spot_chat?id=abc'}), '/spot_chat?id=abc');
       expect(link({'type': 'progress_note', 'route': '/progress_report'}), '/progress_report');
       expect(link({'type': 'library_review', 'route': '/my_submissions'}), '/my_submissions');
+      expect(link({'type': 'machine_report'}), '/gym_machines');
       expect(link({'type': 'meal_ready', 'route': '/my_meal_orders'}), '/my_meal_orders');
     });
 

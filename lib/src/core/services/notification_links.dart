@@ -32,7 +32,7 @@ const _plainRoutes = <String>{
   '/dashboard', '/coach_dashboard', '/admin', '/super_admin', '/vendor',
   '/profile', '/quick-log', '/coach_notifications', '/coach_monitoring',
   '/ai_tracking', '/my_meal_orders', '/support_chat', '/spot_chats',
-  '/progress_report', '/my_submissions',
+  '/progress_report', '/my_submissions', '/gym_machines',
 };
 
 /// Screens that take query parameters, and which ones.
@@ -188,6 +188,9 @@ String? notificationLink(
           : '/super_admin?${_q({'open': 'support', 'id': m.group(1)!})}';
     case 'sa_vendor_review':
       return '/super_admin?open=kitchens';
+    // ── NEXUS Scan: a member reported a machine broken ───────────────────
+    case 'machine_report':
+      return '/gym_machines';
     case 'library_submission':
       return '/super_admin?open=library';
     case 'device_request':
