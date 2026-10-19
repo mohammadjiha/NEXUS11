@@ -106,6 +106,13 @@ class TrainingProfile {
   final int comebackSetDrop;
   final int comebackRirPlus;
 
+  /// What the player's gym said it does NOT have («أجهزة النادي», set by
+  /// the owner or a coach): lower-case equipment names as the library
+  /// writes them ('cable', 'smith machine', 'trap bar'…), plus 'bench'.
+  /// Empty = everything is there. At the gym, nothing that needs one of
+  /// these is planned.
+  final Set<String> gymAbsent;
+
   const TrainingProfile({
     this.goal = '',
     this.bodyFat = 0,
@@ -133,6 +140,7 @@ class TrainingProfile {
     this.comebackFactor = 1.0,
     this.comebackSetDrop = 0,
     this.comebackRirPlus = 0,
+    this.gymAbsent = const {},
   });
 
   static const TrainingProfile none = TrainingProfile();
@@ -158,6 +166,7 @@ class TrainingProfile {
     double? comebackFactor,
     int? comebackSetDrop,
     int? comebackRirPlus,
+    Set<String>? gymAbsent,
   }) =>
       TrainingProfile(
         goal: goal ?? this.goal,
@@ -186,6 +195,7 @@ class TrainingProfile {
         comebackFactor: comebackFactor ?? this.comebackFactor,
         comebackSetDrop: comebackSetDrop ?? this.comebackSetDrop,
         comebackRirPlus: comebackRirPlus ?? this.comebackRirPlus,
+        gymAbsent: gymAbsent ?? this.gymAbsent,
       );
 
   /// This profile with what a current (or just healed) injury asks of it.
@@ -239,6 +249,10 @@ class TrainingProfile {
         volumeStep: volumeStep,
       );
 
+  /// This profile with what the player's gym doesn't have.
+  TrainingProfile withGym(Set<String> absent) =>
+      absent.isEmpty ? this : _copy(gymAbsent: absent);
+
   /// This profile with the coach-reviewed exercise facts.
   TrainingProfile withMeta(Map<String, ExerciseMeta> meta) => _copy(meta: meta);
 
@@ -251,7 +265,7 @@ class TrainingProfile {
   /// at home, bodyweight plus the kit they have — no machines, cables or
   /// Smith, a bench only if they have one, pull ups only with a bar.
   bool fitsPlace(ExerciseModel e) {
-    if (place != 'home') return true;
+    if (place != 'home') return fitsGym(e);
     bool has(String k) => homeEquipment.contains(k);
     final eq = e.equipmentRequired.trim().toLowerCase();
     // A coach has said whether it can be done at home: that answer replaces
@@ -277,6 +291,28 @@ class TrainingProfile {
     // marked a version as doable at home — on a bench, say).
     if (reviewed == null && n.contains(' dip')) return false;
     return _homeKitHas(eq, has);
+  }
+
+  /// Whether the player's gym has what [e] needs ([gymAbsent]). Bodyweight
+  /// always fits; a bench is needed by name (incline, decline, preacher…).
+  bool fitsGym(ExerciseModel e) {
+    if (gymAbsent.isEmpty) return true;
+    final eq = e.equipmentRequired.trim().toLowerCase();
+    if (gymAbsent.contains(eq)) return false;
+    if (gymAbsent.contains('smith machine') &&
+        e.name.toLowerCase().contains('smith')) {
+      return false;
+    }
+    if (gymAbsent.contains('bench')) {
+      final n = ' ${e.name.toLowerCase()} ';
+      if (n.contains('bench') ||
+          n.contains('incline') ||
+          n.contains('decline') ||
+          n.contains('preacher')) {
+        return false;
+      }
+    }
+    return true;
   }
 
   static bool _homeKitHas(String eq, bool Function(String) has) {

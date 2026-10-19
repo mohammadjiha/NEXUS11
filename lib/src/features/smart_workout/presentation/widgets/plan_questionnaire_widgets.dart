@@ -574,7 +574,7 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
             children: [
               Icon(
                 due ? Icons.schedule_rounded : Icons.assignment_turned_in_rounded,
-                size: 15.sp,
+                size: 17.sp,
                 color: due ? Ax.warn : Ax.goodText,
               ),
               SizedBox(width: 2.4.w),
@@ -582,10 +582,12 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
                 child: Text(
                   L.t('Your plan data · ${questionnaireUpdatedText(q.updatedAt)}',
                       'بيانات خطتك · ${questionnaireUpdatedText(q.updatedAt)}'),
-                  maxLines: 1,
+                  // Two lines allowed: at the larger size a long "updated"
+                  // phrase must wrap, not lose its end to an ellipsis.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                     color: due ? Ax.warn : Ax.inkSoft,
                   ),
@@ -594,7 +596,7 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
               Text(
                 due ? L.t('Review', 'راجعها') : L.t('Edit', 'عدّل'),
                 style: TextStyle(
-                  fontSize: 12.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                   color: due ? Ax.warn : Ax.orangeText,
                 ),

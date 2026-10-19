@@ -10,6 +10,7 @@ import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
+import '../../smart_workout/providers/gym_training_provider.dart';
 import '../../smart_workout/providers/health_screen_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/exercise_meta_provider.dart';
@@ -192,6 +193,8 @@ final playerTrainingProfileProvider =
         extraExcluded: cycleSwapsNow(setup),
       )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      // The coach's gym is the player's: the same «أجهزة النادي».
+      .withGym(ref.watch(gymAbsentEquipmentProvider).asData?.value ?? const {})
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,
@@ -218,6 +221,8 @@ final playerComebackProvider =
     sessionTimes(history),
     DateTime.now(),
     sickUntil: setup?.sickUntil,
+    answeredFrom: setup?.comebackFrom,
+    tired: setup?.comebackTired ?? false,
   );
 });
 

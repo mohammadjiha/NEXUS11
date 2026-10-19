@@ -4,7 +4,8 @@
   "scripts": {
     "serve": "firebase emulators:start --only functions",
     "deploy": "FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions",
-    "logs": "firebase functions:log"
+    "logs": "firebase functions:log",
+    "test": "node --test library_moderation.test.js"
   },
   "engines": {
     "node": "22"

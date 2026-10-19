@@ -11,6 +11,7 @@ import '../../../../core/utils/subscription_action.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
+import '../../../machines/presentation/nexus_scan_bar.dart';
 import '../../../nutrition/services/alarm_service.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
@@ -22,6 +23,8 @@ import '../../providers/week_pool_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
+import '../widgets/backup_week_sheet.dart';
+import '../widgets/intro_week_card.dart';
 import '../widgets/plan_block_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
@@ -159,8 +162,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
 
+                  // NEXUS Scan: scan a machine on the gym floor.
+                  const NexusScanBar(),
+
                   // Health hold, training profile to finish, weekly check-in.
                   const TrainingCheckCards(),
+
+                  // A brand-new player's first week: easy weights, reps and
+                  // reps-left logged, weights from real performance after.
+                  const IntroWeekCard(),
 
                   // Own plan: where they are in the 5-week block (the lighter
                   // week included), and a level-up offer when it's earned.
@@ -768,7 +778,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 14.sp,
+                                fontSize: 15.5.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Ax.ink,
                               ),
@@ -779,7 +789,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                   ? '${r.exercises.length} تمارين · $sets جولة'
                                   : '${r.exercises.length} exercises · $sets sets',
                               style: TextStyle(
-                                fontSize: 11.5.sp,
+                                fontSize: 13.sp,
                                 color: Ax.muted,
                               ),
                             ),
@@ -1671,6 +1681,120 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   /// A pool has no dates. These are the workouts left; the player does them
   /// when they come in. Each one is tappable and starts immediately, so this
   /// doubles as a second way into any of them.
+  /// On the backup week: a line saying so, and the way back to the usual
+  /// plan. Otherwise, with more workouts left than days: the offer to fold
+  /// them into the days there are — and a quieter "busy week?" any time.
+  Widget _buildBackupWeekRow(
+    BuildContext context,
+    WidgetRef ref,
+    List<RoutineModel> remaining,
+    List<DateTime> openDays,
+  ) {
+    final backup = ref.watch(backupWeekProvider);
+    if (backup != null) {
+      return Container(
+        margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.2.h),
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+        decoration: BoxDecoration(
+          color: Ax.blueBg,
+          borderRadius: BorderRadius.circular(3.w),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.event_repeat_rounded, color: Ax.blueText, size: 17.sp),
+            SizedBox(width: 2.5.w),
+            Expanded(
+              child: Text(
+                L.t('Backup week — ${backup.sessions.length} merged sessions',
+                    'جدول احتياطي — ${backup.sessions.length} حصص مدموجة'),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Ax.blueText,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref
+                  .read(splitSetupDataProvider.notifier)
+                  .setBackupWeek(const {}),
+              child: Text(
+                L.t('Usual plan', 'رجّع الأساسي'),
+                style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (remaining.length < 2 || openDays.isEmpty) return const SizedBox.shrink();
+    void open() => openBackupWeek(
+          context,
+          remaining: remaining,
+          openDays: openDays,
+        );
+    if (remaining.length > openDays.length) {
+      return Container(
+        margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.2.h),
+        padding: EdgeInsets.all(3.5.w),
+        decoration: BoxDecoration(
+          color: Ax.orangeBg,
+          borderRadius: BorderRadius.circular(3.w),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              L.t('Not enough days for them all',
+                  'ما في أيام كفاية لكلهم'),
+              style: TextStyle(
+                fontSize: 14.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.ink,
+              ),
+            ),
+            SizedBox(height: 0.4.h),
+            Text(
+              L.t(
+                '${remaining.length} workouts, ${openDays.length} days. We fold the key exercises into the days you have — never two sessions a day.',
+                '${remaining.length} تمارين و${openDays.length} أيام. بنجمع أهم التمارين بالأيام اللي عندك — بدون حصتين بيوم.',
+              ),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft, height: 1.4),
+            ),
+            SizedBox(height: 1.h),
+            FilledButton(
+              onPressed: open,
+              style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+              child: Text(
+                L.t('Make a backup week', 'رتّبلي جدول احتياطي'),
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.onOrange,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(start: 2.w, bottom: 0.4.h),
+        child: TextButton.icon(
+          onPressed: open,
+          icon: Icon(Icons.event_busy_rounded, size: 15.sp),
+          label: Text(
+            L.t('Busy week? Make a backup', 'أسبوع مشغول؟ رتّب جدول احتياطي'),
+            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
+          ),
+          style: TextButton.styleFrom(foregroundColor: Ax.orangeText),
+        ),
+      ),
+    );
+  }
+
   Widget _buildUpcomingStrip(WidgetRef ref, BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final remaining = ref.watch(remainingRoutinesProvider);
@@ -1739,6 +1863,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        // «الجدول الاحتياطي» — the own plan in a busy week.
+        if (!fromCoach) _buildBackupWeekRow(context, ref, remaining, openDays),
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

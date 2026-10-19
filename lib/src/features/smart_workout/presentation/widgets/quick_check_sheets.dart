@@ -1,0 +1,489 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../user/models/user_model.dart';
+import '../../providers/exercise_prefs_provider.dart';
+import '../../services/readiness.dart';
+
+/// The two short question sheets of the workout tab: «جاهز اليوم؟» before a
+/// session and «رجعت بعد انقطاع؟» after a break. One tap per question; the
+/// sheet moves on by itself.
+
+Future<T?> _sheet<T>(BuildContext context, Widget child) =>
+    showModalBottomSheet<T>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (_) => child,
+    );
+
+/// One question: a title, a line under it, and its answers.
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.title,
+    required this.children,
+    this.subtitle,
+    this.step,
+    this.footer,
+  });
+
+  final String title;
+  final String? subtitle;
+
+  /// "1/3" — how far along, so three questions don't feel like ten.
+  final String? step;
+  final List<Widget> children;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Ax.ink,
+                    ),
+                  ),
+                ),
+                if (step != null)
+                  Text(
+                    step!,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Ax.muted,
+                    ),
+                  ),
+              ],
+            ),
+            if (subtitle != null) ...[
+              SizedBox(height: 0.5.h),
+              Text(
+                subtitle!,
+                style:
+                    TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.45),
+              ),
+            ],
+            SizedBox(height: 2.h),
+            ...children,
+            if (footer != null) ...[SizedBox(height: 0.6.h), footer!],
+          ],
+        ),
+      );
+}
+
+Widget _option(
+  IconData icon,
+  String label, {
+  required VoidCallback onTap,
+  String? hint,
+  bool primary = false,
+}) =>
+    Padding(
+      padding: EdgeInsets.only(bottom: 1.h),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(3.5.w),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+          decoration: BoxDecoration(
+            color: primary ? Ax.orangeBg : Ax.fill,
+            borderRadius: BorderRadius.circular(3.5.w),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19.sp, color: Ax.orangeText),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    if (hint != null)
+                      Text(
+                        hint,
+                        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+Widget _regions(void Function(String id) picked) => Wrap(
+      spacing: 2.w,
+      runSpacing: 1.h,
+      children: [
+        for (final r in kPainRegions)
+          ActionChip(
+            label: Text(L.isAr ? r.ar : r.en, style: TextStyle(fontSize: 14.sp)),
+            onPressed: () => picked(r.id),
+          ),
+        ActionChip(
+          label: Text(L.t('Somewhere else', 'مكان ثاني'),
+              style: TextStyle(fontSize: 14.sp)),
+          onPressed: () => picked(''),
+        ),
+      ],
+    );
+
+String painRegionLabel(String id) {
+  for (final r in kPainRegions) {
+    if (r.id == id) return L.isAr ? r.ar : r.en;
+  }
+  return '';
+}
+
+/// The area's Arabic name, for the coach's notice (always Arabic).
+String painRegionLabelAr(String id) =>
+    kPainRegions.where((r) => r.id == id).firstOrNull?.ar ?? '';
+
+/// A notice to [me]'s coach (none assigned: nothing), opening the coach's
+/// monitoring. [body] gets the player's name in front. Best-effort: never
+/// throws. Takes the user rather than a ref, so it can run after the screen
+/// that asked has closed.
+Future<void> tellCoach(
+  UserModel? me, {
+  required String title,
+  required String body,
+}) async {
+  final coachUid = me?.assignedCoachUid;
+  if (me == null || coachUid == null || coachUid.isEmpty) return;
+  final name = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
+  try {
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(coachUid)
+        .collection('notifications')
+        .add({
+      'title': title,
+      'body': '${name.isEmpty ? 'أحد لاعبيك' : name} $body',
+      'type': 'workout_skip',
+      'route': '/coach_monitoring',
+      'playerId': me.uid,
+      'read': false,
+      'senderId': me.uid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } catch (_) {}
+}
+
+// ── «جاهز اليوم؟» ──────────────────────────────────────────────────────────
+
+/// What the player chose after the readiness questions.
+enum ReadinessChoice { asPlanned, lighter, rest }
+
+class ReadinessOutcome {
+  const ReadinessOutcome(this.readiness, this.choice);
+  final Readiness readiness;
+  final ReadinessChoice choice;
+}
+
+/// Asks the three readiness questions. Null = skipped (the session goes as
+/// planned). [coachPlan] only changes the wording.
+Future<ReadinessOutcome?> askReadiness(
+  BuildContext context, {
+  bool coachPlan = false,
+}) =>
+    _sheet(context, _ReadinessSheet(coachPlan: coachPlan));
+
+class _ReadinessSheet extends StatefulWidget {
+  const _ReadinessSheet({required this.coachPlan});
+  final bool coachPlan;
+
+  @override
+  State<_ReadinessSheet> createState() => _ReadinessSheetState();
+}
+
+class _ReadinessSheetState extends State<_ReadinessSheet> {
+  int _step = 0;
+  int _sleep = 0;
+  int _energy = 0;
+  int _soreness = 0;
+  bool _pain = false;
+  String _region = '';
+
+  Readiness get _r => Readiness(
+        sleep: _sleep,
+        energy: _energy,
+        soreness: _soreness,
+        pain: _pain,
+        painRegion: _region,
+      );
+
+  void _done(ReadinessChoice c) =>
+      Navigator.pop(context, ReadinessOutcome(_r, c));
+
+  /// After the last question: straight in when all is well, otherwise the
+  /// suggestion.
+  void _finish() {
+    if (!_pain && _r.verdict == ReadinessVerdict.go) {
+      _done(ReadinessChoice.asPlanned);
+    } else {
+      setState(() => _step = 4);
+    }
+  }
+
+  Widget _skip() => TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(
+          L.t('Skip — start as planned', 'تخطّي — بلّش متل ما هو'),
+          style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    switch (_step) {
+      case 0:
+        return _Step(
+          title: L.t('How did you sleep?', 'كيف نمت مبارح؟'),
+          subtitle: L.t('Three quick taps so today fits how you feel.',
+              'تلت كبسات سريعة لتكون الحصة على قد حالك اليوم.'),
+          step: '1/3',
+          footer: _skip(),
+          children: [
+            for (final (i, icon, en, ar) in [
+              (0, Icons.bedtime_rounded, 'Well', 'منيح'),
+              (1, Icons.bedtime_outlined, 'A bit short', 'قليل شوي'),
+              (2, Icons.bedtime_off_rounded, 'Badly', 'سيء'),
+            ])
+              _option(icon, L.t(en, ar), onTap: () {
+                _sleep = i;
+                setState(() => _step = 1);
+              }),
+          ],
+        );
+      case 1:
+        return _Step(
+          title: L.t('Your energy now?', 'طاقتك هلّق؟'),
+          step: '2/3',
+          footer: _skip(),
+          children: [
+            for (final (i, icon, en, ar) in [
+              (0, Icons.bolt_rounded, 'High', 'عالية'),
+              (1, Icons.battery_5_bar_rounded, 'Normal', 'عادية'),
+              (2, Icons.battery_1_bar_rounded, 'Drained', 'تعبان'),
+            ])
+              _option(icon, L.t(en, ar), onTap: () {
+                _energy = i;
+                setState(() => _step = 2);
+              }),
+          ],
+        );
+      case 2:
+        return _Step(
+          title: L.t('How do your muscles feel?', 'كيف عضلاتك؟'),
+          step: '3/3',
+          footer: _skip(),
+          children: [
+            _option(Icons.sentiment_satisfied_rounded,
+                L.t('Fresh', 'مرتاحة'), onTap: () {
+              _soreness = 0;
+              _finish();
+            }),
+            _option(Icons.sentiment_neutral_rounded,
+                L.t('A little stiff', 'شد خفيف'), onTap: () {
+              _soreness = 1;
+              _finish();
+            }),
+            _option(Icons.sentiment_dissatisfied_rounded,
+                L.t('Very sore', 'شد قوي'), onTap: () {
+              _soreness = 2;
+              _finish();
+            }),
+            _option(Icons.healing_rounded, L.t('Something hurts', 'في شي بيوجعني'),
+                hint: L.t('Pain, not soreness', 'وجع، مش شد عضل'), onTap: () {
+              _soreness = 1;
+              _pain = true;
+              setState(() => _step = 3);
+            }),
+          ],
+        );
+      case 3:
+        return _Step(
+          title: L.t('Where does it hurt?', 'وين بيوجعك؟'),
+          children: [
+            _regions((id) {
+              _region = id;
+              _finish();
+            }),
+          ],
+        );
+      default:
+        final r = _r;
+        final lighterOffered = r.verdict != ReadinessVerdict.go;
+        final where = painRegionLabel(r.painRegion);
+        final lines = [
+          if (r.pain)
+            where.isEmpty
+                ? L.t(
+                    "Stop any movement that hurts today. ${widget.coachPlan ? 'Your coach' : 'Your coach, if you have one,'} is told so they can look at it.",
+                    'وقّف أي حركة بتوجعك اليوم. ${widget.coachPlan ? 'مدربك' : 'مدربك (إذا عندك)'} وصله خبر ليراجع.',
+                  )
+                : L.t(
+                    "Today's movements that load the $where are out${widget.coachPlan ? '' : ', and your plan rests it for two weeks'}. Your coach is told so they can look at it.",
+                    'الحركات اللي بتضغط على $where طلعت من حصة اليوم${widget.coachPlan ? '' : '، وخطتك بتريّحها أسبوعين'}. ومدربك وصله خبر ليراجع.',
+                  ),
+          if (lighterOffered)
+            L.t(
+              'A tired day: a lighter session works better than a bad one — one set fewer, one more rep in reserve, no weight increase.',
+              'يوم تعب: حصة أخف أحسن من حصة سيئة — جولة أقل بكل تمرين، عدّة زيادة بالخزان، وبدون زيادة وزن.',
+            ),
+        ];
+        return _Step(
+          title: r.pain
+              ? L.t("Let's look after it", 'خلّينا ندير بالنا')
+              : L.t('Take it easier today?', 'نخففها اليوم؟'),
+          subtitle: lines.join('\n\n'),
+          children: [
+            if (lighterOffered)
+              _option(Icons.trending_down_rounded,
+                  L.t('Yes, lighter today', 'إيه، خففها اليوم'),
+                  primary: true,
+                  onTap: () => _done(ReadinessChoice.lighter)),
+            if (r.verdict == ReadinessVerdict.rest || r.pain)
+              _option(Icons.hotel_rounded, L.t('Rest today', 'ارتاح اليوم'),
+                  hint: L.t('The workout waits for your next day',
+                      'التمرين بيستناك لليوم الجاي'),
+                  onTap: () => _done(ReadinessChoice.rest)),
+            _option(
+              Icons.play_arrow_rounded,
+              r.pain && !lighterOffered
+                  ? L.t('Start', 'بلّش')
+                  : L.t('No, as planned', 'لا، متل ما هي'),
+              primary: !lighterOffered,
+              onTap: () => _done(ReadinessChoice.asPlanned),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+// ── «رجعت بعد انقطاع؟» ─────────────────────────────────────────────────────
+
+class ComebackAnswer {
+  const ComebackAnswer({
+    required this.reason,
+    required this.tired,
+    required this.pain,
+    this.region = '',
+  });
+
+  /// 'busy' | 'sick' | 'injury'.
+  final String reason;
+  final bool tired;
+  final bool pain;
+
+  /// Where it hurts (a PainRegion id, '' = elsewhere), when [pain].
+  final String region;
+
+  /// What the coach should look at: pain now, or a break for an injury.
+  bool get coachReview => pain || reason == 'injury';
+}
+
+/// The two questions after a break of [days] days. Null = closed.
+Future<ComebackAnswer?> askComeback(BuildContext context, {required int days}) =>
+    _sheet(context, _ComebackSheet(days: days));
+
+class _ComebackSheet extends StatefulWidget {
+  const _ComebackSheet({required this.days});
+  final int days;
+
+  @override
+  State<_ComebackSheet> createState() => _ComebackSheetState();
+}
+
+class _ComebackSheetState extends State<_ComebackSheet> {
+  int _step = 0;
+  String _reason = 'busy';
+
+  @override
+  Widget build(BuildContext context) {
+    switch (_step) {
+      case 0:
+        return _Step(
+          title: L.t('Why the break?', 'ليش انقطعت؟'),
+          subtitle: L.t(
+            '${widget.days} days since your last workout. Two questions and the way back is set.',
+            '${widget.days} يوم من آخر تمرين. سؤالين وبنرتّبلك الرجعة.',
+          ),
+          step: '1/2',
+          children: [
+            for (final (id, icon, en, ar) in [
+              ('busy', Icons.work_history_rounded, 'Busy / travelling',
+                  'انشغلت أو سافرت'),
+              ('sick', Icons.sick_rounded, 'I was sick', 'كنت مريض'),
+              ('injury', Icons.healing_rounded, 'An injury', 'إصابة'),
+            ])
+              _option(icon, L.t(en, ar), onTap: () {
+                _reason = id;
+                setState(() => _step = 1);
+              }),
+          ],
+        );
+      case 1:
+        return _Step(
+          title: L.t('How do you feel now?', 'كيف حاسس حالك هلّق؟'),
+          step: '2/2',
+          children: [
+            _option(Icons.sentiment_satisfied_rounded,
+                L.t('Fine, ready', 'تمام، جاهز'),
+                onTap: () => Navigator.pop(
+                    context,
+                    ComebackAnswer(
+                        reason: _reason, tired: false, pain: false))),
+            _option(Icons.battery_3_bar_rounded, L.t('A bit tired', 'تعبان شوي'),
+                hint: L.t('The way back starts a notch lighter',
+                    'الرجعة بتبلّش أخف بدرجة'),
+                onTap: () => Navigator.pop(
+                    context,
+                    ComebackAnswer(
+                        reason: _reason, tired: true, pain: false))),
+            _option(Icons.healing_rounded,
+                L.t('Something still hurts', 'لسا في شي بيوجعني'),
+                hint: L.t('Your coach looks at it', 'مدربك بيراجعها'),
+                onTap: () => setState(() => _step = 2)),
+          ],
+        );
+      default:
+        return _Step(
+          title: L.t('Where does it hurt?', 'وين بيوجعك؟'),
+          children: [
+            _regions((id) => Navigator.pop(
+                  context,
+                  ComebackAnswer(
+                      reason: _reason, tired: true, pain: true, region: id),
+                )),
+          ],
+        );
+    }
+  }
+}

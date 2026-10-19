@@ -33,10 +33,12 @@ import 'package:flutter/foundation.dart';
 // AppLifecycleListener lives in widgets; ScaffoldMessenger in material.
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 import '../../../core/localization/app_localizations.dart';
 import '../constants/app_constants.dart';
 import '../router/app_router.dart';
+import 'notification_links.dart';
 
 // ── Background handler (must be top-level / @pragma) ─────────────────────────
 //
@@ -148,6 +150,14 @@ class NotificationService {
 
         if (user == null) return;
 
+        // Set BEFORE the permission check, not after it. It used to be set
+        // only once permission was granted, so a player who had said no left
+        // `_uid` null — and when they later switched notifications on in the
+        // phone's settings and came back, [_onResume] found no uid and did
+        // nothing. Their phone stayed unreachable until a full relaunch, and
+        // every push to them was skipped as "no token".
+        _uid = user.uid;
+
         // On iOS this is what actually surfaces the OS permission sheet; on
         // Android 13+ it surfaces POST_NOTIFICATIONS. Without a grant the
         // token still exists but nothing is ever displayed, which is
@@ -156,10 +166,14 @@ class NotificationService {
             await FirebaseMessaging.instance.requestPermission();
         if (settings.authorizationStatus == AuthorizationStatus.denied) {
           debugPrint('NotificationService: notifications denied by the user');
+          // A token stored while they were still allowed would make the
+          // server report "sent" for pushes the phone will never show. Clear
+          // it, so the super admin sees the account as not reachable — which
+          // is the truth — and the player sees the banner to turn them on.
+          await _clearToken(user.uid);
           return;
         }
 
-        _uid = user.uid;
         await _registerToken(user.uid);
 
         // Rotation, mid-session. Without this the app would still be one
@@ -303,12 +317,60 @@ class NotificationService {
     if (_tokenStored) return;
     final uid = _uid;
     if (uid == null) return;
-    unawaited(_registerToken(uid));
+    unawaited(_registerIfAllowed(uid));
+  }
+
+  /// [_registerToken], but only once the player has allowed notifications —
+  /// coming back from the phone's settings is the usual way that happens.
+  static Future<void> _registerIfAllowed(String uid) async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      if (s.authorizationStatus == AuthorizationStatus.denied) return;
+      await _registerToken(uid);
+    } catch (e) {
+      debugPrint('NotificationService: resume check failed — $e');
+    }
+  }
+
+  static Future<void> _clearToken(String uid) async {
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'fcmToken': FieldValue.delete(),
+        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('NotificationService: could not clear FCM token: $e');
+    }
+  }
+
+  /// Whether notifications can reach this phone from outside the app.
+  static Future<bool> pushAllowed() async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      return s.authorizationStatus == AuthorizationStatus.authorized ||
+          s.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      // Unknown is not "off": no banner on a guess.
+      return true;
+    }
+  }
+
+  /// Asks for notifications. The OS only shows its own prompt the first
+  /// time; after a "no" the only way back is the phone's settings, so those
+  /// are opened instead. The token is registered when the app resumes.
+  static Future<void> enablePush() async {
+    final s = await FirebaseMessaging.instance.requestPermission();
+    if (s.authorizationStatus == AuthorizationStatus.denied) {
+      await openAppSettings();
+      return;
+    }
+    final uid = _uid;
+    if (uid != null) await _registerToken(uid);
   }
 
   /// Shows a local notification banner from app code (no FCM involved) —
   /// used by the AI Tracking daily analysis to surface alerts. [route] must be
-  /// in [_kAllowedRoutes]; tapping the banner navigates there.
+  /// pass [isAllowedLink]; tapping the banner navigates there.
   static Future<void> showLocal({
     required String title,
     required String body,
@@ -357,15 +419,24 @@ class NotificationService {
         // bare route.
         final p = response.payload ?? '';
         if (p.isEmpty) return;
-        String? route = p, notifId;
+        String? route = p, notifId, type, title, body;
         if (p.startsWith('{')) {
           try {
             final m = jsonDecode(p) as Map<String, dynamic>;
             route = m['route'] as String?;
             notifId = m['notifId'] as String?;
+            type = m['type'] as String?;
+            title = m['title'] as String?;
+            body = m['body'] as String?;
           } catch (_) {}
         }
-        unawaited(openTapped(route: route, notifId: notifId));
+        unawaited(openTapped(
+          route: route,
+          notifId: notifId,
+          type: type,
+          title: title,
+          body: body,
+        ));
       },
     );
   }
@@ -419,6 +490,9 @@ class NotificationService {
       payload: jsonEncode({
         'route': route,
         if (message.data['notifId'] is String) 'notifId': message.data['notifId'],
+        if (message.data['type'] is String) 'type': message.data['type'],
+        'title': ?notif.title,
+        'body': ?notif.body,
       }),
     );
   }
@@ -426,9 +500,16 @@ class NotificationService {
   /// A push tapped in the shade (background or cold start).
   static void _routeFromMessage(RemoteMessage message) {
     final id = message.data['notifId'];
+    final type = message.data['type'];
     unawaited(openTapped(
       route: message.data['route'] as String?,
       notifId: id is String ? id : null,
+      type: type is String ? type : null,
+      title: message.notification?.title,
+      body: message.notification?.body,
+      // The ids the server copies into the push (chatId, postId, playerId),
+      // for when the notification document cannot be read.
+      extra: Map<String, dynamic>.from(message.data),
     ));
   }
 
@@ -444,43 +525,135 @@ class NotificationService {
 
   /// Clears the notification and works out where it should lead.
   /// `target` is null when there is nowhere to go; `ended` tells apart
-  /// "it had no destination" from "its destination is over".
-  static Future<({String? target, bool ended})> resolveTapped({
+  /// "it had no destination" from "its destination is over". `title` and
+  /// `body` are the message, for showing it when there is nowhere to go.
+  ///
+  /// The notification document is READ before it is deleted: a push carries
+  /// only its type and stored route, while the document has the ids that say
+  /// exactly where it belongs — the chat, the post, the player
+  /// (notificationLink in notification_links.dart).
+  static Future<({String? target, bool ended, String? title, String? body})>
+      resolveTapped({
     String? route,
     String? notifId,
+    String? type,
+    String? title,
+    String? body,
+    Map<String, dynamic>? extra,
   }) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null && notifId != null && notifId.isNotEmpty) {
-      unawaited(FirebaseFirestore.instance
+    // Tapped with the app closed, this runs while the signed-in session is
+    // still being restored; without the wait the document below cannot be
+    // read and a chat would open as a bare message.
+    var user = FirebaseAuth.instance.currentUser;
+    user ??= await FirebaseAuth.instance
+        .authStateChanges()
+        .firstWhere((u) => u != null)
+        .timeout(const Duration(seconds: 5), onTimeout: () => null);
+    final uid = user?.uid;
+    var n = <String, dynamic>{
+      'route': route ?? '',
+      'type': type ?? '',
+      ...?extra,
+    };
+    final id = notifId ?? '';
+    if (uid != null && RegExp(r'^[A-Za-z0-9_-]{1,200}$').hasMatch(id)) {
+      final ref = FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .collection('notifications')
-          .doc(notifId)
-          .delete()
-          .then((_) {}, onError: (_) {}));
+          .doc(id);
+      try {
+        final snap = await ref.get().timeout(const Duration(seconds: 4));
+        final d = snap.data();
+        if (d != null) n = {...n, ...d};
+      } catch (_) {
+        // Offline or already gone: the push's own type and route still work.
+      }
+      unawaited(ref.delete().then((_) {}, onError: (_) {}));
     }
-    final raw = route ?? '';
-    if (raw.isEmpty || !_isAllowed(raw)) return (target: null, ended: false);
+    final t = n['title'] is String ? n['title'] as String : title;
+    final b = n['body'] is String ? n['body'] as String : body;
+    final link = notificationLink(n, myUid: uid, notifId: notifId);
+    if (link == null) return (target: null, ended: false, title: t, body: b);
     try {
-      final t = await _stillOpen(raw, uid);
-      return (target: t, ended: t == null);
+      final open = await _stillOpen(link, uid);
+      return (target: open, ended: open == null, title: t, body: b);
     } catch (_) {
-      // Could not check (offline…) — open it; the screen shows its own state.
-      return (target: raw, ended: false);
+      return (target: link, ended: false, title: t, body: b);
     }
   }
 
-  /// From a push / banner: resolve, then go — or say it has ended.
-  static Future<void> openTapped({String? route, String? notifId}) async {
-    final r = await resolveTapped(route: route, notifId: notifId);
+  static Future<void> openTapped({
+    String? route,
+    String? notifId,
+    String? type,
+    String? title,
+    String? body,
+    Map<String, dynamic>? extra,
+  }) async {
+    final r = await resolveTapped(
+      route: route,
+      notifId: notifId,
+      type: type,
+      title: title,
+      body: body,
+      extra: extra,
+    );
     if (r.target != null) {
-      appRouter.go(r.target!);
+      openLink(r.target!);
     } else if (r.ended) {
       appRouter.go('/dashboard');
       Future.delayed(const Duration(milliseconds: 600), () => endedNote(null));
     } else {
-      appRouter.go('/dashboard'); // no destination — the old fallback
+      // A message with no destination — a broadcast, a note from the club.
+      // Opening the app on the home screen and leaving it there read as
+      // "nothing happened"; show the message that was tapped.
+      appRouter.go('/dashboard');
+      Future.delayed(
+        const Duration(milliseconds: 600),
+        () => showMessage(null, r.title, r.body),
+      );
     }
+  }
+
+  /// Follows [link] the way a notification should: a home screen replaces
+  /// the stack; anything else — a chat, a player, a post's comments — opens
+  /// ON TOP of where the person is, so Back returns there.
+  static void openLink(String link) {
+    if (isHomeLink(link)) {
+      appRouter.go(link);
+      return;
+    }
+    final here = appRouter.routerDelegate.currentConfiguration.uri.path;
+    // Launched from the shade, the app may still be on the splash or a
+    // sign-in screen; put home underneath first so Back has somewhere to go.
+    // /dashboard is redirected to the right home for staff by the router.
+    if (here.isEmpty ||
+        const {'/', '/splash', '/onboarding', '/login'}.contains(here)) {
+      appRouter.go('/dashboard');
+    }
+    appRouter.push(link);
+  }
+
+  /// A tapped notification that has nowhere to go: its whole text.
+  static void showMessage(BuildContext? context, String? title, String? body) {
+    final text = (body ?? '').trim();
+    if (text.isEmpty) return;
+    final ctx = context ?? appRouter.routerDelegate.navigatorKey.currentContext;
+    if (ctx == null) return;
+    showDialog<void>(
+      context: ctx,
+      builder: (c) => AlertDialog(
+        title: (title ?? '').trim().isEmpty ? null : Text(title!.trim()),
+        content: SingleChildScrollView(child: Text(text)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(L.t('OK', 'تمام')),
+          ),
+        ],
+      ),
+    );
   }
 
   /// "This has ended" — shown where the user is.
@@ -527,58 +700,22 @@ class NotificationService {
     return null;
   }
 
-  // ── Route allowlist ────────────────────────────────────────────────────────
+  // ── Link allowlist ─────────────────────────────────────────────────────────
   //
-  // Only FCM messages whose `data.route` matches a value in this set may
-  // trigger in-app navigation.  Any unknown value falls back to /dashboard.
+  // Which links a notification may follow lives in notification_links.dart
+  // (isAllowedLink), next to the code that decides them — one list, used by
+  // the push, the foreground banner and the in-app list alike.
   //
   // Security rationale (pentest finding N-03): if the FCM server key or a
   // Cloud Function is compromised, an attacker could craft a message with an
   // arbitrary route.  GoRouter's own redirect logic still blocks unauthorised
   // screens, but this allowlist adds defence-in-depth before GoRouter runs.
-  static const _kAllowedRoutes = <String>{
-    '/dashboard',
-    '/coach_dashboard',
-    '/profile',
-    '/quick-log',
-    '/active-session',
-    '/exercise_selection',
-    '/coach_notifications',
-    '/coach_monitoring',
-    '/community',
-    '/ai_tracking',
-    // The meal-delivery prompt (onMealDelivered) routes here. It was missing,
-    // so tapping "did your order arrive?" opened /dashboard instead of the
-    // two buttons it was asking the player to press — checked against the
-    // router when it was built, never against this list.
-    '/my_meal_orders',
-    // A kitchen's new-order push (onMealOrderCreated). /dashboard would also
-    // reach it, via the router's vendor redirect, but only by accident.
-    '/vendor',
-    // A super-admin reply in the live support chat (onSupportMessageCreated).
-    '/support_chat',
-    // Spotter: the request (accept) and its live chat. These carry ?id=…,
-    // which _isAllowed checks separately — the path alone is allowlisted.
-    '/spot_request',
-    '/spot_chat',
-    '/spot_chats',
-  };
-
-  /// Allowlisted path, plus — for the spotter routes only — a single `id`
-  /// query parameter of plain id characters. Anything else is refused.
-  static bool _isAllowed(String raw) {
-    if (_kAllowedRoutes.contains(raw)) return true;
-    final u = Uri.tryParse(raw);
-    if (u == null || !_kAllowedRoutes.contains(u.path)) return false;
-    if (!const {'/spot_request', '/spot_chat'}.contains(u.path)) return false;
-    final q = u.queryParameters;
-    return q.length == 1 &&
-        RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(q['id'] ?? '');
-  }
+  static bool _isAllowed(String raw) => isAllowedLink(raw);
 
   /// Extracts the GoRouter path from `message.data['route']`, validates it
-  /// against [_kAllowedRoutes], and falls back to `/dashboard` for any unknown
-  /// or absent value.
+  /// with [isAllowedLink], and falls back to `/dashboard` for any unknown or
+  /// absent value. Where a tap really goes is decided later, from the whole
+  /// notification — see [resolveTapped].
   static String _extractRoute(RemoteMessage message) {
     final raw = message.data['route'];
     if (raw is String && _isAllowed(raw)) return raw;

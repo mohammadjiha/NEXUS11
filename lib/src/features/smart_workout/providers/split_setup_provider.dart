@@ -17,6 +17,7 @@ import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
+import 'gym_training_provider.dart';
 import 'health_screen_provider.dart';
 import 'exercise_meta_provider.dart';
 import 'weekly_review_provider.dart';
@@ -269,6 +270,34 @@ class SplitSetupData {
   ///   travel   — the plan uses what is at hand ([travelKit], like home);
   ///   ramadan  — shorter, lighter sessions.
   final DateTime? sickUntil;
+
+  /// «راجع بعد انقطاع»: the player's answers about their latest break —
+  /// [comebackFrom] is the last session day BEFORE it, which ties the
+  /// answers to that one break (a later break asks again). [comebackReason]:
+  /// 'busy' | 'sick' | 'injury'; [comebackTired]: "a bit tired" → the way
+  /// back starts one notch lighter (comebackOf).
+  final DateTime? comebackFrom;
+  final String comebackReason;
+  final bool comebackTired;
+  final bool comebackPain;
+
+  /// Where it hurts, when [comebackPain] (a PainRegion id; '' = elsewhere).
+  final String comebackRegion;
+  final DateTime? comebackAnsweredAt;
+
+  /// The last readiness check before a session (readiness_check.dart):
+  /// {at, sleep, energy, soreness, pain} — kept so the server can tell the
+  /// coach about pain reported there.
+  final Map<String, dynamic> lastReadiness;
+
+  /// «الجدول الاحتياطي»: the fewest days a week the player can still make in
+  /// a busy week (0 = not said) — what the backup week offers first.
+  final int busyWeekDays;
+
+  /// The backup week the player took (backup_week.dart), for the week that
+  /// starts on its weekStart: {weekStart, keepIds, sessions: [routine json],
+  /// days: [iso], left: [names]}. Another week ignores it ({} = none).
+  final Map<String, dynamic> backupWeek;
   final DateTime? travelUntil;
   final List<String> travelKit;
   final DateTime? ramadanUntil;
@@ -339,6 +368,15 @@ class SplitSetupData {
     this.levelBefore = '',
     this.levelDownBlock = -1,
     this.sickUntil,
+    this.comebackFrom,
+    this.comebackReason = '',
+    this.comebackTired = false,
+    this.comebackPain = false,
+    this.comebackRegion = '',
+    this.comebackAnsweredAt,
+    this.lastReadiness = const {},
+    this.busyWeekDays = 0,
+    this.backupWeek = const {},
     this.travelUntil,
     this.travelKit = const [],
     this.ramadanUntil,
@@ -378,6 +416,15 @@ class SplitSetupData {
     int? levelDownBlock,
     DateTime? sickUntil,
     bool clearSick = false,
+    DateTime? comebackFrom,
+    String? comebackReason,
+    bool? comebackTired,
+    bool? comebackPain,
+    String? comebackRegion,
+    DateTime? comebackAnsweredAt,
+    Map<String, dynamic>? lastReadiness,
+    int? busyWeekDays,
+    Map<String, dynamic>? backupWeek,
     DateTime? travelUntil,
     bool clearTravel = false,
     List<String>? travelKit,
@@ -417,6 +464,15 @@ class SplitSetupData {
       levelBefore: levelBefore ?? this.levelBefore,
       levelDownBlock: levelDownBlock ?? this.levelDownBlock,
       sickUntil: clearSick ? null : (sickUntil ?? this.sickUntil),
+      comebackFrom: comebackFrom ?? this.comebackFrom,
+      comebackReason: comebackReason ?? this.comebackReason,
+      comebackTired: comebackTired ?? this.comebackTired,
+      comebackPain: comebackPain ?? this.comebackPain,
+      comebackRegion: comebackRegion ?? this.comebackRegion,
+      comebackAnsweredAt: comebackAnsweredAt ?? this.comebackAnsweredAt,
+      lastReadiness: lastReadiness ?? this.lastReadiness,
+      busyWeekDays: busyWeekDays ?? this.busyWeekDays,
+      backupWeek: backupWeek ?? this.backupWeek,
       travelUntil: clearTravel ? null : (travelUntil ?? this.travelUntil),
       travelKit: travelKit ?? this.travelKit,
       ramadanUntil: clearRamadan ? null : (ramadanUntil ?? this.ramadanUntil),
@@ -456,6 +512,15 @@ class SplitSetupData {
       'levelBefore': levelBefore,
       'levelDownBlock': levelDownBlock,
       'sickUntil': sickUntil?.toIso8601String(),
+      'comebackFrom': comebackFrom?.toIso8601String(),
+      'comebackReason': comebackReason,
+      'comebackTired': comebackTired,
+      'comebackPain': comebackPain,
+      'comebackRegion': comebackRegion,
+      'comebackAnsweredAt': comebackAnsweredAt?.toIso8601String(),
+      'lastReadiness': lastReadiness,
+      'busyWeekDays': busyWeekDays,
+      'backupWeek': backupWeek,
       'travelUntil': travelUntil?.toIso8601String(),
       'travelKit': travelKit,
       'ramadanUntil': ramadanUntil?.toIso8601String(),
@@ -525,6 +590,23 @@ class SplitSetupData {
           json['levelBefore'] is String ? json['levelBefore'] as String : '',
       levelDownBlock: (json['levelDownBlock'] as num?)?.toInt() ?? -1,
       sickUntil: _date(json['sickUntil']),
+      comebackFrom: _date(json['comebackFrom']),
+      comebackReason: json['comebackReason'] is String
+          ? json['comebackReason'] as String
+          : '',
+      comebackTired: json['comebackTired'] == true,
+      comebackPain: json['comebackPain'] == true,
+      comebackRegion: json['comebackRegion'] is String
+          ? json['comebackRegion'] as String
+          : '',
+      comebackAnsweredAt: _date(json['comebackAnsweredAt']),
+      lastReadiness: json['lastReadiness'] is Map
+          ? Map<String, dynamic>.from(json['lastReadiness'] as Map)
+          : const {},
+      busyWeekDays: (json['busyWeekDays'] as num?)?.toInt() ?? 0,
+      backupWeek: json['backupWeek'] is Map
+          ? Map<String, dynamic>.from(json['backupWeek'] as Map)
+          : const {},
       travelUntil: _date(json['travelUntil']),
       travelKit: _strings(json['travelKit']),
       ramadanUntil: _date(json['ramadanUntil']),
@@ -883,6 +965,57 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _commit(current.copyWith(sickUntil: until));
   }
 
+  /// «راجع بعد انقطاع» answered for the break that began after [from] (the
+  /// last session day before it). Sick → the sick days are marked as ended
+  /// yesterday (already over, so the server sends no "sick" notice). The
+  /// coach is told by the card when something hurts (training_check_cards).
+  void answerComeback({
+    required DateTime from,
+    required String reason,
+    required bool tired,
+    required bool pain,
+    String region = '',
+  }) {
+    final current = state.value;
+    if (current == null) return;
+    final now = DateTime.now();
+    final yesterday =
+        DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+    _commit(current.copyWith(
+      comebackFrom: DateTime(from.year, from.month, from.day),
+      comebackReason: reason,
+      comebackTired: tired,
+      comebackPain: pain,
+      comebackRegion: pain ? region : '',
+      comebackAnsweredAt: now,
+      sickUntil: reason == 'sick' ? yesterday : null,
+    ));
+  }
+
+  /// The readiness check just answered (readiness_check.dart).
+  void saveReadiness(Map<String, dynamic> answers) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(lastReadiness: {
+      ...answers,
+      'at': DateTime.now().toIso8601String(),
+    }));
+  }
+
+  /// «الجدول الاحتياطي»: the fewest days of a busy week.
+  void setBusyWeekDays(int days) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(busyWeekDays: days));
+  }
+
+  /// The backup week taken ({} = back to the usual plan).
+  void setBackupWeek(Map<String, dynamic> week) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(backupWeek: week));
+  }
+
   /// "I'm better": the sick days end yesterday, so the lighter week starts
   /// today.
   void endSick() {
@@ -1208,6 +1341,8 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     extraExcluded: cycleSwapsNow(setup),
   )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      // «أجهزة النادي»: what the gym said it doesn't have.
+      .withGym(ref.watch(gymAbsentEquipmentProvider).asData?.value ?? const {})
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,
@@ -1231,6 +1366,8 @@ final comebackProvider = Provider<Comeback?>((ref) {
     sessionTimes(ref.watch(workoutHistoryProvider)),
     DateTime.now(),
     sickUntil: setup?.sickUntil,
+    answeredFrom: setup?.comebackFrom,
+    tired: setup?.comebackTired ?? false,
   );
 });
 

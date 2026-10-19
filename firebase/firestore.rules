@@ -203,6 +203,29 @@ service cloud.firestore {
 
     // Sensitive write operations (gym settings, plans, expenses, invite list,
     // member management) — coach excluded intentionally.
+    // NEXUS Scan: may manage [gymId]'s machines — its owner/admins, or a
+    // coach of it the owner put on training/machine_managers.
+    function machineManager(gymId) {
+      return signedIn() && gymId == currentUserGymId() &&
+        (canAdminGym() ||
+         (currentUserRole() == 'coach' &&
+          exists(/databases/$(database)/documents/gyms/$(gymId)/training/machine_managers) &&
+          request.auth.uid in get(/databases/$(database)/documents/gyms/$(gymId)/training/machine_managers).data.get('uids', [])));
+    }
+
+    function validMachine(d) {
+      return d.typeId is string && d.typeId.size() > 0 && d.typeId.size() <= 60 &&
+        d.name is string && d.name.size() > 0 && d.name.size() <= 120 &&
+        d.code is string && d.code.size() > 0 && d.code.size() <= 20 &&
+        d.qrToken is string && d.qrToken.size() >= 20 && d.qrToken.size() <= 64 &&
+        d.location is string && d.location.size() <= 120 &&
+        d.exercises is list && d.exercises.size() <= 30 &&
+        d.howTo is string && d.howTo.size() <= 2000 &&
+        d.videoUrl is string && d.videoUrl.size() <= 500 &&
+        d.status in ['available', 'maintenance', 'out'] &&
+        d.updatedBy == request.auth.uid;
+    }
+
     function canAdminGym() {
       return signedIn() &&
         (currentUserRole() == 'owner' ||
@@ -327,15 +350,46 @@ service cloud.firestore {
       return !suspended && !frozen && !expired;
     }
 
+    // The shared library: every player of every gym reads it, so only the
+    // super admin writes it. It used to be canManageGym() — any coach or
+    // owner, of any gym, could rewrite what the whole platform sees. A
+    // player's or coach's own suggestion reaches it only through
+    // reviewLibrarySubmission (Admin SDK, after a super admin approves).
     match /foods/{foodId} {
       allow read: if true;
-      // Only gym staff manage the shared curated library.
-      allow write: if canManageGym();
+      allow write: if isSuperAdmin();
     }
 
     match /exercises/{exerciseId} {
       allow read: if true;
-      allow write: if canManageGym();
+      allow write: if isSuperAdmin();
+    }
+
+    // NEXUS Scan — the library of machine TYPES (leg press, chest press…).
+    // Every gym reads it; only the super admin edits it. On the catch-all
+    // exclusion lists: a gymId on a document must never let a member write
+    // the shared library.
+    match /machineTypes/{typeId} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // Suggestions for that library, waiting for the super admin. Written ONLY
+    // by the submitLibraryItem / reviewLibrarySubmission functions, which run
+    // library_moderation.js on every one — a client write here would skip
+    // the filter, so there is none. The author reads their own (status and
+    // rejection reason); nobody else but the super admin reads any.
+    match /librarySubmissions/{submissionId} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // The super admin's own blocked-word list for those suggestions. Not in
+    // /config, which every signed-in user may read: a list of what is blocked
+    // is a guide to writing around it.
+    match /moderation/{docId} {
+      allow read, write: if isSuperAdmin();
     }
 
     // What a coach knows about each exercise (joint actions, skill and
@@ -518,6 +572,91 @@ service cloud.firestore {
           request.resource.data.voters.hasAll([request.auth.uid]) &&
           request.resource.data.voters.size() == resource.data.voters.size() + 1 &&
           request.resource.data.voters.size() <= 500;
+        allow delete: if canManageGym() && gymId == currentUserGymId();
+      }
+
+      // «أجهزة النادي»: what the gym does NOT have (training/equipment), set by
+      // its owner or a coach. Every member reads it — their plan leaves out
+      // what needs a missing piece. No gymId on the doc, so the gym-scoped
+      // catch-all below never applies to it.
+      match /training/{docId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create, update: if canManageGym() && gymId == currentUserGymId() &&
+          docId == 'equipment' &&
+          request.resource.data.keys().hasOnly(['absent', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.absent is list &&
+          request.resource.data.absent.size() <= 40 &&
+          request.resource.data.updatedBy == request.auth.uid;
+        // NEXUS Scan: the coaches the owner allows to manage machines. Only
+        // the owner / admins decide — a coach can't add themselves.
+        allow create, update: if canAdminGym() && gymId == currentUserGymId() &&
+          docId == 'machine_managers' &&
+          request.resource.data.keys().hasOnly(['uids', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.uids is list &&
+          request.resource.data.uids.size() <= 50 &&
+          request.resource.data.updatedBy == request.auth.uid;
+      }
+
+      // NEXUS Scan — the gym's actual machines, each with its own QR token,
+      // short code, place and status. Members read them (scan, search);
+      // the owner/admins, or a coach on machine_managers, write them. The
+      // server alone raises `flagged` (two broken reports); staff clear it.
+      match /machines/{machineId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create: if machineManager(gymId) &&
+          request.resource.data.keys().hasOnly(['typeId', 'name', 'code', 'qrToken',
+            'location', 'exercises', 'howTo', 'videoUrl', 'status', 'flagged',
+            'createdAt', 'updatedAt', 'updatedBy']) &&
+          validMachine(request.resource.data) &&
+          request.resource.data.flagged == false;
+        allow update: if machineManager(gymId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typeId',
+            'name', 'code', 'qrToken', 'location', 'exercises', 'howTo', 'videoUrl',
+            'status', 'flagged', 'updatedAt', 'updatedBy']) &&
+          validMachine(request.resource.data) &&
+          (request.resource.data.get('flagged', false) == false ||
+           request.resource.data.get('flagged', false) == resource.data.get('flagged', false));
+        allow delete: if machineManager(gymId);
+      }
+
+      // «فيه عطل»: a member's report on a machine of their gym. The server
+      // tells the management (onMachineReport); machine managers read and
+      // close them.
+      match /machine_reports/{reportId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if machineManager(gymId);
+        allow create: if signedIn() && gymId == currentUserGymId() &&
+          request.resource.data.keys().hasOnly(['machineId', 'uid', 'kind', 'note',
+            'resolved', 'createdAt']) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.kind == 'broken' &&
+          request.resource.data.machineId is string &&
+          exists(/databases/$(database)/documents/gyms/$(gymId)/machines/$(request.resource.data.machineId)) &&
+          request.resource.data.note is string &&
+          request.resource.data.note.size() <= 300 &&
+          request.resource.data.resolved == false;
+        allow update: if machineManager(gymId) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['resolved', 'resolvedBy', 'resolvedAt']) &&
+          request.resource.data.resolvedBy == request.auth.uid;
+      }
+
+      // «بدائل النادي»: for an exercise, what a coach of this gym says to do
+      // instead — offered first when a member swaps it.
+      match /exercise_alternatives/{slug} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && gymId == currentUserGymId();
+        allow create, update: if canManageGym() && gymId == currentUserGymId() &&
+          request.resource.data.keys().hasOnly(['name', 'alternatives', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() > 0 &&
+          request.resource.data.name.size() <= 200 &&
+          request.resource.data.alternatives is list &&
+          request.resource.data.alternatives.size() > 0 &&
+          request.resource.data.alternatives.size() <= 8 &&
+          request.resource.data.updatedBy == request.auth.uid;
         allow delete: if canManageGym() && gymId == currentUserGymId();
       }
 
@@ -1451,6 +1590,14 @@ service cloud.firestore {
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      // The author's private copy of an exercise they suggested, usable by
+      // them while it waits for review. Written only by the library
+      // functions; removed when the suggestion is approved or rejected.
+      match /customExercises/{exerciseId} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
+      }
+
       match /scannedFoods/{foodId} {
         // Each user's OWN scanned-product library — private to them (plus the
         // usual super-admin/gym-staff visibility). Not part of the shared
@@ -2337,7 +2484,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2352,7 +2504,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2371,7 +2528,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2379,7 +2541,12 @@ service cloud.firestore {
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
-                         'spotRequests']) &&
+                         'spotRequests',
+                         // Read by every gym on the platform, or a queue in
+                         // front of it: a gymId on a document must never be
+                         // what lets a member write one.
+                         'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

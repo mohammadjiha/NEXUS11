@@ -25,6 +25,12 @@ class RoutineExercise {
   /// default. Never 0: no set is programmed to failure.
   final int? targetRir;
 
+  /// NEXUS Scan, set by the coach: the machine type this exercise needs (a
+  /// MachineType id), if any, and the alternatives the coach allows for it
+  /// — what a scan offers when the machine doesn't fit or is taken.
+  final String? machineType;
+  final List<String> alternatives;
+
   /// What to show the player: the coach's name when set, otherwise the
   /// library name without its scraped suffix.
   String get shownName {
@@ -42,6 +48,8 @@ class RoutineExercise {
     this.muscleGroup,
     this.displayName,
     this.targetRir,
+    this.machineType,
+    this.alternatives = const [],
   });
 
   factory RoutineExercise.fromJson(Map<String, dynamic> json) {
@@ -55,6 +63,13 @@ class RoutineExercise {
       muscleGroup: json['muscleGroup'] as String?,
       displayName: json['displayName'] as String?,
       targetRir: (json['targetRir'] as num?)?.toInt(),
+      machineType: json['machineType'] as String?,
+      alternatives: json['alternatives'] is List
+          ? [
+              for (final a in json['alternatives'] as List)
+                if (a is String && a.isNotEmpty) a,
+            ]
+          : const [],
     );
   }
 
@@ -68,6 +83,8 @@ class RoutineExercise {
     String? muscleGroup,
     String? displayName,
     int? targetRir,
+    String? machineType,
+    List<String>? alternatives,
   }) {
     return RoutineExercise(
       name: name ?? this.name,
@@ -79,6 +96,8 @@ class RoutineExercise {
       muscleGroup: muscleGroup ?? this.muscleGroup,
       displayName: displayName ?? this.displayName,
       targetRir: targetRir ?? this.targetRir,
+      machineType: machineType ?? this.machineType,
+      alternatives: alternatives ?? this.alternatives,
     );
   }
 
@@ -94,6 +113,9 @@ class RoutineExercise {
       if (displayName != null && displayName!.trim().isNotEmpty)
         'displayName': displayName!.trim(),
       if (targetRir != null) 'targetRir': targetRir,
+      if (machineType != null && machineType!.isNotEmpty)
+        'machineType': machineType,
+      if (alternatives.isNotEmpty) 'alternatives': alternatives,
     };
   }
 }

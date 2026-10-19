@@ -3939,7 +3939,13 @@ window.doBroadcast = async function doBroadcast() {
     const json = await resp.json();
     if(json.error) throw new Error(json.error.message || JSON.stringify(json.error));
     const sentCount = json.result?.sentCount ?? 0;
-    resEl.textContent = `✅ تم الإرسال إلى ${sentCount} مستخدم`;
+    const reachable = json.result?.reachable;
+    // In the app for everyone; on the phone only for accounts with a device
+    // token. Shown apart so a send isn't read as every phone ringing.
+    resEl.textContent = reachable == null
+      ? `✅ تم الإرسال إلى ${sentCount} مستخدم`
+      : `✅ داخل التطبيق: ${sentCount} · على الجوال: ${reachable}` +
+        (sentCount - reachable > 0 ? ` (${sentCount - reachable} ما عندهم إشعارات مفعّلة)` : '');
     resEl.style.display = 'block';
     document.getElementById('bc-title-input').value = '';
     document.getElementById('bc-body-input').value  = '';
@@ -4028,7 +4034,9 @@ window.doSendMsg = async function doSendMsg() {
     }
 
     closeModal('send-msg-modal');
-    showToast(`✅ وصل ${sent} مستخدم` + (gyms > 1 ? ` في ${gyms} نادٍ` : ''), 'success');
+    const reachable = json.result?.reachable;
+    showToast(`✅ وصل ${sent} مستخدم` + (gyms > 1 ? ` في ${gyms} نادٍ` : '') +
+      (reachable == null ? '' : ` — منهم ${reachable} على الجوال`), 'success');
     document.getElementById('msg-title-input').value = '';
     document.getElementById('msg-body-input').value  = '';
   } catch(e) {

@@ -17,6 +17,8 @@ import '../../data/admin_repository.dart';
 import '../../../device_lock/device_requests_screen.dart';
 import 'admin_checkin_view.dart';
 import 'admin_subscription_plans_view.dart';
+import '../../../machines/presentation/gym_machines_screen.dart';
+import '../../../smart_workout/presentation/screens/gym_training_screen.dart';
 import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.dart';
 import '../../../spotter/spotter_widgets.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -70,6 +72,26 @@ class AdminMoreView extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(4.w),
                       ),
                       child: GymMissingExercisesTile(gymId: gymId),
+                    ),
+                  // The gym's equipment, and alternatives per exercise.
+                  if (gymId.isNotEmpty)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: const GymTrainingTile(),
+                    ),
+                  // NEXUS Scan: the gym's actual machines and their QR codes.
+                  if (gymId.isNotEmpty)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: const GymMachinesTile(),
                     ),
                   SizedBox(height: 1.h),
                   _buildCoachesSection(

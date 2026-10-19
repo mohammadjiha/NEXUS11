@@ -9,6 +9,10 @@ import '../providers/workout_history_provider.dart' show CompletedSession;
 /// A gap this long between sessions is a break: the way back starts lighter.
 const kComebackGapDays = 14;
 
+/// A shorter gap counts as a break too once the player SAYS they were away
+/// («راجع بعد انقطاع»): a week off they tell us about is worth easing into.
+const kToldBreakDays = 7;
+
 /// How long the way back lasts, from the first session after the break.
 const kComebackDays = 14;
 
@@ -38,6 +42,7 @@ class Comeback {
     required this.start,
     required this.pending,
     this.fromSick = false,
+    this.tired = false,
   });
 
   final int gapDays;
@@ -47,16 +52,22 @@ class Comeback {
   final bool pending;
   final bool fromSick;
 
-  double get factor => fromSick
+  /// They said they feel a bit tired coming back: one notch lighter than
+  /// the break alone would give — 10 % off, one set fewer, one more rep in
+  /// reserve.
+  final bool tired;
+
+  double get _base => fromSick
       ? 0.85
       : gapDays >= 56
           ? 0.65
           : gapDays >= 28
               ? 0.75
               : 0.85;
+  double get factor => tired ? (_base - 0.10).clamp(0.55, 1.0) : _base;
 
-  int get setDrop => !fromSick && gapDays >= 28 ? 1 : 0;
-  int get rirPlus => !fromSick && gapDays >= 56 ? 1 : 0;
+  int get setDrop => (!fromSick && gapDays >= 28 ? 1 : 0) + (tired ? 1 : 0);
+  int get rirPlus => (!fromSick && gapDays >= 56 ? 1 : 0) + (tired ? 1 : 0);
 
   /// The last day of the way back.
   DateTime get until => start.add(
@@ -70,26 +81,41 @@ class Comeback {
 /// The comeback in force at [now], from the session dates; null when the
 /// player is training as usual (or has never trained — nothing to come back
 /// to). [sickUntil]: the last sick day the player set, if any.
+///
+/// [answeredFrom] / [tired]: the «راجع بعد انقطاع» answers, for the break
+/// that began after the session day [answeredFrom] — a break the player told
+/// us about counts from [kToldBreakDays], and "tired" makes it lighter.
 Comeback? comebackOf(
   Iterable<DateTime> sessionTimes,
   DateTime now, {
   DateTime? sickUntil,
+  DateTime? answeredFrom,
+  bool tired = false,
 }) {
+  final told = answeredFrom == null ? null : _day(answeredFrom);
   final days = {for (final t in sessionTimes) _day(t)}.toList()
     ..sort((a, b) => b.compareTo(a)); // newest first
   final today = _day(now);
   if (days.isNotEmpty) {
     final idle = today.difference(days.first).inDays;
-    if (idle >= kComebackGapDays) {
-      return Comeback(gapDays: idle, start: today, pending: true);
+    final toldNow = told != null && told == days.first;
+    if (idle >= kComebackGapDays || (toldNow && idle >= kToldBreakDays)) {
+      return Comeback(
+          gapDays: idle, start: today, pending: true, tired: toldNow && tired);
     }
     // Back already: the latest session that ended a break, while its two
     // weeks last.
     for (var i = 0; i < days.length - 1; i++) {
       if (today.difference(days[i]).inDays >= kComebackDays) break;
       final gap = days[i].difference(days[i + 1]).inDays;
-      if (gap >= kComebackGapDays) {
-        return Comeback(gapDays: gap, start: days[i], pending: false);
+      final toldThis = told != null && told == days[i + 1];
+      if (gap >= kComebackGapDays || (toldThis && gap >= kToldBreakDays)) {
+        return Comeback(
+          gapDays: gap,
+          start: days[i],
+          pending: false,
+          tired: toldThis && tired,
+        );
       }
     }
   }

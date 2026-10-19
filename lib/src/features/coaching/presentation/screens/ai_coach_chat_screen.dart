@@ -498,14 +498,14 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      toolbarHeight: 7.h,
-      leadingWidth: 11.w,
+      toolbarHeight: 8.h,
+      leadingWidth: 13.w,
       leading: Center(
         child: GestureDetector(
           onTap: () => Navigator.pop(context),
           child: Container(
-            width: 8.w,
-            height: 8.w,
+            width: 10.w,
+            height: 10.w,
             decoration: const BoxDecoration(
               color: Ax.fill,
               shape: BoxShape.circle,
@@ -516,7 +516,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               // arrow_back_ios_new_rounded does NOT.
               Icons.arrow_back_rounded,
               color: Ax.ink,
-              size: 15.sp,
+              size: 18.sp,
             ),
           ),
         ),
@@ -524,7 +524,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       titleSpacing: 0,
       title: Row(
         children: [
-          _aiLogo(context, 8.w),
+          _aiLogo(context, 10.5.w),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -534,7 +534,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Text(
                   'nexus_ai_coach'.tr(context),
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 16.5.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                     letterSpacing: -0.3,
@@ -544,8 +544,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 1.6.w,
-                      height: 1.6.w,
+                      width: 2.w,
+                      height: 2.w,
                       decoration: const BoxDecoration(
                         color: Ax.goodText,
                         shape: BoxShape.circle,
@@ -559,7 +559,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.goodText,
                         ),
@@ -578,15 +578,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           child: GestureDetector(
             onTap: _showChatMenu,
             child: Container(
-              width: 8.w,
-              height: 8.w,
+              width: 10.w,
+              height: 10.w,
               decoration: const BoxDecoration(
                 color: Ax.fill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(Icons.tune_rounded,
-                  color: Ax.ink, size: 15.sp),
+                  color: Ax.ink, size: 18.sp),
             ),
           ),
         ),
@@ -603,7 +603,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w600,
             color: Ax.muted,
           ),
@@ -620,7 +620,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _aiLogo(context, 6.5.w),
+          _aiLogo(context, 8.5.w),
           SizedBox(width: 2.w),
           Expanded(
             child: Column(
@@ -657,7 +657,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     // Isolated LTR: "PM 6:34" read backwards in Arabic.
                     '\u2066${msg['time']}\u2069',
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                       color: Ax.faint,
                     ),
@@ -695,7 +695,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             text: parts[i],
             style: TextStyle(
               fontWeight: FontWeight.w900,
-              fontSize: 14.5.sp,
+              fontSize: 16.sp,
               color: Ax.ink,
               height: 1.6,
             ),
@@ -709,7 +709,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               // w500, not w400. Tajawal's regular is light enough that body
               // text on a grey fill read as disabled.
               fontWeight: FontWeight.w500,
-              fontSize: 14.5.sp,
+              fontSize: 16.sp,
               color: Ax.ink,
               height: 1.6,
             ),
@@ -753,7 +753,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   child: Text(
                     msg['text'],
                     style: TextStyle(
-                      fontSize: 14.5.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                       height: 1.5,
@@ -767,7 +767,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     // Isolated LTR: "PM 6:34" read backwards in Arabic.
                     '\u2066${msg['time']}\u2069',
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                       color: Ax.faint,
                     ),
@@ -787,7 +787,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _aiLogo(context, 6.5.w),
+          _aiLogo(context, 8.5.w),
           SizedBox(width: 2.w),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
@@ -861,7 +861,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     return Pressable(
       onTap: () => _sendMessage(label),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
         // Outlined: a white chip on a white page had no edge at all, and
         // the suggestions under the greeting read as loose text.
         decoration: BoxDecoration(
@@ -872,7 +872,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: 14.5.sp,
             fontWeight: FontWeight.w800,
             color: isPrimary ? Ax.onOrange : Ax.ink,
           ),
@@ -910,8 +910,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     onTap: () => _sendMessage(a['label']! as String),
                     child: Container(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 3.5.w,
-                        vertical: 1.h,
+                        horizontal: 4.w,
+                        vertical: 1.2.h,
                       ),
                       decoration: BoxDecoration(
                         color: Ax.fill,
@@ -920,12 +920,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       child: Row(
                         children: [
                           Icon(a['icon']! as IconData,
-                              size: 15.sp, color: Ax.orangeText),
+                              size: 18.sp, color: Ax.orangeText),
                           SizedBox(width: 1.8.w),
                           Text(
                             a['label']! as String,
                             style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 14.5.sp,
                               fontWeight: FontWeight.w800,
                               color: Ax.ink,
                             ),
@@ -971,7 +971,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         hintText: 'ask_your_ai_coach'.tr(context),
                         hintStyle: TextStyle(
                           color: Ax.faint,
-                          fontSize: 15.sp,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
                         ),
                         // MUST stay false. AppTheme's global
@@ -985,7 +985,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
                       ),
                       style: TextStyle(
-                        fontSize: 15.sp,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
                         color: Ax.ink,
                       ),
@@ -997,8 +997,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     child: GestureDetector(
                       onTap: () => _sendMessage(_controller.text),
                       child: Container(
-                        width: 10.w,
-                        height: 10.w,
+                        width: 12.w,
+                        height: 12.w,
                         decoration: const BoxDecoration(
                           // The reference's send button is blue; orange is the
                           // brand, and blue appears nowhere else in the app.
@@ -1012,7 +1012,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                           Icons.arrow_forward_rounded,
                           // Navy on orange (6:1); white was 2.8:1.
                           color: Ax.onOrange,
-                          size: 17.sp,
+                          size: 20.sp,
                         ),
                       ),
                     ),

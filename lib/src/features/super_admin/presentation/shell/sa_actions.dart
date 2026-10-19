@@ -125,7 +125,12 @@ class SaActions {
   }
 
   /// A notification straight to one person (push via onNotificationCreated).
-  static Future<void> notify(String uid, String title, String body,
+  ///
+  /// Returns the notification's document: onNotificationCreated writes
+  /// `push.status` on it once it knows whether the phone was reached — see
+  /// [pushOutcome].
+  static Future<DocumentReference<Map<String, dynamic>>> notify(
+      String uid, String title, String body,
       {required String senderUid}) {
     return _user(uid).collection('notifications').add({
       'title': title.trim(),
@@ -135,6 +140,25 @@ class SaActions {
       'senderId': senderUid,
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  /// What became of the push for [notif]: the `push.status` the server
+  /// writes ('sent', 'no_token', 'token_dead', 'apns_key', 'failed'), or
+  /// null if it has not said within [wait] — the function not deployed, or
+  /// still cold-starting.
+  static Future<String?> pushOutcome(
+    DocumentReference<Map<String, dynamic>> notif, {
+    Duration wait = const Duration(seconds: 20),
+  }) async {
+    try {
+      final snap = await notif
+          .snapshots()
+          .firstWhere((s) => s.data()?['push'] is Map)
+          .timeout(wait);
+      return (snap.data()!['push'] as Map)['status'] as String?;
+    } catch (_) {
+      return null;
+    }
   }
 
   // ── Gyms ──────────────────────────────────────────────────────────────────

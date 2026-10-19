@@ -1164,14 +1164,28 @@ exports.updatePlayerPassword = functions
   });
 
 // ─── Helper: send FCM push to a single user ──────────────────────────────────
+//
+// Returns what became of the push, as one word:
+//   sent        FCM accepted it for the device
+//   no_user     no users/{uid} document
+//   no_token    the account has no device token — it never opened a recent
+//               build, or refused notifications on the phone
+//   token_dead  FCM refused the token (app removed / reinstalled); cleared
+//   apns_key    Apple refused it: the APNs key in Firebase is missing/wrong
+//   failed      anything else
+//
+// It used to return nothing, and "no token" was a console.warn nobody read:
+// the in-app notification still appeared, the sender saw "sent ✅", and the
+// phone stayed silent. onNotificationCreated now stores this word on the
+// notification, so the sender can be told the truth.
 async function sendFcmToUser(uid, title, body, data = {}) {
   const db = getFirestore();
   const userSnap = await db.collection("users").doc(uid).get();
-  if (!userSnap.exists) return;
+  if (!userSnap.exists) return "no_user";
   const token = userSnap.data().fcmToken;
   if (!token) {
     console.warn(`[FCM] uid=${uid} has no fcmToken — nothing sent`);
-    return;
+    return "no_token";
   }
   try {
     await admin.messaging().send({
@@ -1215,6 +1229,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
     // that was never attempted looked identical in the log — both silent —
     // and "did it go out?" could not be answered from the console.
     console.log(`[FCM] sent to uid=${uid} type=${data.type || "-"}`);
+    return "sent";
   } catch (e) {
     // A token that FCM rejects as unregistered is DEAD — the app was
     // uninstalled, its data cleared, or the token rotated while the device was
@@ -1237,6 +1252,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         .doc(uid)
         .update({ fcmToken: FieldValue.delete() })
         .catch(() => {});
+      return "token_dead";
     } else if (e.code === "messaging/third-party-auth-error") {
       // FCM accepted the message but Apple refused it: the project has no
       // (or a wrong) APNs authentication key. Every iPhone fails this way at
@@ -1245,9 +1261,11 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         `[FCM] APNs rejected the push for uid=${uid} — upload the APNs ` +
         `Auth Key (.p8) in Firebase → Project settings → Cloud Messaging.`
       );
+      return "apns_key";
     } else {
       console.warn(`[FCM] Failed to send to uid=${uid}: ${e.code} ${e.message}`);
     }
+    return "failed";
   }
 }
 
@@ -1366,6 +1384,16 @@ exports.syncPublicProfile = functions.firestore
     return null;
   });
 
+// The ids a tapped notification opens by, as FCM data (strings only).
+function _linkIds(n) {
+  const out = {};
+  for (const k of ["chatId", "postId", "playerId", "playerUid", "senderId", "senderName"]) {
+    const v = n && n[k];
+    if (typeof v === "string" && v && v.length <= 128) out[k] = v;
+  }
+  return out;
+}
+
 // ─── onNotificationCreated ────────────────────────────────────────────────────
 // Fires whenever a coach/admin writes a notification doc to users/{uid}/notifications.
 // Sends the FCM push to the recipient's device.
@@ -1373,7 +1401,8 @@ exports.onNotificationCreated = functions.firestore
   .document("users/{userId}/notifications/{notifId}")
   .onCreate(async (snap, context) => {
     const { userId } = context.params;
-    const { title, body, type, route } = snap.data();
+    const n = snap.data();
+    const { title, body, type, route } = n;
     if (!title || !body) return null;
     // Prefix the push title with a type emoji so the alert is easy to notice
     // at a glance. Applies to every notification (admin AND coach broadcasts).
@@ -1428,13 +1457,23 @@ exports.onNotificationCreated = functions.firestore
     // An unknown or missing route still falls back to /dashboard, and the
     // allowlist on the client is what decides — a route named here that the
     // app does not permit goes nowhere.
-    await sendFcmToUser(userId, pushTitle, body, {
+    const status = await sendFcmToUser(userId, pushTitle, body, {
       type: type || "general",
       ...(typeof route === "string" && route ? { route } : {}),
       // Which in-app notification this push is — tapping it in the shade
       // clears the same one from the list.
       notifId: context.params.notifId,
+      // What it is about, so a tap opens that exact thing — the chat, the
+      // post, the player (notification_links.dart in the app). The app reads
+      // the notification document for these too; this is for when it can't.
+      // FCM data values must be strings.
+      ..._linkIds(n),
     });
+    // What reached the phone, on the notification itself — the super admin's
+    // send dialog waits for this field. An update, so onCreate cannot loop.
+    await snap.ref
+      .update({ push: { status, at: FieldValue.serverTimestamp() } })
+      .catch(() => {});
     return null;
   });
 
@@ -3759,6 +3798,7 @@ exports.broadcastToGym = functions
     let batch = db.batch();
     let ops = 0;
     let sent = 0;
+    let reachable = 0;
     const flush = async () => {
       if (ops > 0) {
         await batch.commit();
@@ -3805,12 +3845,13 @@ exports.broadcastToGym = functions
           },
         );
         sent++;
+        if (m.data().fcmToken) reachable++;
       }
     }
 
     await flush();
-    console.log(`[broadcastToGym] gyms=${gymIds.length} recipients=${sent}`);
-    return { sent, gyms: gymIds.length };
+    console.log(`[broadcastToGym] gyms=${gymIds.length} recipients=${sent} with a device=${reachable}`);
+    return { sent, reachable, gyms: gymIds.length };
   });
 
 exports.broadcastToAllUsers = functions
@@ -3867,6 +3908,9 @@ exports.broadcastToAllUsers = functions
     let batch = db.batch();
     let opCount = 0;
     let sentTo = 0;
+    // Of those, how many have a device to ring. Everyone gets the in-app
+    // copy; only these get a notification outside the app.
+    let reachable = 0;
 
     const flushBroadcast = async () => {
       if (opCount > 0) {
@@ -3893,6 +3937,7 @@ exports.broadcastToAllUsers = functions
       });
       opCount++;
       sentTo++;
+      if (doc.data().fcmToken) reachable++;
 
       if (opCount >= BATCH_LIMIT) await flushBroadcast();
     }
@@ -3906,12 +3951,13 @@ exports.broadcastToAllUsers = functions
       route,
       sentBy: context.auth.uid,
       sentCount: sentTo,
+      reachable,
       sentAt: FieldValue.serverTimestamp(),
     });
 
-    console.log(`[broadcastToAllUsers] sent by ${context.auth.uid}, recipients=${sentTo}`);
+    console.log(`[broadcastToAllUsers] sent by ${context.auth.uid}, recipients=${sentTo}, with a device=${reachable}`);
 
-    return { success: true, sentCount: sentTo };
+    return { success: true, sentCount: sentTo, reachable };
   });
 
 // ─── createMealVendor ─────────────────────────────────────────────────────────
@@ -4829,7 +4875,22 @@ exports.onWorkoutFeedback = functions.firestore
         playerId: uid, read: false, senderId: uid,
         createdAt: FieldValue.serverTimestamp(),
       });
-    } else if (loadCount > 0) {
+    } else {
+      // Pain on the player's OWN plan: the app has already acted (the
+      // exercise left the plan, the area rests two weeks) and doesn't
+      // diagnose — but their coach should know and check in. Before, only
+      // lastPainFlagAt was set, which the coach saw only by opening a list.
+      if (pain.length && coachUid) {
+        await db.collection("users").doc(coachUid).collection("notifications").add({
+          title: "🩹 لاعبك حسّ بألم",
+          body: `${name} حسّ بألم بـ ${pain.join("، ")} بخطته التلقائية. التطبيق شال التمرين وريّح المنطقة أسبوعين. راجع معه، وإذا ضل الوجع وجّهه لمختص.`,
+          type: "plan_suggestion", route: "/coach_dashboard",
+          playerId: uid, read: false, senderId: uid,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+    if (target !== "coach" && loadCount > 0) {
       await userRef.collection("notifications").add({
         title: "💡 خطتك جاهزة تتطوّر",
         body: `عندك ${loadCount} اقتراح لتعديل تمارينك حسب أدائك. راجعها بصفحة التمرين.`,
@@ -5157,6 +5218,12 @@ const _INJURY_AREA_AR = {
   other: "إصابة مش موجودة بالقائمة",
 };
 
+// injury_catalog.dart → kPainMovements, in the coach's words.
+const _PAIN_MOVE_AR = {
+  overhead: "رفع اليدين فوق الراس", press: "الدفع من الصدر", pull: "السحب",
+  squat: "ثني الركبة", hinge: "الانحناء للأمام", trunk: "ثني الجذع",
+  twist: "لفّ الجذع", grip: "القبض وثني الرسغ",
+};
 const _injuryText = (ids) => (ids || []).map((a) => _INJURY_AREA_AR[a] || a).join("، ");
 
 // Who hears about a player's health: their coach, or the gym's owner and
@@ -5237,19 +5304,42 @@ exports.onHealthScreenChanged = functions.firestore
     const areasBefore = new Set(areasOf(before));
     const areasAfter = areasOf(after);
     const newAreas = areasAfter.filter((a) => !areasBefore.has(a));
+    // 1c) «إصابة ثانية» with the movement that hurts: the plan runs without
+    //     that movement (HealthScreen.lookWanted) and the coach is asked to
+    //     review it at the same time — not "on hold".
+    const needsLook = (d) => {
+      const hs = d.healthScreen || {};
+      if (hs.reviewWanted !== true) return false;
+      const cleared = ms((d.healthClearance || {}).at);
+      return cleared === 0 || cleared < ms(hs.at);
+    };
     const holdNews = needsReview(after) && (!needsReview(before) || fresh.length > 0);
-    const injuryNews = !holdNews && newAreas.length > 0 && !needsReview(after);
-    if (holdNews || injuryNews) {
+    const lookNews = !holdNews && needsLook(after) && !needsLook(before);
+    const injuryNews = !holdNews && !lookNews && newAreas.length > 0 && !needsReview(after);
+    if (holdNews || injuryNews || lookNews) {
       const labels = yesAfter.map((k) => _HEALTH_Q_AR[k] || k).join("، ");
       const areaText = _injuryText(areasAfter);
+      const moves = ((after.healthScreen || {}).painMovements || [])
+        .map((m) => _PAIN_MOVE_AR[m] || m).join("، ");
       const told = await _tellHealthReviewers(db, after, uid, {
-        title: holdNews ? "🩺 فحص صحي بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
+        title: holdNews
+          ? "🩺 فحص صحي بحاجة لمراجعتك"
+          : lookNews ? "🩹 إصابة بحاجة لمراجعتك" : "🩹 لاعب عنده إصابة",
         body: holdNews
-          ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته التلقائية واقفة لحد ما تراجع أجوبته وتعتمدها.`
-          : `${name} عنده إصابة: ${areaText}. خطته التلقائية صارت تمشي حواليها: شالت التمارين اللي بتضغط عليها، وخفّفت العضلات اللي حواليها، وزادت تمرين تأهيل. إذا على خطتك، عدّل تمارينه وراجع معه.`,
+          ? `${name} جاوب «نعم» بالفحص الصحي: ${labels}${areaText ? ` (${areaText})` : ""}. خطته مسودة لحد ما تراجع أجوبته وتعتمدها.`
+          : lookNews
+            ? [
+              ((after.healthScreen || {}).answers || {}).meds === true
+                ? `${name} بياخد دوا دائم (قلب أو ضغط أو سكري). خطته التلقائية شغّالة — اسأله عنه وعدّل إذا لزم.`
+                : null,
+              moves
+                ? `${name} عنده إصابة مش من القائمة، وحكى إنه بتوجعه: ${moves}. خطته التلقائية كمّلت بدون هالحركات. راجع معه وتأكد إنها مناسبة.`
+                : null,
+            ].filter(Boolean).join(" ")
+            : `${name} عنده إصابة: ${areaText}. خطته التلقائية صارت تمشي حواليها: شالت التمارين اللي بتضغط عليها، وخفّفت العضلات اللي حواليها، وزادت تمرين تأهيل. إذا على خطتك، عدّل تمارينه وراجع معه.`,
       });
       if (told) {
-        console.log(`[health] uid=${uid} ${holdNews ? "hold" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${told} reviewer(s)`);
+        console.log(`[health] uid=${uid} ${holdNews ? "hold" : lookNews ? "look" : "injury"} (${yesAfter.join(",")}${areasAfter.length ? ` @ ${areasAfter.join(",")}` : ""}) → ${told} reviewer(s)`);
       } else {
         console.warn(`[health] uid=${uid} flagged but no coach or gym staff to tell`);
       }
@@ -8598,4 +8688,402 @@ exports.deviceResetBinding = functions
       byRole: String(caller.role || ""),
     });
     return { success: true };
+  });
+
+// ─── Library submissions: suggest an exercise or a food ──────────────────────
+//
+// A player or coach suggests what the shared library lacks; a super admin
+// decides. The suggestion goes into `librarySubmissions` as pending — a queue
+// only its author and the super admins can read — and NOTHING reaches
+// `exercises` or `foods` until reviewLibrarySubmission approves it.
+//
+// Both sides go through this file, never through the client SDK: the rules
+// deny every client write to librarySubmissions, exercises and foods (bar the
+// super admin's own library screen). So the moderation in
+// library_moderation.js cannot be skipped by a modified app — the only way in
+// is past it.
+//
+// The author may use their own suggestion while it waits: a private copy is
+// written next to their other private data (users/{uid}/customExercises, or
+// users/{uid}/scannedFoods for a food, which their search already reads).
+// Approval replaces it with the public entry; rejection removes it.
+const libMod = require("./library_moderation");
+
+const LIB_SUBMITTER_ROLES = new Set(["player", "independent", "coach"]);
+const LIB_KIND_AR = { exercise: "تمرين", food: "طعام" };
+
+// The super admin's own blocked words (moderation/library.blockedWords), on
+// top of the built-in list. Cached for a minute: read on every submission, it
+// would cost a document read each time for a list that changes rarely.
+let _libBlockedCache = { at: 0, words: [] };
+async function _libExtraBlocked(db) {
+  if (Date.now() - _libBlockedCache.at < 60 * 1000) return _libBlockedCache.words;
+  let words = [];
+  try {
+    const snap = await db.collection("moderation").doc("library").get();
+    const list = snap.exists ? snap.data().blockedWords : null;
+    if (Array.isArray(list)) {
+      words = list.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 2000);
+    }
+  } catch (e) {
+    console.warn("[library] blocked words unreadable, built-in list only:", e.message);
+  }
+  _libBlockedCache = { at: Date.now(), words };
+  return words;
+}
+
+function _libValidate(kind, raw, extraBlocked, forPublish = false) {
+  try {
+    return kind === "exercise"
+      ? libMod.validateExercise(raw, { extraBlocked, forPublish })
+      : libMod.validateFood(raw, { extraBlocked });
+  } catch (e) {
+    if (e instanceof libMod.ValidationError) {
+      throw new functions.https.HttpsError("invalid-argument", e.message);
+    }
+    throw e;
+  }
+}
+
+function _libDisplayName(kind, item) {
+  return kind === "exercise" ? (item.NameAr || item.Name) : (item.nameAr || item.name);
+}
+
+function _libKeys(kind, item) {
+  const names = kind === "exercise" ? [item.Name, item.NameAr] : [item.name, item.nameAr];
+  return [...new Set(names.filter(Boolean).map(libMod.nameKey).filter((k) => k.length >= 2))];
+}
+
+/// Already in the shared library under this name? Only the Firestore part can
+/// be checked here — the bundled asset is on the phone, and the app checks it
+/// before sending (and the review screen shows the super admin any match).
+async function _libPublicDuplicate(db, kind, item) {
+  const col = db.collection(kind === "exercise" ? "exercises" : "foods");
+  const probes = kind === "exercise"
+    ? [["Name", item.Name], ["NameAr", item.NameAr]]
+    : [["nameLower", String(item.name || "").toLowerCase()], ["nameAr", item.nameAr]];
+  for (const [field, value] of probes) {
+    if (!value) continue;
+    const s = await col.where(field, "==", value).limit(1).get();
+    if (!s.empty) return true;
+  }
+  return false;
+}
+
+function _libPrivateRef(db, uid, kind, subId) {
+  const user = db.collection("users").doc(uid);
+  return kind === "exercise"
+    ? user.collection("customExercises").doc(subId)
+    : user.collection("scannedFoods").doc(`sub_${subId}`);
+}
+
+function _libPrivateDoc(kind, item, subId, status) {
+  if (kind === "exercise") {
+    return { ...item, submissionId: subId, status, updatedAt: FieldValue.serverTimestamp() };
+  }
+  return {
+    ...item,
+    id: `sub_${subId}`,
+    servings: 1,
+    tags: [],
+    namePrefixes: libMod.enPrefixes(item.name),
+    namePrefixesAr: libMod.arPrefixes(item.nameAr || ""),
+    source: "submission",
+    submissionId: subId,
+    status,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+}
+
+exports.submitLibraryItem = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const uid = context.auth.uid;
+    const kind = data && data.kind;
+    if (kind !== "exercise" && kind !== "food") {
+      throw new functions.https.HttpsError("invalid-argument", "kind must be exercise or food.");
+    }
+    // Rough size cap before any parsing: the largest legitimate exercise
+    // (12 steps × 2 languages × 300 chars + warnings) is well under this.
+    if (JSON.stringify((data && data.item) || {}).length > 20000) {
+      throw new functions.https.HttpsError("invalid-argument", "الاقتراح أكبر من المسموح");
+    }
+
+    const db = getFirestore();
+    const meSnap = await db.collection("users").doc(uid).get();
+    const me = meSnap.exists ? meSnap.data() : null;
+    const role = String((me && me.role) || "").toLowerCase();
+    if (!me || !LIB_SUBMITTER_ROLES.has(role)) {
+      throw new functions.https.HttpsError("permission-denied", "الاقتراح للاعبين والمدربين فقط");
+    }
+    if (me.isActive === false || me.isFrozen === true) {
+      throw new functions.https.HttpsError("permission-denied", "الحساب غير فعّال حالياً");
+    }
+
+    const extra = await _libExtraBlocked(db);
+    const item = _libValidate(kind, data.item, extra);
+
+    // Rate limits, over the caller's own history. A handful of documents per
+    // person, so read in full rather than adding a composite index for it.
+    const mine = await db.collection("librarySubmissions")
+      .where("uid", "==", uid).limit(200).get();
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    let pending = 0, today = 0;
+    for (const d of mine.docs) {
+      const s = d.data();
+      if (s.status === "pending") pending++;
+      const at = s.createdAt && s.createdAt.toMillis ? s.createdAt.toMillis() : 0;
+      if (at > dayAgo) today++;
+    }
+    if (pending >= libMod.LIMITS.maxPendingPerUser) {
+      throw new functions.https.HttpsError("resource-exhausted",
+        `عندك ${pending} اقتراحات بانتظار المراجعة — استنّى الرد عليها أولاً`);
+    }
+    if (today >= libMod.LIMITS.maxPerDay) {
+      throw new functions.https.HttpsError("resource-exhausted", "وصلت الحد اليومي للاقتراحات، جرّب بكرا");
+    }
+
+    const keys = _libKeys(kind, item);
+    if (keys.length) {
+      const same = await db.collection("librarySubmissions")
+        .where("nameKeys", "array-contains-any", keys.slice(0, 10)).limit(20).get();
+      if (same.docs.some((d) => d.data().kind === kind && d.data().status === "pending")) {
+        throw new functions.https.HttpsError("already-exists", "في اقتراح بنفس الاسم بانتظار المراجعة");
+      }
+    }
+    if (await _libPublicDuplicate(db, kind, item)) {
+      throw new functions.https.HttpsError("already-exists", "موجود بالمكتبة بنفس الاسم");
+    }
+
+    const submitterName = `${me.firstName || ""} ${me.lastName || ""}`.trim() || me.email || "";
+    const ref = db.collection("librarySubmissions").doc();
+    const batch = db.batch();
+    batch.set(ref, {
+      kind,
+      status: "pending",
+      uid,
+      submitterName,
+      submitterRole: role,
+      // Not `gymId`: the gym-scoped catch-all at the bottom of firestore.rules
+      // would hand every member of the gym this document. The collection is
+      // excluded there too; the name is a second lock.
+      submitterGymId: me.gymId || null,
+      item,
+      nameKeys: keys,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    batch.set(_libPrivateRef(db, uid, kind, ref.id), _libPrivateDoc(kind, item, ref.id, "pending"));
+    await batch.commit();
+
+    const display = _libDisplayName(kind, item);
+    await _notifySuperAdmins(`libsub_${ref.id}`, {
+      title: `📝 اقتراح ${LIB_KIND_AR[kind]} جديد${submitterName ? ` · ${submitterName}` : ""}`,
+      body: `«${display}» بانتظار موافقتك قبل ما يظهر لكل اللاعبين`,
+      type: "library_submission",
+      route: "/super_admin",
+      senderId: uid,
+    });
+
+    return { id: ref.id, item };
+  });
+
+exports.reviewLibrarySubmission = functions
+  .runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const db = getFirestore();
+    const callerSnap = await db.collection("users").doc(context.auth.uid).get();
+    if (!_isSuperAdminRole(callerSnap.exists ? callerSnap.data().role : "")) {
+      throw new functions.https.HttpsError("permission-denied", "Super admin only.");
+    }
+    const id = String((data && data.id) || "");
+    const decision = data && data.decision;
+    if (!/^[A-Za-z0-9]{1,64}$/.test(id) || !["approve", "reject"].includes(decision)) {
+      throw new functions.https.HttpsError("invalid-argument", "id and decision required.");
+    }
+
+    const extra = await _libExtraBlocked(db);
+    const ref = db.collection("librarySubmissions").doc(id);
+    const result = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new functions.https.HttpsError("not-found", "No such submission.");
+      const sub = snap.data();
+      if (sub.status !== "pending") {
+        throw new functions.https.HttpsError("failed-precondition", "تمت مراجعته مسبقاً");
+      }
+      const kind = sub.kind;
+      const privateRef = _libPrivateRef(db, sub.uid, kind, id);
+
+      if (decision === "reject") {
+        let reason;
+        try {
+          reason = libMod.cleanReason(data.reason);
+        } catch (e) {
+          throw new functions.https.HttpsError("invalid-argument", e.message);
+        }
+        tx.update(ref, {
+          status: "rejected",
+          rejectReason: reason || null,
+          reviewedBy: context.auth.uid,
+          reviewedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        tx.delete(privateRef);
+        return { kind, uid: sub.uid, item: sub.item, reason };
+      }
+
+      // Approve: the super admin's edits if sent, the stored item otherwise —
+      // either way validated again, to the stricter publishing bar. The stored
+      // copy was checked on the way in, but by the blocked-word list of that
+      // day; and an edit is new text.
+      const item = _libValidate(kind, data.item || sub.item, extra, true);
+      const publicId = `sub_${id}`;
+      if (kind === "exercise") {
+        const clash = await tx.get(
+          db.collection("exercises").where("Name", "==", item.Name).limit(1));
+        if (!clash.empty) {
+          throw new functions.https.HttpsError("already-exists", "في تمرين بالمكتبة بنفس الاسم الإنجليزي");
+        }
+        // The author may already have this exercise in saved routines under
+        // its submitted name; keep that findable if the super admin renamed it.
+        const before = sub.item && sub.item.Name;
+        tx.set(db.collection("exercises").doc(publicId), {
+          ...item,
+          Aliases: before && before !== item.Name ? [before] : [],
+          Image: "",
+          // exercises_repository.dart orders the overlay by sortIndex, and a
+          // document without the field is left out of that query entirely.
+          sortIndex: Date.now(),
+          source: "user_submission",
+          submissionId: id,
+          submittedBy: sub.uid,
+          approvedBy: context.auth.uid,
+          approvedAt: FieldValue.serverTimestamp(),
+        });
+      } else {
+        tx.set(db.collection("foods").doc(publicId), {
+          name: item.name,
+          nameLower: item.name.toLowerCase(),
+          namePrefixes: libMod.enPrefixes(item.name),
+          nameAr: item.nameAr || "",
+          namePrefixesAr: libMod.arPrefixes(item.nameAr || ""),
+          emoji: item.emoji,
+          servingSize: item.servingSize,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fat: item.fat,
+          fiber: item.fiber,
+          gymScore: item.gymScore,
+          tags: [],
+          tagText: "",
+          source: "user_submission",
+          submissionId: id,
+          submittedBy: sub.uid,
+          approvedBy: context.auth.uid,
+          approvedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      tx.update(ref, {
+        status: "approved",
+        item,
+        publishedId: publicId,
+        reviewedBy: context.auth.uid,
+        reviewedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      // The public entry now carries it for everyone, the author included.
+      tx.delete(privateRef);
+      return { kind, uid: sub.uid, item };
+    });
+
+    const display = _libDisplayName(result.kind, result.item);
+    const approved = decision === "approve";
+    await db.collection("users").doc(result.uid)
+      .collection("notifications").doc(`libreview_${id}`).set({
+        title: approved ? "✅ انقبل اقتراحك" : "❌ ما انقبل اقتراحك",
+        body: approved
+          ? `صار «${display}» بمكتبة التطبيق لكل اللاعبين. شكراً إلك!`
+          : `«${display}»${result.reason ? ` — ${result.reason}` : ""}`,
+        type: "library_review",
+        route: "/my_submissions",
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+    return { success: true, status: approved ? "approved" : "rejected" };
+  });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NEXUS Scan: «فيه عطل» — a member reported a machine broken.
+//
+// The gym's owner/admins and the coaches allowed to manage machines are told.
+// A second report from a DIFFERENT member while the first is still open marks
+// the machine `flagged` («في بلاغ عطل — قيد التحقق», shown to players); only
+// staff put it under maintenance or clear it. A member's repeat report on the
+// same machine is dropped quietly — no flood of notices.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.onMachineReport = functions.firestore
+  .document("gyms/{gymId}/machine_reports/{reportId}")
+  .onCreate(async (snap, context) => {
+    const { gymId } = context.params;
+    const r = snap.data() || {};
+    const db = getFirestore();
+    const machineRef = db.collection("gyms").doc(gymId).collection("machines").doc(String(r.machineId || "_"));
+    const machine = await machineRef.get();
+    if (!machine.exists) {
+      await snap.ref.delete();
+      return null;
+    }
+    const open = await db.collection("gyms").doc(gymId).collection("machine_reports")
+      .where("machineId", "==", machine.id)
+      .where("resolved", "==", false)
+      .get();
+    const others = open.docs.filter((d) => d.id !== snap.id);
+    if (others.some((d) => d.data().uid === r.uid)) {
+      await snap.ref.delete();
+      return { skipped: "repeat" };
+    }
+    const reporters = new Set(open.docs.map((d) => d.data().uid));
+    if (reporters.size >= 2 && machine.data().flagged !== true) {
+      await machineRef.update({ flagged: true });
+    }
+
+    const [staff, managers, reporter] = await Promise.all([
+      db.collection("users").where("gymId", "==", gymId).where("role", "in", ["owner", "admin"]).get(),
+      db.collection("gyms").doc(gymId).collection("training").doc("machine_managers").get(),
+      db.collection("users").doc(String(r.uid || "_")).get(),
+    ]);
+    const to = new Set(staff.docs.map((d) => d.id));
+    for (const u of ((managers.data() || {}).uids || [])) {
+      if (typeof u === "string") to.add(u);
+    }
+    to.delete(r.uid);
+    if (!to.size) return null;
+    const m = machine.data();
+    const who = [(reporter.data() || {}).firstName, (reporter.data() || {}).lastName]
+      .filter(Boolean).join(" ").trim() || "لاعب";
+    const note = typeof r.note === "string" && r.note.trim() ? ` — «${r.note.trim().slice(0, 300)}»` : "";
+    const body = `${who} بلّغ عن عطل بـ${m.name || "جهاز"} (${m.code || ""})${note}.` +
+      (reporters.size >= 2 ? ` صار في ${reporters.size} بلاغات، واللاعبين بيشوفوا «قيد التحقق».` : "");
+    const batch = db.batch();
+    for (const uid of to) {
+      batch.set(db.collection("users").doc(uid).collection("notifications").doc(), {
+        title: "🔧 بلاغ عطل بجهاز",
+        body,
+        type: "machine_report",
+        route: "/gym_machines",
+        read: false,
+        senderId: r.uid || "",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return { told: to.size };
   });

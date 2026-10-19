@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../machines/presentation/sa_machine_types_screen.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
 import '../screens/create_gym_screen.dart';
 import '../screens/shop_products_screen.dart';
@@ -20,13 +22,20 @@ import 'sa_support_screens.dart';
 import 'sa_trophy_recompute_sheet.dart';
 import 'sa_kitchen_review_screen.dart';
 import 'sa_kitchen_screen.dart';
+import 'sa_library_submissions_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
 /// The Super Admin's home inside the app — the same reach as the web panel,
 /// in the player's look. Five tabs: home, gyms, people, kitchens, more.
 class SuperAdminShell extends ConsumerStatefulWidget {
-  const SuperAdminShell({super.key});
+  const SuperAdminShell({super.key, this.linkOpen, this.linkId});
+
+  /// From a tapped notification (`/super_admin?open=…&id=…`, see
+  /// notification_links.dart): the inbox to open on top of the shell, and
+  /// for support, which conversation.
+  final String? linkOpen;
+  final String? linkId;
 
   @override
   ConsumerState<SuperAdminShell> createState() => _SuperAdminShellState();
@@ -40,6 +49,47 @@ class _SuperAdminShellState extends ConsumerState<SuperAdminShell> {
     _tab = i;
     _visited.add(i);
   });
+
+  @override
+  void initState() {
+    super.initState();
+    _followLink();
+  }
+
+  @override
+  void didUpdateWidget(covariant SuperAdminShell old) {
+    super.didUpdateWidget(old);
+    if (widget.linkOpen != old.linkOpen || widget.linkId != old.linkId) {
+      _followLink();
+    }
+  }
+
+  /// Opens the inbox a notification is about — the new suggestion, the
+  /// support message, the device request — instead of leaving the super
+  /// admin on the home tab to find it.
+  void _followLink() {
+    final id = (widget.linkId ?? '').trim();
+    final Widget? page = switch (widget.linkOpen) {
+      'feedback' => const SuperAdminFeedbackScreen(),
+      'support' => id.isEmpty
+          ? const SaSupportInboxScreen()
+          : SaSupportChatScreen(ticketId: id),
+      'devices' => const SuperAdminDeviceRequestsScreen(),
+      'pro' => const SaProRequestsScreen(),
+      'kitchens' => const SaKitchenReviewListScreen(),
+      'library' => const SaLibrarySubmissionsScreen(),
+      _ => null,
+    };
+    if (page == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Plain URL again, so the same kind of notification opens next time.
+      GoRouter.of(context).go('/super_admin');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _push(context, page);
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +231,8 @@ class _HomeTab extends ConsumerWidget {
           () => _push(context, const SaProRequestsScreen())),
       ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
           Ax.orangeText, () => _push(context, const SaKitchenReviewListScreen())),
+      ('library', Icons.playlist_add_check_rounded, 'اقتراحات تمارين وأطعمة',
+          Ax.goodText, () => _push(context, const SaLibrarySubmissionsScreen())),
       ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
           Ax.danger, () => onGo(3)),
     ];
@@ -744,6 +796,14 @@ Expanded(child: ListView(
                   onTap: () => _push(context, const SaTemplatesScreen()),
                 ),
                 SaTile(
+                  icon: Icons.playlist_add_check_rounded,
+                  title: 'اقتراحات المكتبة',
+                  subtitle: 'تمارين وأطعمة من اللاعبين والمدربين — ما بتظهر لحدا قبل موافقتك',
+                  color: Ax.goodText,
+                  badge: c('library'),
+                  onTap: () => _push(context, const SaLibrarySubmissionsScreen()),
+                ),
+                SaTile(
                   icon: Icons.menu_book_rounded,
                   title: 'مكتبة التمارين',
                   subtitle: 'الأسماء بالعربي، الفيديوهات، أسماء البحث',
@@ -756,6 +816,13 @@ Expanded(child: ListView(
                   subtitle: 'وظيفة المفصل، المهارة، الهدف، البدائل، السلامة — المحرك بيستعمل المعتمد بس',
                   color: Ax.goodText,
                   onTap: () => _push(context, const SaExerciseReviewScreen()),
+                ),
+                SaTile(
+                  icon: Icons.qr_code_scanner_rounded,
+                  title: 'مكتبة الأجهزة (NEXUS Scan)',
+                  subtitle: 'أنواع الأجهزة وتعليماتها الافتراضية — الأندية بتضيف أجهزتها منها',
+                  color: Ax.orangeText,
+                  onTap: () => _push(context, const SaMachineTypesScreen()),
                 ),
               ]),
               const SaSectionTitle('المال والمتجر'),

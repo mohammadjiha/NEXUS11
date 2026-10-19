@@ -10,13 +10,14 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../profile/data/body_data.dart';
+import '../../../profile/presentation/widgets/body_data_sheet.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/injury_catalog.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
-import '../../../profile/presentation/widgets/body_data_sheet.dart';
+import '../../services/plan_explainer.dart';
 
 /// The health-check question [id] in words (HealthScreen.questions).
 String healthQuestionText(String id) {
@@ -94,6 +95,9 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
 
   /// Which injury (kInjuryTypes ids / kInjuryOtherArea).
   List<String>? _areas;
+
+  /// «أي حركة بتوجعك؟» (kPainMovements ids).
+  List<String>? _moves;
   String? _daysNote;
   String? _goal;
 
@@ -164,6 +168,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   Future<void> _saveHealth(
     Map<String, bool> answers,
     List<String> areas,
+    List<String> moves,
   ) async {
     final uid = ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null) return;
@@ -174,6 +179,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             uid,
             answers,
             injuryAreas: areas,
+            painMovements: moves,
             previous: ref.read(healthScreenProvider).asData?.value,
           );
       widget.onChanged?.call();
@@ -210,7 +216,10 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
     final disliked = [
       for (final e in prefs.excluded.values)
-        if (e.reason == ExcludeReason.manual) e.name,
+        // «ما بحبه» from a workout is the same wish as un-liking it here.
+        if (e.reason == ExcludeReason.manual ||
+            e.reason == ExcludeReason.dislike)
+          e.name,
     ];
 
     if (widget.onlyMissing && _only == null) {
@@ -295,6 +304,26 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               setState(() => _sleep = v);
               _save();
             },
+          ),
+        ),
+        // «الجدول الاحتياطي»: what a busy week still has room for.
+        if (!widget.onlyMissing && setup.daysPerWeek > 1)
+        _section(
+          L.t('In a busy week, how many days can you still make?',
+              'بأسبوع مشغول، أقل عدد أيام بتقدر تجي؟'),
+          L.t(
+            'When the week runs out of days, the app folds the key exercises into these — never two sessions a day.',
+            'لما ما يضل أيام كفاية بالأسبوع، التطبيق بيجمع أهم التمارين بهالأيام — بدون حصتين بيوم.',
+          ),
+          _chips<int>(
+            selected: setup.busyWeekDays == 0 ? null : setup.busyWeekDays,
+            options: {
+              for (var n = 1; n < setup.daysPerWeek; n++)
+                n: L.t('$n ${n == 1 ? 'day' : 'days'}',
+                    n == 1 ? 'يوم' : n == 2 ? 'يومين' : '$n أيام'),
+            },
+            onTap: (v) =>
+                ref.read(splitSetupDataProvider.notifier).setBusyWeekDays(v),
           ),
         ),
         if (!widget.onlyMissing)
@@ -481,7 +510,14 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             },
           ),
         ),
-        if (_shows(QItem.health)) _healthSection(health, areas),
+        if (_shows(QItem.health))
+          _healthSection(
+            health,
+            areas,
+            _moves ??
+                ref.watch(healthScreenProvider).asData?.value.painMovements ??
+                const [],
+          ),
       ],
     );
   }
@@ -598,40 +634,62 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
   /// or any medical "yes" (heart, chest pain / dizziness, regular medication,
   /// another condition), stops the automatic plan until the coach looks —
   /// see HealthScreen.holds.
-  Widget _healthSection(Map<String, bool> answers, List<String> rawAreas) {
+  Widget _healthSection(
+    Map<String, bool> answers,
+    List<String> rawAreas,
+    List<String> moves,
+  ) {
     // Answers saved by the first version name a pain area ('knee'): shown,
     // and kept, as the injury it stands for.
     final areas = [
       for (final a in rawAreas) injuryById(a)?.id ?? a,
     ];
     final injury = (answers['injury'] ?? false);
-    final holds = HealthScreen.holdsFor(answers, injury ? areas : const []);
+    final holds = HealthScreen.holdsFor(
+      answers,
+      injury ? areas : const [],
+      movements: injury ? moves : const [],
+    );
     final anyYes = answers.values.any((v) => v);
     final needArea = injury && areas.isEmpty;
+    // «إصابة ثانية»: the app knows nothing about it, so the movement that
+    // hurts is what it trains around — without one the plan waits for the
+    // coach.
+    final other = injury && areas.contains(kInjuryOtherArea);
+    final needMove = other && moves.isEmpty;
+    final look = !holds &&
+        ((answers['meds'] ?? false) || (other && moves.isNotEmpty));
     final picked = [
       for (final a in areas) ?injuryById(a),
     ];
 
     // Saved once every question has an answer — and, for an injury, once
     // its kind is picked — so a half-done screen never reads as "all clear".
-    void saveIfComplete(Map<String, bool> a, List<String> ar) {
+    void saveIfComplete(Map<String, bool> a, List<String> ar, List<String> mv) {
       if (!HealthScreen.questions.every(a.containsKey)) return;
       if ((a['injury'] ?? false) && ar.isEmpty) return;
-      _saveHealth(a, ar);
+      _saveHealth(a, ar, mv);
     }
 
     void toggle(String k) {
       final next = [...areas];
       if (!next.remove(k)) next.add(k);
       setState(() => _areas = next);
-      saveIfComplete(answers, next);
+      saveIfComplete(answers, next, moves);
+    }
+
+    void toggleMove(String k) {
+      final next = [...moves];
+      if (!next.remove(k)) next.add(k);
+      setState(() => _moves = next);
+      saveIfComplete(answers, areas, next);
     }
 
     return _section(
       L.t('Before we build your plan', 'قبل ما نبني خطتك'),
       L.t(
-        'A quick health check. The app doesn\'t diagnose anything — an injury shapes your plan around it, and a medical "yes" means your coach looks first.',
-        'فحص صحي سريع. التطبيق ما بيشخّص شي — الإصابة بتنبني خطتك حواليها، وأي «نعم» طبية مدربك بيراجعها أول.',
+        'A quick health check. The app doesn\'t diagnose anything — an injury shapes your plan around it, and a "yes" on the heart, chest pain or another condition keeps your plan a draft until your coach reviews it.',
+        'فحص صحي سريع. التطبيق ما بيشخّص شي — الإصابة بتنبني خطتك حواليها، و«نعم» للقلب أو ألم الصدر أو حالة صحية ثانية بتخلّي خطتك مسودة لحد ما يراجعها مدربك.',
       ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -649,11 +707,14 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                 final next = {...answers, id: v};
                 final nextAreas =
                     id == 'injury' && !v ? const <String>[] : areas;
+                final nextMoves =
+                    id == 'injury' && !v ? const <String>[] : moves;
                 setState(() {
                   _health = next;
                   _areas = nextAreas;
+                  _moves = nextMoves;
                 });
-                saveIfComplete(next, nextAreas);
+                saveIfComplete(next, nextAreas, nextMoves);
               },
             ),
             if (id == 'injury' && injury) ...[
@@ -698,6 +759,41 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                   ),
                 ),
               ],
+              // The follow-up: which movement hurts. Optional for a known
+              // injury (it narrows what is kept out further), needed for
+              // «إصابة ثانية».
+              if (!needArea) ...[
+                SizedBox(height: 1.6.h),
+                Text(
+                  other
+                      ? L.t('Which movement hurts? (needed for another injury)',
+                          'أي حركة بتوجعك؟ (لازم للإصابة الثانية)')
+                      : L.t('Which movement hurts? (optional)',
+                          'أي حركة بتوجعك؟ (اختياري)'),
+                  style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 0.6.h),
+                _multi(
+                  selected: moves.toSet(),
+                  options: {
+                    for (final m in kPainMovements) m.id: _isAr ? m.ar : m.en,
+                  },
+                  onToggle: toggleMove,
+                ),
+                if (needMove) ...[
+                  SizedBox(height: 0.8.h),
+                  Text(
+                    L.t(
+                      'Pick at least one, so the plan can keep going without it. Otherwise it waits for your coach.',
+                      'اختار حركة وحدة على الأقل، عشان الخطة تكمّل بدونها. وإلا بتستنى مدربك.',
+                    ),
+                    style: Ax.caption.copyWith(
+                      color: Ax.warn,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
             ],
             SizedBox(height: 1.6.h),
           ],
@@ -726,7 +822,12 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                               'Your coach reviews this before the automatic plan runs — they get a notification now. Your coach can also build your plan by hand.',
                               'مدربك بيراجع جوابك قبل ما تشتغل الخطة التلقائية — وبيوصله تنبيه هلّق. ومدربك بيقدر يبنيلك خطتك بإيده.',
                             )
-                          : L.t(
+                          : look
+                              ? L.t(
+                                  "Your plan works right away${other ? ', without the movements you picked' : ''}, and your coach is asked to review it now. The app doesn't diagnose — if something hurts or worries you, see a specialist.",
+                                  'خطتك بتشتغل هلّق${other ? ' بدون الحركات اللي اخترتها' : ''}، ومدربك بيوصله طلب يراجعها. التطبيق ما بيشخّص — إذا في شي بيوجعك أو مقلقك راجع مختص.',
+                                )
+                              : L.t(
                               'Your plan works around it: the movements that load it are out, the muscles around it train lighter on steadier machines, and a gentle rehab exercise opens those sessions. When it has healed, they come back gradually. Your coach is told too.${_tips(picked)}',
                               'خطتك بتمشي حوالين الإصابة: التمارين اللي بتضغط عليها طلعت، والعضلات اللي حواليها بتتمرّن أخف وعلى أجهزة أثبت، وبتبلّش هالجلسات بتمرين تأهيل خفيف. ولما تطيب بترجع التمارين بالتدريج. ومدربك بيوصله تنبيه كمان.${_tips(picked)}',
                             ),
@@ -1094,6 +1195,40 @@ class TrainingProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
+  /// What the plan was built from when the screen opened, to say on the way
+  /// out what an edit changes (planChangeNotes).
+  late final PlanInputs _before;
+
+  @override
+  void initState() {
+    super.initState();
+    // Taken now, at opening — a lazy initialiser would first run on the way
+    // out and compare the edit with itself.
+    _before = _inputs();
+  }
+
+  PlanInputs _inputs() {
+    final s = ref.read(splitSetupDataProvider).value ?? SplitSetupData();
+    final h = ref.read(healthScreenProvider).asData?.value;
+    final goal = canonicalBodyGoal(ref.read(bodyMetricsProvider).asData?.value.goal);
+    final injuries = {...?h?.knownInjuryAreas.map((a) => injuryById(a)?.id ?? a)};
+    return PlanInputs(
+      place: s.trainingPlace,
+      kit: s.homeEquipment.toSet(),
+      goal: goal,
+      goalLabel: bodyGoalLabel(goal),
+      years: s.yearsTraining,
+      sleepShort: s.sleepsShort,
+      freeDays: s.availableDays.toSet(),
+      injuries: injuries,
+      injuryLabels: {
+        for (final i in injuries) i: injuryLabel(i, ar: L.isAr),
+      },
+      painMovements: {...?h?.painMovementsNow},
+      holds: h?.holds ?? false,
+    );
+  }
+
   bool _changed = false;
   bool _stamped = false;
   bool _saving = false;
@@ -1136,12 +1271,44 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
       );
       return;
     }
-    Navigator.of(context).pop(true);
+    // Say what the edit does to the plan — specifically, not "saved".
+    final notes = planChangeNotes(_before, _inputs());
+    final nav = Navigator.of(context);
+    final rootCtx = nav.context;
+    nav.pop(true);
+    if (notes.isNotEmpty && rootCtx.mounted) {
+      await showDialog<void>(
+        context: rootCtx,
+        builder: (c) => AlertDialog(
+          title: Text(L.t('Your plan will update', 'جدولك رح يتحدّث')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final n in notes)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 0.8.h),
+                  child: Text('• $n', style: Ax.body.copyWith(height: 1.5)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(L.t('OK', 'تمام')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (!rootCtx.mounted) return;
     AppSnackbar.success(
-      context,
+      rootCtx,
       widget.mode == QuestionnaireMode.review
           ? L.t('Thanks — noted', 'تمام، انسجّلت')
-          : L.t('Saved — your plan follows it', 'انحفظ — خطتك بتمشي عليه'),
+          : L.t('Saved — nothing in your plan changes',
+              'انحفظ — ما تغيّر شي بجدولك'),
     );
   }
 

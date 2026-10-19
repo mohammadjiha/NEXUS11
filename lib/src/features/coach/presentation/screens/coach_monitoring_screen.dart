@@ -927,10 +927,20 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
               headerState = _EtState.active;
             }
 
+            // NEXUS Scan: the machine it was done on, and the plan's
+            // exercise it stood in for.
+            final machine = ex['machineName'] is String ? ex['machineName'] as String : '';
+            final instead = ex['insteadOf'] is String
+                ? cleanExerciseName(ex['insteadOf'] as String)
+                : '';
             return _buildExerciseTrack(
               index.toString(),
               name,
-              'sets_completed_count'.trP(context, {'done': doneCount, 'total': totalCount}),
+              [
+                'sets_completed_count'.trP(context, {'done': doneCount, 'total': totalCount}),
+                if (machine.isNotEmpty) L.t('on $machine', 'على $machine'),
+                if (instead.isNotEmpty) L.t('instead of $instead', 'بدل $instead'),
+              ].join(' · '),
               statusLabel,
               headerState,
               sets.map((s) {

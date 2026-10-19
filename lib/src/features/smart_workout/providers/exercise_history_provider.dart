@@ -16,12 +16,22 @@ class PersonalRecord {
   /// to decide whether to suggest a small weight bump next time.
   final bool lastReachedTarget;
 
+  /// Reps left in the tank on that heaviest set (null = not answered,
+  /// -1 = unsure).
+  final int? lastRir;
+
+  /// The last session was in the player's intro week (intro_week.dart):
+  /// the next weight is calibrated from it instead of the usual one step.
+  final bool lastIntro;
+
   PersonalRecord({
     required this.weight,
     required this.dateIso,
     double? lastWeight,
     this.lastReps = 0,
     this.lastReachedTarget = false,
+    this.lastRir,
+    this.lastIntro = false,
   }) : lastWeight = lastWeight ?? weight;
 
   Map<String, dynamic> toJson() => {
@@ -30,6 +40,8 @@ class PersonalRecord {
     'lastWeight': lastWeight,
     'lastReps': lastReps,
     'lastReachedTarget': lastReachedTarget,
+    if (lastRir != null) 'lastRir': lastRir,
+    if (lastIntro) 'lastIntro': true,
   };
 
   factory PersonalRecord.fromJson(Map<String, dynamic> json) {
@@ -40,6 +52,8 @@ class PersonalRecord {
       lastWeight: (json['lastWeight'] as num?)?.toDouble() ?? w,
       lastReps: (json['lastReps'] as num?)?.toInt() ?? 0,
       lastReachedTarget: json['lastReachedTarget'] as bool? ?? false,
+      lastRir: (json['lastRir'] as num?)?.toInt(),
+      lastIntro: json['lastIntro'] as bool? ?? false,
     );
   }
 }
@@ -122,6 +136,8 @@ class ExerciseHistoryNotifier
     required double weight,
     required int reps,
     required bool reachedTarget,
+    int? rir,
+    bool intro = false,
   }) async {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return;
@@ -139,6 +155,8 @@ class ExerciseHistoryNotifier
       lastWeight: weight,
       lastReps: reps,
       lastReachedTarget: reachedTarget,
+      lastRir: rir,
+      lastIntro: intro,
     );
     final newState = Map<String, PersonalRecord>.from(currentState);
     newState[exerciseName] = record;

@@ -22,6 +22,9 @@ abstract final class ExcludeReason {
   static const pain = 'pain';
   static const missing = 'missing'; // not at this gym
   static const manual = 'manual';
+  // «ما بناسبني» (exercise_alternatives.dart): out for good, like the rest.
+  static const hard = 'hard';
+  static const dislike = 'dislike';
 }
 
 /// A body area the player said hurts, and the movements that load it.

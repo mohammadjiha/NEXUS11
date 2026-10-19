@@ -141,7 +141,9 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
         border: Border.all(
-          color: (hs?.needsReview ?? false) ? Ax.warn : Ax.line,
+          color: (hs?.needsReview ?? false) || (hs?.needsLook ?? false)
+              ? Ax.warn
+              : Ax.line,
         ),
       ),
       child: Column(
@@ -398,6 +400,47 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
               child: Text(
                 L.t('Reviewed — clear the automatic plan',
                     'راجعت — اعتمد الخطة التلقائية'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.onOrange,
+                ),
+              ),
+            ),
+          ),
+        ] else if (hs.needsLook) ...[
+          // «إصابة ثانية» + the movement that hurts: the plan already runs
+          // without those movements; the coach's look is asked in parallel.
+          Text(
+            [
+              if (hs.answers['meds'] ?? false)
+                L.t(
+                  'They take regular medication (heart, blood pressure or diabetes). Their plan is running; ask about it and adjust if needed.',
+                  'بياخد دوا دائم (قلب أو ضغط أو سكري). خطته شغّالة؛ اسأله عنه وعدّل إذا لزم.',
+                ),
+              if (hs.painMovementsNow.isNotEmpty)
+                L.t(
+                  'An injury the app doesn\'t know. Their plan is running without: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.en].join(', ')}. Talk to them and check it fits; if it needs more, adjust their plan.',
+                  'إصابة التطبيق ما بيعرفها. خطته شغّالة بدون: ${[for (final m in hs.painMovementsNow) if (painMovementById(m) case final pm?) pm.ar].join('، ')}. احكي معه وتأكد إنها مناسبة؛ وإذا بدها أكثر عدّل خطته.',
+                ),
+            ].join('\n\n'),
+            style: Ax.caption.copyWith(height: 1.5),
+          ),
+          SizedBox(height: 1.2.h),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _clearing ? null : _clear,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Ax.orange,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              child: Text(
+                L.t('Reviewed — looks right', 'راجعت — تمام'),
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,

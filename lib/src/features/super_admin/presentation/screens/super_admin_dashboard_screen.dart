@@ -640,12 +640,21 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
         'type':  'broadcast',
         'route': '/dashboard',
       });
-      final sentCount = (result.data as Map?)?['sentCount'] ?? 0;
+      final data = result.data as Map?;
+      final sentCount = (data?['sentCount'] as num?)?.toInt() ?? 0;
+      // Everyone gets the in-app copy; only accounts with a device token get
+      // a notification outside the app. Said separately, because "sent to
+      // 269" read as 269 phones ringing when most of them could not.
+      final reachable = (data?['reachable'] as num?)?.toInt();
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ تم الإرسال إلى $sentCount مستخدم'),
+            duration: const Duration(seconds: 8),
+            content: Text(reachable == null
+                ? '✅ تم الإرسال إلى $sentCount مستخدم'
+                : '✅ وصل داخل التطبيق لـ $sentCount، وكإشعار على الجوال لـ $reachable.'
+                    '${sentCount - reachable > 0 ? ' الباقي (${sentCount - reachable}) ما عندهم إشعارات مفعّلة — بيشوفوه لما يفتحوا التطبيق.' : ''}'),
             backgroundColor: Ax.good,
           ),
         );

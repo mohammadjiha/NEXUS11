@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../library_submissions/data/library_submissions_repository.dart';
 import '../data/exercises_repository.dart';
 import '../models/exercise_model.dart';
 
@@ -63,14 +64,22 @@ final filteredExercisesProvider = Provider<AsyncValue<List<ExerciseModel>>>((
   final selectedCategory = ref.watch(selectedCategoryProvider);
   final searchQuery = ref.watch(searchQueryProvider).toLowerCase();
   final filters = ref.watch(filtersProvider);
+  // The player's own suggestions, usable by them while they wait for review.
+  // Only here and in exerciseByNameProvider — never in the plan engine.
+  final mine = ref.watch(myCustomExercisesProvider).asData?.value ?? const [];
 
   return allExercisesAsync.whenData((muscleGroups) {
     List<ExerciseModel> allExs = [];
+    final seen = <String>{};
 
-    for (var group in muscleGroups) {
+    for (var group in [...muscleGroups, ...mine]) {
       if (selectedCategory == 'All' ||
           group.muscleGroup.toLowerCase() == selectedCategory.toLowerCase()) {
-        allExs.addAll(group.exercises);
+        // An approved suggestion is briefly in both lists — the library has
+        // it before the private copy's deletion arrives.
+        for (final ex in group.exercises) {
+          if (seen.add(ex.name.toLowerCase().trim())) allExs.add(ex);
+        }
       }
     }
 
