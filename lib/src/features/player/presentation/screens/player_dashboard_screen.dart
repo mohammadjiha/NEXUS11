@@ -2465,6 +2465,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       return Pressable(
         onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
         child: SizedBox(
+          key: tourTabKeys[index],
           width: 18.w,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2498,8 +2499,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
       child: SizedBox(
-        // The tour lights this one (TourWorkoutCoach).
-        key: index == 1 ? tourWorkoutTabKey : null,
+        // The tour lights each tab (TourWorkoutCoach).
+        key: tourTabKeys[index],
         // 18.w: 'الرئيسية' is the longest label and must not lose its tail.
         width: 18.w,
         child: Column(
