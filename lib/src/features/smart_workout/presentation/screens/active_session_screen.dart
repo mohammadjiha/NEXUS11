@@ -17,6 +17,9 @@ import '../../../../core/widgets/celebration_burst.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../../../machines/presentation/machine_profile_screen.dart';
+import '../../../machines/presentation/machine_scan_screen.dart';
+import '../../../machines/services/machine_matching.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../spotter/spotter_widgets.dart';
 import '../../models/exercise_meta.dart' show kJointActions;
@@ -26,6 +29,7 @@ import '../../providers/exercise_history_provider.dart';
 import '../../providers/exercise_media_provider.dart';
 import '../../providers/exercise_meta_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
+import '../../providers/gym_training_provider.dart';
 import '../../providers/intro_week_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -50,12 +54,17 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
   final bool isViewOnly;
   final String? scheduledDay;
   final String source;
+
+  /// NEXUS Scan: the machine a stand-alone workout was started from —
+  /// {id, name, exercise}; that exercise is logged on it.
+  final Map<String, String>? startMachine;
   const ActiveSessionScreen({
     super.key,
     required this.routine,
     this.isViewOnly = false,
     this.scheduledDay,
     this.source = 'self',
+    this.startMachine,
   });
 
   @override
@@ -84,6 +93,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// one set fewer, one more in reserve (already in [_exercises]) and no
   /// weight increase today (_prefillFromHistory).
   bool _lightToday = false;
+
+  /// NEXUS Scan: the machine each exercise (by index) is done on — logged
+  /// with it, so the next time on the same machine compares like with like.
+  final Map<int, ({String id, String name})> _machineOf = {};
+
+  /// Exercises put in through a machine scan, and the plan's one they
+  /// replaced — the coach sees both.
+  final Map<int, String> _insteadOf = {};
 
   bool _isResting = false;
   int _restSeconds = 90;
@@ -128,6 +145,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void initState() {
     super.initState();
     _exercises = List.of(widget.routine.exercises);
+    final start = widget.startMachine;
+    if (start != null && (start['id'] ?? '').isNotEmpty) {
+      final i = _exercises.indexWhere((e) => e.name == start['exercise']);
+      if (i >= 0) _machineOf[i] = (id: start['id']!, name: start['name'] ?? '');
+    }
     _applyMuscleRelief();
     WidgetsBinding.instance.addObserver(this);
     // Never interrupt an active workout with a fullscreen ad.
@@ -224,6 +246,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// and the weights pre-filled again.
   void _restartWith(List<RoutineExercise> exercises) {
     final relieved = {for (final i in _relieved) _exercises[i].name};
+    final machines = {
+      for (final e in _machineOf.entries) _exercises[e.key].name: e.value,
+    };
     for (final sets in _exerciseSets.values) {
       for (final s in sets) {
         (s['repsCtrl'] as TextEditingController).dispose();
@@ -239,6 +264,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           for (int i = 0; i < _exercises.length; i++)
             if (relieved.contains(_exercises[i].name)) i,
         ]);
+      _machineOf
+        ..clear()
+        ..addAll({
+          for (int i = 0; i < _exercises.length; i++)
+            i: ?machines[_exercises[i].name],
+        });
       _restDurations = {for (int i = 0; i < _exercises.length; i++) i: 90};
       _exerciseSets = {
         for (int i = 0; i < _exercises.length; i++) i: _newSets(_exercises[i]),
@@ -397,27 +428,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       muscleGroup: picked.targetMuscleGroup,
     );
 
-    // Swap in place: fresh sets for the new exercise, then last time's
-    // numbers for it, if it has any.
-    final oldSets = _exerciseSets[i]!;
-    setState(() {
-      _exercises[i] = replacement;
-      _exerciseSets[i] = _newSets(replacement);
-      _coachSkipNotified.remove(i);
-      if (_pendingExerciseIndex == i) {
-        _pendingExerciseIndex = null;
-        _pendingSetIndex = null;
-      }
-    });
-    for (final s in oldSets) {
-      (s['repsCtrl'] as TextEditingController).dispose();
-      (s['kgCtrl'] as TextEditingController).dispose();
-    }
-    final history = ref.read(exerciseHistoryProvider).value;
-    if (history != null) {
-      _prefillFromHistory(i, history);
-      if (mounted) setState(() {});
-    }
+    _putInPlace(i, replacement);
 
     if (always) _saveSwapToPlan(old.name, replacement);
     if (_isCoachSession) {
@@ -1045,6 +1056,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         'targetReps': ex.reps,
         'targetWeight': ex.weight,
         'targetRir': _targetRir(i),
+        // NEXUS Scan: the machine it was done on, and the plan's exercise it
+        // stood in for.
+        if (_machineOf[i] case final m?) ...{
+          'machineId': m.id,
+          'machineName': m.name,
+        },
+        'insteadOf': ?_insteadOf[i],
       });
     }
 
@@ -2020,6 +2038,59 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 Icons.back_hand_rounded,
                                 color: Colors.white,
                                 size: 15.sp,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          // NEXUS Scan: which machine this is done on.
+                          GestureDetector(
+                            onTap: _scanMachine,
+                            child: Container(
+                              height: 9.5.w,
+                              constraints: BoxConstraints(minWidth: 9.5.w),
+                              padding: EdgeInsets.symmetric(
+                                horizontal:
+                                    _machineOf[_currentExerciseIndex] == null
+                                        ? 0
+                                        : 2.4.w,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _machineOf[_currentExerciseIndex] == null
+                                    ? Colors.white.withValues(alpha: 0.16)
+                                    : kBrandOrange,
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_scanner_rounded,
+                                    color: Colors.white,
+                                    size: 15.sp,
+                                  ),
+                                  if (_machineOf[_currentExerciseIndex]
+                                      case final m?) ...[
+                                    SizedBox(width: 1.w),
+                                    ConstrainedBox(
+                                      constraints:
+                                          BoxConstraints(maxWidth: 22.w),
+                                      child: Text(
+                                        m.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5.sp,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
@@ -3186,6 +3257,171 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       _exercises[i] = ex.copyWith(sets: fewer);
       _relieved.add(i);
     }
+  }
+
+  /// Swap in place: fresh sets for the new exercise, then last time's
+  /// numbers for it, if it has any. A machine linked to the old one goes.
+  void _putInPlace(int i, RoutineExercise replacement) {
+    final oldSets = _exerciseSets[i]!;
+    setState(() {
+      _exercises[i] = replacement;
+      _exerciseSets[i] = _newSets(replacement);
+      _machineOf.remove(i);
+      _insteadOf.remove(i);
+      _coachSkipNotified.remove(i);
+      if (_pendingExerciseIndex == i) {
+        _pendingExerciseIndex = null;
+        _pendingSetIndex = null;
+      }
+    });
+    for (final s in oldSets) {
+      (s['repsCtrl'] as TextEditingController).dispose();
+      (s['kgCtrl'] as TextEditingController).dispose();
+    }
+    final history = ref.read(exerciseHistoryProvider).value;
+    if (history != null) {
+      _prefillFromHistory(i, history);
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// Earlier sessions' exercise entries, newest first.
+  List<Map<String, dynamic>> _pastEntries() {
+    final sessions = [...ref.read(workoutHistoryProvider)]
+      ..sort((a, b) => (b.timestamp ?? DateTime(0))
+          .compareTo(a.timestamp ?? DateTime(0)));
+    return [
+      for (final s in sessions)
+        for (final e in s.exercisesLog ?? const [])
+          if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+
+  /// The heaviest set done in a logged exercise entry: (kg, reps).
+  static (double, int)? _bestSet(Map<String, dynamic>? entry) {
+    (double, int)? best;
+    for (final st in entry?['sets'] is List ? entry!['sets'] as List : const []) {
+      if (st is! Map || st['skipped'] == true) continue;
+      final kg = double.tryParse('${st['kg']}') ?? 0;
+      final reps = int.tryParse('${st['reps']}') ?? 0;
+      if (kg <= 0 || reps <= 0) continue;
+      if (best == null || kg > best.$1) best = (kg, reps);
+    }
+    return best;
+  }
+
+  /// «امسح الجهاز» — NEXUS Scan from inside the session. The machine's page
+  /// says whether it fits the current exercise; the plan is never changed by
+  /// itself — only the player's choice of a coach-approved alternative swaps
+  /// it, for today.
+  Future<void> _scanMachine() async {
+    if (widget.isViewOnly) return;
+    final i = _currentExerciseIndex;
+    if (i < 0 || i >= _exercises.length) return;
+    final machine = await scanMachine(context);
+    if (machine == null || !mounted) return;
+    final ex = _exercises[i];
+    // The coach's approved alternatives: the gym's, then the reviewed
+    // library's.
+    final approved = <String>[
+      ...?ref.read(gymAlternativesProvider).asData?.value[ex.name.toLowerCase()],
+      ...?ref.read(reviewedExerciseMetaProvider).value?[ex.name]?.alternatives,
+    ];
+    final past = _pastEntries();
+    final last = lastOnMachine(past, ex.name, machine.id);
+    final best = _bestSet(last.entry);
+    final unit = _unit;
+    final lastTime = last.entry == null
+        ? null
+        : last.sameMachine
+            ? (best == null
+                ? null
+                : L.t(
+                    'Last time on this machine: ${unit.show(best.$1)} ${unit.label} × ${best.$2}',
+                    'آخر مرة على هالجهاز: ${unit.show(best.$1)} ${unit.label} × ${best.$2}'))
+            : L.t(
+                'Last time was on another machine — the weight may not compare: machines resist differently.',
+                'آخر مرة كانت على جهاز تاني — الوزن ممكن ما ينقارن، لأنه مقاومة الأجهزة بتختلف.');
+    final choice = await Navigator.of(context).push<MachineChoice>(
+      MaterialPageRoute(
+        builder: (_) => MachineProfileScreen(
+          machine: machine,
+          forExercise: ex.name,
+          approved: approved,
+          lastTime: lastTime,
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.swapped && choice.exercise != ex.name) {
+      final logged = _exerciseSets[i]!.any((s) => s['done'] == true);
+      if (logged) {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(L.t('Swap anyway?', 'تبدّل التمرين؟')),
+            content: Text(L.t(
+              'The sets you logged for this exercise will be cleared.',
+              'الجولات اللي سجّلتها لهاد التمرين رح تنمسح.',
+            )),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(L.t('Cancel', 'إلغاء')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(L.t('Swap', 'بدّل')),
+              ),
+            ],
+          ),
+        );
+        if (ok != true || !mounted) return;
+      }
+      final picked = ref.read(exerciseByNameProvider(choice.exercise));
+      _putInPlace(
+        i,
+        RoutineExercise(
+          name: choice.exercise,
+          sets: ex.sets,
+          reps: ex.reps,
+          weight: 0,
+          restTime: ex.restTime,
+          note: ex.note,
+          muscleGroup: picked?.targetMuscleGroup ?? ex.muscleGroup,
+          targetRir: ex.targetRir,
+        ),
+      );
+      _insteadOf[i] = ex.name;
+      if (_isCoachSession) {
+        unawaited(_notifyCoachOfSwap(
+            ex.shownName, '${cleanExerciseName(choice.exercise)} (${choice.machine.code})'));
+      }
+    }
+    setState(() => _machineOf[i] =
+        (id: choice.machine.id, name: '${choice.machine.name} (${choice.machine.code})'));
+    // Back on the machine it was last done on, after a session elsewhere:
+    // start from what was lifted on THIS one.
+    final newest = past.where((e) => e['name'] == choice.exercise).firstOrNull;
+    final here = lastOnMachine(past, choice.exercise, choice.machine.id);
+    final hereBest = _bestSet(here.entry);
+    if (here.sameMachine &&
+        newest != null &&
+        newest['machineId'] != choice.machine.id &&
+        hereBest != null) {
+      for (final st in _exerciseSets[i]!) {
+        if (st['done'] == true) continue;
+        (st['kgCtrl'] as TextEditingController).text = _unit.show(hereBest.$1);
+      }
+      setState(() {});
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(L.t(
+        'Logged on ${choice.machine.name} (${choice.machine.code})',
+        'رح ينسجّل على ${choice.machine.name} (${choice.machine.code})',
+      )),
+    ));
   }
 
   void _showWhy() {

@@ -1374,6 +1374,7 @@ final appRouter = GoRouter(
           final isViewOnly = extra['isViewOnly'] as bool? ?? false;
           final scheduledDay = extra['scheduledDay'] as String?;
           final source = extra['source'] as String? ?? 'self';
+          final machine = extra['machine'];
           return _buildPageWithFastFade(
             state,
             ActiveSessionScreen(
@@ -1381,6 +1382,13 @@ final appRouter = GoRouter(
               isViewOnly: isViewOnly,
               scheduledDay: scheduledDay,
               source: source,
+              startMachine: machine is Map
+                  ? {
+                      for (final e in machine.entries)
+                        if (e.key is String && e.value is String)
+                          e.key as String: e.value as String,
+                    }
+                  : null,
             ),
           );
         } else {
