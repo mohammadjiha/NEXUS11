@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
+import '../../profile/data/avatar_catalog.dart';
 import '../models/chat_room_model.dart';
 import '../models/message_model.dart';
 
@@ -233,3 +234,31 @@ class ChatRepository {
         });
   }
 }
+
+/// The other side of a chat's picture, as one avatar ref (see avatarRef):
+/// an uploaded photo, else a chosen avatar, else '' (the screen draws the
+/// initial).
+///
+/// publicProfiles first — a gym mate (a player, a buddy) is always readable
+/// there. A coach has no public profile (it mirrors players only), so the
+/// player falls back to the coach's own users doc, which the rules open to
+/// the player whose assignedCoachUid it is. Either read may be denied; that
+/// just means the initial.
+final chatPeerPictureProvider = FutureProvider.autoDispose
+    .family<String, String>((ref, uid) async {
+      if (uid.isEmpty) return '';
+      final db = FirebaseFirestore.instance;
+      for (final col in const ['publicProfiles', 'users']) {
+        try {
+          final d = (await db.collection(col).doc(uid).get()).data();
+          final pic = avatarRef(
+            photoUrl: d?['photoUrl'] as String?,
+            avatarId: d?['avatarId'] as String?,
+          );
+          if (pic.isNotEmpty) return pic;
+        } on FirebaseException {
+          // Not readable from here — try the next source.
+        }
+      }
+      return '';
+    });
