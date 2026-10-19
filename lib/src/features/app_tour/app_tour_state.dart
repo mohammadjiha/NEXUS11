@@ -10,15 +10,7 @@ import '../auth/data/auth_repository.dart';
 /// Pure parts (which slides, when to show it) are tested in
 /// test/unit/utils/app_tour_test.dart.
 
-/// The tour's screens. [workout] is hands-on: the player taps the real
-/// Workout tab, logs a practice set, and is shown the other tabs on the
-/// real bottom bar (tour_practice.dart) — what used to be the progress,
-/// food and people screens.
-enum TourSlide { welcome, workout, start }
-
-/// The slides, in order. What a slide says adapts to the player (their
-/// coach, their gym's machines) — see the tour screen.
-const kTourSlides = TourSlide.values;
+/// The tour runs on the live app, not on slides: see tour_practice.dart.
 
 /// An account this new opens the tour by itself; older ones get a card.
 const kTourNewAccountDays = 3;

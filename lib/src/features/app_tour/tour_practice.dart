@@ -14,32 +14,60 @@ import '../smart_workout/models/routine_model.dart';
 import 'app_tour_state.dart';
 import 'tour_spotlight.dart';
 
-/// «جرّبها بنفسك» — the tour's hands-on part. Instead of pictures of the
-/// app, the tour closes and the real bottom bar lights up on home, one tab
-/// at a time:
+/// «جولة NEXUS», on the live app — no slides. The real bottom bar lights up
+/// on home, one tab at a time:
 ///  1. «التمرين»: the player taps it, and the real workout screen opens on a
 ///     practice exercise ([tourPracticeRoutine], ActiveSessionScreen.practice)
 ///     where they log one set. Nothing of it is saved.
-///  2. Back on home, the other tabs are shown from outside — «الرئيسية»,
-///     «التغذية», «المركز», «المجتمع» — each lit with a line on what is in
-///     it and «التالي», without opening it.
-/// Then the tour goes on from [TourSlide.start].
+///  2. Back on home, the home screen's own sections are lit one by one —
+///     the header, today's workout, the metrics, the coaches — scrolled
+///     into view, each with a line on what it does and «التالي».
+///  3. Then the other tabs are shown from outside — «التغذية», «المركز»,
+///     «المجتمع» — lit on the bottom bar without opening them.
+/// Then it is marked seen and the player lands on the Workout tab to start.
+/// «تخطّي الجولة» on every step ends it (also marked seen).
 
-/// Where the hands-on part is.
-enum TourPractice { off, tapWorkout, home, nutrition, hub, community }
+/// Where the tour is.
+enum TourPractice {
+  off,
+  tapWorkout,
+  home,
+  homeHeader,
+  homeToday,
+  homeMetrics,
+  homeCoaches,
+  nutrition,
+  hub,
+  community,
+}
 
-/// The tabs shown from outside, in order, and their bottom-bar index.
-const kTourTabSteps = [
-  (step: TourPractice.home, tab: 0),
-  (step: TourPractice.nutrition, tab: 3),
-  (step: TourPractice.hub, tab: 2),
-  (step: TourPractice.community, tab: 4),
+/// The steps after the practice set, in order. The home ones light a
+/// section of the home screen (tourHomeKeys); the others a bottom-bar tab
+/// (tourTabKeys, by index).
+const kTourSteps = [
+  TourPractice.home,
+  TourPractice.homeHeader,
+  TourPractice.homeToday,
+  TourPractice.homeMetrics,
+  TourPractice.homeCoaches,
+  TourPractice.nutrition,
+  TourPractice.hub,
+  TourPractice.community,
 ];
 
-/// After [s] in the walk of the tabs; null after the last one.
-TourPractice? nextTourTab(TourPractice s) {
-  final i = kTourTabSteps.indexWhere((e) => e.step == s);
-  return i < 0 || i == kTourTabSteps.length - 1 ? null : kTourTabSteps[i + 1].step;
+/// The bottom-bar tab a step lights, or null for a home section.
+int? tourStepTab(TourPractice s) => switch (s) {
+      TourPractice.home => 0,
+      TourPractice.nutrition => 3,
+      TourPractice.hub => 2,
+      TourPractice.community => 4,
+      _ => null,
+    };
+
+/// After [s]; null after the last one.
+TourPractice? nextTourStep(TourPractice s) {
+  final i = kTourSteps.indexOf(s);
+  return i < 0 || i == kTourSteps.length - 1 ? null : kTourSteps[i + 1];
 }
 
 class TourPracticeNotifier extends Notifier<TourPractice> {
@@ -54,6 +82,12 @@ final tourPracticeProvider =
 
 /// The bottom bar's tabs by index — what the spotlight lights.
 final tourTabKeys = List.generate(5, (i) => GlobalKey(debugLabel: 'tourTab$i'));
+
+/// The home screen's sections the tour lights, by step.
+final tourHomeKeys = {
+  for (final s in kTourSteps)
+    if (tourStepTab(s) == null) s: GlobalKey(debugLabel: 'tour-${s.name}'),
+};
 
 /// The exercise practised on. Its id starts with neither gen_ nor custom_,
 /// so the session's plan rules leave it alone.
@@ -76,7 +110,15 @@ RoutineModel tourPracticeRoutine() => RoutineModel(
   ],
 );
 
-/// Finished or skipped from inside the hands-on step.
+/// Starts the tour: home, with the Workout tab lit. From anywhere — the
+/// dashboard's first frame, the home card, settings.
+void startTour(BuildContext context, WidgetRef ref) {
+  ref.read(bottomNavIndexProvider.notifier).setIndex(0);
+  ref.read(tourPracticeProvider.notifier).set(TourPractice.tapWorkout);
+  context.go('/dashboard');
+}
+
+/// Finished or skipped.
 Future<void> markTourSeen(WidgetRef ref) async {
   final uid = ref.read(authStateProvider).asData?.value?.uid;
   if (uid == null) return;
@@ -94,9 +136,27 @@ class TourWorkoutCoach extends ConsumerWidget {
   Future<void> _practice(BuildContext context, WidgetRef ref) async {
     // false: they skipped the tour from the workout screen.
     final goOn = await context.push<bool>('/tour_practice');
-    if (goOn == false || !context.mounted) return;
+    if (goOn == false) {
+      unawaited(markTourSeen(ref));
+      return;
+    }
+    if (!context.mounted) return;
     ref.read(bottomNavIndexProvider.notifier).setIndex(0);
-    ref.read(tourPracticeProvider.notifier).set(kTourTabSteps.first.step);
+    _show(ref, kTourSteps.first);
+  }
+
+  /// Moves to [s]; a home section is scrolled into view first (the
+  /// spotlight holds the touches that would scroll it).
+  void _show(WidgetRef ref, TourPractice s) {
+    ref.read(tourPracticeProvider.notifier).set(s);
+    final key = tourHomeKeys[s];
+    if (key == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = key.currentContext;
+      if (at == null || !at.mounted) return;
+      unawaited(Scrollable.ensureVisible(at,
+          alignment: 0.1, duration: const Duration(milliseconds: 350)));
+    });
   }
 
   void _skip(WidgetRef ref) {
@@ -105,10 +165,14 @@ class TourWorkoutCoach extends ConsumerWidget {
   }
 
   void _next(BuildContext context, WidgetRef ref, TourPractice s) {
-    final next = nextTourTab(s);
-    ref.read(tourPracticeProvider.notifier).set(next ?? TourPractice.off);
-    if (next == null) {
-      unawaited(context.push('/tour', extra: TourSlide.start));
+    final next = nextTourStep(s);
+    if (next != null) {
+      _show(ref, next);
+    } else {
+      ref.read(tourPracticeProvider.notifier).set(TourPractice.off);
+      // Done: on to their plan.
+      unawaited(markTourSeen(ref));
+      ref.read(bottomNavIndexProvider.notifier).setIndex(1);
     }
   }
 
@@ -117,8 +181,36 @@ class TourWorkoutCoach extends ConsumerWidget {
         TourPractice.home => (
             title: L.t('Home', 'الرئيسية'),
             body: L.t(
-              'Today\'s workout, your weight and steps, your streak and records — your day at a glance.',
-              'تمرين اليوم، وزنك وخطواتك، وسلسلتك وأرقامك — يومك كله بنظرة وحدة.'),
+              'Your day at a glance. Let\'s go through it.',
+              'يومك كله بنظرة وحدة. يلا نفوت بتفاصيلها.'),
+          ),
+        TourPractice.homeHeader => (
+            title: L.t('You', 'إنت'),
+            body: L.t(
+              'Your picture opens your profile, the bell your notifications, and your weight is always up here.',
+              'صورتك بتفتح ملفك، والجرس إشعاراتك، ووزنك دايماً هون فوق.'),
+          ),
+        TourPractice.homeToday => (
+            title: L.t('Today\'s workout', 'تمرين اليوم'),
+            body: L.t(
+              'What to train today — tap it to start. On a rest day it says so; «Full plan» shows the whole week.',
+              'شو بدك تلعب اليوم — اضغط عليه لتبلّش. بيوم الراحة بيقلك، و«الخطة كاملة» بتفرجيك الأسبوع كله.'),
+          ),
+        TourPractice.homeMetrics => (
+            title: L.t('Your numbers', 'مؤشراتك'),
+            body: L.t(
+              'Calories, steps and your body for today. «All metrics» opens your fitness score.',
+              'سعراتك وخطواتك وجسمك لليوم. و«كل المؤشرات» بتفتح تقييم لياقتك.'),
+          ),
+        TourPractice.homeCoaches => (
+            title: L.t('Your coaches', 'مدرّبينك'),
+            body: coach
+                ? L.t(
+                    'The smart coach answers any time, and your coach is one tap away.',
+                    'المدرب الذكي بيرد عليك بأي وقت، ومدربك على بعد كبسة.')
+                : L.t(
+                    'The smart coach answers your questions any time.',
+                    'المدرب الذكي بيرد على أسئلتك بأي وقت.'),
           ),
         TourPractice.nutrition => (
             title: L.t('Nutrition', 'التغذية'),
@@ -159,34 +251,36 @@ class TourWorkoutCoach extends ConsumerWidget {
         child: TourSpotlight(
           key: const ValueKey('tour-workout'),
           target: tourTabKeys[1],
-          title: L.t('Tap «Workout»', 'اضغط على «التمرين»'),
+          title: L.t('Welcome to NEXUS — tap «Workout»',
+              'أهلاً فيك بـ NEXUS — اضغط على «التمرين»'),
           body: L.t(
-            'Your plan and your workouts live here. Tap it — the real one.',
-            'هون بتلاقي خطتك وتمارينك. اضغط عليه — الزر الحقيقي.'),
+            'A quick tour on the app itself. Your plan and your workouts live here — tap it, and log your first set.',
+            'جولة سريعة على التطبيق نفسه. هون بتلاقي خطتك وتمارينك — اضغط عليه وسجّل أول جولة.'),
           onSkip: () => _skip(ref),
         ),
       );
     }
-    final at = kTourTabSteps.indexWhere((e) => e.step == s);
+    final at = kTourSteps.indexOf(s);
+    final tab = tourStepTab(s);
     final coach = (ref.watch(currentUserModelProvider).asData?.value
                 ?.assignedCoachUid ?? '')
         .isNotEmpty;
     final txt = _text(s, coach);
-    final last = at == kTourTabSteps.length - 1;
+    final last = at == kTourSteps.length - 1;
     return Positioned.fill(
       child: TourSpotlight(
         key: ValueKey(s),
-        target: tourTabKeys[kTourTabSteps[at].tab],
-        // From outside: the tab is shown, not opened.
+        target: tab == null ? tourHomeKeys[s]! : tourTabKeys[tab],
+        // Shown, not opened.
         targetTappable: false,
-        title: '${txt.title} · ${L.t('${at + 1} of ${kTourTabSteps.length}', '${at + 1} من ${kTourTabSteps.length}')}',
+        title: '${txt.title} · ${L.t('${at + 1} of ${kTourSteps.length}', '${at + 1} من ${kTourSteps.length}')}',
         body: txt.body,
         onSkip: () => _skip(ref),
         action: FilledButton(
           onPressed: () => _next(context, ref, s),
           style: FilledButton.styleFrom(backgroundColor: Ax.orange),
           child: Text(
-              last ? L.t('Continue', 'كمّل') : L.t('Next', 'التالي'),
+              last ? L.t("Let's start", 'يلا نبلّش') : L.t('Next', 'التالي'),
               style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,

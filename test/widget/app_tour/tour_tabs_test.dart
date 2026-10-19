@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/features/app_tour/tour_practice.dart';
 import 'package:nexus/src/features/auth/data/auth_repository.dart';
+import 'package:nexus/src/features/player/presentation/screens/player_dashboard_screen.dart'
+    show bottomNavIndexProvider;
 import 'package:nexus/src/features/user/models/user_model.dart';
 import 'package:sizer/sizer.dart';
 
@@ -27,6 +29,12 @@ Future<ProviderContainer> _pump(WidgetTester t, TourPractice step, {bool coach =
       builder: (_, _, _) => MaterialApp(
         home: Scaffold(
           body: Stack(fit: StackFit.expand, children: [
+            // The home sections, in a page that scrolls.
+            SingleChildScrollView(
+              child: Column(children: [
+                for (final k in tourHomeKeys.values) SizedBox(key: k, height: 220),
+              ]),
+            ),
             Align(
               alignment: Alignment.bottomCenter,
               child: Row(children: [
@@ -46,23 +54,33 @@ Future<ProviderContainer> _pump(WidgetTester t, TourPractice step, {bool coach =
 }
 
 void main() {
-  testWidgets('home, nutrition, hub, community — from outside, in order', (t) async {
+  testWidgets('home in detail, then the tabs — in order, to the end', (t) async {
     L.code = 'ar';
     final c = await _pump(t, TourPractice.home);
-    for (final (title, step) in [
-      ('الرئيسية · 1 من 4', TourPractice.home),
-      ('التغذية · 2 من 4', TourPractice.nutrition),
-      ('المركز · 3 من 4', TourPractice.hub),
-    ]) {
-      expect(find.text(title), findsOneWidget);
-      expect(c.read(tourPracticeProvider), step);
+    for (final (i, title) in [
+      'الرئيسية', 'إنت', 'تمرين اليوم', 'مؤشراتك', 'مدرّبينك', 'التغذية', 'المركز',
+    ].indexed) {
+      expect(find.text('$title · ${i + 1} من 8'), findsOneWidget);
+      expect(c.read(tourPracticeProvider), kTourSteps[i]);
+      // A home section is scrolled into view before it is lit.
+      final key = tourHomeKeys[kTourSteps[i]];
+      if (key != null) {
+        final r = t.getRect(find.byKey(key));
+        expect(r.top >= 0 && r.top < 600, isTrue, reason: '$title at $r');
+      }
       await t.tap(find.text('التالي'));
+      // The scroll starts on the frame after the tap, and runs 350 ms.
       await t.pump();
-      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 400));
     }
-    expect(find.text('المجتمع · 4 من 4'), findsOneWidget);
-    expect(find.text('كمّل'), findsOneWidget);
+    expect(find.text('المجتمع · 8 من 8'), findsOneWidget);
     expect(t.takeException(), isNull);
+    // The end: off to the Workout tab to start.
+    await t.tap(find.text('يلا نبلّش'));
+    await t.pump();
+    expect(c.read(tourPracticeProvider), TourPractice.off);
+    expect(c.read(bottomNavIndexProvider), 1);
   });
 
   testWidgets('the coach is mentioned only when there is one', (t) async {
@@ -79,6 +97,6 @@ void main() {
     await t.tap(find.text('تخطّي الجولة'));
     await t.pump();
     expect(c.read(tourPracticeProvider), TourPractice.off);
-    expect(find.text('التغذية · 2 من 4'), findsNothing);
+    expect(find.textContaining('من 8'), findsNothing);
   });
 }
