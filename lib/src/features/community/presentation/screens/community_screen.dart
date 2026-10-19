@@ -18,6 +18,7 @@ import '../../../../core/widgets/ad_banner_widget.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../buddy/presentation/buddy_card.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../resources/presentation/screens/resources_admin_screen.dart';
@@ -432,6 +433,10 @@ class CommunityScreen extends ConsumerWidget {
         }
         return CustomScrollView(
           slivers: [
+            // «رفيق الالتزام»: start one, or this week's two counts.
+            SliverToBoxAdapter(
+              child: BuddyCard(margin: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0)),
+            ),
             if (activeChallenge != null)
               SliverPadding(
                 padding: EdgeInsets.only(top: 2.h, bottom: 2.h),

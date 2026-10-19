@@ -86,27 +86,21 @@ class DeviceLockService {
     }
   }
 
-  /// Step 1 of moving the account to this phone. Returns the number the code
-  /// goes to.
-  static Future<DeviceLockStatus> startTransfer() async =>
-      DeviceLockStatus.fromMap(await _call('startDeviceTransfer'));
-
-  /// Step 2, after the code was entered and the number linked back.
-  static Future<DeviceLockStatus> transfer() async =>
-      DeviceLockStatus.fromMap(await _call('transferDevice'));
-
-  /// Ask the gym (or the super admin) to move the account to this phone.
+  /// «ابعت طلب لـ NEXUS»: ask the super admin to move the account to this
+  /// phone. (Moving it yourself with an SMS code is switched off on the
+  /// server.)
   static Future<DeviceLockStatus> requestApproval() async =>
       DeviceLockStatus.fromMap(await _call('requestDeviceApproval'));
 
-  /// Approver: approve or reject [uid]'s pending request.
+  /// The super admin: approve or reject [uid]'s pending request.
   static Future<void> decide(String uid, {required bool approve}) async {
     await FirebaseFunctions.instance
         .httpsCallable('decideDeviceRequest')
         .call({'uid': uid, 'approve': approve});
   }
 
-  /// Approver: unbind [uid]; the next phone to open the account owns it.
+  /// The super admin: unbind [uid]; the next phone to open the account owns
+  /// it.
   static Future<void> resetBinding(String uid) async {
     await FirebaseFunctions.instance
         .httpsCallable('deviceResetBinding')

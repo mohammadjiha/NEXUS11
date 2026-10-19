@@ -374,6 +374,14 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // «رفيق الالتزام»: a pair of players. Only its two members read it (a
+    // first name, done-today, the count toward the shared goal, cheers);
+    // every write goes through the buddy functions.
+    match /buddies/{pairId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow read, write: if isSuperAdmin();
+    }
+
     // Suggestions for that library, waiting for the super admin. Written ONLY
     // by the submitLibraryItem / reviewLibrarySubmission functions, which run
     // library_moderation.js on every one — a client write here would skip
@@ -2489,6 +2497,9 @@ service cloud.firestore {
                          // front of it: a gymId on a document must never be
                          // what lets a member write one.
                          'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         // A buddy pair is the two players' only; its gymId
+                         // must never open it to the rest of the gym.
+                         'buddies',
                          'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
@@ -2509,6 +2520,9 @@ service cloud.firestore {
                          // front of it: a gymId on a document must never be
                          // what lets a member write one.
                          'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         // A buddy pair is the two players' only; its gymId
+                         // must never open it to the rest of the gym.
+                         'buddies',
                          'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }
@@ -2533,6 +2547,9 @@ service cloud.firestore {
                          // front of it: a gymId on a document must never be
                          // what lets a member write one.
                          'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         // A buddy pair is the two players' only; its gymId
+                         // must never open it to the rest of the gym.
+                         'buddies',
                          'moderation']) &&
         isSameGym(resource.data.gymId);
       allow create: if
@@ -2546,6 +2563,9 @@ service cloud.firestore {
                          // front of it: a gymId on a document must never be
                          // what lets a member write one.
                          'exercises', 'foods', 'librarySubmissions', 'machineTypes',
+                         // A buddy pair is the two players' only; its gymId
+                         // must never open it to the rest of the gym.
+                         'buddies',
                          'moderation']) &&
         isSameGym(request.resource.data.gymId);
     }

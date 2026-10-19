@@ -14,7 +14,6 @@ import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../../../device_lock/device_requests_screen.dart';
 import 'admin_checkin_view.dart';
 import 'admin_subscription_plans_view.dart';
 import '../../../machines/presentation/gym_machines_screen.dart';
@@ -223,31 +222,8 @@ class AdminMoreView extends ConsumerWidget {
             ),
           ),
           Divider(color: Ax.line, height: 3.h),
-          // Players asking to use their account on a new phone.
-          if (gymId.isNotEmpty) ...[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DeviceRequestsScreen(gymId: gymId),
-                ),
-              ),
-              child: _buildSettingsRow(
-                Icons.phonelink_lock_rounded,
-                L.t('Phone change requests', 'طلبات تغيير الجهاز'),
-                () {
-                  final n = ref.watch(deviceRequestCountProvider(gymId));
-                  return n == 0
-                      ? L.t('Players asking to use a new phone',
-                          'لاعبين بدّهم يستعملوا حسابهم على جهاز جديد')
-                      : L.t('$n waiting', '$n بانتظار قرارك');
-                }(),
-                color: Ax.warn,
-              ),
-            ),
-            Divider(color: Ax.line, height: 3.h),
-          ],
+          // Phone change requests go to NEXUS (the super admin decides) —
+          // not to the gym any more, so there is no list here.
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _showLanguageSheet(context, ref),

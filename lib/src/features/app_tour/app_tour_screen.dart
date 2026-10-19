@@ -1,0 +1,322 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../core/localization/app_localizations.dart';
+import '../../core/design/nexus_athletic.dart';
+import '../../core/services/notification_service.dart';
+import '../auth/data/auth_repository.dart';
+import '../machines/data/machines_repository.dart';
+import '../player/presentation/screens/player_dashboard_screen.dart'
+    show bottomNavIndexProvider;
+import 'app_tour_state.dart';
+import 'tour_previews.dart';
+
+/// «جولة NEXUS» — a short, swipeable walk through the app before a new
+/// player starts: on each screen a live mock of the part it explains, a
+/// title and a line or two, «التالي» / «رجوع» / «تخطّي», and dots with
+/// "3 of 7". The last one turns notifications on and starts them on their
+/// plan. Finishing or skipping marks it seen on the account.
+class AppTourScreen extends ConsumerStatefulWidget {
+  const AppTourScreen({super.key});
+
+  @override
+  ConsumerState<AppTourScreen> createState() => _AppTourScreenState();
+}
+
+class _AppTourScreenState extends ConsumerState<AppTourScreen>
+    with SingleTickerProviderStateMixin {
+  final _pages = PageController();
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+  int _i = 0;
+  bool _pushOn = true;
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.pushAllowed().then((v) {
+      if (mounted) setState(() => _pushOn = v);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Still for anyone who asked the phone to reduce motion.
+    if (MediaQuery.of(context).disableAnimations) {
+      _loop.stop();
+      _loop.value = 0.5;
+    } else if (!_loop.isAnimating) {
+      _loop.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _loop.dispose();
+    super.dispose();
+  }
+
+  /// Seen — skipped or finished. [start]: on to their plan.
+  Future<void> _close({bool start = false}) async {
+    if (_closing) return;
+    _closing = true;
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    if (uid != null) {
+      try {
+        await ref.read(appTourRepositoryProvider).markSeen(uid);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (start) ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/dashboard');
+    }
+  }
+
+  void _go(int i) => _pages.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+
+  ({String title, String body}) _text(TourSlide s, bool coach, bool scan) =>
+      switch (s) {
+        TourSlide.welcome => (
+            title: L.t('Welcome to NEXUS', 'أهلاً فيك بـ NEXUS'),
+            body: L.t(
+              'A minute to see how it works: your plan, your workouts, your progress — all in one place.',
+              'دقيقة لتعرف كيف بيشتغل: خطتك، تمارينك، وتقدّمك — كلهم بمكان واحد.'),
+          ),
+        TourSlide.plan => (
+            title: L.t('Your plan', 'خطتك'),
+            body: L.t(
+              'It is built from your answers. In the Workout tab, pick any workout left this week — whichever day suits you.',
+              'بتنبنى من أجوبتك. من تبويب التمرين، اختار أي تمرين باقي هالأسبوع — بالنهار اللي بيناسبك.'),
+          ),
+        TourSlide.session => (
+            title: L.t('During the workout', 'أثناء التمرين'),
+            body: scan
+                ? L.t(
+                    'Log the weight and reps of each set; the rest timer runs by itself. «Not for me» swaps an exercise, and NEXUS Scan reads the machine you are on.',
+                    'سجّل الوزن والعدّات لكل جولة، ومؤقت الراحة بيشتغل لحاله. «ما بناسبني» بيبدّل التمرين، وNEXUS Scan بيعرّفك على الجهاز اللي عليه.')
+                : L.t(
+                    'Log the weight and reps of each set; the rest timer runs by itself. «Not for me» swaps an exercise that doesn\'t suit you.',
+                    'سجّل الوزن والعدّات لكل جولة، ومؤقت الراحة بيشتغل لحاله. «ما بناسبني» بيبدّل أي تمرين ما بناسبك.'),
+          ),
+        TourSlide.progress => (
+            title: L.t('Your progress', 'تقدّمك'),
+            body: L.t(
+              'Records, your streak and trophies grow as you train — and any achievement becomes a card you can share.',
+              'أرقامك وسلسلتك وكؤوسك بتكبر مع كل تمرين — وأي إنجاز بيصير بطاقة بتقدر تشاركها.'),
+          ),
+        TourSlide.food => (
+            title: L.t('Your food', 'أكلك'),
+            body: L.t(
+              'Your calories and macros for the day, and the meals of your plan — log what you eat in a tap.',
+              'سعراتك وموادك الغذائية لليوم، ووجبات خطتك — سجّل اللي بتاكله بكبسة.'),
+          ),
+        TourSlide.people => (
+            title: coach
+                ? L.t('Your coach and your gym', 'مدربك وناديك')
+                : L.t('Your gym', 'ناديك'),
+            body: coach
+                ? L.t(
+                    'Message your coach any time. In Community, follow your gym and pick a workout buddy to keep each other going.',
+                    'راسل مدربك وقت ما بدك. وبالمجتمع، تابع ناديك واختار رفيق التزام تشجّعوا بعض.')
+                : L.t(
+                    'In Community, follow your gym and pick a workout buddy to keep each other going.',
+                    'بالمجتمع، تابع ناديك واختار رفيق التزام تشجّعوا بعض.'),
+          ),
+        TourSlide.start => (
+            title: L.t('Ready?', 'جاهز؟'),
+            body: L.t(
+              'Turn notifications on for your coach\'s replies and your reminders. Then a few questions and your plan is ready.',
+              'فعّل الإشعارات لتوصلك ردود مدربك وتذكيراتك. وبعدها كم سؤال وخطتك جاهزة.'),
+          ),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final me = ref.watch(currentUserModelProvider).asData?.value;
+    final coach = (me?.assignedCoachUid ?? '').isNotEmpty;
+    final scan =
+        (ref.watch(gymMachinesProvider).asData?.value ?? const []).isNotEmpty;
+    const slides = kTourSlides;
+    final last = _i == slides.length - 1;
+
+    return Scaffold(
+      backgroundColor: Ax.ground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top: how far, and skip.
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 1.h, 2.w, 0),
+              child: Row(
+                children: [
+                  Text(
+                    L.t('${_i + 1} of ${slides.length}', '${_i + 1} من ${slides.length}'),
+                    style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.muted),
+                  ),
+                  const Spacer(),
+                  if (!last)
+                    TextButton(
+                      onPressed: _close,
+                      child: Text(L.t('Skip', 'تخطّي'),
+                          style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.muted)),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: slides.length,
+                onPageChanged: (i) => setState(() => _i = i),
+                itemBuilder: (c, i) {
+                  final s = slides[i];
+                  final txt = _text(s, coach, scan);
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 7.w),
+                    child: Column(
+                      children: [
+                        SizedBox(height: 1.h),
+                        Expanded(
+                          child: FittedBox(
+                            child: AnimatedBuilder(
+                              animation: _loop,
+                              builder: (_, _) => TourPreview(
+                                slide: s,
+                                t: _loop.value,
+                                name: me?.firstName ?? '',
+                                hasCoach: coach,
+                                hasMachines: scan,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 3.h),
+                        Text(
+                          txt.title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 21.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.ink),
+                        ),
+                        SizedBox(height: 1.h),
+                        Text(
+                          txt.body,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 14.5.sp,
+                              color: Ax.inkSoft,
+                              height: 1.5),
+                        ),
+                        if (s == TourSlide.start && !_pushOn) ...[
+                          SizedBox(height: 1.6.h),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await NotificationService.enablePush();
+                              final on = await NotificationService.pushAllowed();
+                              if (mounted) setState(() => _pushOn = on);
+                            },
+                            icon: const Icon(Icons.notifications_active_rounded),
+                            label: Text(L.t('Turn notifications on', 'فعّل الإشعارات'),
+                                style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w800)),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Ax.orangeText,
+                              side: const BorderSide(color: Ax.orangeText),
+                            ),
+                          ),
+                        ],
+                        if (s == TourSlide.start && _pushOn) ...[
+                          SizedBox(height: 1.2.h),
+                          Text(L.t('Notifications are on ✅', 'الإشعارات شغّالة ✅'),
+                              style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: Ax.goodText)),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(height: 2.h),
+            // Dots.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var k = 0; k < slides.length; k++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: EdgeInsets.symmetric(horizontal: 1.w),
+                    width: k == _i ? 6.w : 2.w,
+                    height: 2.w,
+                    decoration: BoxDecoration(
+                      color: k == _i ? Ax.orange : Ax.line,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: 2.h),
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 2.h),
+              child: Row(
+                children: [
+                  if (_i > 0)
+                    TextButton(
+                      onPressed: () => _go(_i - 1),
+                      child: Text(L.t('Back', 'رجوع'),
+                          style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.inkSoft)),
+                    ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: last ? () => _close(start: true) : () => _go(_i + 1),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Ax.orange,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 8.w, vertical: 1.7.h),
+                    ),
+                    child: Text(
+                      last
+                          ? L.t("Let's start", 'يلا نبلّش')
+                          : L.t('Next', 'التالي'),
+                      style: TextStyle(
+                          fontSize: 15.5.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.onOrange),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

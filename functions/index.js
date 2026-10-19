@@ -8162,15 +8162,13 @@ exports.superAdminTransferPlayer = functions
 // Now the server decides and the app follows a live flag:
 //   deviceCheckIn         every session — binds the first phone, otherwise
 //                         just reports; never signs anyone out.
-//   startDeviceTransfer   step 1 of "move my account here": unlinks the
-//   + transferDevice      number from the sign-in, the phone proves the SMS
-//                         code by linking it back, step 2 checks the link is
-//                         back and moves the account. Twice per 30 days.
-//   requestDeviceApproval otherwise: ask the gym (admin/owner), or the super
-//                         admin when the gym has nobody.
-//   decideDeviceRequest   approve / reject — super admin or the player's own
-//                         gym admin/owner.
-//   deviceResetBinding    unbind; the next phone to open the account owns it.
+//   startDeviceTransfer   the self-service SMS move — switched OFF
+//   + transferDevice      (DEVICE_SELF_TRANSFER): refused, kept so an older
+//                         app gets a clear answer.
+//   requestDeviceApproval «ابعت طلب لـ NEXUS»: the super admins are told.
+//   decideDeviceRequest   approve / reject — the super admin only.
+//   deviceResetBinding    unbind (super admin only); the next phone to open
+//                         the account owns it.
 // The phone that is no longer bound sees the block screen at once (the app
 // watches boundDeviceId), so there is never more than one phone in.
 //
@@ -8196,9 +8194,12 @@ exports.superAdminTransferPlayer = functions
 // second phone is shut out immediately.
 
 const DEVICE_TRANSFER_LIMIT = 2;
+// The owner's call: a player may NOT move their account to a new phone by
+// themselves — the only way is «ابعت طلب لـ NEXUS», decided by the super
+// admin. Older apps still calling start/transferDevice are refused.
+const DEVICE_SELF_TRANSFER = false;
 const DEVICE_TRANSFER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const DEVICE_CHALLENGE_MAX_AGE_MS = 5 * 60 * 1000;
-const _GYM_DEVICE_APPROVER_ROLES = ["admin", "owner", "gym_admin"];
 
 function _isPlayerAccount(u) {
   return String((u && u.role) || "").toLowerCase() === "player";
@@ -8298,9 +8299,12 @@ function _deviceStatusFor(u, dev, lockOn, now) {
     status,
     boundDeviceName: String(bd.name || ""),
     boundDevicePlatform: String(bd.platform || ""),
-    transfersLeft,
+    // Moving the account yourself (an SMS code) is switched off: a new phone
+    // goes only through a request NEXUS approves (DEVICE_SELF_TRANSFER).
+    selfTransfer: DEVICE_SELF_TRANSFER,
+    transfersLeft: DEVICE_SELF_TRANSFER ? transfersLeft : 0,
     transferLimit: DEVICE_TRANSFER_LIMIT,
-    nextTransferAtMs: transfersLeft > 0 ? 0 : recent[0] + DEVICE_TRANSFER_WINDOW_MS,
+    nextTransferAtMs: !DEVICE_SELF_TRANSFER || transfersLeft > 0 ? 0 : recent[0] + DEVICE_TRANSFER_WINDOW_MS,
     hasPhone: !!phoneKeyOf(u.phone || ""),
   };
 }
@@ -8365,6 +8369,9 @@ exports.startDeviceTransfer = functions
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
+    if (!DEVICE_SELF_TRANSFER) {
+      throw new functions.https.HttpsError("failed-precondition", "SELF_TRANSFER_OFF");
+    }
     const uid = context.auth.uid;
     const db = getFirestore();
     const ref = db.collection("users").doc(uid);
@@ -8410,6 +8417,9 @@ exports.transferDevice = functions
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    if (!DEVICE_SELF_TRANSFER) {
+      throw new functions.https.HttpsError("failed-precondition", "SELF_TRANSFER_OFF");
     }
     const uid = context.auth.uid;
     const db = getFirestore();
@@ -8523,33 +8533,28 @@ exports.requestDeviceApproval = functions
       byUid: uid,
     });
 
-    // Tell whoever can say yes: the player's gym admins/owners, or the super
-    // admin when the gym has none.
+    // The request goes to NEXUS: the super admins decide (a push to their
+    // phones too — onNotificationCreated). The gym is not asked.
     try {
-      const gymId = String(u.gymId || "").trim();
-      let approvers = [];
-      if (gymId) {
-        const q = await db.collection("users")
-          .where("gymId", "==", gymId)
-          .where("role", "in", _GYM_DEVICE_APPROVER_ROLES)
-          .get();
-        approvers = q.docs
-          .filter((d) => d.data().isDeleted !== true)
-          .map((d) => ({ uid: d.id, route: "/admin" }));
-      }
-      if (approvers.length === 0) {
-        const q = await db.collection("users")
-          .where("role", "in", ["super_admin", "SuperAdmin", "superadmin"])
-          .get();
-        approvers = q.docs.map((d) => ({ uid: d.id, route: "/super_admin" }));
-      }
+      const q = await db.collection("users")
+        .where("role", "in", ["super_admin", "SuperAdmin", "superadmin"])
+        .get();
       const who = _personName(u) || "لاعب";
-      await Promise.all(approvers.map((a) =>
-        db.collection("users").doc(a.uid).collection("notifications").add({
+      let gymName = "";
+      const gymId = String(u.gymId || "").trim();
+      if (gymId) {
+        try {
+          gymName = String(((await db.collection("gyms").doc(gymId).get()).data() || {}).name || "");
+        } catch (_) { /* the name is only for the text */ }
+      }
+      const from = String((u.boundDevice && u.boundDevice.name) || "");
+      await Promise.all(q.docs.map((d) =>
+        db.collection("users").doc(d.id).collection("notifications").add({
           title: "📱 طلب تغيير جهاز",
-          body: `${who} بدّه يستعمل حسابه على ${dev.name || "جهاز جديد"}`,
+          body: `${who}${gymName ? ` (${gymName})` : ""} بدّه ينقل حسابه` +
+            `${from ? ` من ${from}` : ""} إلى ${dev.name || "جهاز جديد"}. اقبل أو ارفض.`,
           type: "device_request",
-          route: a.route,
+          route: "/super_admin",
           targetUid: uid,
           read: false,
           createdAt: FieldValue.serverTimestamp(),
@@ -8566,13 +8571,9 @@ exports.requestDeviceApproval = functions
 async function _assertDeviceApprover(db, callerUid, target) {
   const callerSnap = await db.collection("users").doc(callerUid).get();
   const c = callerSnap.exists ? callerSnap.data() : {};
+  // NEXUS decides a player's phone — not the gym ([target] kept for the
+  // signature; a gym's own admin could approve their gym's players before).
   if (_isSuperAdminRole(c.role || "")) return c;
-  const role = String(c.role || "").toLowerCase();
-  const gymId = String(c.gymId || "").trim();
-  if (_GYM_DEVICE_APPROVER_ROLES.includes(role) && gymId &&
-      gymId === String((target && target.gymId) || "").trim()) {
-    return c;
-  }
   throw new functions.https.HttpsError("permission-denied", "NOT_ALLOWED");
 }
 
@@ -9087,3 +9088,309 @@ exports.onMachineReport = functions.firestore
     await batch.commit();
     return { told: to.size };
   });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// «رفيق الالتزام» — two players of the same gym encourage each other.
+//
+// buddies/{pairId}, pairId = the two uids sorted and joined by "_". Written
+// ONLY here; the two members read it (firestore.rules), nobody else — not
+// even the gym (a gymId on it must never open it to the gym catch-all).
+//   members [a, b], gymId, names {uid: first name}, status 'pending' |
+//   'active' | 'ended' | 'declined' | 'blocked', invitedBy, blockedBy,
+//   target (sessions a week), week (its Saturday, Asia/Amman),
+//   progress {uid: n}, lastDone {uid: day}, goalDone {uid: week},
+//   hideProgress {uid: bool}, muted {uid: bool},
+//   lastCheer {from, key, at}, cheers {uid: {day, n}}, notes {uid: {day, n}}.
+// What a buddy sees is exactly this: a first name, done today or not, the
+// count toward the shared goal (unless hidden), and ready-made cheers. No
+// weights, plan, food, injuries, times or place.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BUDDY_CHEERS = {
+  push: "شد حيلك 💪",
+  one_left: "باقي تمرين واحد 🔥",
+  proud: "فخور فيك 👏",
+  together: "يلا نكمّل سوا 🤝",
+  rest: "ارتاح منيح وارجع أقوى 😴",
+};
+const BUDDY_CHEERS_PER_DAY = 3;
+const BUDDY_NOTES_PER_DAY = 2;
+
+const _pairId = (a, b) => [a, b].sort().join("_");
+const _firstName = (u) => String((u && u.firstName) || "").trim() || "رفيقك";
+
+function _buddyErr(code, msg) {
+  return new functions.https.HttpsError(code, msg);
+}
+
+/// The pair of [uid], refreshed to this week: a new week starts the count
+/// from zero for both.
+function _buddyThisWeek(p, now) {
+  const { week } = _trophyDay(now);
+  if (p.week === week) return { ...p };
+  const progress = {};
+  for (const m of p.members || []) progress[m] = 0;
+  return { ...p, week, progress };
+}
+
+/// One buddy notice to [to], unless they muted it or it is over today's cap.
+/// Returns the counter fields to write on the pair.
+async function _buddyNotify(db, pair, to, { title, body }, day) {
+  if ((pair.muted || {})[to] === true) return {};
+  const c = (pair.notes || {})[to] || {};
+  const n = c.day === day ? (c.n || 0) : 0;
+  if (n >= BUDDY_NOTES_PER_DAY) return {};
+  await db.collection("users").doc(to).collection("notifications").add({
+    title, body,
+    type: "buddy",
+    route: "/buddy",
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { [`notes.${to}`]: { day, n: n + 1 } };
+}
+
+/// The caller's own pair doc that is pending or active, if any.
+async function _myOpenPair(db, uid) {
+  const q = await db.collection("buddies")
+    .where("members", "array-contains", uid)
+    .where("status", "in", ["pending", "active"])
+    .get();
+  return q.docs[0] || null;
+}
+
+async function _buddyCaller(db, context) {
+  if (!context.auth) throw _buddyErr("unauthenticated", "Sign in required.");
+  const snap = await db.collection("users").doc(context.auth.uid).get();
+  const u = snap.data() || {};
+  if (!_isPlayerAccount(u) || !u.gymId) throw _buddyErr("permission-denied", "PLAYERS_ONLY");
+  return { uid: context.auth.uid, u };
+}
+
+/// A member of [pairId] calling: the pair, refreshed to this week.
+async function _buddyPairFor(db, pairId, uid) {
+  const ref = db.collection("buddies").doc(String(pairId || "_"));
+  const snap = await ref.get();
+  const p = snap.data();
+  if (!p || !(p.members || []).includes(uid)) throw _buddyErr("not-found", "NO_PAIR");
+  return { ref, p };
+}
+
+// ─── buddyInvite ─────────────────────────────────────────────────────────────
+exports.buddyInvite = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid, u } = await _buddyCaller(db, context);
+  const to = String((data && data.toUid) || "").trim();
+  const target = Math.max(1, Math.min(7, parseInt((data && data.target) || 3, 10) || 3));
+  if (!to || to === uid) throw _buddyErr("invalid-argument", "BAD_TARGET");
+  const other = (await db.collection("users").doc(to).get()).data();
+  if (!other || !_isPlayerAccount(other) || other.isDeleted === true || other.gymId !== u.gymId) {
+    throw _buddyErr("failed-precondition", "NOT_IN_GYM");
+  }
+  const id = _pairId(uid, to);
+  const ref = db.collection("buddies").doc(id);
+  const old = (await ref.get()).data();
+  if (old && old.status === "blocked") throw _buddyErr("failed-precondition", "BLOCKED");
+  // A no is a no for a week: no asking the same person again and again.
+  const since = Date.now() - _tsToMs(old && old.updatedAt);
+  if (old && old.status === "declined" && old.invitedBy === uid && since < 7 * 86400000) {
+    throw _buddyErr("failed-precondition", "RECENTLY_DECLINED");
+  }
+  if (old && (old.status === "pending" || old.status === "active")) {
+    throw _buddyErr("already-exists", "ALREADY");
+  }
+  if (await _myOpenPair(db, uid)) throw _buddyErr("failed-precondition", "YOU_HAVE_ONE");
+  if (await _myOpenPair(db, to)) throw _buddyErr("failed-precondition", "THEY_HAVE_ONE");
+  const now = new Date();
+  await ref.set({
+    members: [uid, to].sort(),
+    gymId: u.gymId,
+    names: { [uid]: _firstName(u), [to]: _firstName(other) },
+    status: "pending",
+    invitedBy: uid,
+    target,
+    week: _trophyDay(now).week,
+    progress: { [uid]: 0, [to]: 0 },
+    lastDone: {},
+    goalDone: {},
+    hideProgress: {},
+    muted: {},
+    cheers: {},
+    notes: {},
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await db.collection("users").doc(to).collection("notifications").add({
+    title: "🤝 دعوة رفيق التزام",
+    body: `${_firstName(u)} بدّه يكون رفيق التزامك: ${target} تمارين بالأسبوع، وكل واحد بيشجّع التاني. اقبل أو ارفض.`,
+    type: "buddy",
+    route: "/buddy",
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { pairId: id };
+});
+
+// ─── buddyRespond ────────────────────────────────────────────────────────────
+exports.buddyRespond = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid, u } = await _buddyCaller(db, context);
+  const { ref, p } = await _buddyPairFor(db, data && data.pairId, uid);
+  if (p.status !== "pending" || p.invitedBy === uid) throw _buddyErr("failed-precondition", "NOT_PENDING");
+  const accept = data && data.accept === true;
+  const mine = accept ? await _myOpenPair(db, uid) : null;
+  if (mine && mine.id !== ref.id) throw _buddyErr("failed-precondition", "YOU_HAVE_ONE");
+  const now = new Date();
+  await ref.update({
+    status: accept ? "active" : "declined",
+    week: _trophyDay(now).week,
+    progress: Object.fromEntries((p.members || []).map((m) => [m, 0])),
+    startedAt: accept ? FieldValue.serverTimestamp() : FieldValue.delete(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await db.collection("users").doc(p.invitedBy).collection("notifications").add({
+    title: accept ? "🤝 صار عندك رفيق التزام" : "🤝 دعوة رفيق الالتزام",
+    body: accept
+      ? `${_firstName(u)} قبل الدعوة. هدفكم: ${p.target} تمارين هالأسبوع — يلا!`
+      : `${_firstName(u)} ما قدر يكون رفيقك هالفترة. بتقدر تدعي حدا تاني وقت ما بدك.`,
+    type: "buddy",
+    route: "/buddy",
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { status: accept ? "active" : "declined" };
+});
+
+/// One more workout for [uid] in [pairRef]: counted once a day, and the
+/// buddy hears of it (unless muted / over the cap). [manual] — «أنجزت
+/// تمريني» rather than a session logged in the app.
+async function _buddyCountWorkout(db, pairRef, uid, now) {
+  const { day } = _trophyDay(now);
+  let notice = null;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(pairRef);
+    const p0 = snap.data();
+    if (!p0 || p0.status !== "active") return;
+    const p = _buddyThisWeek(p0, now);
+    if ((p.lastDone || {})[uid] === day) return;
+    const n = ((p.progress || {})[uid] || 0) + 1;
+    const fields = {
+      week: p.week,
+      progress: { ...(p.progress || {}), [uid]: n },
+      [`lastDone.${uid}`]: day,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    const reached = n >= (p.target || 3) && (p.goalDone || {})[uid] !== p.week;
+    if (reached) fields[`goalDone.${uid}`] = p.week;
+    tx.update(pairRef, fields);
+    const to = (p.members || []).find((m) => m !== uid);
+    const name = (p.names || {})[uid] || "رفيقك";
+    const hidden = (p.hideProgress || {})[uid] === true;
+    notice = {
+      to,
+      pair: p,
+      title: reached ? "🎉 رفيقك حقق هدف الأسبوع" : "💪 رفيقك تمرّن اليوم",
+      body: hidden
+        ? `${name} أنجز تمرينه اليوم 💪`
+        : reached
+          ? `${name} خلّص هدف الأسبوع: ${n} من ${p.target} 🎉`
+          : `${name} أنجز تمرينه رقم ${n} من أصل ${p.target}.`,
+    };
+  });
+  if (notice && notice.to) {
+    const counters = await _buddyNotify(db, notice.pair, notice.to, notice, day);
+    if (Object.keys(counters).length) await pairRef.update(counters);
+  }
+  return !!notice;
+}
+
+// ─── buddyDone: «أنجزت تمريني» (a workout not logged in the app) ─────────────
+exports.buddyDone = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid } = await _buddyCaller(db, context);
+  const { ref, p } = await _buddyPairFor(db, data && data.pairId, uid);
+  if (p.status !== "active") throw _buddyErr("failed-precondition", "NOT_ACTIVE");
+  const counted = await _buddyCountWorkout(db, ref, uid, new Date());
+  return { counted };
+});
+
+// A session logged in the app counts for the buddy goal by itself.
+exports.onBuddyWorkout = functions.firestore
+  .document("users/{uid}/workoutHistory/{sessionId}")
+  .onCreate(async (snap, context) => {
+    const { uid } = context.params;
+    const db = getFirestore();
+    const q = await db.collection("buddies")
+      .where("members", "array-contains", uid)
+      .where("status", "==", "active")
+      .limit(1)
+      .get();
+    if (q.empty) return null;
+    await _buddyCountWorkout(db, q.docs[0].ref, uid, _sessionDate(snap.data() || {}));
+    return null;
+  });
+
+// ─── buddyCheer: a ready-made encouragement ──────────────────────────────────
+exports.buddyCheer = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid } = await _buddyCaller(db, context);
+  const { ref, p } = await _buddyPairFor(db, data && data.pairId, uid);
+  if (p.status !== "active") throw _buddyErr("failed-precondition", "NOT_ACTIVE");
+  const key = String((data && data.key) || "");
+  const text = BUDDY_CHEERS[key];
+  if (!text) throw _buddyErr("invalid-argument", "BAD_CHEER");
+  const { day } = _trophyDay(new Date());
+  const c = (p.cheers || {})[uid] || {};
+  const n = c.day === day ? (c.n || 0) : 0;
+  if (n >= BUDDY_CHEERS_PER_DAY) throw _buddyErr("resource-exhausted", "CHEER_LIMIT");
+  const to = (p.members || []).find((m) => m !== uid);
+  await ref.update({
+    [`cheers.${uid}`]: { day, n: n + 1 },
+    lastCheer: { from: uid, key, at: FieldValue.serverTimestamp() },
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  if (to && (p.muted || {})[to] !== true) {
+    await db.collection("users").doc(to).collection("notifications").add({
+      title: `${(p.names || {})[uid] || "رفيقك"} بعتلك تشجيع`,
+      body: text,
+      type: "buddy",
+      route: "/buddy",
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  return { left: BUDDY_CHEERS_PER_DAY - n - 1 };
+});
+
+// ─── buddySettings: mute, hide my progress, change the shared goal ───────────
+exports.buddySettings = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid } = await _buddyCaller(db, context);
+  const { ref, p } = await _buddyPairFor(db, data && data.pairId, uid);
+  const f = { updatedAt: FieldValue.serverTimestamp() };
+  if (typeof (data && data.muted) === "boolean") f[`muted.${uid}`] = data.muted;
+  if (typeof (data && data.hideProgress) === "boolean") f[`hideProgress.${uid}`] = data.hideProgress;
+  if (data && data.target != null && p.status === "active") {
+    f.target = Math.max(1, Math.min(7, parseInt(data.target, 10) || p.target || 3));
+  }
+  await ref.update(f);
+  return { ok: true };
+});
+
+// ─── buddyEnd: end it, or block (no new invite either way) ───────────────────
+exports.buddyEnd = functions.https.onCall(async (data, context) => {
+  const db = getFirestore();
+  const { uid } = await _buddyCaller(db, context);
+  const { ref, p } = await _buddyPairFor(db, data && data.pairId, uid);
+  const block = data && data.block === true;
+  // Quietly: the other side sees «الربط انتهى» on the buddy screen — no
+  // notification, nobody is embarrassed.
+  await ref.update({
+    status: block ? "blocked" : "ended",
+    ...(block ? { blockedBy: uid } : {}),
+    endedBy: uid,
+    endedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { status: block ? "blocked" : "ended", was: p.status };
+});
