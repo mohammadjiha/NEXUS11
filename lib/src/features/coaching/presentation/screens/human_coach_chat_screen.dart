@@ -9,6 +9,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../profile/data/avatar_catalog.dart';
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';
 import '../../providers/chat_provider.dart';
@@ -226,29 +227,43 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
   // is a circle holding a letter. Deliberately different: the two chats sit
   // one tap apart, and the shape is what tells you at a glance whether you're
   // talking to a person or to the assistant.
+  //
+  // The circle holds their real picture when they have one (a photo, else a
+  // chosen avatar); the initial stays as the fallback while it loads or when
+  // there is none.
   Widget _participantAvatar(double size, {bool online = false}) {
+    final myUid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final otherUid = widget.chatId
+        .split('_')
+        .firstWhere((id) => id.isNotEmpty && id != myUid, orElse: () => '');
+    final pic = myUid.isEmpty
+        ? ''
+        : ref.watch(chatPeerPictureProvider(otherUid)).asData?.value ?? '';
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            // A person: the body blue, as a tint — the AI keeps the orange
-            // square, so the two chats stay tellable-apart at a glance.
-            color: Ax.blueBg,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            _initial,
-            style: TextStyle(
-              color: Ax.blueText,
-              fontWeight: FontWeight.w900,
-              fontSize: size * 0.4,
+        if (pic.isNotEmpty)
+          UserAvatar(size: size, imageRef: pic, initials: _initial)
+        else
+          Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              // A person: the body blue, as a tint — the AI keeps the orange
+              // square, so the two chats stay tellable-apart at a glance.
+              color: Ax.blueBg,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              _initial,
+              style: TextStyle(
+                color: Ax.blueText,
+                fontWeight: FontWeight.w900,
+                fontSize: size * 0.4,
+              ),
             ),
           ),
-        ),
         if (online)
           PositionedDirectional(
             bottom: 0,
