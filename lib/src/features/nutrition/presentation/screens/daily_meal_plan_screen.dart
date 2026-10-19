@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -551,8 +552,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             children: [
               Column(
                 children: [
-                  // Dynamic Macro Strip
-                  _buildMacroStrip(
+                  // Dynamic Macro Strip (lit by the app tour).
+                  KeyedSubtree(
+                    key: tourKeyIfTop(context, TourPractice.nMacros),
+                    child: _buildMacroStrip(
                     consumedKcal,
                     targetKcal,
                     consumedP,
@@ -565,7 +568,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     targetFi,
                     targetWater,
                     progress,
-                  ),
+                  )),
 
                   // Meals List
                   Expanded(
@@ -575,9 +578,13 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       ), // padding to scroll past the floating button
                       itemCount: widget.template.meals.length,
                       itemBuilder: (context, index) {
-                        return _buildMealCard(
-                          widget.template.meals[index],
-                          index, context);
+                        return KeyedSubtree(
+                          key: index == 0
+                              ? tourKeyIfTop(context, TourPractice.nMeals)
+                              : null,
+                          child: _buildMealCard(
+                              widget.template.meals[index], index, context),
+                        );
                       },
                     ),
                   ),

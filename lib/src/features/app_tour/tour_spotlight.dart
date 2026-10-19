@@ -94,9 +94,10 @@ class _TourSpotlightState extends State<TourSpotlight>
       final visibleBottom = size.height - MediaQuery.of(context).viewInsets.bottom;
       final above = hole != null && hole.center.dy > visibleBottom / 2;
       // Off the visible screen (scrolling, the keyboard): the card waits at
-      // the bottom of what is left.
-      final offScreen =
-          hole != null && (hole.top < 0 || hole.bottom > visibleBottom);
+      // the bottom of what is left. The ring may run past the edge — a tab
+      // at the very bottom is still on screen.
+      final offScreen = hole != null &&
+          (hole.top + 6 < 0 || hole.bottom - 6 > visibleBottom);
       return Stack(
         children: [
           IgnorePointer(

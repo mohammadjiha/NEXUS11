@@ -591,7 +591,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     SizedBox(height: NxSpace.sm),
                     // The tour lights these sections (TourWorkoutCoach).
                     KeyedSubtree(
-                      key: tourHomeKeys[TourPractice.homeToday],
+                      key: tourSectionKeys[TourPractice.homeToday],
                       child: Consumer(
                         builder: (context, ref, _) => _buildTodayWorkoutCard(
                           context,
@@ -616,7 +616,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                     SizedBox(height: NxSpace.sm),
                     KeyedSubtree(
-                      key: tourHomeKeys[TourPractice.homeMetrics],
+                      key: tourSectionKeys[TourPractice.homeMetrics],
                       child: Consumer(
                         builder: (context, ref, _) => _buildTodayStatsCard(
                           context,
@@ -666,7 +666,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                     SizedBox(height: NxSpace.sm),
                     KeyedSubtree(
-                      key: tourHomeKeys[TourPractice.homeCoaches],
+                      key: tourSectionKeys[TourPractice.homeCoaches],
                       child: Consumer(
                       builder: (context, ref, _) {
                         final coach =
@@ -780,7 +780,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           LayoutId(
             id: _PinnedHeaderLayout.header,
             child: KeyedSubtree(
-              key: tourHomeKeys[TourPractice.homeHeader],
+              key: tourSectionKeys[TourPractice.homeHeader],
               child: Consumer(
                 builder: (context, ref, _) => _buildTopBar(
                   context: context,
