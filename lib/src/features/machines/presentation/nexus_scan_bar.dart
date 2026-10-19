@@ -4,21 +4,42 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
+import 'gym_machines_screen.dart';
 import 'machine_profile_screen.dart';
 import 'machine_scan_screen.dart';
 
-/// «NEXUS Scan — امسح الجهاز» on the workout tab, once the gym has put its
-/// machines on it: scan a machine (or find it) to see what it is, how to
-/// use it and what to do on it.
+/// «NEXUS Scan — امسح الجهاز» on the home and workout tabs, for every
+/// member of a gym: scan a machine (or find it) to see what it is, how to
+/// use it and what to do on it. Before the gym has put its machines on it,
+/// staff who may add them are taken there, and players are told so.
 class NexusScanBar extends ConsumerWidget {
-  const NexusScanBar({super.key});
+  const NexusScanBar({super.key, this.padding});
+
+  /// Defaults to the workout tab's.
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+    if (gymId == null || gymId.isEmpty) return const SizedBox.shrink();
     final machines = ref.watch(gymMachinesProvider).asData?.value ?? const [];
-    if (machines.isEmpty) return const SizedBox.shrink();
+    final canManage = ref.watch(canManageMachinesProvider);
     Future<void> open(bool search) async {
+      if (machines.isEmpty) {
+        if (canManage) {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const GymMachinesScreen()));
+        } else {
+          AppSnackbar.info(
+              context,
+              L.t("Your gym hasn't added its machines to NEXUS Scan yet.",
+                  'ناديك لسا ما ضاف أجهزته على NEXUS Scan.'));
+        }
+        return;
+      }
       final m = search
           ? await showMachineSearch(context)
           : await scanMachine(context);
@@ -26,7 +47,7 @@ class NexusScanBar extends ConsumerWidget {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      padding: padding ?? EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
       child: Row(
         children: [
           Expanded(
@@ -54,8 +75,11 @@ class NexusScanBar extends ConsumerWidget {
                                   fontWeight: FontWeight.w900,
                                   color: Colors.white)),
                           Text(
-                            L.t('Scan a machine — its exercises, videos and how-to',
-                                'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله'),
+                            machines.isEmpty && canManage
+                                ? L.t('Add your machines and their exercise videos',
+                                    'ضيف أجهزة النادي وفيديوهات تمارينها')
+                                : L.t('Scan a machine — its exercises, videos and how-to',
+                                    'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله'),
                             style: TextStyle(
                                 fontSize: 12.sp, color: Colors.white70),
                           ),
