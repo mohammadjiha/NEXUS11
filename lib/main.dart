@@ -30,6 +30,7 @@ import 'src/core/services/notification_service.dart';
 import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/core/units/weight_unit.dart';
+import 'src/core/utils/intl_formatter.dart';
 import 'src/core/widgets/app_error_boundary.dart';
 import 'src/core/widgets/root_messenger.dart';
 import 'src/features/auth/data/auth_repository.dart';
@@ -48,6 +49,10 @@ void main() async {
   HttpOverrides.global = NexusCertificatePinning();
 
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Date symbols for every locale, so DateFormat(..., 'ar') works even before
+  // MaterialApp has built or off the widget tree. See AppIntl.ensureLocaleData.
+  await AppIntl.ensureLocaleData();
 
   // ══════════════════════════════════════════════════════════════════════════
   // STARTUP BUDGET

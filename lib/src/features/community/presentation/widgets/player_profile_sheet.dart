@@ -505,10 +505,8 @@ class PlayerProfileSheet extends ConsumerWidget {
 
   /// Month and year, in the app's language.
   ///
-  /// Spelled out here rather than handed to `DateFormat('MMM yyyy', 'ar')`,
-  /// because intl only ships en_US symbols: any other locale throws
-  /// LocaleDataException unless initializeDateFormatting() has run, and this
-  /// project never calls it. A joining date is not worth a crash.
+  /// Spelled out here rather than handed to `DateFormat('MMM yyyy', 'ar')`
+  /// to keep the Levantine month names, which intl's `ar` symbols don't use.
   static const _monthsEn = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
