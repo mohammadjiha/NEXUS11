@@ -9,6 +9,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../achievements/presentation/achievements_section.dart';
+import '../../../buddy/presentation/buddy_card.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -654,6 +656,11 @@ class ProfileScreen extends ConsumerWidget {
         // «ملفي التدريبي» — always here: its state («بيانات الخطة ناقصة»
         // when something is missing), last update, and «تعديل البيانات».
         PlanQuestionnaireProfileSection(
+          margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
+        ),
+        // «رفيق الالتزام» and «إنجازاتي» (share cards).
+        BuddyCard(margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md)),
+        AchievementsSection(
           margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
         ),
         _buildProgressReportEntry(context),

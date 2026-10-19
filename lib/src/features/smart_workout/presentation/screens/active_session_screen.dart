@@ -14,6 +14,8 @@ import '../../../../core/services/ad_manager.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/celebration_burst.dart';
+import '../../../achievements/models/achievement.dart';
+import '../../../achievements/presentation/achievement_card_screen.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
@@ -1095,7 +1097,18 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           ? 'coach'
           : 'self',
     );
+    // «بطاقة إنجاز»: what this session reached — read before it is saved
+    // and before the records below move on.
+    final sessionsBefore = [
+      ref.read(workoutHistoryProvider).length,
+      ref.read(currentUserModelProvider).asData?.value?.totalSessionsCompleted ?? 0,
+    ].reduce((a, b) => a > b ? a : b);
+    final bestBefore = <String, double>{
+      for (final e in (ref.read(exerciseHistoryProvider).value ?? const {}).entries)
+        e.key: e.value.weight,
+    };
     _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session);
+    final lifted = <String, double>{};
 
     // Save each exercise's ACTUAL performance (working weight + reps) so next
     // week's session pre-fills from it and can progress. reachedTarget = every
@@ -1139,6 +1152,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       }
       final reachedTarget =
           doneCount == sets.length && sets.isNotEmpty && allAtTop;
+      if (workWeight > 0) lifted[ex.name] = workWeight;
       if (workWeight > 0.0 || workReps > 0) {
         exerciseHistory.recordPerformance(
           ex.name,
@@ -1170,8 +1184,23 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       });
     }
 
+    final lang = Localizations.localeOf(context).languageCode;
+    _achievements = _completedSets > 0
+        ? sessionAchievements(
+            sessionsAfter: sessionsBefore + 1,
+            lifted: lifted,
+            bestBefore: bestBefore,
+            exerciseLabel: (n) =>
+                ref.read(exerciseByNameProvider(n))?.localizedName(lang) ??
+                cleanExerciseName(n),
+          )
+        : const [];
+
     _showWorkoutCompletedOverlay(context);
   }
+
+  /// What the session that just ended achieved («بطاقة إنجاز»).
+  List<Achievement> _achievements = const [];
 
   void _showWorkoutCompletedOverlay(BuildContext context) {
     // Everything the two buttons do, in one place — the close icon and the
@@ -1601,6 +1630,50 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ),
               ],
               SizedBox(height: 2.4.h),
+
+              // «بطاقة إنجاز» — a PR or a workout milestone in this session.
+              if (_achievements.isNotEmpty) ...[
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(3.5.w),
+                  decoration: BoxDecoration(
+                    color: Ax.orangeBg,
+                    borderRadius: BorderRadius.circular(4.w),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${_achievements.first.emoji} ${_achievements.first.headline(ar: L.isAr)}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.ink,
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            openAchievementCard(ctx, _achievements.first),
+                        icon: const Icon(Icons.ios_share_rounded),
+                        label: Text(
+                          L.t('Make an achievement card',
+                              'أنشئ بطاقة إنجاز'),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Ax.orangeText,
+                          side: const BorderSide(color: Ax.orangeText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 1.6.h),
+              ],
 
               SizedBox(
                 width: double.infinity,
