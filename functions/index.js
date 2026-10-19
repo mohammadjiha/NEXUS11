@@ -8162,15 +8162,13 @@ exports.superAdminTransferPlayer = functions
 // Now the server decides and the app follows a live flag:
 //   deviceCheckIn         every session — binds the first phone, otherwise
 //                         just reports; never signs anyone out.
-//   startDeviceTransfer   step 1 of "move my account here": unlinks the
-//   + transferDevice      number from the sign-in, the phone proves the SMS
-//                         code by linking it back, step 2 checks the link is
-//                         back and moves the account. Twice per 30 days.
-//   requestDeviceApproval otherwise: ask the gym (admin/owner), or the super
-//                         admin when the gym has nobody.
-//   decideDeviceRequest   approve / reject — super admin or the player's own
-//                         gym admin/owner.
-//   deviceResetBinding    unbind; the next phone to open the account owns it.
+//   startDeviceTransfer   the self-service SMS move — switched OFF
+//   + transferDevice      (DEVICE_SELF_TRANSFER): refused, kept so an older
+//                         app gets a clear answer.
+//   requestDeviceApproval «ابعت طلب لـ NEXUS»: the super admins are told.
+//   decideDeviceRequest   approve / reject — the super admin only.
+//   deviceResetBinding    unbind (super admin only); the next phone to open
+//                         the account owns it.
 // The phone that is no longer bound sees the block screen at once (the app
 // watches boundDeviceId), so there is never more than one phone in.
 //
@@ -8196,9 +8194,12 @@ exports.superAdminTransferPlayer = functions
 // second phone is shut out immediately.
 
 const DEVICE_TRANSFER_LIMIT = 2;
+// The owner's call: a player may NOT move their account to a new phone by
+// themselves — the only way is «ابعت طلب لـ NEXUS», decided by the super
+// admin. Older apps still calling start/transferDevice are refused.
+const DEVICE_SELF_TRANSFER = false;
 const DEVICE_TRANSFER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const DEVICE_CHALLENGE_MAX_AGE_MS = 5 * 60 * 1000;
-const _GYM_DEVICE_APPROVER_ROLES = ["admin", "owner", "gym_admin"];
 
 function _isPlayerAccount(u) {
   return String((u && u.role) || "").toLowerCase() === "player";
@@ -8298,9 +8299,12 @@ function _deviceStatusFor(u, dev, lockOn, now) {
     status,
     boundDeviceName: String(bd.name || ""),
     boundDevicePlatform: String(bd.platform || ""),
-    transfersLeft,
+    // Moving the account yourself (an SMS code) is switched off: a new phone
+    // goes only through a request NEXUS approves (DEVICE_SELF_TRANSFER).
+    selfTransfer: DEVICE_SELF_TRANSFER,
+    transfersLeft: DEVICE_SELF_TRANSFER ? transfersLeft : 0,
     transferLimit: DEVICE_TRANSFER_LIMIT,
-    nextTransferAtMs: transfersLeft > 0 ? 0 : recent[0] + DEVICE_TRANSFER_WINDOW_MS,
+    nextTransferAtMs: !DEVICE_SELF_TRANSFER || transfersLeft > 0 ? 0 : recent[0] + DEVICE_TRANSFER_WINDOW_MS,
     hasPhone: !!phoneKeyOf(u.phone || ""),
   };
 }
@@ -8365,6 +8369,9 @@ exports.startDeviceTransfer = functions
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
+    if (!DEVICE_SELF_TRANSFER) {
+      throw new functions.https.HttpsError("failed-precondition", "SELF_TRANSFER_OFF");
+    }
     const uid = context.auth.uid;
     const db = getFirestore();
     const ref = db.collection("users").doc(uid);
@@ -8410,6 +8417,9 @@ exports.transferDevice = functions
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    if (!DEVICE_SELF_TRANSFER) {
+      throw new functions.https.HttpsError("failed-precondition", "SELF_TRANSFER_OFF");
     }
     const uid = context.auth.uid;
     const db = getFirestore();
@@ -8523,33 +8533,28 @@ exports.requestDeviceApproval = functions
       byUid: uid,
     });
 
-    // Tell whoever can say yes: the player's gym admins/owners, or the super
-    // admin when the gym has none.
+    // The request goes to NEXUS: the super admins decide (a push to their
+    // phones too — onNotificationCreated). The gym is not asked.
     try {
-      const gymId = String(u.gymId || "").trim();
-      let approvers = [];
-      if (gymId) {
-        const q = await db.collection("users")
-          .where("gymId", "==", gymId)
-          .where("role", "in", _GYM_DEVICE_APPROVER_ROLES)
-          .get();
-        approvers = q.docs
-          .filter((d) => d.data().isDeleted !== true)
-          .map((d) => ({ uid: d.id, route: "/admin" }));
-      }
-      if (approvers.length === 0) {
-        const q = await db.collection("users")
-          .where("role", "in", ["super_admin", "SuperAdmin", "superadmin"])
-          .get();
-        approvers = q.docs.map((d) => ({ uid: d.id, route: "/super_admin" }));
-      }
+      const q = await db.collection("users")
+        .where("role", "in", ["super_admin", "SuperAdmin", "superadmin"])
+        .get();
       const who = _personName(u) || "لاعب";
-      await Promise.all(approvers.map((a) =>
-        db.collection("users").doc(a.uid).collection("notifications").add({
+      let gymName = "";
+      const gymId = String(u.gymId || "").trim();
+      if (gymId) {
+        try {
+          gymName = String(((await db.collection("gyms").doc(gymId).get()).data() || {}).name || "");
+        } catch (_) { /* the name is only for the text */ }
+      }
+      const from = String((u.boundDevice && u.boundDevice.name) || "");
+      await Promise.all(q.docs.map((d) =>
+        db.collection("users").doc(d.id).collection("notifications").add({
           title: "📱 طلب تغيير جهاز",
-          body: `${who} بدّه يستعمل حسابه على ${dev.name || "جهاز جديد"}`,
+          body: `${who}${gymName ? ` (${gymName})` : ""} بدّه ينقل حسابه` +
+            `${from ? ` من ${from}` : ""} إلى ${dev.name || "جهاز جديد"}. اقبل أو ارفض.`,
           type: "device_request",
-          route: a.route,
+          route: "/super_admin",
           targetUid: uid,
           read: false,
           createdAt: FieldValue.serverTimestamp(),
@@ -8566,13 +8571,9 @@ exports.requestDeviceApproval = functions
 async function _assertDeviceApprover(db, callerUid, target) {
   const callerSnap = await db.collection("users").doc(callerUid).get();
   const c = callerSnap.exists ? callerSnap.data() : {};
+  // NEXUS decides a player's phone — not the gym ([target] kept for the
+  // signature; a gym's own admin could approve their gym's players before).
   if (_isSuperAdminRole(c.role || "")) return c;
-  const role = String(c.role || "").toLowerCase();
-  const gymId = String(c.gymId || "").trim();
-  if (_GYM_DEVICE_APPROVER_ROLES.includes(role) && gymId &&
-      gymId === String((target && target.gymId) || "").trim()) {
-    return c;
-  }
   throw new functions.https.HttpsError("permission-denied", "NOT_ALLOWED");
 }
 
