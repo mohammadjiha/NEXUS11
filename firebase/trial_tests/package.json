@@ -1,0 +1,14 @@
+{
+  "name": "nexus-trial-tests",
+  "private": true,
+  "description": "«طلب تجربة NEXUS» on the Firebase emulators: the rules, the whole request→approval flow, and the daily job.",
+  "scripts": {
+    "test": "cd ../.. && firebase emulators:exec --only firestore,auth,functions --project demo-trial \"node --test --test-concurrency=1 firebase/trial_tests/rules.test.js firebase/trial_tests/flow.test.js firebase/trial_tests/maint.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-admin": "^12.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

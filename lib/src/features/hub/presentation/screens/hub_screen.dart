@@ -17,6 +17,8 @@ import '../../../../features/nutrition/presentation/screens/ai_food_scanner_scre
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../trial/domain/trial_info.dart';
+import '../../../trial/presentation/trial_gate.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -206,12 +208,16 @@ class HubScreen extends ConsumerWidget {
                           title: 'exercises_label'.tr(context),
                           subtitle: 'search_exercises'.tr(context),
                           iconAsset: AppIcons.exercises,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ExercisesScreen(),
-                            ),
-                          ),
+                          onTap: () => ref.read(trialLockedProvider(
+                                  TrialFeature.exerciseLibrary))
+                              ? showTrialLockedSheet(
+                                  context, TrialFeature.exerciseLibrary)
+                              : Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const ExercisesScreen(),
+                                  ),
+                                ),
                         ),
                       ])),
 

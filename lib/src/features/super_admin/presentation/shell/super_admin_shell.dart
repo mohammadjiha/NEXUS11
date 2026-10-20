@@ -18,6 +18,7 @@ import 'sa_content_screens.dart';
 import 'sa_exercise_review_screen.dart';
 import 'sa_gym_screen.dart';
 import 'sa_pro_requests_screen.dart';
+import 'sa_trial_requests_screen.dart';
 import 'sa_support_screens.dart';
 import 'sa_trophy_recompute_sheet.dart';
 import 'sa_kitchen_review_screen.dart';
@@ -76,6 +77,7 @@ class _SuperAdminShellState extends ConsumerState<SuperAdminShell> {
           : SaSupportChatScreen(ticketId: id),
       'devices' => const SuperAdminDeviceRequestsScreen(),
       'pro' => const SaProRequestsScreen(),
+      'trials' => const SaTrialRequestsScreen(),
       'kitchens' => const SaKitchenReviewListScreen(),
       'library' => const SaLibrarySubmissionsScreen(),
       _ => null,
@@ -229,6 +231,8 @@ class _HomeTab extends ConsumerWidget {
           () => _push(context, const SaSupportInboxScreen())),
       ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
           () => _push(context, const SaProRequestsScreen())),
+      ('trials', Icons.science_rounded, 'طلبات التجربة', Ax.orangeText,
+          () => _push(context, const SaTrialRequestsScreen())),
       ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
           Ax.orangeText, () => _push(context, const SaKitchenReviewListScreen())),
       ('library', Icons.playlist_add_check_rounded, 'اقتراحات تمارين وأطعمة',
@@ -452,6 +456,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
     'vendor': 'مطابخ',
     'frozen': 'مجمّدين',
     'pro': 'PRO',
+    'trial': 'تجربة',
   };
 
   bool _match(Map<String, dynamic> u) {
@@ -467,6 +472,8 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
         if (r != 'vendor') return false;
       case 'frozen':
         if (u['isFrozen'] != true) return false;
+      case 'trial':
+        if (u['accountType'] != 'trial') return false;
       case 'pro':
         if (u['proFoodScan'] != true &&
             u['proFormCheck'] != true &&
@@ -764,6 +771,14 @@ Expanded(child: ListView(
                   color: Ax.orangeText,
                   badge: c('pro'),
                   onTap: () => _push(context, const SaProRequestsScreen()),
+                ),
+                SaTile(
+                  icon: Icons.science_rounded,
+                  title: 'طلبات التجربة',
+                  subtitle: 'تجربة NEXUS بدون نادي — موافقتك فقط',
+                  color: Ax.orangeText,
+                  badge: c('trials'),
+                  onTap: () => _push(context, const SaTrialRequestsScreen()),
                 ),
                 SaTile(
                   icon: Icons.phonelink_lock_rounded,

@@ -416,6 +416,7 @@ final saCountProvider =
         'reports' => db.collection('contentReports').where('status', isEqualTo: 'open'),
         'devices' => db.collection('users').where('deviceChangeRequested', isEqualTo: true),
         'pro' => db.collection('proRequests').where('status', isEqualTo: 'pending'),
+        'trials' => db.collection('trialRequests').where('status', isEqualTo: 'pending'),
         'disputes' => db.collection('mealOrders').where('receipt', isEqualTo: 'disputed'),
         'support' => db.collection('supportTickets').where('unreadForAdmin', isEqualTo: true),
         'kitchenReview' => db.collection('vendors').where('status', isEqualTo: 'pending_review'),
