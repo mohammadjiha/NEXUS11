@@ -17,6 +17,7 @@ import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/presentation/screens/gym_training_screen.dart'
     show pickLibraryExercises;
 import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
+import '../../../smart_workout/presentation/widgets/machine_info_sheet.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/gym_training_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
@@ -134,7 +135,8 @@ class _CoachWorkoutBuilderScreenState
     setState(() => _saving = true);
     final coachId = ref.read(authStateProvider).asData?.value?.uid;
     final customName = _nameCtrl.text.trim();
-    final routine = RoutineModel(
+    final gymId = _gymId;
+    var routine = RoutineModel(
       id: 'coach_${widget.dayName.toLowerCase()}',
       category: list.first.muscleGroup ?? 'Coach',
       routineName: customName.isNotEmpty
@@ -143,6 +145,9 @@ class _CoachWorkoutBuilderScreenState
       description: _isAr ? 'من مدرّبك' : 'Assigned by your coach',
       exercises: list,
     );
+    // Machine info written in another club (a copied template) never goes
+    // out with this one.
+    if (gymId != null) routine = routine.forGym(gymId);
     try {
       if (widget.onSaveRoutine != null) {
         // Template mode — the callback updates the template and propagates.
@@ -395,7 +400,32 @@ class _CoachWorkoutBuilderScreenState
         targetRir: ex.targetRir,
         machineType: type,
         alternatives: alts,
+        machineInfo: ex.machineInfo,
       );
+    });
+  }
+
+  /// The coach's club, or null while it loads.
+  String? get _gymId {
+    final id = ref.read(currentUserModelProvider).asData?.value?.gymId;
+    return id == null || id.isEmpty ? null : id;
+  }
+
+  /// «معلومات الجهاز»: which machine in this club, its photo, where it is
+  /// and a note — shown to the player from the session.
+  Future<void> _editMachineInfo(int i) async {
+    final gymId = _gymId;
+    if (gymId == null) {
+      _toast(_isAr ? 'ما قدرنا نعرف ناديك. جرّب كمان مرة.' : "Couldn't find your club. Try again.");
+      return;
+    }
+    final ex = _exercises![i];
+    final edit = await editMachineInfo(context, gymId: gymId, exercise: ex);
+    if (edit == null || !mounted) return;
+    setState(() {
+      final info = edit.info;
+      _exercises![i] =
+          info == null ? ex.withoutMachineInfo() : ex.copyWith(machineInfo: info);
     });
   }
 
@@ -480,6 +510,7 @@ class _CoachWorkoutBuilderScreenState
           targetRir: ex.targetRir,
           machineType: ex.machineType,
           alternatives: ex.alternatives,
+          machineInfo: ex.machineInfo,
         );
       });
     }
@@ -863,6 +894,7 @@ class _CoachWorkoutBuilderScreenState
               ),
             ),
           ),
+          _machineInfoRow(i, ex),
           Row(
             children: [
               Text('${_isAr ? 'مجموعات' : 'Sets'}: ',
@@ -881,6 +913,63 @@ class _CoachWorkoutBuilderScreenState
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// «معلومات الجهاز» under the exercise: what the player will see, or an
+  /// invitation to add it. Info from another club counts as none.
+  Widget _machineInfoRow(int i, RoutineExercise ex) {
+    final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+    final info = (ex.machineInfo?.shownIn(gymId) ?? false) ? ex.machineInfo : null;
+    final summary = info == null
+        ? (_isAr ? 'بدون معلومات جهاز' : 'No machine info')
+        : [
+            if (info.number.isNotEmpty)
+              _isAr ? 'جهاز ${info.number}' : 'Machine ${info.number}',
+            if (info.location.isNotEmpty) info.location,
+            if (info.number.isEmpty && info.location.isEmpty)
+              info.photoUrl.isNotEmpty
+                  ? (_isAr ? 'صورة الجهاز' : 'Machine photo')
+                  : (_isAr ? 'ملاحظة للاعب' : 'Note for the player'),
+          ].join(' · ');
+    return GestureDetector(
+      onTap: () => _editMachineInfo(i),
+      child: Container(
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: 1.h),
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
+        decoration: BoxDecoration(
+          color: info == null ? const Color(0xFFEEF2F8) : Ax.blueBg,
+          borderRadius: BorderRadius.circular(2.w),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.place_rounded,
+                size: 15.sp,
+                color: info == null ? const Color(0xFF33456B) : Ax.blueText),
+            SizedBox(width: 2.w),
+            Expanded(
+              child: Text(
+                summary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: info == null ? const Color(0xFF33456B) : Ax.blueText),
+              ),
+            ),
+            Text(
+                info == null
+                    ? (_isAr ? 'أضف معلومات الجهاز' : 'Add machine info')
+                    : (_isAr ? 'معلومات الجهاز' : 'Machine info'),
+                style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Ax.orangeText)),
+          ],
+        ),
       ),
     );
   }

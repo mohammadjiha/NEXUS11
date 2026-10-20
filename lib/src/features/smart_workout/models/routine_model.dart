@@ -1,5 +1,78 @@
 import '../../gym/models/exercise_model.dart' show cleanExerciseName;
 
+/// «معلومات الجهاز»: which machine on this club's floor the coach means for
+/// an exercise — its number, a photo of it, where it stands and a short word
+/// for the player. Every field is optional.
+///
+/// Numbers and places are one club's, so the info carries the [gymId] it was
+/// written in and is only ever shown in that club ([shownIn]). A template
+/// copied or shared into another club keeps the exercise and leaves this
+/// behind ([RoutineModel.forGym]).
+class ExerciseMachineInfo {
+  const ExerciseMachineInfo({
+    required this.gymId,
+    this.machineId = '',
+    this.number = '',
+    this.photoUrl = '',
+    this.location = '',
+    this.note = '',
+  });
+
+  /// The club it belongs to.
+  final String gymId;
+
+  /// The club machine it was picked from (gyms/{gymId}/machines), or empty
+  /// when the coach typed it in.
+  final String machineId;
+
+  /// «12», «LP-02».
+  final String number;
+  final String photoUrl;
+
+  /// «قسم الأرجل — بجانب جهاز ضغط الأرجل».
+  final String location;
+
+  /// «استخدم المقبض العلوي».
+  final String note;
+
+  bool get isEmpty =>
+      number.trim().isEmpty &&
+      photoUrl.trim().isEmpty &&
+      location.trim().isEmpty &&
+      note.trim().isEmpty;
+
+  /// Whether a member of [viewerGymId] should see it.
+  bool shownIn(String? viewerGymId) =>
+      !isEmpty &&
+      gymId.isNotEmpty &&
+      viewerGymId != null &&
+      viewerGymId == gymId;
+
+  Map<String, dynamic> toJson() => {
+        'gymId': gymId,
+        if (machineId.isNotEmpty) 'machineId': machineId,
+        if (number.trim().isNotEmpty) 'number': number.trim(),
+        if (photoUrl.trim().isNotEmpty) 'photoUrl': photoUrl.trim(),
+        if (location.trim().isNotEmpty) 'location': location.trim(),
+        if (note.trim().isNotEmpty) 'note': note.trim(),
+      };
+
+  /// Null when [json] is not one, or holds nothing worth showing.
+  static ExerciseMachineInfo? fromJson(Object? json) {
+    if (json is! Map) return null;
+    String str(Object? v) => v is String ? v : '';
+    final info = ExerciseMachineInfo(
+      gymId: str(json['gymId']),
+      machineId: str(json['machineId']),
+      number: str(json['number']),
+      photoUrl: str(json['photoUrl']),
+      location: str(json['location']),
+      note: str(json['note']),
+    );
+    return info.isEmpty ? null : info;
+  }
+}
+
 class RoutineExercise {
   final String name;
   final int sets;
@@ -31,6 +104,10 @@ class RoutineExercise {
   final String? machineType;
   final List<String> alternatives;
 
+  /// «معلومات الجهاز», set by the coach — see [ExerciseMachineInfo]. Null on
+  /// almost every exercise.
+  final ExerciseMachineInfo? machineInfo;
+
   /// What to show the player: the coach's name when set, otherwise the
   /// library name without its scraped suffix.
   String get shownName {
@@ -50,6 +127,7 @@ class RoutineExercise {
     this.targetRir,
     this.machineType,
     this.alternatives = const [],
+    this.machineInfo,
   });
 
   factory RoutineExercise.fromJson(Map<String, dynamic> json) {
@@ -70,6 +148,7 @@ class RoutineExercise {
                 if (a is String && a.isNotEmpty) a,
             ]
           : const [],
+      machineInfo: ExerciseMachineInfo.fromJson(json['machineInfo']),
     );
   }
 
@@ -85,6 +164,7 @@ class RoutineExercise {
     int? targetRir,
     String? machineType,
     List<String>? alternatives,
+    ExerciseMachineInfo? machineInfo,
   }) {
     return RoutineExercise(
       name: name ?? this.name,
@@ -98,8 +178,27 @@ class RoutineExercise {
       targetRir: targetRir ?? this.targetRir,
       machineType: machineType ?? this.machineType,
       alternatives: alternatives ?? this.alternatives,
+      machineInfo: machineInfo ?? this.machineInfo,
     );
   }
+
+  /// This exercise without its machine info — for a club other than the
+  /// one it was written in.
+  RoutineExercise withoutMachineInfo() => machineInfo == null
+      ? this
+      : RoutineExercise(
+          name: name,
+          sets: sets,
+          reps: reps,
+          weight: weight,
+          restTime: restTime,
+          note: note,
+          muscleGroup: muscleGroup,
+          displayName: displayName,
+          targetRir: targetRir,
+          machineType: machineType,
+          alternatives: alternatives,
+        );
 
   Map<String, dynamic> toJson() {
     return {
@@ -116,6 +215,10 @@ class RoutineExercise {
       if (machineType != null && machineType!.isNotEmpty)
         'machineType': machineType,
       if (alternatives.isNotEmpty) 'alternatives': alternatives,
+      // Left out when there is none, so every other exercise is written
+      // exactly as before.
+      if (machineInfo != null && !machineInfo!.isEmpty)
+        'machineInfo': machineInfo!.toJson(),
     };
   }
 }
@@ -163,6 +266,20 @@ class RoutineModel {
       description: description ?? this.description,
       exercises: exercises ?? this.exercises,
     );
+  }
+
+  /// This routine as [gymId] may keep it: machine info written in another
+  /// club (or in none) is dropped, the exercises themselves stay.
+  RoutineModel forGym(String? gymId) {
+    final foreign = exercises.any(
+        (e) => e.machineInfo != null && e.machineInfo!.gymId != gymId);
+    if (!foreign) return this;
+    return copyWith(exercises: [
+      for (final e in exercises)
+        e.machineInfo != null && e.machineInfo!.gymId != gymId
+            ? e.withoutMachineInfo()
+            : e,
+    ]);
   }
 
   Map<String, dynamic> toJson() {

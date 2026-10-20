@@ -48,6 +48,7 @@ import '../../utils/workout_labels.dart';
 import '../widgets/ai_text_sheet.dart';
 import '../widgets/exercise_swap_sheet.dart';
 import '../widgets/exercise_video_sheet.dart';
+import '../widgets/machine_info_sheet.dart';
 import '../widgets/not_for_me_sheet.dart';
 import '../widgets/plan_suggestions_panel.dart'
     show muscleLabel, muscleReliefProvider, relievedSets;
@@ -2252,8 +2253,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ],
                     ),
                     SizedBox(height: 1.2.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    // A Wrap, not a Row: with the machine chip there can be
+                    // three pills, more than a narrow phone fits on a line.
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 2.w,
+                      runSpacing: 0.8.h,
                       children: [
                         if (!widget.isViewOnly) ...[
                           GestureDetector(
@@ -2291,7 +2296,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               ),
                             ),
                           ),
-                          SizedBox(width: 2.w),
+                        ],
+                        // «معلومات الجهاز»: only when the coach wrote some
+                        // for this club. A dialog over the session, so the
+                        // timer and the logged sets are untouched.
+                        if (visibleMachineInfo(ref, current) case final info?) ...[
+                          MachineInfoChip(
+                            info: info,
+                            exerciseName: current.shownName,
+                            onHero: true,
+                          ),
                         ],
                         // Always offered: the sheet works from the exercise
                         // name, not from whichever image happened to render.

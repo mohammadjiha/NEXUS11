@@ -335,8 +335,10 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
         'name': _copyName(t.name),
         'coachId': auth.uid,
         'gymId': gymId,
+        // Machine numbers and places are the source club's: the copy keeps
+        // the exercises and leaves another club's machine info behind.
         'days': {
-          for (final e in t.days.entries) e.key: e.value.toJson(),
+          for (final e in t.days.entries) e.key: e.value.forGym(gymId).toJson(),
         },
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),

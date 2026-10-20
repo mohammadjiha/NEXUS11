@@ -7,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
+import '../widgets/machine_info_sheet.dart';
 
 class RoutineOverviewScreen extends ConsumerWidget {
   final RoutineModel routine;
@@ -89,6 +90,14 @@ class RoutineOverviewScreen extends ConsumerWidget {
                             color: const Color(0xFF8E8E93),
                           ),
                         ),
+                        if (visibleMachineInfo(ref, exercise)
+                            case final info?) ...[
+                          SizedBox(height: 0.8.h),
+                          MachineInfoChip(
+                            info: info,
+                            exerciseName: exercise.shownName,
+                          ),
+                        ],
                       ],
                     ),
                   ),

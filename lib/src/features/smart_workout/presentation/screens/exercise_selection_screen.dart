@@ -169,9 +169,11 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(4.w),
                             onTap: () {
-                              final newRoutineEx = originalExercise.copyWith(
-                                name: alt.name,
-                              );
+                              // Another exercise is another machine: the
+                              // coach's machine info stays with the old one.
+                              final newRoutineEx = originalExercise
+                                  .withoutMachineInfo()
+                                  .copyWith(name: alt.name);
                               final newExercises = [...routine.exercises];
                               newExercises[exerciseIndex] = newRoutineEx;
 
