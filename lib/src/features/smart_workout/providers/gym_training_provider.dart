@@ -2,16 +2,21 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../machines/models/default_machine_types.dart';
+import '../../machines/models/machine_models.dart';
 import 'exercise_prefs_provider.dart' show exerciseSlug;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The gym's own training facts, set by its owner or a coach.
 //
-// gyms/{gymId}/training/equipment: { absent: [lower-case equipment…],
-//   updatedAt, updatedBy }
+// gyms/{gymId}/training/equipment: { absent: [ids…], custom: [{id, name,
+//   exercises: [names]}], updatedAt, updatedBy }
 //   «أجهزة النادي» — what the gym does NOT have. Nothing listed = everything
 //   is there, so a gym that never opens the screen loses nothing. The plan
 //   leaves out what needs a missing piece (TrainingProfile.gymAbsent).
+//   An id is a library equipment word ('barbell'), a machine of the NEXUS
+//   Scan library ('m:leg_press'), or a piece a coach added ('c:…', done for
+//   the exercises they picked).
 //
 // gyms/{gymId}/exercise_alternatives/{slug}: { name, alternatives: [names],
 //   updatedAt, updatedBy }
@@ -43,6 +48,85 @@ const List<(String, String, String)> kGymEquipment = [
   ('box', 'Plyo box', 'صندوق قفز'),
 ];
 
+/// The machines a gym can say it lacks one by one: the NEXUS Scan library's,
+/// leaving out the ones the list above already covers (cable, Smith, racks,
+/// benches, bars). Ids are 'm:' + the machine type's id.
+List<MachineType> get kGymMachineEquipment => [
+  for (final t in kDefaultMachineTypes)
+    if ((t.equipment == 'machine' ||
+            t.equipment == 'cardio' ||
+            t.id == 'cable_crossover') &&
+        t.id != 'smith_machine')
+      t,
+];
+
+const kMachineEquipmentPrefix = 'm:';
+const kCustomEquipmentPrefix = 'c:';
+
+/// What [absent] says about the exercise [name] done with [equipment] (the
+/// library's word): false when a specific machine it needs is missing.
+/// The general words ('barbell', 'smith machine', 'bench') are the engine's.
+bool gymHasMachineFor(String name, String equipment, Set<String> absent) {
+  if (!absent.any((a) => a.startsWith(kMachineEquipmentPrefix))) return true;
+  final n = name.toLowerCase();
+  final eq = equipment.trim().toLowerCase();
+  for (final t in kGymMachineEquipment) {
+    if (!absent.contains('$kMachineEquipmentPrefix${t.id}')) continue;
+    // Cardio machines: any exercise named for them. The rest: only the
+    // machine (or cable) version — a barbell hip thrust needs no machine.
+    final kind = t.equipment == 'cardio' ? null : t.equipment;
+    if (kind != null && eq != kind) continue;
+    // The bare equipment word ('cable') would take every cable exercise.
+    final hints = t.hints.where((h) => h.toLowerCase() != kind);
+    if (hints.any((h) => n.contains(h.toLowerCase()))) return false;
+  }
+  return true;
+}
+
+/// A piece of equipment a coach added: its name, and the library exercises
+/// done on it.
+class GymCustomEquipment {
+  const GymCustomEquipment({
+    required this.id,
+    required this.name,
+    this.exercises = const [],
+  });
+
+  /// 'c:' + a slug.
+  final String id;
+  final String name;
+  final List<String> exercises;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'exercises': exercises,
+  };
+
+  static GymCustomEquipment? fromJson(Object? m) {
+    if (m is! Map) return null;
+    final id = m['id'];
+    final name = m['name'];
+    if (id is! String || name is! String || id.isEmpty || name.isEmpty) {
+      return null;
+    }
+    final ex = m['exercises'];
+    return GymCustomEquipment(
+      id: id,
+      name: name,
+      exercises: ex is List
+          ? [
+              for (final x in ex)
+                if (x is String && x.isNotEmpty) x,
+            ]
+          : const [],
+    );
+  }
+}
+
+/// Most pieces a gym adds itself.
+const int kMaxCustomEquipment = 40;
+
 /// Most alternatives one exercise keeps.
 const int kMaxGymAlternatives = 8;
 
@@ -64,34 +148,74 @@ final _myGymIdProvider = Provider<String?>((ref) {
   return id == null || id.isEmpty ? null : id;
 });
 
-/// What the signed-in user's gym said it doesn't have (lower case).
-final gymAbsentEquipmentProvider = StreamProvider<Set<String>>((ref) {
-  final gymId = ref.watch(_myGymIdProvider);
-  if (gymId == null) return Stream.value(const <String>{});
-  return _equipmentDoc(gymId).snapshots().map((d) {
-    final list = d.data()?['absent'];
-    return list is List
-        ? {for (final x in list) if (x is String) x.toLowerCase()}
-        : const <String>{};
-  }).handleError((Object _) {});
+/// The gym's equipment doc: what it lacks (ids) and what it added.
+final gymEquipmentProvider =
+    StreamProvider<({Set<String> absent, List<GymCustomEquipment> custom})>((
+      ref,
+    ) {
+      final gymId = ref.watch(_myGymIdProvider);
+      if (gymId == null) {
+        return Stream.value((absent: const <String>{}, custom: const []));
+      }
+      return _equipmentDoc(gymId)
+          .snapshots()
+          .map((d) {
+            final list = d.data()?['absent'];
+            final custom = d.data()?['custom'];
+            return (
+              absent: list is List
+                  ? {
+                      for (final x in list)
+                        if (x is String) x.toLowerCase(),
+                    }
+                  : const <String>{},
+              custom: custom is List
+                  ? [for (final c in custom) ?GymCustomEquipment.fromJson(c)]
+                  : const <GymCustomEquipment>[],
+            );
+          })
+          .handleError((Object _) {});
+    });
+
+/// What the signed-in user's gym said it doesn't have (lower case), as the
+/// plan reads it: the ids, plus 'x:' + each exercise of a piece the gym
+/// added and turned off.
+final gymAbsentEquipmentProvider = Provider<AsyncValue<Set<String>>>((ref) {
+  return ref
+      .watch(gymEquipmentProvider)
+      .whenData(
+        (e) => {
+          ...e.absent,
+          for (final c in e.custom)
+            if (e.absent.contains(c.id))
+              for (final x in c.exercises) 'x:${x.toLowerCase()}',
+        },
+      );
 });
 
 /// The gym's alternatives, by lower-case exercise name.
-final gymAlternativesProvider =
-    StreamProvider<Map<String, List<String>>>((ref) {
+final gymAlternativesProvider = StreamProvider<Map<String, List<String>>>((
+  ref,
+) {
   final gymId = ref.watch(_myGymIdProvider);
   if (gymId == null) return Stream.value(const <String, List<String>>{});
-  return _altCol(gymId).snapshots().map((snap) {
-    final out = <String, List<String>>{};
-    for (final d in snap.docs) {
-      final name = d.data()['name'];
-      final alts = d.data()['alternatives'];
-      if (name is! String || alts is! List) continue;
-      final list = [for (final a in alts) if (a is String && a.isNotEmpty) a];
-      if (list.isNotEmpty) out[name.toLowerCase()] = list;
-    }
-    return out;
-  }).handleError((Object _) {});
+  return _altCol(gymId)
+      .snapshots()
+      .map((snap) {
+        final out = <String, List<String>>{};
+        for (final d in snap.docs) {
+          final name = d.data()['name'];
+          final alts = d.data()['alternatives'];
+          if (name is! String || alts is! List) continue;
+          final list = [
+            for (final a in alts)
+              if (a is String && a.isNotEmpty) a,
+          ];
+          if (list.isNotEmpty) out[name.toLowerCase()] = list;
+        }
+        return out;
+      })
+      .handleError((Object _) {});
 });
 
 class GymTrainingRepository {
@@ -102,7 +226,18 @@ class GymTrainingRepository {
         'absent': absent.toList()..sort(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
-      });
+      }, SetOptions(merge: true));
+
+  /// The pieces the gym added (all of them, replacing the list).
+  Future<void> setCustom(
+    String gymId,
+    String uid,
+    List<GymCustomEquipment> custom,
+  ) => _equipmentDoc(gymId).set({
+    'custom': [for (final c in custom.take(kMaxCustomEquipment)) c.toJson()],
+    'updatedAt': FieldValue.serverTimestamp(),
+    'updatedBy': uid,
+  }, SetOptions(merge: true));
 
   /// [alternatives] empty removes the link.
   Future<void> setAlternatives(
@@ -122,5 +257,6 @@ class GymTrainingRepository {
   }
 }
 
-final gymTrainingRepositoryProvider =
-    Provider<GymTrainingRepository>((_) => const GymTrainingRepository());
+final gymTrainingRepositoryProvider = Provider<GymTrainingRepository>(
+  (_) => const GymTrainingRepository(),
+);

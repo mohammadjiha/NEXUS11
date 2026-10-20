@@ -24,8 +24,9 @@ class GymTrainingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final gymId = me?.gymId ?? '';
-    final absent = ref.watch(gymAbsentEquipmentProvider).asData?.value ??
-        const <String>{};
+    final equipment = ref.watch(gymEquipmentProvider).asData?.value;
+    final absent = equipment?.absent ?? const <String>{};
+    final custom = equipment?.custom ?? const <GymCustomEquipment>[];
     final alts = ref.watch(gymAlternativesProvider).asData?.value ??
         const <String, List<String>>{};
     final groups = ref.watch(allExercisesProvider).asData?.value;
@@ -53,6 +54,125 @@ class GymTrainingScreen extends ConsumerWidget {
         }
       }
     }
+
+    /// «ضيف جهاز»: a name and the exercises done on it; or, for [old], its
+    /// edit (an empty name removes it).
+    Future<void> addOrEdit([GymCustomEquipment? old]) async {
+      if (gymId.isEmpty || me == null || all.isEmpty) return;
+      final res = await showDialog<String>(
+        context: context,
+        builder: (ctx) {
+          final c = TextEditingController(text: old?.name ?? '');
+          return AlertDialog(
+            title: Text(old == null
+                ? L.t('Add equipment', 'ضيف جهاز')
+                : L.t('Rename', 'غيّر الاسم')),
+            content: TextField(
+              controller: c,
+              autofocus: true,
+              maxLength: 60,
+              decoration: InputDecoration(
+                hintText: L.t('e.g. Glute kickback machine',
+                    'مثلاً: جهاز كيك باك للمؤخرة'),
+              ),
+            ),
+            actions: [
+              if (old != null)
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, ''),
+                  child: Text(L.t('Remove', 'احذف'),
+                      style: const TextStyle(color: Ax.danger)),
+                ),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(L.t('Cancel', 'إلغاء'))),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, c.text.trim()),
+                  child: Text(L.t('Next', 'التالي'))),
+            ],
+          );
+        },
+      );
+      if (res == null || !context.mounted) return;
+      List<GymCustomEquipment> next;
+      if (res.isEmpty) {
+        if (old == null) return;
+        next = [for (final x in custom) if (x.id != old.id) x];
+      } else {
+        final chosen = await pickLibraryExercises(
+          context,
+          all,
+          title: L.t('Exercises done on $res', 'التمارين اللي بتنعمل على $res'),
+          selected: old?.exercises ?? const [],
+          max: 30,
+        );
+        if (chosen == null || !context.mounted) return;
+        final item = GymCustomEquipment(
+          id: old?.id ??
+              '$kCustomEquipmentPrefix${DateTime.now().millisecondsSinceEpoch}',
+          name: res,
+          exercises: chosen,
+        );
+        next = [
+          for (final x in custom) x.id == item.id ? item : x,
+          if (old == null) item,
+        ];
+        if (next.length > kMaxCustomEquipment) {
+          AppSnackbar.warning(
+              context,
+              L.t('Up to $kMaxCustomEquipment added pieces',
+                  'الحد $kMaxCustomEquipment جهاز مضاف'));
+          return;
+        }
+      }
+      try {
+        await repo.setCustom(gymId, me.uid, next);
+        // A removed piece leaves nothing turned off behind it.
+        if (res.isEmpty && old != null && absent.contains(old.id)) {
+          await repo.setAbsent(gymId, me.uid, {...absent}..remove(old.id));
+        }
+      } catch (_) {
+        if (context.mounted) {
+          AppSnackbar.error(
+              context, L.t("Couldn't save — try again", 'ما انحفظ — جرّب كمان مرة'));
+        }
+      }
+    }
+
+    Widget toggleRow(String id, String title, {String? subtitle, VoidCallback? onEdit}) =>
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          activeThumbColor: Ax.orange,
+          title: Text(title,
+              style: TextStyle(
+                  fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+          subtitle: subtitle == null && onEdit == null
+              ? null
+              : InkWell(
+                  onTap: onEdit,
+                  child: Text(
+                    [
+                      ?subtitle,
+                      if (onEdit != null) L.t('Edit', 'تعديل'),
+                    ].join(' · '),
+                    style: TextStyle(
+                        fontSize: 12.sp,
+                        color: onEdit != null ? Ax.orangeText : Ax.muted),
+                  ),
+                ),
+          value: !absent.contains(id),
+          onChanged: (v) => toggle(id, v),
+        );
+
+    Widget subhead(String t) => Padding(
+          padding: EdgeInsets.only(top: 1.6.h, bottom: 0.4.h),
+          child: Text(t,
+              style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.inkSoft)),
+        );
 
     Future<void> edit(String? name) async {
       if (gymId.isEmpty || me == null || all.isEmpty) return;
@@ -124,20 +244,38 @@ class GymTrainingScreen extends ConsumerWidget {
                     'طفّي اللي مش موجود بالنادي: خطط التطبيق هون ما بتحط تمارين بتحتاجه.',
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final (id, en, ar) in kGymEquipment)
-                        SwitchListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          activeThumbColor: Ax.orange,
-                          title: Text(L.t(en, ar),
-                              style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: Ax.ink)),
-                          value: !absent.contains(id),
-                          onChanged: (v) => toggle(id, v),
+                        toggleRow(id, L.t(en, ar)),
+                      subhead(L.t('Machines', 'الأجهزة بالتفصيل')),
+                      for (final t in kGymMachineEquipment)
+                        toggleRow('$kMachineEquipmentPrefix${t.id}',
+                            L.t(t.en, t.ar)),
+                      subhead(L.t('Added by the gym', 'أجهزة ضافها النادي')),
+                      for (final c in custom)
+                        toggleRow(
+                          c.id,
+                          c.name,
+                          subtitle: L.t('${c.exercises.length} exercises',
+                              '${c.exercises.length} تمرين'),
+                          onEdit: () => addOrEdit(c),
                         ),
+                      SizedBox(height: 0.6.h),
+                      OutlinedButton.icon(
+                        onPressed: all.isEmpty ? null : () => addOrEdit(),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(
+                          L.t('Add equipment', 'ضيف جهاز'),
+                          style: TextStyle(
+                              fontSize: 14.sp, fontWeight: FontWeight.w800),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Ax.orangeText,
+                          padding: EdgeInsets.symmetric(vertical: 1.4.h),
+                          side: const BorderSide(color: Ax.line),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -423,7 +561,7 @@ class GymTrainingTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final absent = ref.watch(gymAbsentEquipmentProvider).asData?.value ??
+    final absent = ref.watch(gymEquipmentProvider).asData?.value.absent ??
         const <String>{};
     final links = ref.watch(gymAlternativesProvider).asData?.value.length ?? 0;
     return InkWell(

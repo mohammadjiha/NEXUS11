@@ -622,9 +622,12 @@ service cloud.firestore {
         allow read: if signedIn() && gymId == currentUserGymId();
         allow create, update: if canManageGym() && gymId == currentUserGymId() &&
           docId == 'equipment' &&
-          request.resource.data.keys().hasOnly(['absent', 'updatedAt', 'updatedBy']) &&
-          request.resource.data.absent is list &&
-          request.resource.data.absent.size() <= 40 &&
+          request.resource.data.keys().hasOnly(['absent', 'custom', 'updatedAt', 'updatedBy']) &&
+          request.resource.data.get('absent', []) is list &&
+          request.resource.data.get('absent', []).size() <= 120 &&
+          // Pieces a coach added: {id, name, exercises}.
+          request.resource.data.get('custom', []) is list &&
+          request.resource.data.get('custom', []).size() <= 40 &&
           request.resource.data.updatedBy == request.auth.uid;
         // NEXUS Scan: the coaches the owner allows to manage machines. Only
         // the owner / admins decide — a coach can't add themselves.

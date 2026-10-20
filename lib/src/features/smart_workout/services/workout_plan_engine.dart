@@ -7,6 +7,7 @@ import '../../gym/models/exercise_model.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../models/exercise_meta.dart';
 import '../models/routine_model.dart';
+import '../providers/gym_training_provider.dart' show gymHasMachineFor;
 import '../providers/split_setup_provider.dart';
 import 'training_conditions.dart';
 
@@ -299,6 +300,10 @@ class TrainingProfile {
     if (gymAbsent.isEmpty) return true;
     final eq = e.equipmentRequired.trim().toLowerCase();
     if (gymAbsent.contains(eq)) return false;
+    // A machine it needs (leg press, lat pulldown…), or a piece the gym
+    // added and turned off, listing this exercise.
+    if (gymAbsent.contains('x:${e.name.toLowerCase()}')) return false;
+    if (!gymHasMachineFor(e.name, eq, gymAbsent)) return false;
     if (gymAbsent.contains('smith machine') &&
         e.name.toLowerCase().contains('smith')) {
       return false;
