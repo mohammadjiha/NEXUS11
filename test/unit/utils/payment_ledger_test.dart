@@ -30,7 +30,7 @@ Future<void> _seed(
     'discountAmount': discount,
     'amountPaid': paid,
     'amountRemaining': amountDue(total: total, discount: discount, paid: paid),
-    'subscriptionStart': Timestamp.fromDate(start ?? DateTime(2026, 9, 1)),
+    'subscriptionStart': Timestamp.fromDate(start ?? DateTime(2026, 9)),
   });
   await db.collection('gyms').doc(_gym).collection('members').doc(_uid).set({
     'uid': _uid,
@@ -57,11 +57,11 @@ void main() {
   group('renewal', () {
     test('carries what the old period still owes into the new one', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 20); // owes 30
+      await _seed(db); // owes 30
       await CoachRepository(firestore: db, auth: MockFirebaseAuth())
           .renewSubscription(
         uid: _uid,
-        startDate: DateTime(2026, 10, 1),
+        startDate: DateTime(2026, 10),
         endDate: DateTime(2026, 10, 31),
         totalAmount: 40,
         amountPaid: 40,
@@ -85,11 +85,11 @@ void main() {
   group('coach editSubscription', () {
     test('paid corrected down → a negative adjustment row', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 30);
+      await _seed(db, paid: 30);
       await CoachRepository(firestore: db, auth: MockFirebaseAuth())
           .editSubscription(
         uid: _uid,
-        startDate: DateTime(2026, 9, 1),
+        startDate: DateTime(2026, 9),
         endDate: DateTime(2026, 9, 30),
         totalAmount: 50,
         amountPaid: 10,
@@ -108,7 +108,7 @@ void main() {
 
     test('dates/plan only → no row, no lastPaymentId', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 30);
+      await _seed(db, paid: 30);
       await CoachRepository(firestore: db, auth: MockFirebaseAuth())
           .editSubscription(
         uid: _uid,
@@ -126,11 +126,11 @@ void main() {
 
     test('keeps the discount off what is owed', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 0, discount: 10);
+      await _seed(db, paid: 0, discount: 10);
       await CoachRepository(firestore: db, auth: MockFirebaseAuth())
           .editSubscription(
         uid: _uid,
-        startDate: DateTime(2026, 9, 1),
+        startDate: DateTime(2026, 9),
         endDate: DateTime(2026, 9, 30),
         totalAmount: 50,
         amountPaid: 15,
@@ -146,7 +146,7 @@ void main() {
     test('addPaymentRecord counts from the stored amounts, with discount',
         () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 20, discount: 10);
+      await _seed(db, discount: 10);
       await AdminRepository(firestore: db).addPaymentRecord(
         playerUid: _uid,
         gymId: _gym,
@@ -155,8 +155,6 @@ void main() {
         planName: 'شهري',
         paymentMethod: 'Cash',
         registeredByUid: 'owner',
-        // A stale copy from when the sheet opened — must not be used.
-        currentAmountPaid: 0,
         totalAmount: 999,
       );
       final u = await _user(db);
@@ -172,11 +170,11 @@ void main() {
     test('updatePlayerSubscription writes the gymId from the account',
         () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 20);
+      await _seed(db);
       await AdminRepository(firestore: db).updatePlayerSubscription(
         playerUid: _uid,
         plan: 'شهري',
-        startDate: DateTime(2026, 9, 1),
+        startDate: DateTime(2026, 9),
         endDate: DateTime(2026, 9, 30),
         totalAmount: 50,
         amountPaid: 50,
@@ -193,7 +191,7 @@ void main() {
     test('this period: taken off amountPaid, back onto what is owed',
         () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 30);
+      await _seed(db, paid: 30);
       final users = db.collection('users').doc(_uid).collection('payments');
       await users.doc('a').set({
         'amount': 10,
@@ -211,15 +209,15 @@ void main() {
 
     test('an earlier period: today\'s amounts stay as they are', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 50);
+      await _seed(db, paid: 50);
       final users = db.collection('users').doc(_uid).collection('payments');
       await users.doc('old').set({
         'amount': 40,
-        'startDate': Timestamp.fromDate(DateTime(2026, 8, 1)),
+        'startDate': Timestamp.fromDate(DateTime(2026, 8)),
       });
       await users.doc('now').set({
         'amount': 50,
-        'startDate': Timestamp.fromDate(DateTime(2026, 9, 1)),
+        'startDate': Timestamp.fromDate(DateTime(2026, 9)),
       });
       await deletePaymentAndRebalance(db, _uid, 'old');
       final u = await _user(db);
@@ -229,7 +227,7 @@ void main() {
 
     test('never takes amountPaid below zero', () async {
       final db = FakeFirebaseFirestore();
-      await _seed(db, total: 50, paid: 5);
+      await _seed(db, paid: 5);
       final users = db.collection('users').doc(_uid).collection('payments');
       await users.doc('a').set({'amount': 30});
       await users.doc('b').set({'amount': 5});
