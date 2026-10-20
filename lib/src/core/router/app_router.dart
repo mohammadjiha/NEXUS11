@@ -67,6 +67,11 @@ import '../../features/progress_report/progress_report_screen.dart';
 import '../../features/spotter/spot_chat_screen.dart';
 import '../../features/spotter/spotter_widgets.dart';
 import '../../features/super_admin/presentation/shell/super_admin_shell.dart';
+import '../../features/trial/data/trial_service.dart';
+import '../../features/trial/domain/trial_info.dart';
+import '../../features/trial/presentation/trial_expired_screen.dart';
+import '../../features/trial/presentation/trial_request_screen.dart';
+import '../../features/trial/presentation/trial_status_screen.dart';
 
 /// يستمع لتغييرات حالة المصادقة ويُخطر GoRouter بإعادة التقييم
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -263,6 +268,28 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 changed = true;
               }
 
+              // ── Trial account («طلب تجربة NEXUS») ─────────────────────────
+              // Ended by the daily job (trial.status expired) or simply past
+              // its end. Its subscriptionEnd is the trial's end too, so the
+              // rules stop it server-side either way; this only picks the
+              // screen that explains it.
+              final trial = data?['accountType'] == 'trial'
+                  ? TrialInfo.fromMap(data?['trial'])
+                  : null;
+              final newTrialEnded =
+                  trial != null && trial.endedAt(DateTime.now());
+              if (trial != _trialAccount || newTrialEnded != _trialEnded) {
+                _trialAccount = trial;
+                _trialEnded = newTrialEnded;
+                changed = true;
+              }
+              // Approved, clock not started: this sign-in starts it (once per
+              // session; the server keeps the dates and ignores a repeat).
+              if (trial != null && trial.awaitingStart && !_trialStartAsked) {
+                _trialStartAsked = true;
+                unawaited(TrialService.startMyTrial());
+              }
+
               // ── Suspend / Freeze / Expiry — only apply to player role ─────
               final isPlayerRole = newRole?.toLowerCase() == 'player';
 
@@ -334,6 +361,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _deviceLockOn = false;
         _boundDeviceId = '';
         _deviceCheckInDone = false;
+        _trialAccount = null;
+        _trialEnded = false;
+        _trialStartAsked = false;
         _userDocExists = false;
         _currentGymId = null;
         _lockTimer?.cancel();
@@ -375,6 +405,29 @@ class _AuthChangeNotifier extends ChangeNotifier {
   late final StreamSubscription<User?> _sub;
   StreamSubscription<DocumentSnapshot>? _roleSub;
   StreamSubscription<DocumentSnapshot>? _configSub;
+
+  // ── Trial account ────────────────────────────────────────────────────────
+  TrialInfo? _trialAccount;
+  bool _trialEnded = false;
+  bool _trialStartAsked = false;
+
+  /// An account made from a trial request, still on its trial.
+  bool get isTrialAccount => _trialAccount != null;
+
+  /// That trial is over — its own screen, not /subscription_expired.
+  bool get trialEnded => _trialEnded;
+
+  /// Signed in by an SMS code, with no account behind it: someone who asked
+  /// for a trial and is waiting (or who has not sent the form yet). Email
+  /// sign-ups have an email; kitchens and members have a user document.
+  bool get needsTrialStatus {
+    final u = FirebaseAuth.instance.currentUser;
+    return u != null &&
+        _userDocLoaded &&
+        !_userDocExists &&
+        (u.phoneNumber ?? '').isNotEmpty &&
+        (u.email ?? '').isEmpty;
+  }
 
   // ── One-device lock ──────────────────────────────────────────────────────
   bool _deviceLockOn = false;
@@ -645,6 +698,8 @@ const _protectedPaths = {
   '/gym_inactive',
   '/change_password',
   '/device_locked',
+  '/trial_status',
+  '/trial_expired',
 };
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
@@ -998,6 +1053,13 @@ final appRouter = GoRouter(
     if (loc == '/signup') {
       return null;
     }
+    // And the trial request, for the same reason as /vendor_login: the SMS
+    // code signs the person in before their request exists, and with no
+    // account behind them the gates below would send them to the waiting
+    // screen mid-form. The screen go()'s to /trial_status itself once sent.
+    if (loc == '/trial_request') {
+      return null;
+    }
 
     // NOTE on 0/0a/0b/0b2 below: these are UX-only — they make the blocked
     // state feel instant and give the player a dedicated screen instead of a
@@ -1055,12 +1117,20 @@ final appRouter = GoRouter(
       blocked = '/change_password';
     } else if (isAuthenticated && _authNotifier.needsPhone2FA) {
       blocked = '/phone_2fa';
+    } else if (isAuthenticated && _authNotifier.needsTrialStatus) {
+      // A requester: they reach their own request and nothing else, until
+      // a super admin's approval creates their account.
+      blocked = '/trial_status';
     } else if (isAuthenticated && _authNotifier.gymInactive) {
       blocked = '/gym_inactive';
     } else if (isAuthenticated && _authNotifier.userSuspended) {
       blocked = '/account_suspended';
     } else if (isAuthenticated && _authNotifier.userFrozen) {
       blocked = '/account_frozen';
+    } else if (isAuthenticated &&
+        _authNotifier.isTrialAccount &&
+        (_authNotifier.trialEnded || _authNotifier.subscriptionExpired)) {
+      blocked = '/trial_expired';
     } else if (isAuthenticated && _authNotifier.subscriptionExpired) {
       blocked = '/subscription_expired';
     } else if (isAuthenticated &&
@@ -1112,6 +1182,8 @@ final appRouter = GoRouter(
       '/account_frozen',
       '/subscription_expired',
       '/terms_consent',
+      '/trial_status',
+      '/trial_expired',
     };
     if (isAuthenticated && blockScreens.contains(loc)) {
       // Never guess while the answer is still loading: the flags above all
@@ -1265,6 +1337,21 @@ final appRouter = GoRouter(
       path: '/signup',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const SignupScreen()),
+    ),
+    GoRoute(
+      path: '/trial_request',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const TrialRequestScreen()),
+    ),
+    GoRoute(
+      path: '/trial_status',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const TrialStatusScreen()),
+    ),
+    GoRoute(
+      path: '/trial_expired',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const TrialExpiredScreen()),
     ),
     GoRoute(
       path: '/dashboard',

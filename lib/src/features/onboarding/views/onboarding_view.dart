@@ -403,29 +403,28 @@ class _WelcomeActions extends StatelessWidget {
             ),
           ),
         ),
+        SizedBox(height: 1.4.h),
+        // «طلب تجربة NEXUS» — for someone with no club. Nothing opens by
+        // asking: the request waits for the NEXUS super admin.
+        SizedBox(
+          width: double.infinity,
+          height: 6.2.h,
+          child: OutlinedButton(
+            onPressed: () => context.push('/trial_request'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.6)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            child: Text(
+              L.t('Request a NEXUS trial', 'طلب تجربة NEXUS'),
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
         SizedBox(height: 2.h),
-        // TextButton(
-        //   onPressed: () => context.push('/login'),
-        //   style: TextButton.styleFrom(foregroundColor: Colors.white70),
-        //   child: Text.rich(
-        //     TextSpan(
-        //       children: [
-        //         TextSpan(text: 'onboarding_have_account'.tr(context)),
-        //         const TextSpan(text: '  '),
-        //         TextSpan(
-        //           text: 'onboarding_sign_in'.tr(context),
-        //           style: const TextStyle(
-        //             color: kBrandOrange,
-        //             fontWeight: FontWeight.w800,
-        //             decoration: TextDecoration.underline,
-        //             decorationColor: kBrandOrange,
-        //           ),
-        //         ),
-        //       ],
-        //     ),
-        //     style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
-        //   ),
-        // ),
       ],
     );
   }

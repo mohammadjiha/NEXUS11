@@ -24,7 +24,7 @@ const kDashboardTabs = <String, int>{
 
 /// Super-admin screens a link may open on top of the shell.
 const kSuperAdminScreens = {
-  'feedback', 'support', 'devices', 'pro', 'kitchens', 'library',
+  'feedback', 'support', 'devices', 'pro', 'kitchens', 'library', 'trials',
 };
 
 /// Screens a link may open with no arguments.

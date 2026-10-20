@@ -21,6 +21,7 @@ import '../../providers/body_metrics_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/inbody_ai_service.dart';
 import 'avatar_picker_screen.dart';
+import '../../../trial/presentation/trial_profile_card.dart';
 import '../../../spotter/spot_chat_screen.dart' show SpotRecordCard;
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart'
     show PlanQuestionnaireProfileSection;
@@ -653,6 +654,9 @@ class ProfileScreen extends ConsumerWidget {
     final metrics = ref.watch(profileMetricsUiProvider);
     return Column(
       children: [
+        // «تجربة NEXUS»: the trial's end date and features (trial accounts
+        // only — nothing for anyone else).
+        TrialProfileCard(margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md)),
         // «ملفي التدريبي» — always here: its state («بيانات الخطة ناقصة»
         // when something is missing), last update, and «تعديل البيانات».
         PlanQuestionnaireProfileSection(

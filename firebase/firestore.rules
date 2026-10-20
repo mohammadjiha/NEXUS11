@@ -448,6 +448,24 @@ service cloud.firestore {
         request.resource.data.status == 'pending';
     }
 
+    // «طلب تجربة NEXUS». Written ONLY by the Cloud Functions —
+    // submitTrialRequest (from a phone-verified session), answerTrialRequest,
+    // reviewTrialRequest (super admin), startMyTrial, trialMaintenance — so a
+    // requester can never create a request with a made-up number, approve
+    // their own, or move it to another status. They read their own request
+    // (its status, the question asked, the reason); only the super admin
+    // reads anyone else's. trialPhones is the per-number request counter.
+    match /trialRequests/{requestId} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /trialPhones/{phoneKey} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
     match /diet_templates/{templateId} {
       allow read: if true;
       allow write: if signedIn();
@@ -2513,7 +2531,10 @@ service cloud.firestore {
                          // A buddy pair is the two players' only; its gymId
                          // must never open it to the rest of the gym.
                          'buddies',
-                         'moderation']) &&
+                         'moderation',
+                         // Trial requests carry no gymId and are decided
+                         // only by the super admin's functions.
+                         'trialRequests', 'trialPhones']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2536,7 +2557,10 @@ service cloud.firestore {
                          // A buddy pair is the two players' only; its gymId
                          // must never open it to the rest of the gym.
                          'buddies',
-                         'moderation']) &&
+                         'moderation',
+                         // Trial requests carry no gymId and are decided
+                         // only by the super admin's functions.
+                         'trialRequests', 'trialPhones']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2563,7 +2587,10 @@ service cloud.firestore {
                          // A buddy pair is the two players' only; its gymId
                          // must never open it to the rest of the gym.
                          'buddies',
-                         'moderation']) &&
+                         'moderation',
+                         // Trial requests carry no gymId and are decided
+                         // only by the super admin's functions.
+                         'trialRequests', 'trialPhones']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2579,7 +2606,10 @@ service cloud.firestore {
                          // A buddy pair is the two players' only; its gymId
                          // must never open it to the rest of the gym.
                          'buddies',
-                         'moderation']) &&
+                         'moderation',
+                         // Trial requests carry no gymId and are decided
+                         // only by the super admin's functions.
+                         'trialRequests', 'trialPhones']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

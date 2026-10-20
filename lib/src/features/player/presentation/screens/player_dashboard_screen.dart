@@ -19,6 +19,8 @@ import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
+import '../../../trial/domain/trial_info.dart';
+import '../../../trial/presentation/trial_gate.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
@@ -388,10 +390,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       // rebuilt the Scaffold, the Stack, the FadeIndexedStack, all five tab
       // slots and the bottom navigation bar, to redraw a number in one card.
       0 => _buildDashboardView(context: context, ref: ref),
-      1 => const AiCoachFlowCoordinator(),
+      // A trial account sees only what its trial includes (TrialGate is a
+      // pass-through for every other account).
+      1 => const TrialGate(
+          feature: TrialFeature.trainingPlan,
+          child: AiCoachFlowCoordinator(),
+        ),
       2 => const HubScreen(),
-      3 => const NutritionFlowCoordinator(),
-      4 => const CommunityScreen(),
+      3 => const TrialGate(
+          feature: TrialFeature.nutrition,
+          child: NutritionFlowCoordinator(),
+        ),
+      4 => const TrialGate(feature: null, child: CommunityScreen()),
       _ => Center(child: Text('tab_not_found'.tr(context))),
     };
   }

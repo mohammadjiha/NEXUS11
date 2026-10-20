@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 
 import '../../../core/utils/subscription_dates.dart' as subscription_dates;
+import '../../trial/domain/trial_info.dart';
 
 // Normalizes any phone number to E.164 Jordan format (+962XXXXXXXXX) before
 // it's ever persisted. Without this, numbers get stored in whatever raw
@@ -188,6 +189,18 @@ class UserModel {
   /// plan engine uses (exerciseMeta). Read-only here, not in toMap.
   final bool exerciseReviewer;
 
+  /// 'trial' for an account made from «طلب تجربة NEXUS», 'member' once a
+  /// club linked it; null for every other account. Server-written only
+  /// (reviewTrialRequest / onTrialAccountJoinedGym) — not in toMap.
+  final String? accountType;
+
+  /// The trial's status, length, features and dates (see [TrialInfo]).
+  /// Server-written only — not in toMap.
+  final TrialInfo? trial;
+
+  /// An account still on its trial (not yet linked to a club).
+  bool get isTrialAccount => accountType == 'trial' && trial != null;
+
   /// Over once its end day is over (an end saved at midnight counts as the
   /// whole of that day) — the same rule the router and the rules use.
   bool get isSubscriptionExpired =>
@@ -273,6 +286,8 @@ class UserModel {
     this.healthLookWanted = false,
     this.healthInjuryAreas = const [],
     this.exerciseReviewer = false,
+    this.accountType,
+    this.trial,
   });
 
   Map<String, dynamic> toMap() => {
@@ -434,6 +449,8 @@ class UserModel {
         healthLookWanted: _healthLookWanted(map),
         healthInjuryAreas: _healthInjuryAreas(map),
         exerciseReviewer: map['exerciseReviewer'] == true,
+        accountType: map['accountType'] as String?,
+        trial: TrialInfo.fromMap(map['trial']),
       );
     } catch (e, stack) {
       // Log parse failures to Crashlytics / debug console — no local file I/O.
@@ -655,6 +672,8 @@ class UserModel {
       healthLookWanted: healthLookWanted,
       healthInjuryAreas: healthInjuryAreas,
       exerciseReviewer: exerciseReviewer,
+      accountType: accountType,
+      trial: trial,
     );
   }
 }
