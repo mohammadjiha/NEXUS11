@@ -33,7 +33,7 @@ String machineTypeName(MachineType? t) =>
 
 /// «أجهزة النادي» (NEXUS Scan) — the gym's actual machines: add one from the
 /// library, give it a name, place and exercises, set its status, print its
-/// QR sticker. For the owner and admins, and coaches the owner allowed.
+/// QR sticker. For the owner, admins and the gym's coaches.
 class GymMachinesScreen extends ConsumerWidget {
   const GymMachinesScreen({super.key});
 
@@ -49,10 +49,6 @@ class GymMachinesScreen extends ConsumerWidget {
         const <MachineReport>[];
     final gymName =
         '${ref.watch(gymInfoProvider(gymId)).asData?.value['name'] ?? ''}';
-    // Loaded for «مين بيدير الأجهزة».
-    if (canGrantMachines(me) && gymId.isNotEmpty) {
-      ref.watch(adminCoachesProvider(gymId));
-    }
 
     return Scaffold(
       backgroundColor: Ax.ground,
@@ -71,12 +67,6 @@ class GymMachinesScreen extends ConsumerWidget {
               icon: const Icon(Icons.print_rounded),
               onPressed: () =>
                   printMachineStickers(machines, gymName: gymName),
-            ),
-          if (canGrantMachines(me))
-            IconButton(
-              tooltip: L.t('Who manages machines', 'مين بيدير الأجهزة'),
-              icon: const Icon(Icons.admin_panel_settings_rounded),
-              onPressed: () => _pickManagers(context, ref, gymId),
             ),
         ],
       ),
@@ -102,8 +92,8 @@ class GymMachinesScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(8.w),
                 child: Text(
                   L.t(
-                    "The gym's owner decides who manages its machines.",
-                    'صاحب النادي هو اللي بيحدد مين بيدير الأجهزة.',
+                    "The gym's owner and coaches manage its machines.",
+                    'صاحب النادي والمدربين هم اللي بيديروا الأجهزة.',
                   ),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14.sp, color: Ax.muted),
@@ -140,96 +130,6 @@ class GymMachinesScreen extends ConsumerWidget {
               ],
             ),
     );
-  }
-
-  Future<void> _pickManagers(
-      BuildContext context, WidgetRef ref, String gymId) async {
-    final me = ref.read(currentUserModelProvider).asData?.value;
-    if (me == null || gymId.isEmpty) return;
-    final coaches =
-        ref.read(adminCoachesProvider(gymId)).asData?.value ?? const [];
-    final current = {...?ref.read(machineManagersProvider).asData?.value};
-    final picked = await showModalBottomSheet<Set<String>>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
-      ),
-      builder: (ctx) {
-        final sel = {...current};
-        return StatefulBuilder(
-          builder: (ctx, setS) => Padding(
-            padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 3.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  L.t('Coaches who manage machines', 'المدربين اللي بيديروا الأجهزة'),
-                  style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w900,
-                      color: Ax.ink),
-                ),
-                SizedBox(height: 0.5.h),
-                Text(
-                  L.t('They can add machines, edit them and print QR codes.',
-                      'بيقدروا يضيفوا أجهزة ويعدّلوها ويطبعوا الـQR.'),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-                ),
-                SizedBox(height: 1.h),
-                if (coaches.isEmpty)
-                  Text(L.t('No coaches in this gym', 'ما في مدربين بالنادي'),
-                      style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final c in coaches)
-                        CheckboxListTile(
-                          activeColor: Ax.orange,
-                          contentPadding: EdgeInsets.zero,
-                          value: sel.contains(c.uid),
-                          title: Text(
-                            '${c.firstName ?? ''} ${c.lastName ?? ''}'.trim(),
-                            style: TextStyle(
-                                fontSize: 14.sp, fontWeight: FontWeight.w700),
-                          ),
-                          onChanged: (v) => setS(() =>
-                              (v ?? false) ? sel.add(c.uid) : sel.remove(c.uid)),
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Ax.orange),
-                  onPressed: () => Navigator.pop(ctx, sel),
-                  child: Text(L.t('Save', 'حفظ'),
-                      style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Ax.onOrange)),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (picked == null) return;
-    try {
-      await ref
-          .read(machinesRepositoryProvider)
-          .setManagers(gymId, me.uid, picked);
-      if (context.mounted) AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
-    } catch (_) {
-      if (context.mounted) {
-        AppSnackbar.error(context, L.t("Couldn't save", 'ما انحفظ'));
-      }
-    }
   }
 }
 

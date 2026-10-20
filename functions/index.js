@@ -9096,15 +9096,12 @@ exports.onMachineReport = functions.firestore
       await machineRef.update({ flagged: true });
     }
 
-    const [staff, managers, reporter] = await Promise.all([
-      db.collection("users").where("gymId", "==", gymId).where("role", "in", ["owner", "admin"]).get(),
-      db.collection("gyms").doc(gymId).collection("training").doc("machine_managers").get(),
+    // Everyone who manages the machines: the owner, admins and coaches.
+    const [staff, reporter] = await Promise.all([
+      db.collection("users").where("gymId", "==", gymId).where("role", "in", ["owner", "admin", "coach"]).get(),
       db.collection("users").doc(String(r.uid || "_")).get(),
     ]);
     const to = new Set(staff.docs.map((d) => d.id));
-    for (const u of ((managers.data() || {}).uids || [])) {
-      if (typeof u === "string") to.add(u);
-    }
     to.delete(r.uid);
     if (!to.size) return null;
     const m = machine.data();

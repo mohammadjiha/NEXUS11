@@ -393,6 +393,24 @@ void main() {
       expect(r2.map((e) => e.name), isNot(contains('Machine Chest Press')));
     });
 
+    test('a missing machine takes only the exercises done on it', () {
+      final p = const TrainingProfile()
+          .withGym({'m:leg_press', 'm:lat_pulldown', 'm:treadmill'});
+      expect(p.fitsPlace(ex('Leg Press', eq: 'Machine')), isFalse);
+      expect(p.fitsPlace(ex('Wide Grip Lat Pulldown', eq: 'Cable')), isTrue,
+          reason: 'the cable version needs no pulldown machine');
+      expect(p.fitsPlace(ex('Machine Lat Pulldown', eq: 'Machine')), isFalse);
+      expect(p.fitsPlace(ex('Treadmill Run', eq: 'Other')), isFalse);
+      expect(p.fitsPlace(ex('Leg Extension', eq: 'Machine')), isTrue);
+      expect(p.fitsPlace(all[2]), isTrue); // chest press machine is there
+    });
+
+    test('a piece the gym added and turned off takes its exercises', () {
+      final p = const TrainingProfile().withGym({'c:1', 'x:cable fly'});
+      expect(p.fitsPlace(all[3]), isFalse);
+      expect(p.fitsPlace(all[2]), isTrue);
+    });
+
     test('a swap never offers what the gym lacks', () {
       final p = const TrainingProfile().withGym({'cable'});
       final r = alternativesFor(all, bench, picks: ['Cable Fly'], fits: p.fitsPlace);
