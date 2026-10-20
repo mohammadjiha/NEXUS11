@@ -128,6 +128,17 @@ class FoodModel {
   /// player can log the dish by changing each ingredient's grams.
   final List<RecipeIngredient> recipe;
 
+  /// Main browse section (a key of `FoodCategories.all`, e.g. 'grains').
+  final String? category;
+
+  /// Finer shelf inside [category] ("Rice" / "رز").
+  final String? subcategory;
+  final String? subcategoryAr;
+
+  /// Many-per-food filters, each `<kind>:<value>` — meal:breakfast,
+  /// prep:fried, trait:high_protein, allergen:dairy, source:home...
+  final List<String> filterTags;
+
   const FoodModel({
     required this.id,
     required this.name,
@@ -145,6 +156,10 @@ class FoodModel {
     this.variantGroup,
     this.portions = const [],
     this.recipe = const [],
+    this.category,
+    this.subcategory,
+    this.subcategoryAr,
+    this.filterTags = const [],
   }) : isHighGymScore = gymScore >= 8.0;
 
   /// True when tapping the food should open the "which one / how much" sheet
@@ -175,6 +190,10 @@ class FoodModel {
       tags: tags,
       variantGroup: variantGroup,
       recipe: used,
+      category: category,
+      subcategory: subcategory,
+      subcategoryAr: subcategoryAr,
+      filterTags: filterTags,
     );
   }
 
@@ -218,6 +237,10 @@ class FoodModel {
     variantGroup: variantGroup,
     portions: portions,
     recipe: recipe,
+    category: category,
+    subcategory: subcategory,
+    subcategoryAr: subcategoryAr,
+    filterTags: filterTags,
   );
 
   factory FoodModel.fromMap(String id, Map<String, dynamic> map) {
@@ -243,6 +266,14 @@ class FoodModel {
       variantGroup: map['variantGroup'] as String?,
       portions: _list(map['portions'], FoodPortion.fromMap),
       recipe: _list(map['recipe'], RecipeIngredient.fromMap),
+      category: map['category'] as String?,
+      subcategory: map['subcategory'] as String?,
+      subcategoryAr: map['subcategoryAr'] as String?,
+      filterTags:
+          (map['filterTags'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 
@@ -287,5 +318,15 @@ class FoodModel {
     if (portions.isNotEmpty)
       'portions': portions.map((p) => p.toMap()).toList(),
     if (recipe.isNotEmpty) 'recipe': recipe.map((i) => i.toMap()).toList(),
+    if (category != null) 'category': category,
+    if (subcategory != null) 'subcategory': subcategory,
+    if (subcategoryAr != null) 'subcategoryAr': subcategoryAr,
+    if (filterTags.isNotEmpty) 'filterTags': filterTags,
   };
+
+  /// The shelf name in the given locale ('ar' or 'en'), or null.
+  String? localizedSubcategory(String locale) =>
+      locale == 'ar' && (subcategoryAr ?? '').isNotEmpty
+      ? subcategoryAr
+      : subcategory;
 }

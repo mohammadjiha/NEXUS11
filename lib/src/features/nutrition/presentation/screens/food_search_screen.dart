@@ -11,8 +11,10 @@ import '../../../library_submissions/presentation/suggest_food_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
 import '../../data/food_repository.dart';
+import '../../domain/food_categories.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
+import '../widgets/food_filter_bar.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -40,11 +42,12 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   List<FoodModel> _searchResults = [];
   bool _showFavoritesOnly = false;
   SortOption _sortOption = SortOption.none;
+  FoodFilter _filter = FoodFilter.none;
 
   List<FoodModel> get _sortedResults {
     if (_showFavoritesOnly) {
        final favs = ref.watch(favoriteFoodsProvider);
-       final list = List<FoodModel>.from(favs);
+       final list = _filter.apply(List<FoodModel>.from(favs));
        final query = _searchController.text.toLowerCase().trim();
        if (query.isNotEmpty) {
            list.removeWhere((f) => !f.name.toLowerCase().contains(query) && 
@@ -58,8 +61,9 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
        return list;
     }
 
-    if (_sortOption == SortOption.none) return _searchResults;
-    final list = List<FoodModel>.from(_searchResults);
+    final filtered = _filter.apply(_searchResults);
+    if (_sortOption == SortOption.none) return filtered;
+    final list = List<FoodModel>.from(filtered);
     if (_sortOption == SortOption.caloriesLowToHigh) {
       list.sort((a, b) => a.calories.compareTo(b.calories));
     } else {
@@ -123,7 +127,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       _errorMessage = null;
     });
     try {
-      final page = await ref.read(foodRepositoryProvider).topPicks();
+      final repo = ref.read(foodRepositoryProvider);
+      final page = _filter.isEmpty
+          ? await repo.topPicks()
+          : await repo.browse(_filter);
       if (!mounted || run != _searchRun) return;
       setState(() {
         _searchResults = page.foods;
@@ -181,9 +188,13 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
     try {
       final query = _searchController.text.trim();
       final page = query.isEmpty
-          ? await ref
-                .read(foodRepositoryProvider)
-                .topPicks(startAfter: lastDocument)
+          ? _filter.isEmpty
+                ? await ref
+                      .read(foodRepositoryProvider)
+                      .topPicks(startAfter: lastDocument)
+                : await ref
+                      .read(foodRepositoryProvider)
+                      .browse(_filter, startAfter: lastDocument)
           : await ref
                 .read(foodRepositoryProvider)
                 .search(query, startAfter: lastDocument);
@@ -283,6 +294,13 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           children: [
             _buildSearchBox(context),
             _buildFilters(context),
+            SizedBox(height: 1.2.h),
+            FoodFilterBar(
+              filter: _filter,
+              loaded: _searchResults,
+              onChanged: _setFilter,
+            ),
+            SizedBox(height: 0.6.h),
             Expanded(
               child: _isLoading
                   ? const Center(
@@ -310,6 +328,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                             child: Text(
                               _showFavoritesOnly
                                   ? 'favorites'.tr(context)
+                                  : _searchController.text.isEmpty &&
+                                        _filter.category != null
+                                  ? FoodCategories.byKey(_filter.category)!
+                                        .label
                                   : _searchController.text.isEmpty
                                   ? 'high_gym_score_top_picks'.tr(context)
                                   : 'search_results'.tr(context),
@@ -474,6 +496,20 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         ],
       ),
     );
+  }
+
+  /// A new category or include-filter changes what the server should send,
+  /// so the list reloads; a shelf or an allergen only narrows what's loaded.
+  void _setFilter(FoodFilter next) {
+    final reload =
+        next.category != _filter.category ||
+        (next.category == null &&
+            next.includeTags.firstOrNull != _filter.includeTags.firstOrNull) ||
+        (next.isEmpty != _filter.isEmpty);
+    setState(() => _filter = next);
+    if (reload && _searchController.text.trim().isEmpty && !_showFavoritesOnly) {
+      _loadTopPicks();
+    }
   }
 
   Future<void> _openSuggest() async {

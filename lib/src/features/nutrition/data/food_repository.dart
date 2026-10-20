@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/food_categories.dart';
 import '../domain/models/food_model.dart';
 
 final foodRepositoryProvider = Provider<FoodRepository>((ref) {
@@ -91,6 +92,41 @@ class FoodRepository {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// The foods behind a category or filter pick, with no search text. A
+  /// category is at most a couple of hundred foods, so it comes back whole
+  /// (no paging) and every other filter narrows it on the device. Without a
+  /// category the server narrows on the first include-tag instead; with only
+  /// allergen exclusions it falls back to the top picks.
+  Future<FoodPage> browse(
+    FoodFilter filter, {
+    DocumentSnapshot<Map<String, dynamic>>? startAfter,
+  }) async {
+    Query<Map<String, dynamic>>? q;
+    if (filter.category != null) {
+      q = _foods.where('category', isEqualTo: filter.category);
+    } else if (filter.includeTags.isNotEmpty) {
+      q = _foods.where('filterTags', arrayContains: filter.includeTags.first);
+    }
+    if (q == null) {
+      final page = await topPicks(startAfter: startAfter);
+      return FoodPage(
+        foods: filter.apply(page.foods),
+        lastDocument: page.lastDocument,
+        hasMore: page.hasMore,
+      );
+    }
+    final snap = await q.limit(400).get();
+    final foods = snap.docs
+        .map((d) => FoodModel.fromMap(d.id, d.data()))
+        .toList()
+      ..sort((a, b) => b.gymScore.compareTo(a.gymScore));
+    return FoodPage(
+      foods: filter.apply(foods),
+      lastDocument: null,
+      hasMore: false,
+    );
   }
 
   /// Returns true if [text] contains Arabic characters.
