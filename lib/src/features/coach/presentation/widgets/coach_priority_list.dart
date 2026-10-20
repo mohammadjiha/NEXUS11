@@ -67,8 +67,10 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
   static const _wa = Color(0xFF128C7E);
   static const _violet = Color(0xFF6D28D9);
 
-  static const _collapsed = 5;
-  bool _expanded = false;
+  // Cards come in pages of five: a coach with eighty players to chase
+  // shouldn't make the phone build eighty cards at once.
+  static const _page = 5;
+  int _visible = _page;
 
   String _name(UserModel p) {
     final n = [p.firstName, p.lastName]
@@ -327,30 +329,38 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
           );
         }
 
-        final shown =
-            _expanded ? ranked : ranked.take(_collapsed).toList();
-        return Padding(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final s in shown) _card(context, s),
-              if (ranked.length > _collapsed)
-                TextButton(
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                  child: Text(
-                    _expanded
-                        ? L.t('Show less', 'عرض أقل')
-                        : L.t('Show all ${ranked.length}',
-                            'عرض الكل (${ranked.length})'),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _blue,
-                    ),
+        final shown = ranked.take(_visible).toList();
+        final left = ranked.length - shown.length;
+        final next = left < _page ? left : _page;
+        return Column(
+          children: [
+            for (final s in shown) _card(context, s),
+            if (left > 0)
+              TextButton(
+                onPressed: () => setState(() => _visible += _page),
+                child: Text(
+                  L.t('Show $next more ($left left)',
+                      'اعرض $next كمان (ضل $left)'),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _blue,
                   ),
                 ),
-            ],
-          ),
+              )
+            else if (shown.length > _page)
+              TextButton(
+                onPressed: () => setState(() => _visible = _page),
+                child: Text(
+                  L.t('Show less', 'عرض أقل'),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: _blue,
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
