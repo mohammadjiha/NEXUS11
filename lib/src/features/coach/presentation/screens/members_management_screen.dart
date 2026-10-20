@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -132,6 +133,102 @@ class _MembersManagementScreenState
     );
   }
 
+  /// Which slice of the members the chips above the list show. Combined with
+  /// the search, so «عليهم مبالغ» + a typed name narrows both ways.
+  _MemberFilter _filterChip = _MemberFilter.all;
+
+  /// The FAB shows its label only while the list is at rest or scrolling up.
+  /// Scrolling down shrinks it to a round button so it stops covering the
+  /// card under the coach's thumb.
+  bool _fabExtended = true;
+
+  bool _onScroll(UserScrollNotification n) {
+    final extend = n.direction != ScrollDirection.reverse;
+    if (extend != _fabExtended) setState(() => _fabExtended = extend);
+    return false;
+  }
+
+  bool _matchesChip(UserModel m, [_MemberFilter? filter]) {
+    final s = _MemberStatus.of(m);
+    switch (filter ?? _filterChip) {
+      case _MemberFilter.all:
+        return true;
+      case _MemberFilter.owes:
+        return (m.amountRemaining ?? 0) > 0;
+      case _MemberFilter.expiring:
+        return s.kind == _StatusKind.expiring;
+      case _MemberFilter.expired:
+        return s.kind == _StatusKind.expired;
+    }
+  }
+
+  Widget _filterChips(List<UserModel> members) {
+    Widget chip(_MemberFilter f, String label, Color tone) {
+      final selected = _filterChip == f;
+      final n = members.where((m) => _matchesChip(m, f)).length;
+      return Padding(
+        padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
+        child: Material(
+          color: selected ? Ax.ink : Colors.white,
+          shape: StadiumBorder(
+            side: BorderSide(color: selected ? Ax.ink : Ax.line),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => setState(() => _filterChip = f),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (f != _MemberFilter.all) ...[
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration:
+                          BoxDecoration(color: tone, shape: BoxShape.circle),
+                    ),
+                    SizedBox(width: 1.5.w),
+                  ],
+                  Text(
+                    label,
+                    style: NxType.caption.copyWith(
+                      fontWeight: NxType.emphasis,
+                      color: selected ? Colors.white : Ax.inkSoft,
+                    ),
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Text(
+                    '$n',
+                    style: NxType.caption.copyWith(
+                      fontWeight: NxType.strong,
+                      color: selected ? Ax.orange : Ax.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 5.2.h,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+        children: [
+          chip(_MemberFilter.all, L.t('All', 'الكل'), Ax.ink),
+          chip(_MemberFilter.owes, L.t('Owe money', 'عليهم مبالغ'), Ax.warn),
+          chip(_MemberFilter.expiring, L.t('Expiring soon', 'ينتهي قريباً'),
+              Ax.orange),
+          chip(_MemberFilter.expired, L.t('Expired', 'منتهي'), Ax.danger),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(coachMembersProvider);
@@ -144,6 +241,7 @@ class _MembersManagementScreenState
         backgroundColor: Ax.orange,
         foregroundColor: Ax.onOrange,
         elevation: 2,
+        isExtended: _fabExtended,
         onPressed: () => _showAddPlayerModal(context),
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: Text(L.t('Add player', 'إضافة لاعب'),
@@ -209,17 +307,21 @@ class _MembersManagementScreenState
             );
           }
 
-          final shown = _filter(members);
+          final searched = _filter(members);
+          final shown = searched.where((m) => _matchesChip(m)).toList();
+          final narrowed =
+              _query.trim().isNotEmpty || _filterChip != _MemberFilter.all;
 
           return Column(
             children: [
               _searchField(),
-              // While searching, say how many matched. Without it a short
-              // list is ambiguous: the coach cannot tell a filtered list
-              // from a gym that only has two members.
-              if (_query.trim().isNotEmpty && shown.isNotEmpty)
+              _filterChips(searched),
+              // While searching or filtering, say how many matched. Without
+              // it a short list is ambiguous: the coach cannot tell a
+              // filtered list from a gym that only has two members.
+              if (narrowed && shown.isNotEmpty)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.w),
+                  padding: EdgeInsets.fromLTRB(5.w, 0.5.h, 5.w, 0),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
@@ -236,10 +338,10 @@ class _MembersManagementScreenState
                 ),
               Expanded(
                 child: shown.isEmpty
-                    // Searched and found nothing. Distinct from the
+                    // Searched/filtered and found nothing. Distinct from the
                     // no-members-at-all state above, which tells the coach to
-                    // tap + — useless advice when they do have members and
-                    // simply mistyped a name.
+                    // add a player — useless advice when they do have members
+                    // and simply mistyped a name.
                     ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(8.w),
@@ -250,9 +352,12 @@ class _MembersManagementScreenState
                                   size: 34.sp, color: const Color(0xFFB9C4D8)),
                               SizedBox(height: 2.h),
                               Text(
-                                L.isAr
-                                    ? 'ما في عضو يطابق «${_query.trim()}»'
-                                    : 'No member matches "${_query.trim()}"',
+                                _query.trim().isNotEmpty
+                                    ? (L.isAr
+                                        ? 'ما في عضو يطابق «${_query.trim()}»'
+                                        : 'No member matches "${_query.trim()}"')
+                                    : L.t('No members in this list',
+                                        'ما في أعضاء بهاي القائمة'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 14.sp,
@@ -264,16 +369,22 @@ class _MembersManagementScreenState
                           ),
                         ),
                       )
-                    : ListView.builder(
-                        // The keyboard covers most of a phone screen, so the
-                        // results the coach just searched for are behind it.
-                        // Dragging the list puts it away.
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: EdgeInsets.fromLTRB(4.w, 2.w, 4.w, 12.h),
-                        itemCount: shown.length,
-                        itemBuilder: (context, index) =>
-                            _buildMemberCard(shown[index], context),
+                    : NotificationListener<UserScrollNotification>(
+                        onNotification: _onScroll,
+                        // .builder builds only the cards on screen, so a gym
+                        // with hundreds of members scrolls like one with ten.
+                        child: ListView.builder(
+                          // The keyboard covers most of a phone screen, so
+                          // the results the coach just searched for are
+                          // behind it. Dragging the list puts it away.
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          // Bottom room so the last card clears the FAB.
+                          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                          itemCount: shown.length,
+                          itemBuilder: (context, index) =>
+                              _buildMemberCard(shown[index], context),
+                        ),
                       ),
               ),
             ],
@@ -286,260 +397,246 @@ class _MembersManagementScreenState
     );
   }
 
+  /// One member, in two lines: who and how long they have left, then where
+  /// their money stands. The three actions that used to be three full-width
+  /// buttons on every card live behind ⋮, and tapping the card edits the
+  /// player — so the list reads as a list, three or four cards to a screen
+  /// instead of two.
   Widget _buildMemberCard(UserModel member, BuildContext context) {
-    final now = DateTime.now();
-    final end = member.subscriptionEnd ?? now;
-    final daysLeft = end.difference(now).inDays;
+    final status = _MemberStatus.of(member);
     final owes = member.amountRemaining ?? 0.0;
+    final total = member.totalAmount ?? 0.0;
+    final paid = member.amountPaid ?? 0.0;
+    final name = '${member.firstName ?? ''} ${member.lastName ?? ''}'.trim();
+    final jd = 'coach_jd'.tr(context);
 
-    // Status Colors
-    Color statusColor = const Color(0xFF12A150); // Green by default
-    String statusText =
-        '${'coach_active_status'.tr(context)} ($daysLeft ${'coach_days'.tr(context)})';
+    final bool noData = total <= 0;
+    final double pct = noData ? 0.0 : (paid / total).clamp(0.0, 1.0);
+    final Color barColor = noData
+        ? Ax.line
+        : owes <= 0
+            ? Ax.good
+            : paid <= 0
+                ? Ax.danger
+                : Ax.orange;
 
-    if (daysLeft < 0) {
-      statusColor = const Color(0xFFB42318);
-      statusText = 'coach_expired'.tr(context);
-    } else if (daysLeft <= 3) {
-      statusColor = const Color(0xFFF97316);
-      statusText =
-          '${'coach_expiring_soon'.tr(context)} ($daysLeft ${'coach_days'.tr(context)})';
-    }
+    final String statusText = switch (status.kind) {
+      _StatusKind.expired => 'coach_expired'.tr(context),
+      _StatusKind.expiring => L.isAr
+          ? 'ينتهي خلال ${status.daysLeft} ${'coach_days'.tr(context)}'
+          : 'Ends in ${status.daysLeft} days',
+      _StatusKind.active => L.isAr
+          ? '${'coach_active_status'.tr(context)} · باقي ${status.daysLeft} ${'coach_days'.tr(context)}'
+          : 'Active · ${status.daysLeft} days left',
+    };
 
     return Container(
-      margin: EdgeInsets.only(bottom: NxSpace.sm),
-      padding: EdgeInsets.all(NxSpace.md),
+      margin: EdgeInsets.only(bottom: NxSpace.xs),
       decoration: Ax.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  // Was a coloured disc with a generic person glyph — the
-                  // same picture for every member. Now their own photo or
-                  // chosen avatar, with the status colour kept as a ring so
-                  // nothing is lost.
-                  UserAvatar(
-                    size: 10.w,
-                    photoUrl: member.photoUrl,
-                    avatarId: member.avatarId,
-                    initials: (member.firstName ?? '').trim().isEmpty
-                        ? ''
-                        : member.firstName!.trim()[0].toUpperCase(),
-                    borderColor: statusColor,
-                    borderWidth: 2,
-                  ),
-                  SizedBox(width: 2.w),
-                  Text(
-                    '${member.firstName ?? ''} ${member.lastName ?? ''}'.trim(),
-                    style: Ax.heading,
-                  ),
-                ],
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.5.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${'coach_total'.tr(context)}: ${(member.totalAmount ?? 0).toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: const Color(0xFF5B6B8C),
-                    ),
-                  ),
-                  Text(
-                    '${'coach_paid'.tr(context)}: ${(member.amountPaid ?? 0).toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: const Color(0xFF5B6B8C),
-                    ),
-                  ),
-                ],
-              ),
-              if (owes > 0)
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: NxRadius.lgAll,
+          onTap: () => _showAddPlayerModal(context, member),
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+                NxSpace.sm, NxSpace.sm, NxSpace.xxs, NxSpace.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Paired with the red "owes" badge rather than placed on
-                    // its own: the amount and the way to ask for it should be
-                    // one glance, not two.
-                    WhatsAppDuesButton(
-                      phone: member.phone,
-                      playerName:
-                          '${member.firstName ?? ''} ${member.lastName ?? ''}'
-                              .trim(),
-                      amountDue: owes,
-                      compact: true,
+                    // Their own photo or chosen avatar, with the status
+                    // colour kept as a ring so it reads at a glance.
+                    UserAvatar(
+                      size: 11.w,
+                      photoUrl: member.photoUrl,
+                      avatarId: member.avatarId,
+                      initials: (member.firstName ?? '').trim().isEmpty
+                          ? ''
+                          : member.firstName!.trim()[0].toUpperCase(),
+                      borderColor: status.color,
+                      borderWidth: 2,
                     ),
-                    SizedBox(width: 2.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 2.5.w,
-                        vertical: 1.h,
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Ax.heading,
+                          ),
+                          SizedBox(height: 0.3.h),
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: status.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: 1.5.w),
+                              Flexible(
+                                child: Text(
+                                  statusText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NxType.caption.copyWith(
+                                    fontWeight: NxType.emphasis,
+                                    color: status.textColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB42318).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(2.w),
-                      ),
-                      child: Text(
-                        '${'coach_owes'.tr(context)} ${owes.toStringAsFixed(0)} ${'coach_jd'.tr(context)}',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFFB42318),
+                    ),
+                    _actionsMenu(context, member, owes),
+                  ],
+                ),
+                SizedBox(height: 0.8.h),
+                Padding(
+                  padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              noData
+                                  ? L.t('No amount set', 'ما في مبلغ محدد')
+                                  : '${'coach_paid'.tr(context)} ${paid.toStringAsFixed(0)} / ${total.toStringAsFixed(0)} $jd',
+                              style: NxType.caption.copyWith(color: Ax.muted),
+                            ),
+                            SizedBox(height: 0.6.h),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: pct,
+                                backgroundColor: Ax.fill,
+                                valueColor: AlwaysStoppedAnimation(barColor),
+                                minHeight: 4,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                )
-              else
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 2.5.w,
-                    vertical: 1.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF12A150).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(2.w),
-                  ),
-                  child: Text(
-                    'coach_fully_paid'.tr(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF12A150),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: 1.h),
-          Builder(builder: (_) {
-            final total = member.totalAmount ?? 0.0;
-            final paid = member.amountPaid ?? 0.0;
-            final bool noData = total <= 0;
-            final double pct =
-                noData ? 0.0 : (paid / total).clamp(0.0, 1.0);
-            final Color barColor = noData
-                ? const Color(0xFFE3E9F3)
-                : owes <= 0
-                    ? const Color(0xFF12A150)
-                    : paid <= 0
-                        ? const Color(0xFFB42318)
-                        : const Color(0xFFF97316);
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(1.w),
-              child: LinearProgressIndicator(
-                value: pct,
-                backgroundColor: const Color(0xFFE3E9F3),
-                valueColor: AlwaysStoppedAnimation(barColor),
-                minHeight: 5,
-              ),
-            );
-          }),
-          SizedBox(height: 1.5.h),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _sendAlert(
-                    context,
-                    member.uid,
-                    'coach_payment_reminder'.tr(context),
-                    '${'coach_pay_outstanding_balance'.tr(context)} $owes ${'coach_jd'.tr(context)}',
-                    type: 'payment_reminder',
-                  ),
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'coach_remind_pay'.tr(context),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Ax.ink,
-                    side: const BorderSide(color: Ax.line),
-                    padding: EdgeInsets.symmetric(horizontal: 2.w),
-                    shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
+                      SizedBox(width: 3.w),
+                      if (owes > 0) ...[
+                        // Paired with the "owes" pill rather than placed on
+                        // its own: the amount and the way to ask for it
+                        // should be one glance, not two.
+                        WhatsAppDuesButton(
+                          phone: member.phone,
+                          playerName: name,
+                          amountDue: owes,
+                          compact: true,
+                        ),
+                        SizedBox(width: 1.5.w),
+                        _pill(
+                          '${'coach_owes'.tr(context)} ${owes.toStringAsFixed(0)} $jd',
+                          fg: Ax.danger,
+                          bg: Ax.dangerBg,
+                        ),
+                      ] else if (!noData)
+                        _pill(
+                          'coach_fully_paid'.tr(context),
+                          fg: Ax.goodText,
+                          bg: Ax.goodBg,
+                          icon: Icons.check_rounded,
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _sendAlert(
-                    context,
-                    member.uid,
-                    'coach_subscription_alert'.tr(context),
-                    'coach_sub_expiring_soon_renew'.tr(context),
-                    type: 'subscription_alert',
-                  ),
-                  icon: const Icon(
-                    Icons.notifications_active_outlined,
-                    size: 18,
-                  ),
-                  label: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'coach_alert_expire'.tr(context),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Ax.ink,
-                    side: const BorderSide(color: Ax.line),
-                    padding: EdgeInsets.symmetric(horizontal: 2.w),
-                    shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.h),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _showAddPlayerModal(context, member),
-              icon: const Icon(Icons.edit_note_rounded, size: 22),
-              label: Text('coach_edit_player'.tr(context),
-                  style: NxType.body.copyWith(fontWeight: NxType.strong)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Ax.ink,
-                backgroundColor: Ax.fill,
-                side: BorderSide.none,
-                padding: EdgeInsets.symmetric(vertical: 1.3.h),
-                shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
-              ),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(String text,
+      {required Color fg, required Color bg, IconData? icon}) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.6.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: fg),
+            SizedBox(width: 1.w),
+          ],
+          Text(
+            text,
+            style: NxType.caption.copyWith(fontWeight: NxType.strong, color: fg),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _actionsMenu(BuildContext context, UserModel member, double owes) {
+    PopupMenuItem<String> item(String value, IconData icon, String label) {
+      return PopupMenuItem<String>(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: Ax.inkSoft),
+            SizedBox(width: 3.w),
+            Text(label, style: Ax.body),
+          ],
+        ),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      tooltip: L.t('Actions', 'إجراءات'),
+      icon: const Icon(Icons.more_vert_rounded, color: Ax.muted),
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
+      onSelected: (value) {
+        switch (value) {
+          case 'remind_pay':
+            _sendAlert(
+              context,
+              member.uid,
+              'coach_payment_reminder'.tr(context),
+              '${'coach_pay_outstanding_balance'.tr(context)} $owes ${'coach_jd'.tr(context)}',
+              type: 'payment_reminder',
+            );
+          case 'alert_expire':
+            _sendAlert(
+              context,
+              member.uid,
+              'coach_subscription_alert'.tr(context),
+              'coach_sub_expiring_soon_renew'.tr(context),
+              type: 'subscription_alert',
+            );
+          case 'edit':
+            _showAddPlayerModal(context, member);
+        }
+      },
+      itemBuilder: (_) => [
+        item('remind_pay', Icons.payments_outlined,
+            'coach_remind_pay'.tr(context)),
+        item('alert_expire', Icons.notifications_active_outlined,
+            'coach_alert_expire'.tr(context)),
+        const PopupMenuDivider(),
+        item('edit', Icons.edit_note_rounded, 'coach_edit_player'.tr(context)),
+      ],
     );
   }
 
@@ -1824,4 +1921,36 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       ),
     );
   }
+}
+
+enum _MemberFilter { all, owes, expiring, expired }
+
+enum _StatusKind { active, expiring, expired }
+
+/// Where a member's subscription stands, and the colours that say so.
+class _MemberStatus {
+  const _MemberStatus(this.kind, this.daysLeft);
+
+  factory _MemberStatus.of(UserModel m) {
+    final now = DateTime.now();
+    final daysLeft = (m.subscriptionEnd ?? now).difference(now).inDays;
+    if (daysLeft < 0) return _MemberStatus(_StatusKind.expired, daysLeft);
+    if (daysLeft <= 3) return _MemberStatus(_StatusKind.expiring, daysLeft);
+    return _MemberStatus(_StatusKind.active, daysLeft);
+  }
+
+  final _StatusKind kind;
+  final int daysLeft;
+
+  Color get color => switch (kind) {
+        _StatusKind.active => Ax.good,
+        _StatusKind.expiring => Ax.orange,
+        _StatusKind.expired => Ax.danger,
+      };
+
+  Color get textColor => switch (kind) {
+        _StatusKind.active => Ax.goodText,
+        _StatusKind.expiring => Ax.orangeText,
+        _StatusKind.expired => Ax.danger,
+      };
 }
