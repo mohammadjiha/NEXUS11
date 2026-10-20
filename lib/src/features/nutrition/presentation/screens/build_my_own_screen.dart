@@ -23,6 +23,7 @@ import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
+import '../widgets/food_setup_sheet.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
@@ -3350,22 +3351,31 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       }
 
                       return GestureDetector(
-                        onTap: () {
-                          if (!isAdded) {
-                            setState(() {
-                              _addedFoodIds.add(food.id);
-                            });
-                            widget.onAdd(food);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  "$displayName${'added_exclamation'.tr(context)}",
-                                ),
-                                duration: const Duration(seconds: 1),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+                        onTap: () async {
+                          // Look-alikes, plate sizes and recipes are chosen
+                          // first; the player can log such a food more than
+                          // once (two different plates of rice).
+                          FoodModel? toAdd = food;
+                          if (food.needsSetup) {
+                            toAdd = await showFoodSetupSheet(context, food);
+                            if (toAdd == null || !context.mounted) return;
+                          } else if (isAdded) {
+                            return;
                           }
+                          final added = toAdd;
+                          setState(() {
+                            _addedFoodIds.add(food.id);
+                          });
+                          widget.onAdd(added);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "${added.localizedName(Localizations.localeOf(context).languageCode)}${'added_exclamation'.tr(context)}",
+                              ),
+                              duration: const Duration(seconds: 1),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),

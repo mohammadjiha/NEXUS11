@@ -76,6 +76,23 @@ class FoodRepository {
     return page;
   }
 
+  /// Every food in a look-alike group (all rice, all chicken breasts...), so
+  /// the player can switch to the exact one they ate. Best effort — returns
+  /// empty on any error.
+  Future<List<FoodModel>> variantsOf(String group) async {
+    try {
+      final snap = await _foods
+          .where('variantGroup', isEqualTo: group)
+          .limit(30)
+          .get();
+      return snap.docs
+          .map((d) => FoodModel.fromMap(d.id, d.data()))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Returns true if [text] contains Arabic characters.
   static bool isArabicQuery(String text) =>
       RegExp(r'[\u0600-\u06FF\u0750-\u077F]').hasMatch(text);

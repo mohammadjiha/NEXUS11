@@ -8,12 +8,18 @@
  * Usage:
  *   node firebase/upload_foods_v2.js                 -> wipe old + upload new
  *   node firebase/upload_foods_v2.js nexus-90e55     -> explicit project id
+ *   node firebase/upload_foods_v2.js nexus-90e55 --no-wipe
+ *       -> upsert only: adds new foods and overwrites changed ones, but keeps
+ *          every doc that isn't in foods_db.json (e.g. player suggestions a
+ *          super admin approved into the library).
  */
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const projectId = process.argv[2] || "nexus-90e55";
+const args = process.argv.slice(2);
+const NO_WIPE = args.includes("--no-wipe");
+const projectId = args.find((a) => !a.startsWith("--")) || "nexus-90e55";
 const foodsPath = path.resolve(__dirname, "..", "tool", "foods_db.json");
 const collection = "foods";
 const batchSize = 200;
@@ -162,8 +168,12 @@ async function main() {
   const accessToken = await getCliAccessToken();
 
   const before = await countFoods(accessToken);
-  console.log(`Current foods collection: ${before ?? "unknown"} docs. Wiping...`);
-  await wipeCollection(accessToken);
+  if (NO_WIPE) {
+    console.log(`Current foods collection: ${before ?? "unknown"} docs. Upserting (no wipe)...`);
+  } else {
+    console.log(`Current foods collection: ${before ?? "unknown"} docs. Wiping...`);
+    await wipeCollection(accessToken);
+  }
 
   const importedAt = new Date().toISOString();
   let writes = [];
