@@ -18,11 +18,13 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../data/food_repository.dart';
+import '../../domain/food_categories.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
+import '../widgets/food_filter_bar.dart';
 import '../widgets/food_setup_sheet.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
@@ -2587,12 +2589,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
   bool _hasMore = true;
   String _currentQuery = '';
   _PickerSort _sortOption = _PickerSort.none;
+  FoodFilter _filter = FoodFilter.none;
 
   /// Results with the active sort applied (the underlying list stays in
   /// relevance order so clearing the sort restores it).
   List<FoodModel> get _visibleResults {
-    if (_sortOption == _PickerSort.none) return _searchResults;
-    final list = List<FoodModel>.from(_searchResults);
+    final filtered = _filter.apply(_searchResults);
+    if (_sortOption == _PickerSort.none) return filtered;
+    final list = List<FoodModel>.from(filtered);
     list.sort((a, b) => _sortOption == _PickerSort.caloriesLowToHigh
         ? a.calories.compareTo(b.calories)
         : b.calories.compareTo(a.calories));
@@ -2632,9 +2636,11 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
       // the user's own scanned products) returned a full list.
       final repo = ref.read(foodRepositoryProvider);
       final startAfter = loadMore ? _lastDoc : null;
-      final page = _currentQuery.isEmpty
+      final page = _currentQuery.isNotEmpty
+          ? await repo.search(_currentQuery, startAfter: startAfter)
+          : _filter.isEmpty
           ? await repo.topPicks(startAfter: startAfter)
-          : await repo.search(_currentQuery, startAfter: startAfter);
+          : await repo.browse(_filter, startAfter: startAfter);
 
       if (!mounted) return;
       setState(() {
@@ -2947,6 +2953,25 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
     );
   }
 
+  /// A new category or include-filter changes what the server should send;
+  /// a shelf or an allergen only narrows what's already loaded.
+  void _setFilter(FoodFilter next) {
+    final reload =
+        next.category != _filter.category ||
+        (next.category == null &&
+            next.includeTags.firstOrNull != _filter.includeTags.firstOrNull) ||
+        (next.isEmpty != _filter.isEmpty);
+    setState(() {
+      _filter = next;
+      if (reload && _currentQuery.isEmpty) {
+        _lastDoc = null;
+        _hasMore = true;
+        _searchResults.clear();
+      }
+    });
+    if (reload && _currentQuery.isEmpty) _fetchFoods();
+  }
+
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(AppDurations.searchDebounce, () {
@@ -3184,6 +3209,11 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
               ],
             ),
           ),
+          FoodFilterBar(
+            filter: _filter,
+            loaded: _searchResults,
+            onChanged: _setFilter,
+          ),
           SizedBox(height: 1.2.h),
           // Always-visible manual entry. It used to appear only in the empty
           // state, so a food that DID return search results (but not the right
@@ -3224,7 +3254,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
           ),
           SizedBox(height: 1.5.h),
           Expanded(
-            child: _searchResults.isEmpty && !_isLoading
+            child: _visibleResults.isEmpty && !_isLoading
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:nexus/src/features/nutrition/domain/food_categories.dart';
 import 'package:nexus/src/features/nutrition/domain/models/food_model.dart';
 
 void main() {
@@ -90,5 +91,67 @@ void main() {
     expect(back.portions.length, dish.portions.length);
     expect(back.recipe.length, dish.recipe.length);
     expect(back.totalCalories, closeTo(dish.totalCalories, 0.01));
+  });
+
+  test('every food sits in one of the 16 categories with known tags', () {
+    final keys = FoodCategories.all.map((c) => c.key).toSet();
+    final known = {
+      for (final g in FoodCategories.groups) ...g.options.map((o) => o.tag),
+    };
+    expect(keys.length, 16);
+    for (final f in foods.values) {
+      expect(keys, contains(f.category), reason: f.id);
+      expect(f.subcategoryAr, isNotNull, reason: f.id);
+      expect(known, containsAll(f.filterTags), reason: f.id);
+    }
+    for (final k in keys) {
+      expect(foods.values.where((f) => f.category == k), isNotEmpty, reason: k);
+    }
+  });
+
+  test('a food can carry several properties at once', () {
+    final hummus = foods['hummus_tahini_dip']!;
+    expect(hummus.category, 'legumes');
+    expect(hummus.filterTags, containsAll(['trait:vegan', 'allergen:sesame']));
+    final mansaf = foods['mansaf_with_lamb_jameed']!;
+    expect(mansaf.filterTags, containsAll(['allergen:dairy', 'source:home']));
+    expect(mansaf.filterTags, isNot(contains('trait:vegetarian')));
+  });
+
+  test('filters: OR inside a group, AND across groups, allergens exclude', () {
+    final all = foods.values.toList();
+
+    final grains = const FoodFilter(category: 'grains').apply(all);
+    expect(grains.every((f) => f.category == 'grains'), isTrue);
+
+    final rawOrBoiled = const FoodFilter(
+      category: 'grains',
+      tags: {'prep:raw', 'prep:boiled'},
+    ).apply(all);
+    expect(rawOrBoiled, isNotEmpty);
+    expect(
+      rawOrBoiled.every(
+        (f) =>
+            f.filterTags.contains('prep:raw') ||
+            f.filterTags.contains('prep:boiled'),
+      ),
+      isTrue,
+    );
+
+    final noDairy = const FoodFilter(
+      category: 'sweets',
+      tags: {'allergen:dairy'},
+    ).apply(all);
+    expect(noDairy, isNotEmpty);
+    expect(
+      noDairy.any((f) => f.filterTags.contains('allergen:dairy')),
+      isFalse,
+    );
+
+    final shelf = const FoodFilter(
+      category: 'grains',
+      subcategory: 'Rice',
+    ).apply(all);
+    expect(shelf.length, greaterThanOrEqualTo(10));
   });
 }
