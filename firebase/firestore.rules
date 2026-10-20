@@ -212,14 +212,10 @@ service cloud.firestore {
 
     // Sensitive write operations (gym settings, plans, expenses, invite list,
     // member management) — coach excluded intentionally.
-    // NEXUS Scan: may manage [gymId]'s machines — its owner/admins, or a
-    // coach of it the owner put on training/machine_managers.
+    // NEXUS Scan: may manage [gymId]'s machines and their QR — its owner,
+    // admins and coaches alike.
     function machineManager(gymId) {
-      return signedIn() && gymId == currentUserGymId() &&
-        (canAdminGym() ||
-         (currentUserRole() == 'coach' &&
-          exists(/databases/$(database)/documents/gyms/$(gymId)/training/machine_managers) &&
-          request.auth.uid in get(/databases/$(database)/documents/gyms/$(gymId)/training/machine_managers).data.get('uids', [])));
+      return signedIn() && gymId == currentUserGymId() && canManageGym();
     }
 
     function validMachine(d) {
@@ -642,7 +638,7 @@ service cloud.firestore {
 
       // NEXUS Scan — the gym's actual machines, each with its own QR token,
       // short code, place and status. Members read them (scan, search);
-      // the owner/admins, or a coach on machine_managers, write them. The
+      // the owner, admins and coaches write them. The
       // server alone raises `flagged` (two broken reports); staff clear it.
       match /machines/{machineId} {
         allow read, write: if isSuperAdmin();

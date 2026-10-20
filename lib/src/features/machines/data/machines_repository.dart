@@ -14,9 +14,6 @@ FirebaseFirestore get _db => FirebaseFirestore.instance;
 CollectionReference<Map<String, dynamic>> _machines(String gymId) =>
     _db.collection('gyms').doc(gymId).collection('machines');
 
-DocumentReference<Map<String, dynamic>> _managersDoc(String gymId) =>
-    _db.collection('gyms').doc(gymId).collection('training').doc('machine_managers');
-
 CollectionReference<Map<String, dynamic>> _reports(String gymId) =>
     _db.collection('gyms').doc(gymId).collection('machine_reports');
 
@@ -63,16 +60,6 @@ final gymMachinesProvider = StreamProvider<List<GymMachine>>((ref) {
   }).handleError((Object _) {});
 });
 
-/// Coaches the owner allowed to manage the gym's machines.
-final machineManagersProvider = StreamProvider<Set<String>>((ref) {
-  final gymId = ref.watch(_gymIdProvider);
-  if (gymId == null) return Stream.value(const <String>{});
-  return _managersDoc(gymId).snapshots().map((d) {
-    final v = d.data()?['uids'];
-    return v is List ? {for (final x in v) if (x is String) x} : const <String>{};
-  }).handleError((Object _) {});
-});
-
 bool _isAdminRole(String? role) => const {
       'owner',
       'admin',
@@ -82,21 +69,16 @@ bool _isAdminRole(String? role) => const {
       'superadmin',
     }.contains(role);
 
-/// Whether [me] may add, edit and print the gym's machines: the owner (and
-/// admins), or a coach the owner allowed.
-bool canManageMachines(UserModel? me, Set<String> managers) {
+/// Whether [me] may add, edit and print the gym's machines and their QR:
+/// the owner, admins and the gym's coaches alike.
+bool canManageMachines(UserModel? me) {
   if (me == null) return false;
-  if (_isAdminRole(me.role)) return true;
-  return me.role == 'coach' && managers.contains(me.uid);
+  return _isAdminRole(me.role) || me.role == 'coach';
 }
-
-/// Only the owner (and admins) decide which coaches manage machines.
-bool canGrantMachines(UserModel? me) => _isAdminRole(me?.role);
 
 final canManageMachinesProvider = Provider<bool>((ref) {
   final me = ref.watch(currentUserModelProvider).asData?.value;
-  final managers = ref.watch(machineManagersProvider).asData?.value ?? const {};
-  return canManageMachines(me, managers);
+  return canManageMachines(me);
 });
 
 /// A "something is wrong with it" report.
@@ -251,13 +233,6 @@ class MachinesRepository {
 
   Future<void> deleteMachine(String gymId, String machineId) =>
       _machines(gymId).doc(machineId).delete();
-
-  Future<void> setManagers(String gymId, String uid, Set<String> uids) =>
-      _managersDoc(gymId).set({
-        'uids': uids.toList()..sort(),
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
 
   // ── Members ──
   /// The machine of [gymId] whose QR carries [token], or null — a code of
