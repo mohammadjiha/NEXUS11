@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
@@ -14,6 +13,7 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/widgets/otp_code_boxes.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
@@ -534,73 +534,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         )
                       else ...[
                         // OTP input — 6 separate boxes over one hidden field.
-                        // Logic unchanged: still reads/writes _otpCtrl (max 6
-                        // digits); the boxes are just a visual overlay.
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _otpFocus.requestFocus(),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              // Real input — invisible & tiny, drives the boxes.
-                              SizedBox(
-                                width: 1,
-                                height: 1,
-                                child: Opacity(
-                                  opacity: 0,
-                                  child: TextField(
-                                    controller: _otpCtrl,
-                                    focusNode: _otpFocus,
-                                    keyboardType: TextInputType.number,
-                                    textDirection: TextDirection.ltr,
-                                    autofocus: true,
-                                    showCursor: false,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                    maxLength: 6,
-                                    decoration: const InputDecoration(
-                                      counterText: '',
-                                      border: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Visible digit boxes.
-                              //
-                              // Left to right in both languages. A code is
-                              // read and typed as one number; under the Arabic
-                              // Directionality the first digit landed in the
-                              // right-hand box, so "123456" showed as 654321
-                              // reading the row the way the SMS shows it.
-                              ValueListenableBuilder<TextEditingValue>(
-                                valueListenable: _otpCtrl,
-                                builder: (context, value, _) {
-                                  final text = value.text;
-                                  return Directionality(
-                                    textDirection: TextDirection.ltr,
-                                    child: Row(
-                                      children: List.generate(6, (i) {
-                                        final filled = i < text.length;
-                                        final isActive = i == text.length;
-                                        return Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                              right: i < 5 ? 2.2.w : 0,
-                                            ),
-                                            child: _OtpBox(
-                                              digit: filled ? text[i] : null,
-                                              active: isActive,
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
+                        OtpCodeBoxes(
+                          controller: _otpCtrl,
+                          focusNode: _otpFocus,
                         ),
                         SizedBox(height: 2.h),
 
@@ -754,75 +690,6 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// One digit of the code.
-///
-/// Empty boxes sit back on the grey fill; a typed digit gets a white box with
-/// a navy edge; the box waiting for the next digit is outlined in orange with
-/// a soft halo and a caret, so it is obvious where typing lands.
-class _OtpBox extends StatelessWidget {
-  const _OtpBox({required this.digit, required this.active});
-
-  final String? digit;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final filled = digit != null;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      height: 8.h,
-      decoration: BoxDecoration(
-        color: filled || active ? Colors.white : Ax.fill,
-        borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(
-          color: active
-              ? kBrandOrange
-              : filled
-                  ? Ax.ink.withValues(alpha: 0.7)
-                  : Ax.line,
-          width: active ? 2 : 1.4,
-        ),
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: kBrandOrange.withValues(alpha: 0.16),
-                  spreadRadius: 3,
-                ),
-              ]
-            : filled
-                ? Ax.cardShadow
-                : const [],
-      ),
-      alignment: Alignment.center,
-      child: filled
-          ? Transform.translate(
-              // Tajawal keeps a deep Arabic descent (357/1000 em) under its
-              // digits, so a centred line box leaves them ~0.18 em high.
-              offset: Offset(0, 26.sp * 0.18),
-              child: Text(
-                digit!,
-                style: TextStyle(
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Ax.ink,
-                  height: 1,
-                ),
-              ),
-            )
-          : active
-              ? Container(
-                  width: 2.5,
-                  height: 3.h,
-                  decoration: BoxDecoration(
-                    color: kBrandOrange,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                )
-              : null,
     );
   }
 }
