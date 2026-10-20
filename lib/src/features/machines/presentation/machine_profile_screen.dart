@@ -20,7 +20,7 @@ import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
 import '../services/machine_matching.dart';
 import 'gym_machines_screen.dart'
-    show machineStatusColors, machineStatusLabel, machineTypeName;
+    show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 import 'machine_exercise_screen.dart';
 
 /// What the player chose on a machine from inside a session: use [machine]
@@ -184,6 +184,23 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
     });
   }
 
+  void _showPhoto(String url) => showDialog<void>(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.all(3.w),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(ctx),
+            child: InteractiveViewer(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4.w),
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
@@ -231,6 +248,18 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(4.w, 0.5.h, 4.w, 6.h),
         children: [
+          if (m.photoUrl.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(bottom: 1.6.h),
+              child: GestureDetector(
+                onTap: () => _showPhoto(m.photoUrl),
+                child: MachinePhoto(
+                  url: m.photoUrl,
+                  size: 92.w,
+                  radius: 4.w,
+                ),
+              ),
+            ),
           Text(m.name,
               style: TextStyle(
                   fontSize: 20.sp, fontWeight: FontWeight.w900, color: Ax.ink)),

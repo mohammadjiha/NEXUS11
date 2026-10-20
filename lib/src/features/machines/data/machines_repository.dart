@@ -46,6 +46,7 @@ MachineType? machineTypeOf(List<MachineType>? types, String id) {
   for (final t in kDefaultMachineTypes) {
     if (t.id == id) return t;
   }
+  if (id == kCustomMachineType.id) return kCustomMachineType;
   return null;
 }
 
@@ -158,6 +159,7 @@ class MachinesRepository {
         ...m.toJson(),
         // The coach cleared them all.
         if (m.detailsJson.isEmpty) 'exerciseDetails': FieldValue.delete(),
+        if (m.photoUrl.isEmpty) 'photoUrl': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
       });
@@ -228,6 +230,14 @@ class MachinesRepository {
       }, onError: (_) {});
     }
     await task;
+    return ref.getDownloadURL();
+  }
+
+  /// A photo of a machine, for players to spot it on the floor.
+  Future<String> uploadMachinePhoto(String gymId, File file) async {
+    final ref = FirebaseStorage.instance.ref(
+        'gyms/$gymId/machine_photos/${DateTime.now().millisecondsSinceEpoch}_${newMachineToken().substring(0, 8)}.jpg');
+    await ref.putFile(file, SettableMetadata(contentType: 'image/jpeg'));
     return ref.getDownloadURL();
   }
 

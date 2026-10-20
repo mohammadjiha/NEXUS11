@@ -13,7 +13,8 @@ import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
 import '../services/machine_matching.dart';
-import 'gym_machines_screen.dart' show machineStatusColors, machineStatusLabel, machineTypeName;
+import 'gym_machines_screen.dart'
+    show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 
 /// NEXUS Scan: opens the camera and returns the gym machine whose QR was
 /// scanned — or the one picked from the search, when the code won't scan.
@@ -391,11 +392,13 @@ class _MachineSearchSheetState extends ConsumerState<_MachineSearchSheet> {
                         final (fg, bg) = machineStatusColors(m.status);
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Text(m.code,
-                              style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w900,
-                                  color: Ax.ink)),
+                          leading: m.photoUrl.isNotEmpty
+                              ? MachinePhoto(url: m.photoUrl, size: 11.w)
+                              : Text(m.code,
+                                  style: TextStyle(
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: Ax.ink)),
                           title: Text(m.name,
                               style: TextStyle(
                                   fontSize: 14.5.sp,
