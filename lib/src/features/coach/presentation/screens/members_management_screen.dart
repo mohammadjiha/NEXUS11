@@ -93,7 +93,10 @@ class _MembersManagementScreenState
       padding: EdgeInsets.fromLTRB(4.w, 3.w, 4.w, 1.w),
       child: TextField(
         controller: _searchCtrl,
-        onChanged: (v) => setState(() => _query = v),
+        onChanged: (v) => setState(() {
+          _query = v;
+          _visible = _pageSize;
+        }),
         textInputAction: TextInputAction.search,
         style: TextStyle(fontSize: 14.sp, color: const Color(0xFF0B1B3F)),
         decoration: InputDecoration(
@@ -108,7 +111,10 @@ class _MembersManagementScreenState
                       size: 16.sp, color: const Color(0xFF5B6B8C)),
                   onPressed: () {
                     _searchCtrl.clear();
-                    setState(() => _query = '');
+                    setState(() {
+                      _query = '';
+                      _visible = _pageSize;
+                    });
                     FocusScope.of(context).unfocus();
                   },
                 ),
@@ -141,6 +147,35 @@ class _MembersManagementScreenState
   /// Scrolling down shrinks it to a round button so it stops covering the
   /// card under the coach's thumb.
   bool _fabExtended = true;
+
+  /// Cards are handed to the list five at a time. With hundreds of members
+  /// (one gym has 255) building every card up front made the screen hitch on
+  /// open; now the first five show at once and the next five are added each
+  /// time the coach reaches the bottom, behind a small spinner.
+  ///
+  /// Only the cards are paged, not the Firestore read: the filter-chip counts
+  /// and the name/phone search need every member, and Firestore can neither
+  /// substring-match a name nor normalise a phone number, so a paged query
+  /// would make the counts and search silently wrong. One query of a few
+  /// hundred small documents is cheap; building a few hundred cards is not.
+  static const _pageSize = 5;
+  int _visible = _pageSize;
+  bool _loadingMore = false;
+
+  /// Called when the spinner at the bottom of the list is built — that is,
+  /// when the coach has scrolled to it, or when the cards so far don't fill
+  /// the screen. The short pause is what lets the spinner be seen at all.
+  void _loadMore() {
+    if (_loadingMore) return;
+    _loadingMore = true;
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      setState(() {
+        _visible += _pageSize;
+        _loadingMore = false;
+      });
+    });
+  }
 
   bool _onScroll(UserScrollNotification n) {
     final extend = n.direction != ScrollDirection.reverse;
@@ -175,7 +210,10 @@ class _MembersManagementScreenState
           ),
           child: InkWell(
             customBorder: const StadiumBorder(),
-            onTap: () => setState(() => _filterChip = f),
+            onTap: () => setState(() {
+              _filterChip = f;
+              _visible = _pageSize;
+            }),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
               child: Row(
@@ -371,8 +409,7 @@ class _MembersManagementScreenState
                       )
                     : NotificationListener<UserScrollNotification>(
                         onNotification: _onScroll,
-                        // .builder builds only the cards on screen, so a gym
-                        // with hundreds of members scrolls like one with ten.
+                        // Paged five at a time (see _visible) and built lazily.
                         child: ListView.builder(
                           // The keyboard covers most of a phone screen, so
                           // the results the coach just searched for are
@@ -381,9 +418,27 @@ class _MembersManagementScreenState
                               ScrollViewKeyboardDismissBehavior.onDrag,
                           // Bottom room so the last card clears the FAB.
                           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
-                          itemCount: shown.length,
-                          itemBuilder: (context, index) =>
-                              _buildMemberCard(shown[index], context),
+                          itemCount: min(_visible, shown.length) +
+                              (_visible < shown.length ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index < min(_visible, shown.length)) {
+                              return _buildMemberCard(shown[index], context);
+                            }
+                            WidgetsBinding.instance
+                                .addPostFrameCallback((_) => _loadMore());
+                            return Padding(
+                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                              child: const Center(
+                                child: SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Ax.orange,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
               ),
@@ -422,6 +477,8 @@ class _MembersManagementScreenState
 
     final String statusText = switch (status.kind) {
       _StatusKind.expired => 'coach_expired'.tr(context),
+      _StatusKind.expiring when status.daysLeft == 0 =>
+        L.t('Ends today', 'ينتهي اليوم'),
       _StatusKind.expiring => L.isAr
           ? 'ينتهي خلال ${status.daysLeft} ${'coach_days'.tr(context)}'
           : 'Ends in ${status.daysLeft} days',
