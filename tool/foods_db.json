@@ -86,7 +86,8 @@
    "مش",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "chicken_breast"
  },
  {
   "id": "chicken_thigh_roasted_no_skin",
@@ -163,7 +164,8 @@
    "مش",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "chicken_thigh"
  },
  {
   "id": "chicken_thigh_with_skin",
@@ -221,7 +223,8 @@
    "فخ",
    "فخذ",
    "مع"
-  ]
+  ],
+  "variantGroup": "chicken_thigh"
  },
  {
   "id": "chicken_wings_grilled",
@@ -353,7 +356,8 @@
    "مشوي",
    "مشوية",
    "مشويه"
-  ]
+  ],
+  "variantGroup": "whole_chicken"
  },
  {
   "id": "chicken_liver_cooked",
@@ -482,7 +486,8 @@
    "شاورما",
    "لح",
    "لحم"
-  ]
+  ],
+  "variantGroup": "shawarma_chicken"
  },
  {
   "id": "chicken_kofta_grilled",
@@ -742,7 +747,8 @@
    "مش",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "beef"
  },
  {
   "id": "lean_beef_95_lean_cooked",
@@ -815,7 +821,8 @@
    "مطب",
    "مطبو",
    "مطبوخ"
-  ]
+  ],
+  "variantGroup": "beef"
  },
  {
   "id": "ground_beef_85_lean_cooked",
@@ -1261,7 +1268,8 @@
    "عربي",
    "لح",
    "لحم"
-  ]
+  ],
+  "variantGroup": "shawarma_meat"
  },
  {
   "id": "lamb_leg_roasted_lean",
@@ -1319,7 +1327,8 @@
    "مش",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "lamb"
  },
  {
   "id": "lamb_shoulder_roasted",
@@ -1375,7 +1384,8 @@
    "مش",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "lamb"
  },
  {
   "id": "lamb_chops_grilled",
@@ -1429,7 +1439,8 @@
    "مشوي",
    "مشوية",
    "مشويه"
-  ]
+  ],
+  "variantGroup": "lamb"
  },
  {
   "id": "ground_lamb_cooked",
@@ -1486,7 +1497,8 @@
    "مفر",
    "مفرو",
    "مفروم"
-  ]
+  ],
+  "variantGroup": "lamb"
  },
  {
   "id": "veal_cutlet_cooked",
@@ -1539,7 +1551,8 @@
    "مطب",
    "مطبو",
    "مطبوخ"
-  ]
+  ],
+  "variantGroup": "beef"
  },
  {
   "id": "camel_meat_cooked",
@@ -1767,7 +1780,9 @@
    "protein",
    "meat",
    "mortadella",
-   "مرتديلا"
+   "مرتديلا",
+   "سنيورة",
+   "siniora"
   ],
   "namePrefixes": [
    "be",
@@ -1790,9 +1805,20 @@
    "prot",
    "prote",
    "protei",
-   "protein"
+   "protein",
+   "si",
+   "sin",
+   "sini",
+   "sinio",
+   "sinior",
+   "siniora"
   ],
   "namePrefixesAr": [
+   "سن",
+   "سني",
+   "سنيو",
+   "سنيور",
+   "سنيورة",
    "لح",
    "لحم",
    "مر",
@@ -1819,7 +1845,9 @@
    "protein",
    "meat",
    "mortadella",
-   "مرتديلا"
+   "مرتديلا",
+   "سنيورة",
+   "siniora"
   ],
   "namePrefixes": [
    "ch",
@@ -1845,12 +1873,23 @@
    "prot",
    "prote",
    "protei",
-   "protein"
+   "protein",
+   "si",
+   "sin",
+   "sini",
+   "sinio",
+   "sinior",
+   "siniora"
   ],
   "namePrefixesAr": [
    "دج",
    "دجا",
    "دجاج",
+   "سن",
+   "سني",
+   "سنيو",
+   "سنيور",
+   "سنيورة",
    "مر",
    "مرت",
    "مرتد",
@@ -2314,7 +2353,8 @@
    "معلب",
    "معلبة",
    "معلبه"
-  ]
+  ],
+  "variantGroup": "tuna"
  },
  {
   "id": "canned_tuna_in_oil_drained",
@@ -2396,7 +2436,8 @@
    "معلب",
    "معلبة",
    "معلبه"
-  ]
+  ],
+  "variantGroup": "tuna"
  },
  {
   "id": "salmon_fillet_baked",
@@ -2614,7 +2655,8 @@
    "مشط",
    "مشو",
    "مشوي"
-  ]
+  ],
+  "variantGroup": "fish"
  },
  {
   "id": "sea_bass_grilled",
@@ -3314,7 +3356,8 @@
    "مق",
    "مقل",
    "مقلي"
-  ]
+  ],
+  "variantGroup": "fish"
  },
  {
   "id": "fish_fingers_fried",
@@ -3444,6 +3487,23 @@
    "صيادية",
    "صياديه",
    "مع"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -3528,7 +3588,8 @@
    "مشوي",
    "مشوية",
    "مشويه"
-  ]
+  ],
+  "variantGroup": "fish"
  },
  {
   "id": "crab_meat_cooked",
@@ -3735,7 +3796,8 @@
    "مسل",
    "مسلو",
    "مسلوق"
-  ]
+  ],
+  "variantGroup": "eggs"
  },
  {
   "id": "fried_eggs_in_oil",
@@ -3795,7 +3857,8 @@
    "مق",
    "مقل",
    "مقلي"
-  ]
+  ],
+  "variantGroup": "eggs"
  },
  {
   "id": "egg_whites",
@@ -3863,7 +3926,8 @@
    "دا",
    "داي",
    "دايت"
-  ]
+  ],
+  "variantGroup": "eggs"
  },
  {
   "id": "omelette_2_eggs_with_vegetables",
@@ -3938,7 +4002,8 @@
    "عج",
    "عجة",
    "عجه"
-  ]
+  ],
+  "variantGroup": "eggs"
  },
  {
   "id": "shakshuka",
@@ -4143,7 +4208,8 @@
    "يونا",
    "يونان",
    "يوناني"
-  ]
+  ],
+  "variantGroup": "yogurt"
  },
  {
   "id": "greek_yogurt_full_fat",
@@ -4211,7 +4277,8 @@
    "يونا",
    "يونان",
    "يوناني"
-  ]
+  ],
+  "variantGroup": "yogurt"
  },
  {
   "id": "plain_yogurt_full_fat",
@@ -4229,7 +4296,10 @@
    "dairy",
    "yogurt",
    "زبادي",
-   "لبن رائب"
+   "لبن رائب",
+   "حمودة",
+   "الجنيدي",
+   "رايب"
   ],
   "namePrefixes": [
    "da",
@@ -4253,12 +4323,23 @@
   ],
   "namePrefixesAr": [
    "ال",
+   "الج",
+   "الجن",
+   "الجني",
+   "الجنيد",
+   "الجنيدي",
    "الد",
    "الدس",
    "الدسم",
+   "حم",
+   "حمو",
+   "حمود",
+   "حمودة",
    "را",
    "رائ",
    "رائب",
+   "راي",
+   "رايب",
    "زب",
    "زبا",
    "زباد",
@@ -4268,7 +4349,8 @@
    "كامل",
    "لب",
    "لبن"
-  ]
+  ],
+  "variantGroup": "yogurt"
  },
  {
   "id": "plain_yogurt_low_fat",
@@ -4320,7 +4402,8 @@
    "قليل",
    "لب",
    "لبن"
-  ]
+  ],
+  "variantGroup": "yogurt"
  },
  {
   "id": "labneh_regular",
@@ -4338,7 +4421,10 @@
    "dairy",
    "labneh",
    "arabic",
-   "لبنة"
+   "لبنة",
+   "حمودة",
+   "الجنيدي",
+   "المراعي"
   ],
   "namePrefixes": [
    "ar",
@@ -4363,11 +4449,26 @@
    "regular"
   ],
   "namePrefixesAr": [
+   "ال",
+   "الج",
+   "الجن",
+   "الجني",
+   "الجنيد",
+   "الجنيدي",
+   "الم",
+   "المر",
+   "المرا",
+   "المراع",
+   "المراعي",
+   "حم",
+   "حمو",
+   "حمود",
+   "حمودة",
    "لب",
    "لبن",
-   "لبنة",
-   "لبنه"
-  ]
+   "لبنة"
+  ],
+  "variantGroup": "labneh"
  },
  {
   "id": "labneh_low_fat",
@@ -4440,7 +4541,8 @@
    "لبن",
    "لبنة",
    "لبنه"
-  ]
+  ],
+  "variantGroup": "labneh"
  },
  {
   "id": "laban_ayran_buttermilk_drink",
@@ -4460,7 +4562,9 @@
    "drink",
    "شنينة",
    "عيران",
-   "لبن"
+   "لبن",
+   "حمودة",
+   "الجنيدي"
   ],
   "namePrefixes": [
    "ay",
@@ -4490,11 +4594,20 @@
    "laban"
   ],
   "namePrefixesAr": [
+   "ال",
+   "الج",
+   "الجن",
+   "الجني",
+   "الجنيد",
+   "الجنيدي",
+   "حم",
+   "حمو",
+   "حمود",
+   "حمودة",
    "شن",
    "شني",
    "شنين",
    "شنينة",
-   "شنينه",
    "عي",
    "عير",
    "عيرا",
@@ -4520,7 +4633,10 @@
    "milk",
    "حليب",
    "تضخيم",
-   "bulking"
+   "bulking",
+   "حمودة",
+   "الجنيدي",
+   "المراعي"
   ],
   "namePrefixes": [
    "bu",
@@ -4543,9 +4659,19 @@
   ],
   "namePrefixesAr": [
    "ال",
+   "الج",
+   "الجن",
+   "الجني",
+   "الجنيد",
+   "الجنيدي",
    "الد",
    "الدس",
    "الدسم",
+   "الم",
+   "المر",
+   "المرا",
+   "المراع",
+   "المراعي",
    "تض",
    "تضخ",
    "تضخي",
@@ -4553,10 +4679,15 @@
    "حل",
    "حلي",
    "حليب",
+   "حم",
+   "حمو",
+   "حمود",
+   "حمودة",
    "كا",
    "كام",
    "كامل"
-  ]
+  ],
+  "variantGroup": "milk"
  },
  {
   "id": "milk_low_fat_1",
@@ -4573,7 +4704,10 @@
   "tags": [
    "dairy",
    "milk",
-   "حليب لايت"
+   "حليب لايت",
+   "حمودة",
+   "الجنيدي",
+   "المراعي"
   ],
   "namePrefixes": [
    "da",
@@ -4590,19 +4724,34 @@
   ],
   "namePrefixesAr": [
    "ال",
+   "الج",
+   "الجن",
+   "الجني",
+   "الجنيد",
+   "الجنيدي",
    "الد",
    "الدس",
    "الدسم",
+   "الم",
+   "المر",
+   "المرا",
+   "المراع",
+   "المراعي",
    "حل",
    "حلي",
    "حليب",
+   "حم",
+   "حمو",
+   "حمود",
+   "حمودة",
    "قل",
    "قلي",
    "قليل",
    "لا",
    "لاي",
    "لايت"
-  ]
+  ],
+  "variantGroup": "milk"
  },
  {
   "id": "milk_skim_0",
@@ -4667,7 +4816,8 @@
    "سك",
    "سكي",
    "سكيم"
-  ]
+  ],
+  "variantGroup": "milk"
  },
  {
   "id": "cottage_cheese_2",
@@ -5829,7 +5979,7 @@
  {
   "id": "white_rice_cooked",
   "name": "White Rice (cooked)",
-  "nameAr": "رز أبيض مطبوخ",
+  "nameAr": "رز أبيض مسلوق (بدون زيت)",
   "emoji": "🍚",
   "servingSize": "1 cup (160g)",
   "calories": 208.0,
@@ -5877,26 +6027,27 @@
    "أبيض",
    "أر",
    "أرز",
-   "اب",
-   "ابي",
-   "ابيض",
-   "ار",
-   "ارز",
+   "بد",
+   "بدو",
+   "بدون",
    "تض",
    "تضخ",
    "تضخي",
    "تضخيم",
    "رز",
-   "مط",
-   "مطب",
-   "مطبو",
-   "مطبوخ"
-  ]
+   "زي",
+   "زيت",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق"
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "basmati_rice_cooked",
   "name": "Basmati Rice (cooked)",
-  "nameAr": "رز بسمتي مطبوخ",
+  "nameAr": "رز بسمتي مسلوق (بدون زيت)",
   "emoji": "🍚",
   "servingSize": "1 cup (160g)",
   "calories": 191.0,
@@ -5939,6 +6090,9 @@
    "rice"
   ],
   "namePrefixesAr": [
+   "بد",
+   "بدو",
+   "بدون",
    "بس",
    "بسم",
    "بسمت",
@@ -5948,16 +6102,19 @@
    "تضخي",
    "تضخيم",
    "رز",
-   "مط",
-   "مطب",
-   "مطبو",
-   "مطبوخ"
-  ]
+   "زي",
+   "زيت",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق"
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "brown_rice_cooked",
   "name": "Brown Rice (cooked)",
-  "nameAr": "رز بني مطبوخ",
+  "nameAr": "رز بني مسلوق (بدون زيت)",
   "emoji": "🍚",
   "servingSize": "1 cup (160g)",
   "calories": 178.0,
@@ -6003,6 +6160,9 @@
    "rice"
   ],
   "namePrefixesAr": [
+   "بد",
+   "بدو",
+   "بدون",
    "بن",
    "بني",
    "تض",
@@ -6010,11 +6170,14 @@
    "تضخي",
    "تضخيم",
    "رز",
-   "مط",
-   "مطب",
-   "مطبو",
-   "مطبوخ"
-  ]
+   "زي",
+   "زيت",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق"
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "egyptian_rice_cooked",
@@ -6063,7 +6226,8 @@
    "مطب",
    "مطبو",
    "مطبوخ"
-  ]
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "rice_with_vermicelli",
@@ -6132,12 +6296,13 @@
    "شعيري",
    "شعيرية",
    "شعيريه"
-  ]
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "bulgur_cooked",
   "name": "Bulgur (cooked)",
-  "nameAr": "برغل مطبوخ",
+  "nameAr": "برغل مسلوق (بدون زيت)",
   "emoji": "🌾",
   "servingSize": "1 cup (180g)",
   "calories": 151.0,
@@ -6179,19 +6344,25 @@
    "fiber"
   ],
   "namePrefixesAr": [
+   "بد",
+   "بدو",
+   "بدون",
    "بر",
    "برغ",
    "برغل",
-   "مط",
-   "مطب",
-   "مطبو",
-   "مطبوخ"
-  ]
+   "زي",
+   "زيت",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق"
+  ],
+  "variantGroup": "bulgur"
  },
  {
   "id": "freekeh_cooked",
   "name": "Freekeh (cooked)",
-  "nameAr": "فريكة مطبوخة",
+  "nameAr": "فريكة مسلوقة (بدون زيت)",
   "emoji": "🌾",
   "servingSize": "1 cup (180g)",
   "calories": 180.0,
@@ -6242,22 +6413,26 @@
    "freekeh"
   ],
   "namePrefixesAr": [
+   "بد",
+   "بدو",
+   "بدون",
    "تض",
    "تضخ",
    "تضخي",
    "تضخيم",
+   "زي",
+   "زيت",
    "فر",
    "فري",
    "فريك",
    "فريكة",
-   "فريكه",
-   "مط",
-   "مطب",
-   "مطبو",
-   "مطبوخ",
-   "مطبوخة",
-   "مطبوخه"
-  ]
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق",
+   "مسلوقة"
+  ],
+  "variantGroup": "freekeh"
  },
  {
   "id": "couscous_cooked",
@@ -6423,7 +6598,8 @@
    "شوف",
    "شوفا",
    "شوفان"
-  ]
+  ],
+  "variantGroup": "oats"
  },
  {
   "id": "oatmeal_cooked_with_water",
@@ -6493,12 +6669,13 @@
    "مطب",
    "مطبو",
    "مطبوخ"
-  ]
+  ],
+  "variantGroup": "oats"
  },
  {
   "id": "pasta_cooked",
   "name": "Pasta (cooked)",
-  "nameAr": "معكرونة مسلوقة",
+  "nameAr": "معكرونة مسلوقة (بدون صلصة)",
   "emoji": "🍝",
   "servingSize": "1 cup (140g)",
   "calories": 220.0,
@@ -6541,24 +6718,29 @@
    "باس",
    "باست",
    "باستا",
+   "بد",
+   "بدو",
+   "بدون",
    "تض",
    "تضخ",
    "تضخي",
    "تضخيم",
+   "صل",
+   "صلص",
+   "صلصة",
    "مس",
    "مسل",
    "مسلو",
    "مسلوق",
    "مسلوقة",
-   "مسلوقه",
    "مع",
    "معك",
    "معكر",
    "معكرو",
    "معكرون",
-   "معكرونة",
-   "معكرونه"
-  ]
+   "معكرونة"
+  ],
+  "variantGroup": "pasta"
  },
  {
   "id": "whole_wheat_pasta_cooked",
@@ -6633,7 +6815,8 @@
    "معكرون",
    "معكرونة",
    "معكرونه"
-  ]
+  ],
+  "variantGroup": "pasta"
  },
  {
   "id": "spaghetti_with_tomato_sauce",
@@ -6757,7 +6940,7 @@
  {
   "id": "arabic_pita_bread_white",
   "name": "Arabic Pita Bread (white)",
-  "nameAr": "خبز عربي أبيض",
+  "nameAr": "خبز عربي أبيض (كماج)",
   "emoji": "🫓",
   "servingSize": "1 loaf (60g)",
   "calories": 165.0,
@@ -6799,9 +6982,6 @@
    "أب",
    "أبي",
    "أبيض",
-   "اب",
-   "ابي",
-   "ابيض",
    "خب",
    "خبز",
    "عر",
@@ -6810,7 +6990,8 @@
    "كم",
    "كما",
    "كماج"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "arabic_pita_bread_whole_wheat",
@@ -6871,7 +7052,8 @@
    "عر",
    "عرب",
    "عربي"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "pita_pocket_small",
@@ -6921,7 +7103,8 @@
    "عر",
    "عرب",
    "عربي"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "taboon_bread",
@@ -6962,12 +7145,13 @@
    "طاب",
    "طابو",
    "طابون"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "saj_bread_markouk",
   "name": "Saj Bread / Markouk",
-  "nameAr": "خبز صاج / مرقوق",
+  "nameAr": "خبز شراك / صاج (مرقوق)",
   "emoji": "🫓",
   "servingSize": "1 loaf (65g)",
   "calories": 175.0,
@@ -7013,7 +7197,8 @@
    "مرق",
    "مرقو",
    "مرقوق"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "samoon_bread",
@@ -7100,7 +7285,8 @@
    "توست",
    "خب",
    "خبز"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "whole_wheat_toast",
@@ -7157,7 +7343,8 @@
    "توست",
    "خب",
    "خبز"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "burger_bun",
@@ -7309,7 +7496,8 @@
    "بالسمسم",
    "كع",
    "كعك"
-  ]
+  ],
+  "variantGroup": "kaak"
  },
  {
   "id": "croissant_plain",
@@ -7527,7 +7715,8 @@
    "منقوش",
    "منقوشة",
    "منقوشه"
-  ]
+  ],
+  "variantGroup": "manakish"
  },
  {
   "id": "manakish_cheese",
@@ -7580,7 +7769,8 @@
    "منقوش",
    "منقوشة",
    "منقوشه"
-  ]
+  ],
+  "variantGroup": "manakish"
  },
  {
   "id": "cheese_fatayer",
@@ -8047,7 +8237,8 @@
    "مسلوق",
    "مسلوقة",
    "مسلوقه"
-  ]
+  ],
+  "variantGroup": "potato"
  },
  {
   "id": "potato_baked_with_skin",
@@ -8116,7 +8307,8 @@
    "مشوي",
    "مشوية",
    "مشويه"
-  ]
+  ],
+  "variantGroup": "potato"
  },
  {
   "id": "sweet_potato_baked",
@@ -8256,7 +8448,8 @@
    "مهروس",
    "مهروسة",
    "مهروسه"
-  ]
+  ],
+  "variantGroup": "potato"
  },
  {
   "id": "lentils_cooked",
@@ -8323,7 +8516,8 @@
    "مطب",
    "مطبو",
    "مطبوخ"
-  ]
+  ],
+  "variantGroup": "lentils"
  },
  {
   "id": "red_lentil_soup",
@@ -8395,7 +8589,8 @@
    "شوربه",
    "عد",
    "عدس"
-  ]
+  ],
+  "variantGroup": "lentils"
  },
  {
   "id": "chickpeas_boiled",
@@ -8466,7 +8661,8 @@
    "مسل",
    "مسلو",
    "مسلوق"
-  ]
+  ],
+  "variantGroup": "chickpeas"
  },
  {
   "id": "hummus_tahini_dip",
@@ -8547,7 +8743,8 @@
    "مت",
    "متب",
    "متبل"
-  ]
+  ],
+  "variantGroup": "chickpeas"
  },
  {
   "id": "hummus_with_olive_oil_restaurant_plate",
@@ -8713,7 +8910,8 @@
    "مد",
    "مدم",
    "مدمس"
-  ]
+  ],
+  "variantGroup": "foul"
  },
  {
   "id": "foul_with_tahini_oil",
@@ -8786,7 +8984,8 @@
    "والز",
    "والزي",
    "والزيت"
-  ]
+  ],
+  "variantGroup": "foul"
  },
  {
   "id": "falafel_fried",
@@ -8856,7 +9055,8 @@
    "مقلي",
    "مقلية",
    "مقليه"
-  ]
+  ],
+  "variantGroup": "falafel"
  },
  {
   "id": "falafel_sandwich",
@@ -8924,7 +9124,8 @@
    "فلا",
    "فلاف",
    "فلافل"
-  ]
+  ],
+  "variantGroup": "falafel"
  },
  {
   "id": "white_beans_cooked",
@@ -9080,6 +9281,23 @@
    "يخن",
    "يخنة",
    "يخنه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
   ]
  },
  {
@@ -9292,6 +9510,23 @@
    "يخن",
    "يخنة",
    "يخنه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
   ]
  },
  {
@@ -9576,19 +9811,21 @@
   "nameAr": "مجدرة عدس ورز",
   "emoji": "🍛",
   "servingSize": "1 plate (300g)",
-  "calories": 380.0,
-  "protein": 13.0,
-  "carbs": 62.0,
-  "fat": 9.5,
-  "fiber": 10.0,
-  "gymScore": 5.2,
+  "calories": 535.0,
+  "protein": 16.2,
+  "carbs": 75.3,
+  "fat": 18.8,
+  "fiber": 12.0,
+  "gymScore": 7.5,
   "tags": [
    "protein",
    "legumes",
    "fiber",
    "arabic",
    "مجدرة",
-   "مدردرة"
+   "مجدّرة",
+   "مدردرة",
+   "عدس"
   ],
   "namePrefixes": [
    "ar",
@@ -9635,15 +9872,76 @@
    "مجد",
    "مجدر",
    "مجدرة",
-   "مجدره",
+   "مجدّ",
+   "مجدّر",
+   "مجدّرة",
    "مد",
    "مدر",
    "مدرد",
    "مدردر",
    "مدردرة",
-   "مدردره",
    "ور",
    "ورز"
+  ],
+  "variantGroup": "mujadara",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Brown lentils, cooked",
+    "nameAr": "عدس بني مطبوخ",
+    "grams": 130.0,
+    "calories": 116.0,
+    "protein": 9.0,
+    "carbs": 20.1,
+    "fat": 0.4,
+    "fiber": 7.9
+   },
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 135.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Crispy fried onion",
+    "nameAr": "بصل مقلي مقرمش",
+    "grams": 30.0,
+    "calories": 367.0,
+    "protein": 3.3,
+    "carbs": 40.0,
+    "fat": 21.7,
+    "fiber": 4.0
+   },
+   {
+    "name": "Olive oil",
+    "nameAr": "زيت زيتون",
+    "grams": 5.0,
+    "calories": 884.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "fiber": 0.0
+   }
   ]
  },
  {
@@ -11165,6 +11463,23 @@
    "يخن",
    "يخنة",
    "يخنه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
   ]
  },
  {
@@ -11319,6 +11634,23 @@
    "يخن",
    "يخنة",
    "يخنه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
   ]
  },
  {
@@ -11383,7 +11715,8 @@
    "ملوخي",
    "ملوخية",
    "ملوخيه"
-  ]
+  ],
+  "variantGroup": "molokhia"
  },
  {
   "id": "molokhia_with_chicken",
@@ -11449,12 +11782,30 @@
    "ملوخي",
    "ملوخية",
    "ملوخيه"
+  ],
+  "variantGroup": "molokhia",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
   "id": "grape_leaves_stuffed_warak_enab",
   "name": "Grape Leaves (stuffed, warak enab)",
-  "nameAr": "ورق عنب / دوالي",
+  "nameAr": "ورق دوالي محشي رز ولحمة",
   "emoji": "🫒",
   "servingSize": "8 pieces (160g)",
   "calories": 250.0,
@@ -11517,11 +11868,20 @@
    "دوا",
    "دوال",
    "دوالي",
+   "رز",
    "عن",
    "عنب",
+   "مح",
+   "محش",
+   "محشي",
    "ور",
-   "ورق"
-  ]
+   "ورق",
+   "ول",
+   "ولح",
+   "ولحم",
+   "ولحمة"
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "stuffed_zucchini_kousa_mahshi",
@@ -11590,7 +11950,8 @@
    "مح",
    "محش",
    "محشي"
-  ]
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "stuffed_cabbage_rolls",
@@ -11653,7 +12014,8 @@
    "ملف",
    "ملفو",
    "ملفوف"
-  ]
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "mushrooms_cooked",
@@ -16310,7 +16672,8 @@
    "تضخيم",
    "عس",
    "عسل"
-  ]
+  ],
+  "variantGroup": "sugar"
  },
  {
   "id": "molasses_grape_dibs",
@@ -16637,20 +17000,23 @@
  },
  {
   "id": "mansaf_with_lamb_jameed",
-  "name": "Mansaf (with lamb & jameed)",
+  "name": "Mansaf (lamb, jameed, rice)",
   "nameAr": "منسف باللحمة والجميد",
   "emoji": "🍛",
-  "servingSize": "1 plate (450g)",
-  "calories": 780.0,
-  "protein": 42.0,
-  "carbs": 75.0,
-  "fat": 33.0,
-  "fiber": 3.0,
-  "gymScore": 4.9,
+  "servingSize": "1 plate (500g)",
+  "calories": 985.0,
+  "protein": 53.3,
+  "carbs": 83.1,
+  "fat": 47.6,
+  "fiber": 2.4,
+  "gymScore": 6.0,
   "tags": [
    "arabic",
    "meal",
-   "منسف"
+   "منسف",
+   "جميد",
+   "لحمة",
+   "اردني"
   ],
   "namePrefixes": [
    "ar",
@@ -16674,18 +17040,27 @@
    "me",
    "mea",
    "meal",
-   "wi",
-   "wit",
-   "with"
+   "ri",
+   "ric",
+   "rice"
   ],
   "namePrefixesAr": [
+   "ار",
+   "ارد",
+   "اردن",
+   "اردني",
    "با",
    "بال",
    "بالل",
    "باللح",
    "باللحم",
    "باللحمة",
-   "باللحمه",
+   "جم",
+   "جمي",
+   "جميد",
+   "لح",
+   "لحم",
+   "لحمة",
    "من",
    "منس",
    "منسف",
@@ -16695,25 +17070,97 @@
    "والجم",
    "والجمي",
    "والجميد"
+  ],
+  "variantGroup": "mansaf",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 350.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 500.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 700.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 220.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Lamb, boiled (lean + fat)",
+    "nameAr": "لحم خروف مسلوق",
+    "grams": 120.0,
+    "calories": 300.0,
+    "protein": 30.0,
+    "carbs": 0.0,
+    "fat": 20.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Jameed sauce (with broth)",
+    "nameAr": "مرقة جميد",
+    "grams": 120.0,
+    "calories": 90.0,
+    "protein": 6.0,
+    "carbs": 4.0,
+    "fat": 5.5,
+    "fiber": 0.0
+   },
+   {
+    "name": "Shrak bread",
+    "nameAr": "خبز شراك",
+    "grams": 30.0,
+    "calories": 270.0,
+    "protein": 8.5,
+    "carbs": 55.4,
+    "fat": 1.2,
+    "fiber": 2.3
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 10.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
   ]
  },
  {
   "id": "maqluba_chicken",
-  "name": "Maqluba (chicken)",
-  "nameAr": "مقلوبة دجاج",
+  "name": "Maqluba (chicken & eggplant)",
+  "nameAr": "مقلوبة دجاج بالباذنجان",
   "emoji": "🍛",
   "servingSize": "1 plate (400g)",
-  "calories": 560.0,
-  "protein": 32.0,
-  "carbs": 68.0,
-  "fat": 18.0,
-  "fiber": 5.0,
-  "gymScore": 5.2,
+  "calories": 776.0,
+  "protein": 36.0,
+  "carbs": 62.8,
+  "fat": 40.9,
+  "fiber": 3.6,
+  "gymScore": 6.5,
   "tags": [
    "arabic",
    "meal",
    "مقلوبة",
-   "مقلوبه"
+   "مقلوبه",
+   "دجاج",
+   "باذنجان"
   ],
   "namePrefixes": [
    "ar",
@@ -16727,6 +17174,13 @@
    "chick",
    "chicke",
    "chicken",
+   "eg",
+   "egg",
+   "eggp",
+   "eggpl",
+   "eggpla",
+   "eggplan",
+   "eggplant",
    "ma",
    "maq",
    "maql",
@@ -16738,6 +17192,20 @@
    "meal"
   ],
   "namePrefixesAr": [
+   "با",
+   "باذ",
+   "باذن",
+   "باذنج",
+   "باذنجا",
+   "باذنجان",
+   "بال",
+   "بالب",
+   "بالبا",
+   "بالباذ",
+   "بالباذن",
+   "بالباذنج",
+   "بالباذنجا",
+   "بالباذنجان",
    "دج",
    "دجا",
    "دجاج",
@@ -16747,24 +17215,87 @@
    "مقلوب",
    "مقلوبة",
    "مقلوبه"
+  ],
+  "variantGroup": "maqluba",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 200.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Chicken with skin, boiled",
+    "nameAr": "دجاج مسلوق مع الجلد",
+    "grams": 115.0,
+    "calories": 220.0,
+    "protein": 25.0,
+    "carbs": 0.0,
+    "fat": 13.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Eggplant, fried",
+    "nameAr": "باذنجان مقلي",
+    "grams": 80.0,
+    "calories": 190.0,
+    "protein": 1.5,
+    "carbs": 9.0,
+    "fat": 16.5,
+    "fiber": 3.0
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 5.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
   ]
  },
  {
   "id": "maqluba_lamb",
-  "name": "Maqluba (lamb)",
-  "nameAr": "مقلوبة لحمة",
+  "name": "Maqluba (lamb & eggplant)",
+  "nameAr": "مقلوبة لحمة بالباذنجان",
   "emoji": "🍛",
   "servingSize": "1 plate (400g)",
-  "calories": 620.0,
-  "protein": 30.0,
-  "carbs": 68.0,
-  "fat": 24.0,
-  "fiber": 5.0,
-  "gymScore": 4.9,
+  "calories": 873.0,
+  "protein": 38.4,
+  "carbs": 64.3,
+  "fat": 50.5,
+  "fiber": 4.3,
+  "gymScore": 6.0,
   "tags": [
    "arabic",
    "meal",
-   "مقلوبة"
+   "مقلوبة",
+   "مقلوبه",
+   "لحمة",
+   "باذنجان"
   ],
   "namePrefixes": [
    "ar",
@@ -16772,6 +17303,13 @@
    "arab",
    "arabi",
    "arabic",
+   "eg",
+   "egg",
+   "eggp",
+   "eggpl",
+   "eggpla",
+   "eggplan",
+   "eggplant",
    "la",
    "lam",
    "lamb",
@@ -16786,16 +17324,89 @@
    "meal"
   ],
   "namePrefixesAr": [
+   "با",
+   "باذ",
+   "باذن",
+   "باذنج",
+   "باذنجا",
+   "باذنجان",
+   "بال",
+   "بالب",
+   "بالبا",
+   "بالباذ",
+   "بالباذن",
+   "بالباذنج",
+   "بالباذنجا",
+   "بالباذنجان",
    "لح",
    "لحم",
    "لحمة",
-   "لحمه",
    "مق",
    "مقل",
    "مقلو",
    "مقلوب",
    "مقلوبة",
    "مقلوبه"
+  ],
+  "variantGroup": "maqluba",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 200.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Lamb, boiled (lean + fat)",
+    "nameAr": "لحم خروف مسلوق",
+    "grams": 100.0,
+    "calories": 300.0,
+    "protein": 30.0,
+    "carbs": 0.0,
+    "fat": 20.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Eggplant, fried",
+    "nameAr": "باذنجان مقلي",
+    "grams": 90.0,
+    "calories": 190.0,
+    "protein": 1.5,
+    "carbs": 9.0,
+    "fat": 16.5,
+    "fiber": 3.0
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 10.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
   ]
  },
  {
@@ -16843,6 +17454,23 @@
    "كبس",
    "كبسة",
    "كبسه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -16886,6 +17514,23 @@
    "كبسه",
    "لح",
    "لحم"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -16932,6 +17577,23 @@
    "من",
    "مند",
    "مندي"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -16974,6 +17636,23 @@
    "من",
    "مند",
    "مندي"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -17024,6 +17703,23 @@
    "دج",
    "دجا",
    "دجاج"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -17074,20 +17770,24 @@
  },
  {
   "id": "musakhan_chicken_with_onions_sumac",
-  "name": "Musakhan (chicken with onions & sumac)",
-  "nameAr": "مسخن دجاج",
+  "name": "Musakhan (taboon, chicken, onion)",
+  "nameAr": "مسخن دجاج بخبز الطابون",
   "emoji": "🫓",
-  "servingSize": "1 roll+chicken (350g)",
-  "calories": 620.0,
-  "protein": 38.0,
-  "carbs": 48.0,
-  "fat": 30.0,
-  "fiber": 4.0,
-  "gymScore": 5.2,
+  "servingSize": "1 loaf + quarter chicken (385g)",
+  "calories": 938.0,
+  "protein": 53.9,
+  "carbs": 75.6,
+  "fat": 45.0,
+  "fiber": 4.9,
+  "gymScore": 6.0,
   "tags": [
    "arabic",
    "meal",
-   "مسخن"
+   "مسخن",
+   "دجاج",
+   "طابون",
+   "بصل",
+   "سماق"
   ],
   "namePrefixes": [
    "ar",
@@ -17115,22 +17815,107 @@
    "oni",
    "onio",
    "onion",
-   "onions",
-   "su",
-   "sum",
-   "suma",
-   "sumac",
-   "wi",
-   "wit",
-   "with"
+   "ta",
+   "tab",
+   "tabo",
+   "taboo",
+   "taboon"
   ],
   "namePrefixesAr": [
+   "ال",
+   "الط",
+   "الطا",
+   "الطاب",
+   "الطابو",
+   "الطابون",
+   "بخ",
+   "بخب",
+   "بخبز",
+   "بص",
+   "بصل",
    "دج",
    "دجا",
    "دجاج",
+   "سم",
+   "سما",
+   "سماق",
+   "طا",
+   "طاب",
+   "طابو",
+   "طابون",
    "مس",
    "مسخ",
    "مسخن"
+  ],
+  "variantGroup": "musakhan",
+  "portions": [
+   {
+    "label": "Half loaf, little chicken",
+    "labelAr": "نص رغيف مع شوية دجاج",
+    "grams": 190.0
+   },
+   {
+    "label": "1 loaf + quarter chicken",
+    "labelAr": "رغيف وربع دجاجة",
+    "grams": 385.0
+   },
+   {
+    "label": "2 loaves + half chicken",
+    "labelAr": "رغيفين ونص دجاجة",
+    "grams": 770.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Taboon bread",
+    "nameAr": "خبز طابون",
+    "grams": 120.0,
+    "calories": 275.0,
+    "protein": 9.0,
+    "carbs": 55.0,
+    "fat": 1.5,
+    "fiber": 2.5
+   },
+   {
+    "name": "Chicken with skin, roasted",
+    "nameAr": "دجاج مشوي مع الجلد",
+    "grams": 150.0,
+    "calories": 239.0,
+    "protein": 27.3,
+    "carbs": 0.0,
+    "fat": 13.6,
+    "fiber": 0.0
+   },
+   {
+    "name": "Onion cooked in olive oil",
+    "nameAr": "بصل مطبوخ بزيت الزيتون",
+    "grams": 100.0,
+    "calories": 130.0,
+    "protein": 1.2,
+    "carbs": 9.0,
+    "fat": 10.0,
+    "fiber": 1.5
+   },
+   {
+    "name": "Olive oil",
+    "nameAr": "زيت زيتون",
+    "grams": 10.0,
+    "calories": 884.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 5.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
   ]
  },
  {
@@ -17185,6 +17970,23 @@
    "فريكة",
    "فريكه",
    "مع"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -17247,6 +18049,24 @@
    "ودج",
    "ودجا",
    "ودجاج"
+  ],
+  "variantGroup": "molokhia",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 320.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 450.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 630.0
+   }
   ]
  },
  {
@@ -17294,6 +18114,23 @@
    "باميه",
    "رز",
    "مع"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -17344,6 +18181,23 @@
    "فاصولي",
    "فاصوليا",
    "مع"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -17407,6 +18261,24 @@
    "مشكل",
    "مشكلة",
    "مشكله"
+  ],
+  "variantGroup": "mahashi",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -17613,7 +18485,8 @@
    "وكو",
    "وكوس",
    "وكوسا"
-  ]
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "kibbeh_fried",
@@ -17829,6 +18702,23 @@
    "شيشب",
    "شيشبر",
    "شيشبرك"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -17940,6 +18830,23 @@
    "فت",
    "فتة",
    "فته"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -17990,6 +18897,23 @@
    "فت",
    "فتة",
    "فته"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -18163,6 +19087,23 @@
    "مفت",
    "مفتو",
    "مفتول"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -18330,6 +19271,23 @@
    "قدر",
    "قدرة",
    "قدره"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -18383,6 +19341,23 @@
    "قو",
    "قوز",
    "قوزي"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
   ]
  },
  {
@@ -20379,6 +21354,23 @@
    "شاكري",
    "شاكرية",
    "شاكريه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -22002,7 +22994,8 @@
    "شاور",
    "شاورم",
    "شاورما"
-  ]
+  ],
+  "variantGroup": "shawarma_chicken"
  },
  {
   "id": "shawarma_meat_sandwich_saj",
@@ -22061,7 +23054,8 @@
    "شاورما",
    "لح",
    "لحم"
-  ]
+  ],
+  "variantGroup": "shawarma_meat"
  },
  {
   "id": "shawarma_chicken_plate_with_garlic_fries",
@@ -22128,7 +23122,8 @@
    "شاورما",
    "صح",
    "صحن"
-  ]
+  ],
+  "variantGroup": "shawarma_chicken"
  },
  {
   "id": "chicken_wrap_grilled_tortilla",
@@ -22543,7 +23538,8 @@
    "مقلي",
    "مقلية",
    "مقليه"
-  ]
+  ],
+  "variantGroup": "potato"
  },
  {
   "id": "potato_wedges",
@@ -22712,7 +23708,8 @@
    "منز",
    "منزل",
    "منزلي"
-  ]
+  ],
+  "variantGroup": "chicken_breast"
  },
  {
   "id": "chicken_pane_sandwich",
@@ -22824,7 +23821,8 @@
    "دج",
    "دجا",
    "دجاج"
-  ]
+  ],
+  "variantGroup": "whole_chicken"
  },
  {
   "id": "hot_dog_sandwich",
@@ -23115,7 +24113,8 @@
    "نسكاف",
    "نسكافي",
    "نسكافيه"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "instant_noodles_indomie_prepared",
@@ -23272,7 +24271,8 @@
    "نابلسي",
    "نابلسية",
    "نابلسيه"
-  ]
+  ],
+  "variantGroup": "kunafa"
  },
  {
   "id": "knafeh_khishneh_rough",
@@ -23330,7 +24330,8 @@
    "كناف",
    "كنافة",
    "كنافه"
-  ]
+  ],
+  "variantGroup": "kunafa"
  },
  {
   "id": "baklava_mixed_nuts",
@@ -23527,7 +24528,8 @@
    "مقلي",
    "مقلية",
    "مقليه"
-  ]
+  ],
+  "variantGroup": "qatayef"
  },
  {
   "id": "qatayef_asafiri_with_cream_unfried",
@@ -23602,7 +24604,8 @@
    "قطا",
    "قطاي",
    "قطايف"
-  ]
+  ],
+  "variantGroup": "qatayef"
  },
  {
   "id": "basbousa_harissa",
@@ -23715,7 +24718,8 @@
    "معم",
    "معمو",
    "معمول"
-  ]
+  ],
+  "variantGroup": "maamoul"
  },
  {
   "id": "maamoul_pistachio",
@@ -23769,7 +24773,8 @@
    "معم",
    "معمو",
    "معمول"
-  ]
+  ],
+  "variantGroup": "maamoul"
  },
  {
   "id": "awameh_luqaimat",
@@ -24439,7 +25444,8 @@
    "عجوه",
    "كع",
    "كعك"
-  ]
+  ],
+  "variantGroup": "kaak"
  },
  {
   "id": "chocolate_cake_slice",
@@ -26053,7 +27059,8 @@
    "قهو",
    "قهوة",
    "قهوه"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "turkish_coffee_medium_sugar",
@@ -26109,7 +27116,8 @@
    "قهوه",
    "وس",
    "وسط"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "black_coffee_american",
@@ -26187,7 +27195,8 @@
    "قهو",
    "قهوة",
    "قهوه"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "espresso",
@@ -26279,7 +27288,8 @@
    "كابتشي",
    "كابتشين",
    "كابتشينو"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "latte_whole_milk",
@@ -26319,7 +27329,8 @@
    "لات",
    "لاتي",
    "لاتيه"
-  ]
+  ],
+  "variantGroup": "coffee"
  },
  {
   "id": "caramel_macchiato",
@@ -26481,7 +27492,8 @@
    "ساده",
    "شا",
    "شاي"
-  ]
+  ],
+  "variantGroup": "tea"
  },
  {
   "id": "tea_with_sugar_2_tsp",
@@ -26523,7 +27535,8 @@
    "محل",
    "محلى",
    "محلي"
-  ]
+  ],
+  "variantGroup": "tea"
  },
  {
   "id": "tea_with_milk",
@@ -26568,7 +27581,8 @@
    "شاي",
    "كر",
    "كرك"
-  ]
+  ],
+  "variantGroup": "tea"
  },
  {
   "id": "karak_tea",
@@ -28347,7 +29361,8 @@
    "سكوب",
    "وا",
    "واي"
-  ]
+  ],
+  "variantGroup": "whey"
  },
  {
   "id": "mass_gainer_1_serving",
@@ -28411,7 +29426,8 @@
    "جينر",
    "ما",
    "ماس"
-  ]
+  ],
+  "variantGroup": "gainer"
  },
  {
   "id": "creatine",
@@ -30866,7 +31882,8 @@
    "والع",
    "والعس",
    "والعسل"
-  ]
+  ],
+  "variantGroup": "oats"
  },
  {
   "id": "nestle_fitness_cereal",
@@ -30988,6 +32005,23 @@
    "دجاج",
    "رز",
    "مع"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -31306,7 +32340,8 @@
    "مشوية",
    "مشويه",
    "نص"
-  ]
+  ],
+  "variantGroup": "whole_chicken"
  },
  {
   "id": "broasted_meal_2pc_fries_coleslaw",
@@ -32969,7 +34004,8 @@
    "كا",
    "كام",
    "كامل"
-  ]
+  ],
+  "variantGroup": "falafel"
  },
  {
   "id": "breakfast_plate_hummus_foul_falafel_egg",
@@ -34173,6 +35209,23 @@
    "لبني",
    "لبنية",
    "لبنيه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -34229,6 +35282,23 @@
    "مقلوب",
    "مقلوبة",
    "مقلوبه"
+  ],
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 240.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 350.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 490.0
+   }
   ]
  },
  {
@@ -35300,7 +36370,8 @@
    "مسل",
    "مسلو",
    "مسلوق"
-  ]
+  ],
+  "variantGroup": "chicken_breast"
  },
  {
   "id": "chicken_breast_raw_weight",
@@ -35353,7 +36424,8 @@
    "صدر",
    "ني",
    "نيء"
-  ]
+  ],
+  "variantGroup": "chicken_breast"
  },
  {
   "id": "chicken_breast_air_fried",
@@ -35430,7 +36502,8 @@
    "هوائي",
    "هوائية",
    "هوائيه"
-  ]
+  ],
+  "variantGroup": "chicken_breast"
  },
  {
   "id": "egg_1_large",
@@ -35479,7 +36552,8 @@
    "واحد",
    "واحدة",
    "واحده"
-  ]
+  ],
+  "variantGroup": "eggs"
  },
  {
   "id": "egg_yolk",
@@ -35693,7 +36767,8 @@
    "رز",
    "ني",
    "نيء"
-  ]
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "basmati_rice_dry",
@@ -35737,7 +36812,8 @@
    "رز",
    "ني",
    "نيء"
-  ]
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "oats_100g_dry",
@@ -35792,7 +36868,8 @@
    "غر",
    "غرا",
    "غرام"
-  ]
+  ],
+  "variantGroup": "oats"
  },
  {
   "id": "pasta_dry_uncooked",
@@ -35842,7 +36919,8 @@
    "نيئ",
    "نيئة",
    "نيئه"
-  ]
+  ],
+  "variantGroup": "pasta"
  },
  {
   "id": "whole_wheat_flour",
@@ -36005,7 +37083,8 @@
    "ابيض",
    "سك",
    "سكر"
-  ]
+  ],
+  "variantGroup": "sugar"
  },
  {
   "id": "brown_sugar",
@@ -36037,7 +37116,8 @@
    "بني",
    "سك",
    "سكر"
-  ]
+  ],
+  "variantGroup": "sugar"
  },
  {
   "id": "corn_starch",
@@ -36876,7 +37956,8 @@
    "حر",
    "حرة",
    "حره"
-  ]
+  ],
+  "variantGroup": "potato"
  },
  {
   "id": "grilled_vegetables_mixed",
@@ -38241,7 +39322,8 @@
    "مع",
    "معل",
    "معلب"
-  ]
+  ],
+  "variantGroup": "foul"
  },
  {
   "id": "canned_hummus_plain",
@@ -38280,7 +39362,8 @@
    "مع",
    "معل",
    "معلب"
-  ]
+  ],
+  "variantGroup": "chickpeas"
  },
  {
   "id": "canned_mixed_vegetables",
@@ -39951,7 +41034,8 @@
    "شي",
    "شيك",
    "مع"
-  ]
+  ],
+  "variantGroup": "whey"
  },
  {
   "id": "protein_shake_whey_with_banana_pb",
@@ -41647,7 +42731,8 @@
    "ما",
    "مال",
    "مالح"
-  ]
+  ],
+  "variantGroup": "kaak"
  },
  {
   "id": "dunkin_glazed_donut",
@@ -42389,7 +43474,8 @@
    "مكعزل",
    "مكعزلة",
    "مكعزله"
-  ]
+  ],
+  "variantGroup": "labneh"
  },
  {
   "id": "cheddar_slices_processed",
@@ -46394,7 +47480,8 @@
    "يالن",
    "يالنج",
    "يالنجي"
-  ]
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "kebab_sandwich_with_bread_vegetables",
@@ -47212,7 +48299,8 @@
    "كناف",
    "كنافة",
    "كنافه"
-  ]
+  ],
+  "variantGroup": "kunafa"
  },
  {
   "id": "basbousa_with_cream",
@@ -47312,7 +48400,8 @@
    "معم",
    "معمو",
    "معمول"
-  ]
+  ],
+  "variantGroup": "maamoul"
  },
  {
   "id": "osh_el_bulbul_pistachio_nests",
@@ -48133,7 +49222,9 @@
   "tags": [
    "حليب مبخر",
    "ريينبو",
-   "أبو قوس"
+   "أبو قوس",
+   "رينبو",
+   "rainbow"
   ],
   "namePrefixes": [
    "ev",
@@ -48158,12 +49249,13 @@
   "namePrefixesAr": [
    "أب",
    "أبو",
-   "اب",
-   "ابو",
    "حل",
    "حلي",
    "حليب",
    "ري",
+   "رين",
+   "رينب",
+   "رينبو",
    "ريي",
    "ريين",
    "ريينب",
@@ -48526,7 +49618,8 @@
    "روب",
    "لب",
    "لبن"
-  ]
+  ],
+  "variantGroup": "yogurt"
  },
  {
   "id": "canned_pineapple_in_syrup",
@@ -48711,7 +49804,8 @@
    "حار",
    "حارة",
    "حاره"
-  ]
+  ],
+  "variantGroup": "tuna"
  },
  {
   "id": "canned_mackerel_in_tomato",
@@ -49631,7 +50725,8 @@
    "فخذ",
    "ني",
    "نيء"
-  ]
+  ],
+  "variantGroup": "chicken_thigh"
  },
  {
   "id": "egg_noodles_cooked",
@@ -49780,7 +50875,8 @@
    "زعفر",
    "زعفرا",
    "زعفران"
-  ]
+  ],
+  "variantGroup": "rice"
  },
  {
   "id": "vine_leaves_with_oil_jarred",
@@ -49830,7 +50926,8 @@
    "معلب",
    "ور",
    "ورق"
-  ]
+  ],
+  "variantGroup": "mahashi"
  },
  {
   "id": "hummus_with_meat_hummus_bi_lahmeh",
@@ -49949,7 +51046,8 @@
    "زيت",
    "فو",
    "فول"
-  ]
+  ],
+  "variantGroup": "foul"
  },
  {
   "id": "adas_polow_lentil_rice",
@@ -50219,7 +51317,8 @@
    "شاورم",
    "شاورما",
    "مع"
-  ]
+  ],
+  "variantGroup": "shawarma_chicken"
  },
  {
   "id": "zinger_salad_bowl",
@@ -50420,7 +51519,8 @@
    "نص",
    "ون",
    "ونص"
-  ]
+  ],
+  "variantGroup": "manakish"
  },
  {
   "id": "toast_with_labneh_vegetables_diet",
@@ -50777,7 +51877,8 @@
    "لا",
    "لاي",
    "لايت"
-  ]
+  ],
+  "variantGroup": "bread"
  },
  {
   "id": "oat_bread",
@@ -51365,7 +52466,8 @@
    "ما",
    "ماس",
    "مع"
-  ]
+  ],
+  "variantGroup": "gainer"
  },
  {
   "id": "bulking_smoothie_oats_dates_pb",
@@ -52602,7 +53704,8 @@
    "نابلس",
    "نابلسي",
    "نابلسية"
-  ]
+  ],
+  "variantGroup": "kunafa"
  },
  {
   "id": "cucumber_yogurt_salad",
@@ -52787,6 +53890,3668 @@
    "فيتام",
    "فيتامي",
    "فيتامين"
+  ]
+ },
+ {
+  "id": "rice_white_cooked_with_oil",
+  "name": "White Rice (cooked with oil)",
+  "nameAr": "رز أبيض مطبوخ بالزيت",
+  "emoji": "🍚",
+  "servingSize": "1 cup (160g)",
+  "calories": 272.0,
+  "protein": 4.2,
+  "carbs": 44.0,
+  "fat": 8.0,
+  "fiber": 0.6,
+  "gymScore": 7.0,
+  "tags": [
+   "carbs",
+   "rice",
+   "رز",
+   "ارز",
+   "زيت"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "co",
+   "coo",
+   "cook",
+   "cooke",
+   "cooked",
+   "oi",
+   "oil",
+   "ri",
+   "ric",
+   "rice",
+   "wh",
+   "whi",
+   "whit",
+   "white",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "أب",
+   "أبي",
+   "أبيض",
+   "ار",
+   "ارز",
+   "با",
+   "بال",
+   "بالز",
+   "بالزي",
+   "بالزيت",
+   "رز",
+   "زي",
+   "زيت",
+   "مط",
+   "مطب",
+   "مطبو",
+   "مطبوخ"
+  ],
+  "variantGroup": "rice"
+ },
+ {
+  "id": "rice_white_cooked_with_ghee",
+  "name": "White Rice (cooked with ghee)",
+  "nameAr": "رز أبيض مطبوخ بالسمنة",
+  "emoji": "🍚",
+  "servingSize": "1 cup (160g)",
+  "calories": 272.0,
+  "protein": 4.2,
+  "carbs": 44.0,
+  "fat": 8.0,
+  "fiber": 0.6,
+  "gymScore": 6.5,
+  "tags": [
+   "carbs",
+   "rice",
+   "رز",
+   "ارز",
+   "سمنة"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "co",
+   "coo",
+   "cook",
+   "cooke",
+   "cooked",
+   "gh",
+   "ghe",
+   "ghee",
+   "ri",
+   "ric",
+   "rice",
+   "wh",
+   "whi",
+   "whit",
+   "white",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "أب",
+   "أبي",
+   "أبيض",
+   "ار",
+   "ارز",
+   "با",
+   "بال",
+   "بالس",
+   "بالسم",
+   "بالسمن",
+   "بالسمنة",
+   "رز",
+   "سم",
+   "سمن",
+   "سمنة",
+   "مط",
+   "مطب",
+   "مطبو",
+   "مطبوخ"
+  ],
+  "variantGroup": "rice"
+ },
+ {
+  "id": "basmati_rice_cooked_with_ghee",
+  "name": "Basmati Rice (cooked with ghee)",
+  "nameAr": "رز بسمتي مطبوخ بالسمنة",
+  "emoji": "🍚",
+  "servingSize": "1 cup (160g)",
+  "calories": 261.0,
+  "protein": 5.4,
+  "carbs": 40.0,
+  "fat": 7.7,
+  "fiber": 0.6,
+  "gymScore": 6.5,
+  "tags": [
+   "carbs",
+   "rice",
+   "رز",
+   "بسمتي",
+   "سمنة"
+  ],
+  "namePrefixes": [
+   "ba",
+   "bas",
+   "basm",
+   "basma",
+   "basmat",
+   "basmati",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "co",
+   "coo",
+   "cook",
+   "cooke",
+   "cooked",
+   "gh",
+   "ghe",
+   "ghee",
+   "ri",
+   "ric",
+   "rice",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالس",
+   "بالسم",
+   "بالسمن",
+   "بالسمنة",
+   "بس",
+   "بسم",
+   "بسمت",
+   "بسمتي",
+   "رز",
+   "سم",
+   "سمن",
+   "سمنة",
+   "مط",
+   "مطب",
+   "مطبو",
+   "مطبوخ"
+  ],
+  "variantGroup": "rice"
+ },
+ {
+  "id": "egyptian_rice_dry",
+  "name": "Short-grain (Egyptian) Rice (raw)",
+  "nameAr": "رز مصري (حبة قصيرة) نيء",
+  "emoji": "🍚",
+  "servingSize": "100g dry",
+  "calories": 360.0,
+  "protein": 6.5,
+  "carbs": 79.0,
+  "fat": 0.6,
+  "fiber": 1.0,
+  "gymScore": 7.0,
+  "tags": [
+   "carbs",
+   "rice",
+   "رز",
+   "نيء",
+   "مصري"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "eg",
+   "egy",
+   "egyp",
+   "egypt",
+   "egypti",
+   "egyptia",
+   "egyptian",
+   "gr",
+   "gra",
+   "grai",
+   "grain",
+   "ra",
+   "raw",
+   "ri",
+   "ric",
+   "rice",
+   "sh",
+   "sho",
+   "shor",
+   "short"
+  ],
+  "namePrefixesAr": [
+   "حب",
+   "حبة",
+   "رز",
+   "قص",
+   "قصي",
+   "قصير",
+   "قصيرة",
+   "مص",
+   "مصر",
+   "مصري",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "rice"
+ },
+ {
+  "id": "brown_rice_dry",
+  "name": "Brown Rice (raw)",
+  "nameAr": "رز بني نيء",
+  "emoji": "🍚",
+  "servingSize": "100g dry",
+  "calories": 367.0,
+  "protein": 7.5,
+  "carbs": 76.0,
+  "fat": 2.7,
+  "fiber": 3.5,
+  "gymScore": 8.0,
+  "tags": [
+   "carbs",
+   "rice",
+   "رز",
+   "نيء",
+   "اسمر"
+  ],
+  "namePrefixes": [
+   "br",
+   "bro",
+   "brow",
+   "brown",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "ra",
+   "raw",
+   "ri",
+   "ric",
+   "rice"
+  ],
+  "namePrefixesAr": [
+   "اس",
+   "اسم",
+   "اسمر",
+   "بن",
+   "بني",
+   "رز",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "rice"
+ },
+ {
+  "id": "bulgur_dry",
+  "name": "Bulgur (raw)",
+  "nameAr": "برغل نيء",
+  "emoji": "🌾",
+  "servingSize": "100g dry",
+  "calories": 342.0,
+  "protein": 12.3,
+  "carbs": 76.0,
+  "fat": 1.3,
+  "fiber": 18.3,
+  "gymScore": 8.5,
+  "tags": [
+   "carbs",
+   "bulgur",
+   "برغل",
+   "نيء"
+  ],
+  "namePrefixes": [
+   "bu",
+   "bul",
+   "bulg",
+   "bulgu",
+   "bulgur",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "بر",
+   "برغ",
+   "برغل",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "bulgur"
+ },
+ {
+  "id": "bulgur_cooked_with_oil",
+  "name": "Bulgur (cooked with oil)",
+  "nameAr": "برغل مطبوخ بالزيت",
+  "emoji": "🌾",
+  "servingSize": "1 cup (180g)",
+  "calories": 213.0,
+  "protein": 5.6,
+  "carbs": 34.0,
+  "fat": 7.4,
+  "fiber": 8.2,
+  "gymScore": 7.5,
+  "tags": [
+   "carbs",
+   "bulgur",
+   "برغل",
+   "زيت"
+  ],
+  "namePrefixes": [
+   "bu",
+   "bul",
+   "bulg",
+   "bulgu",
+   "bulgur",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "co",
+   "coo",
+   "cook",
+   "cooke",
+   "cooked",
+   "oi",
+   "oil",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالز",
+   "بالزي",
+   "بالزيت",
+   "بر",
+   "برغ",
+   "برغل",
+   "زي",
+   "زيت",
+   "مط",
+   "مطب",
+   "مطبو",
+   "مطبوخ"
+  ],
+  "variantGroup": "bulgur"
+ },
+ {
+  "id": "freekeh_dry",
+  "name": "Freekeh (raw)",
+  "nameAr": "فريكة نيئة",
+  "emoji": "🌾",
+  "servingSize": "100g dry",
+  "calories": 350.0,
+  "protein": 12.6,
+  "carbs": 72.0,
+  "fat": 2.5,
+  "fiber": 16.0,
+  "gymScore": 8.5,
+  "tags": [
+   "carbs",
+   "freekeh",
+   "فريكة",
+   "فريكه",
+   "نيء"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "fr",
+   "fre",
+   "free",
+   "freek",
+   "freeke",
+   "freekeh",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "فر",
+   "فري",
+   "فريك",
+   "فريكة",
+   "فريكه",
+   "ني",
+   "نيء",
+   "نيئ",
+   "نيئة"
+  ],
+  "variantGroup": "freekeh"
+ },
+ {
+  "id": "freekeh_cooked_with_ghee",
+  "name": "Freekeh (cooked with ghee & broth)",
+  "nameAr": "فريكة مطبوخة بالسمنة والمرقة",
+  "emoji": "🌾",
+  "servingSize": "1 cup (180g)",
+  "calories": 245.0,
+  "protein": 7.5,
+  "carbs": 34.0,
+  "fat": 8.5,
+  "fiber": 6.5,
+  "gymScore": 7.5,
+  "tags": [
+   "carbs",
+   "freekeh",
+   "فريكة",
+   "سمنة"
+  ],
+  "namePrefixes": [
+   "br",
+   "bro",
+   "brot",
+   "broth",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "co",
+   "coo",
+   "cook",
+   "cooke",
+   "cooked",
+   "fr",
+   "fre",
+   "free",
+   "freek",
+   "freeke",
+   "freekeh",
+   "gh",
+   "ghe",
+   "ghee",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالس",
+   "بالسم",
+   "بالسمن",
+   "بالسمنة",
+   "سم",
+   "سمن",
+   "سمنة",
+   "فر",
+   "فري",
+   "فريك",
+   "فريكة",
+   "مط",
+   "مطب",
+   "مطبو",
+   "مطبوخ",
+   "مطبوخة",
+   "وا",
+   "وال",
+   "والم",
+   "والمر",
+   "والمرق",
+   "والمرقة"
+  ],
+  "variantGroup": "freekeh"
+ },
+ {
+  "id": "potato_raw",
+  "name": "Potato (raw)",
+  "nameAr": "بطاطا نيئة",
+  "emoji": "🥔",
+  "servingSize": "100g",
+  "calories": 77.0,
+  "protein": 2.0,
+  "carbs": 17.5,
+  "fat": 0.1,
+  "fiber": 2.2,
+  "gymScore": 8.0,
+  "tags": [
+   "carbs",
+   "potato",
+   "بطاطا",
+   "بطاطس",
+   "نيء"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "po",
+   "pot",
+   "pota",
+   "potat",
+   "potato",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "بط",
+   "بطا",
+   "بطاط",
+   "بطاطا",
+   "بطاطس",
+   "ني",
+   "نيء",
+   "نيئ",
+   "نيئة"
+  ],
+  "variantGroup": "potato"
+ },
+ {
+  "id": "potato_fried_home",
+  "name": "Potato (home fried)",
+  "nameAr": "بطاطا مقلية بيتي",
+  "emoji": "🍟",
+  "servingSize": "100g",
+  "calories": 200.0,
+  "protein": 2.5,
+  "carbs": 26.0,
+  "fat": 9.5,
+  "fiber": 2.5,
+  "gymScore": 4.0,
+  "tags": [
+   "carbs",
+   "potato",
+   "بطاطا",
+   "مقلية",
+   "بطاطس"
+  ],
+  "namePrefixes": [
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "ho",
+   "hom",
+   "home",
+   "po",
+   "pot",
+   "pota",
+   "potat",
+   "potato"
+  ],
+  "namePrefixesAr": [
+   "بط",
+   "بطا",
+   "بطاط",
+   "بطاطا",
+   "بطاطس",
+   "بي",
+   "بيت",
+   "بيتي",
+   "مق",
+   "مقل",
+   "مقلي",
+   "مقلية"
+  ],
+  "variantGroup": "potato"
+ },
+ {
+  "id": "potato_air_fried",
+  "name": "Potato (air fried, 1 tsp oil)",
+  "nameAr": "بطاطا بالقلاية الهوائية",
+  "emoji": "🍟",
+  "servingSize": "100g",
+  "calories": 110.0,
+  "protein": 2.3,
+  "carbs": 20.0,
+  "fat": 2.5,
+  "fiber": 2.2,
+  "gymScore": 7.5,
+  "tags": [
+   "carbs",
+   "potato",
+   "بطاطا",
+   "قلاية",
+   "هوائية",
+   "دايت"
+  ],
+  "namePrefixes": [
+   "ai",
+   "air",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "oi",
+   "oil",
+   "po",
+   "pot",
+   "pota",
+   "potat",
+   "potato",
+   "ts",
+   "tsp"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "اله",
+   "الهو",
+   "الهوا",
+   "الهوائ",
+   "الهوائي",
+   "الهوائية",
+   "با",
+   "بال",
+   "بالق",
+   "بالقل",
+   "بالقلا",
+   "بالقلاي",
+   "بالقلاية",
+   "بط",
+   "بطا",
+   "بطاط",
+   "بطاطا",
+   "دا",
+   "داي",
+   "دايت",
+   "قل",
+   "قلا",
+   "قلاي",
+   "قلاية",
+   "هو",
+   "هوا",
+   "هوائ",
+   "هوائي",
+   "هوائية"
+  ],
+  "variantGroup": "potato"
+ },
+ {
+  "id": "chicken_breast_pan_fried",
+  "name": "Chicken Breast (pan fried in oil, no flour)",
+  "nameAr": "صدر دجاج مقلي بالزيت بدون طحين",
+  "emoji": "🍗",
+  "servingSize": "100g",
+  "calories": 187.0,
+  "protein": 33.4,
+  "carbs": 0.5,
+  "fat": 4.7,
+  "fiber": 0.0,
+  "gymScore": 8.5,
+  "tags": [
+   "protein",
+   "chicken",
+   "دجاج",
+   "صدر",
+   "مقلي"
+  ],
+  "namePrefixes": [
+   "br",
+   "bre",
+   "brea",
+   "breas",
+   "breast",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "fl",
+   "flo",
+   "flou",
+   "flour",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "in",
+   "no",
+   "oi",
+   "oil",
+   "pa",
+   "pan",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالز",
+   "بالزي",
+   "بالزيت",
+   "بد",
+   "بدو",
+   "بدون",
+   "دج",
+   "دجا",
+   "دجاج",
+   "صد",
+   "صدر",
+   "طح",
+   "طحي",
+   "طحين",
+   "مق",
+   "مقل",
+   "مقلي"
+  ],
+  "variantGroup": "chicken_breast"
+ },
+ {
+  "id": "chicken_breast_roasted_with_skin",
+  "name": "Chicken Breast (roasted, with skin)",
+  "nameAr": "صدر دجاج مشوي مع الجلد",
+  "emoji": "🍗",
+  "servingSize": "100g",
+  "calories": 197.0,
+  "protein": 29.8,
+  "carbs": 0.0,
+  "fat": 7.8,
+  "fiber": 0.0,
+  "gymScore": 8.5,
+  "tags": [
+   "protein",
+   "chicken",
+   "دجاج",
+   "صدر",
+   "مشوي",
+   "جلد"
+  ],
+  "namePrefixes": [
+   "br",
+   "bre",
+   "brea",
+   "breas",
+   "breast",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ro",
+   "roa",
+   "roas",
+   "roast",
+   "roaste",
+   "roasted",
+   "sk",
+   "ski",
+   "skin",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الج",
+   "الجل",
+   "الجلد",
+   "جل",
+   "جلد",
+   "دج",
+   "دجا",
+   "دجاج",
+   "صد",
+   "صدر",
+   "مش",
+   "مشو",
+   "مشوي",
+   "مع"
+  ],
+  "variantGroup": "chicken_breast"
+ },
+ {
+  "id": "chicken_thigh_fried_with_skin",
+  "name": "Chicken Thigh (fried, with skin)",
+  "nameAr": "فخذ دجاج مقلي مع الجلد",
+  "emoji": "🍗",
+  "servingSize": "100g",
+  "calories": 262.0,
+  "protein": 27.0,
+  "carbs": 3.2,
+  "fat": 14.9,
+  "fiber": 0.1,
+  "gymScore": 6.0,
+  "tags": [
+   "protein",
+   "chicken",
+   "دجاج",
+   "فخذ",
+   "مقلي"
+  ],
+  "namePrefixes": [
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "sk",
+   "ski",
+   "skin",
+   "th",
+   "thi",
+   "thig",
+   "thigh",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الج",
+   "الجل",
+   "الجلد",
+   "دج",
+   "دجا",
+   "دجاج",
+   "فخ",
+   "فخذ",
+   "مع",
+   "مق",
+   "مقل",
+   "مقلي"
+  ],
+  "variantGroup": "chicken_thigh"
+ },
+ {
+  "id": "whole_chicken_roasted_with_skin",
+  "name": "Whole Chicken (roasted, with skin)",
+  "nameAr": "دجاجة كاملة مشوية مع الجلد",
+  "emoji": "🍗",
+  "servingSize": "100g",
+  "calories": 239.0,
+  "protein": 27.3,
+  "carbs": 0.0,
+  "fat": 13.6,
+  "fiber": 0.0,
+  "gymScore": 7.0,
+  "tags": [
+   "protein",
+   "chicken",
+   "دجاج",
+   "فروج",
+   "مشوي",
+   "جلد"
+  ],
+  "namePrefixes": [
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ro",
+   "roa",
+   "roas",
+   "roast",
+   "roaste",
+   "roasted",
+   "sk",
+   "ski",
+   "skin",
+   "wh",
+   "who",
+   "whol",
+   "whole",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الج",
+   "الجل",
+   "الجلد",
+   "جل",
+   "جلد",
+   "دج",
+   "دجا",
+   "دجاج",
+   "دجاجة",
+   "فر",
+   "فرو",
+   "فروج",
+   "كا",
+   "كام",
+   "كامل",
+   "كاملة",
+   "مش",
+   "مشو",
+   "مشوي",
+   "مشوية",
+   "مع"
+  ],
+  "variantGroup": "whole_chicken"
+ },
+ {
+  "id": "lamb_boiled_mansaf_meat",
+  "name": "Lamb (boiled, mansaf style)",
+  "nameAr": "لحم خروف مسلوق (لحمة منسف)",
+  "emoji": "🍖",
+  "servingSize": "100g",
+  "calories": 300.0,
+  "protein": 30.0,
+  "carbs": 0.0,
+  "fat": 20.0,
+  "fiber": 0.0,
+  "gymScore": 6.5,
+  "tags": [
+   "protein",
+   "meat",
+   "lamb",
+   "لحمة",
+   "خروف",
+   "غنم",
+   "منسف",
+   "بلدي"
+  ],
+  "namePrefixes": [
+   "bo",
+   "boi",
+   "boil",
+   "boile",
+   "boiled",
+   "la",
+   "lam",
+   "lamb",
+   "ma",
+   "man",
+   "mans",
+   "mansa",
+   "mansaf",
+   "me",
+   "mea",
+   "meat",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "st",
+   "sty",
+   "styl",
+   "style"
+  ],
+  "namePrefixesAr": [
+   "بل",
+   "بلد",
+   "بلدي",
+   "خر",
+   "خرو",
+   "خروف",
+   "غن",
+   "غنم",
+   "لح",
+   "لحم",
+   "لحمة",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق",
+   "من",
+   "منس",
+   "منسف"
+  ],
+  "variantGroup": "lamb"
+ },
+ {
+  "id": "lamb_raw",
+  "name": "Lamb (raw, lean + fat)",
+  "nameAr": "لحم خروف نيء",
+  "emoji": "🍖",
+  "servingSize": "100g",
+  "calories": 282.0,
+  "protein": 16.6,
+  "carbs": 0.0,
+  "fat": 23.4,
+  "fiber": 0.0,
+  "gymScore": 6.0,
+  "tags": [
+   "protein",
+   "meat",
+   "lamb",
+   "لحمة",
+   "خروف",
+   "غنم",
+   "نيء"
+  ],
+  "namePrefixes": [
+   "fa",
+   "fat",
+   "la",
+   "lam",
+   "lamb",
+   "le",
+   "lea",
+   "lean",
+   "me",
+   "mea",
+   "meat",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "خر",
+   "خرو",
+   "خروف",
+   "غن",
+   "غنم",
+   "لح",
+   "لحم",
+   "لحمة",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "lamb"
+ },
+ {
+  "id": "beef_boiled_lean",
+  "name": "Beef (boiled / stewed, lean)",
+  "nameAr": "لحم بقري مسلوق قليل الدهن",
+  "emoji": "🥩",
+  "servingSize": "100g",
+  "calories": 215.0,
+  "protein": 32.0,
+  "carbs": 0.0,
+  "fat": 9.6,
+  "fiber": 0.0,
+  "gymScore": 8.5,
+  "tags": [
+   "protein",
+   "meat",
+   "beef",
+   "لحمة",
+   "عجل",
+   "بقر",
+   "مسلوق"
+  ],
+  "namePrefixes": [
+   "be",
+   "bee",
+   "beef",
+   "bo",
+   "boi",
+   "boil",
+   "boile",
+   "boiled",
+   "le",
+   "lea",
+   "lean",
+   "me",
+   "mea",
+   "meat",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "st",
+   "ste",
+   "stew",
+   "stewe",
+   "stewed"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الد",
+   "الده",
+   "الدهن",
+   "بق",
+   "بقر",
+   "بقري",
+   "عج",
+   "عجل",
+   "قل",
+   "قلي",
+   "قليل",
+   "لح",
+   "لحم",
+   "لحمة",
+   "مس",
+   "مسل",
+   "مسلو",
+   "مسلوق"
+  ],
+  "variantGroup": "beef"
+ },
+ {
+  "id": "fish_fried_whole_floured",
+  "name": "Fish (fried, lightly floured)",
+  "nameAr": "سمك مقلي (بلطي/مشط)",
+  "emoji": "🐟",
+  "servingSize": "100g",
+  "calories": 200.0,
+  "protein": 23.0,
+  "carbs": 5.0,
+  "fat": 10.0,
+  "fiber": 0.2,
+  "gymScore": 6.5,
+  "tags": [
+   "protein",
+   "fish",
+   "سمك",
+   "بلطي",
+   "مشط",
+   "مقلي"
+  ],
+  "namePrefixes": [
+   "fi",
+   "fis",
+   "fish",
+   "fl",
+   "flo",
+   "flou",
+   "flour",
+   "floure",
+   "floured",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "li",
+   "lig",
+   "ligh",
+   "light",
+   "lightl",
+   "lightly",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein"
+  ],
+  "namePrefixesAr": [
+   "بل",
+   "بلط",
+   "بلطي",
+   "سم",
+   "سمك",
+   "مش",
+   "مشط",
+   "مق",
+   "مقل",
+   "مقلي"
+  ],
+  "variantGroup": "fish"
+ },
+ {
+  "id": "red_lentils_dry",
+  "name": "Red Lentils (raw)",
+  "nameAr": "عدس أحمر مجروش نيء",
+  "emoji": "🫘",
+  "servingSize": "100g dry",
+  "calories": 358.0,
+  "protein": 24.0,
+  "carbs": 63.0,
+  "fat": 2.2,
+  "fiber": 10.7,
+  "gymScore": 8.5,
+  "tags": [
+   "protein",
+   "legumes",
+   "عدس",
+   "نيء",
+   "مجروش"
+  ],
+  "namePrefixes": [
+   "le",
+   "leg",
+   "legu",
+   "legum",
+   "legume",
+   "legumes",
+   "len",
+   "lent",
+   "lenti",
+   "lentil",
+   "lentils",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ra",
+   "raw",
+   "re",
+   "red"
+  ],
+  "namePrefixesAr": [
+   "أح",
+   "أحم",
+   "أحمر",
+   "عد",
+   "عدس",
+   "مج",
+   "مجر",
+   "مجرو",
+   "مجروش",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "lentils"
+ },
+ {
+  "id": "brown_lentils_dry",
+  "name": "Brown Lentils (raw)",
+  "nameAr": "عدس بني (حب) نيء",
+  "emoji": "🫘",
+  "servingSize": "100g dry",
+  "calories": 352.0,
+  "protein": 24.6,
+  "carbs": 63.0,
+  "fat": 1.1,
+  "fiber": 10.7,
+  "gymScore": 8.5,
+  "tags": [
+   "protein",
+   "legumes",
+   "عدس",
+   "نيء",
+   "حب"
+  ],
+  "namePrefixes": [
+   "br",
+   "bro",
+   "brow",
+   "brown",
+   "le",
+   "leg",
+   "legu",
+   "legum",
+   "legume",
+   "legumes",
+   "len",
+   "lent",
+   "lenti",
+   "lentil",
+   "lentils",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "بن",
+   "بني",
+   "حب",
+   "عد",
+   "عدس",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "lentils"
+ },
+ {
+  "id": "chickpeas_dry",
+  "name": "Chickpeas (dry, raw)",
+  "nameAr": "حمص حب ناشف نيء",
+  "emoji": "🫘",
+  "servingSize": "100g dry",
+  "calories": 378.0,
+  "protein": 20.5,
+  "carbs": 63.0,
+  "fat": 6.0,
+  "fiber": 12.2,
+  "gymScore": 8.0,
+  "tags": [
+   "protein",
+   "legumes",
+   "حمص",
+   "نيء",
+   "ناشف"
+  ],
+  "namePrefixes": [
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chickp",
+   "chickpe",
+   "chickpea",
+   "chickpeas",
+   "dr",
+   "dry",
+   "le",
+   "leg",
+   "legu",
+   "legum",
+   "legume",
+   "legumes",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "حب",
+   "حم",
+   "حمص",
+   "نا",
+   "ناش",
+   "ناشف",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "chickpeas"
+ },
+ {
+  "id": "fava_beans_dry",
+  "name": "Fava Beans (dry, raw)",
+  "nameAr": "فول ناشف نيء",
+  "emoji": "🫘",
+  "servingSize": "100g dry",
+  "calories": 341.0,
+  "protein": 26.1,
+  "carbs": 58.0,
+  "fat": 1.5,
+  "fiber": 25.0,
+  "gymScore": 8.0,
+  "tags": [
+   "protein",
+   "legumes",
+   "فول",
+   "نيء",
+   "ناشف"
+  ],
+  "namePrefixes": [
+   "be",
+   "bea",
+   "bean",
+   "beans",
+   "dr",
+   "dry",
+   "fa",
+   "fav",
+   "fava",
+   "le",
+   "leg",
+   "legu",
+   "legum",
+   "legume",
+   "legumes",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "ra",
+   "raw"
+  ],
+  "namePrefixesAr": [
+   "فو",
+   "فول",
+   "نا",
+   "ناش",
+   "ناشف",
+   "ني",
+   "نيء"
+  ],
+  "variantGroup": "foul"
+ },
+ {
+  "id": "falafel_one_piece",
+  "name": "Falafel (1 piece)",
+  "nameAr": "قرص فلافل واحد",
+  "emoji": "🧆",
+  "servingSize": "1 piece (17g)",
+  "calories": 57.0,
+  "protein": 2.3,
+  "carbs": 5.4,
+  "fat": 3.0,
+  "fiber": 0.8,
+  "gymScore": 5.5,
+  "tags": [
+   "arabic",
+   "falafel",
+   "فلافل",
+   "قرص"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "fa",
+   "fal",
+   "fala",
+   "falaf",
+   "falafe",
+   "falafel",
+   "pi",
+   "pie",
+   "piec",
+   "piece"
+  ],
+  "namePrefixesAr": [
+   "فل",
+   "فلا",
+   "فلاف",
+   "فلافل",
+   "قر",
+   "قرص",
+   "وا",
+   "واح",
+   "واحد"
+  ],
+  "variantGroup": "falafel"
+ },
+ {
+  "id": "manakish_zaatar_small",
+  "name": "Za'atar Manakish (small, bakery)",
+  "nameAr": "منقوشة زعتر صغيرة (فرن)",
+  "emoji": "🫓",
+  "servingSize": "1 piece (90g)",
+  "calories": 275.0,
+  "protein": 6.3,
+  "carbs": 34.0,
+  "fat": 12.6,
+  "fiber": 3.0,
+  "gymScore": 4.5,
+  "tags": [
+   "carbs",
+   "bakery",
+   "مناقيش",
+   "منقوشة",
+   "زعتر",
+   "فطور"
+  ],
+  "namePrefixes": [
+   "at",
+   "ata",
+   "atar",
+   "ba",
+   "bak",
+   "bake",
+   "baker",
+   "bakery",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "ma",
+   "man",
+   "mana",
+   "manak",
+   "manaki",
+   "manakis",
+   "manakish",
+   "sm",
+   "sma",
+   "smal",
+   "small",
+   "za"
+  ],
+  "namePrefixesAr": [
+   "زع",
+   "زعت",
+   "زعتر",
+   "صغ",
+   "صغي",
+   "صغير",
+   "صغيرة",
+   "فر",
+   "فرن",
+   "فط",
+   "فطو",
+   "فطور",
+   "من",
+   "منا",
+   "مناق",
+   "مناقي",
+   "مناقيش",
+   "منق",
+   "منقو",
+   "منقوش",
+   "منقوشة"
+  ],
+  "variantGroup": "manakish"
+ },
+ {
+  "id": "manakish_akkawi_small",
+  "name": "Cheese Manakish (small, bakery)",
+  "nameAr": "منقوشة جبنة صغيرة (فرن)",
+  "emoji": "🫓",
+  "servingSize": "1 piece (90g)",
+  "calories": 290.0,
+  "protein": 11.0,
+  "carbs": 30.0,
+  "fat": 14.0,
+  "fiber": 1.2,
+  "gymScore": 5.0,
+  "tags": [
+   "carbs",
+   "bakery",
+   "مناقيش",
+   "منقوشة",
+   "جبنة",
+   "عكاوي",
+   "فطور"
+  ],
+  "namePrefixes": [
+   "ba",
+   "bak",
+   "bake",
+   "baker",
+   "bakery",
+   "ca",
+   "car",
+   "carb",
+   "carbs",
+   "ch",
+   "che",
+   "chee",
+   "chees",
+   "cheese",
+   "ma",
+   "man",
+   "mana",
+   "manak",
+   "manaki",
+   "manakis",
+   "manakish",
+   "sm",
+   "sma",
+   "smal",
+   "small"
+  ],
+  "namePrefixesAr": [
+   "جب",
+   "جبن",
+   "جبنة",
+   "صغ",
+   "صغي",
+   "صغير",
+   "صغيرة",
+   "عك",
+   "عكا",
+   "عكاو",
+   "عكاوي",
+   "فر",
+   "فرن",
+   "فط",
+   "فطو",
+   "فطور",
+   "من",
+   "منا",
+   "مناق",
+   "مناقي",
+   "مناقيش",
+   "منق",
+   "منقو",
+   "منقوش",
+   "منقوشة"
+  ],
+  "variantGroup": "manakish"
+ },
+ {
+  "id": "qatayef_cheese_fried",
+  "name": "Qatayef with Cheese (fried, syrup)",
+  "nameAr": "قطايف بالجبنة مقلية",
+  "emoji": "🥟",
+  "servingSize": "2 pieces (120g)",
+  "calories": 396.0,
+  "protein": 10.0,
+  "carbs": 44.0,
+  "fat": 20.0,
+  "fiber": 1.0,
+  "gymScore": 1.5,
+  "tags": [
+   "dessert",
+   "sweets",
+   "قطايف",
+   "جبنة",
+   "رمضان",
+   "حلويات"
+  ],
+  "namePrefixes": [
+   "ch",
+   "che",
+   "chee",
+   "chees",
+   "cheese",
+   "de",
+   "des",
+   "dess",
+   "desse",
+   "desser",
+   "dessert",
+   "fr",
+   "fri",
+   "frie",
+   "fried",
+   "qa",
+   "qat",
+   "qata",
+   "qatay",
+   "qataye",
+   "qatayef",
+   "sw",
+   "swe",
+   "swee",
+   "sweet",
+   "sweets",
+   "sy",
+   "syr",
+   "syru",
+   "syrup",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالج",
+   "بالجب",
+   "بالجبن",
+   "بالجبنة",
+   "جب",
+   "جبن",
+   "جبنة",
+   "حل",
+   "حلو",
+   "حلوي",
+   "حلويا",
+   "حلويات",
+   "رم",
+   "رمض",
+   "رمضا",
+   "رمضان",
+   "قط",
+   "قطا",
+   "قطاي",
+   "قطايف",
+   "مق",
+   "مقل",
+   "مقلي",
+   "مقلية"
+  ],
+  "variantGroup": "qatayef"
+ },
+ {
+  "id": "kaak_eid_semolina_dates",
+  "name": "Eid Ka'ak with Dates",
+  "nameAr": "كعك العيد بالتمر",
+  "emoji": "🍪",
+  "servingSize": "1 piece (40g)",
+  "calories": 175.0,
+  "protein": 2.4,
+  "carbs": 24.0,
+  "fat": 8.0,
+  "fiber": 1.6,
+  "gymScore": 2.0,
+  "tags": [
+   "dessert",
+   "sweets",
+   "كعك",
+   "عيد",
+   "تمر",
+   "حلويات"
+  ],
+  "namePrefixes": [
+   "ak",
+   "da",
+   "dat",
+   "date",
+   "dates",
+   "de",
+   "des",
+   "dess",
+   "desse",
+   "desser",
+   "dessert",
+   "ei",
+   "eid",
+   "ka",
+   "sw",
+   "swe",
+   "swee",
+   "sweet",
+   "sweets",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الع",
+   "العي",
+   "العيد",
+   "با",
+   "بال",
+   "بالت",
+   "بالتم",
+   "بالتمر",
+   "تم",
+   "تمر",
+   "حل",
+   "حلو",
+   "حلوي",
+   "حلويا",
+   "حلويات",
+   "عي",
+   "عيد",
+   "كع",
+   "كعك"
+  ],
+  "variantGroup": "kaak"
+ },
+ {
+  "id": "turkish_coffee_no_sugar",
+  "name": "Turkish Coffee (no sugar)",
+  "nameAr": "قهوة تركية سادة",
+  "emoji": "☕",
+  "servingSize": "1 cup (75ml)",
+  "calories": 3.0,
+  "protein": 0.1,
+  "carbs": 0.4,
+  "fat": 0.0,
+  "fiber": 0.0,
+  "gymScore": 6.5,
+  "tags": [
+   "drink",
+   "coffee",
+   "قهوة",
+   "تركية",
+   "سادة"
+  ],
+  "namePrefixes": [
+   "co",
+   "cof",
+   "coff",
+   "coffe",
+   "coffee",
+   "dr",
+   "dri",
+   "drin",
+   "drink",
+   "no",
+   "su",
+   "sug",
+   "suga",
+   "sugar",
+   "tu",
+   "tur",
+   "turk",
+   "turki",
+   "turkis",
+   "turkish"
+  ],
+  "namePrefixesAr": [
+   "تر",
+   "ترك",
+   "تركي",
+   "تركية",
+   "سا",
+   "ساد",
+   "سادة",
+   "قه",
+   "قهو",
+   "قهوة"
+  ],
+  "variantGroup": "coffee"
+ },
+ {
+  "id": "turkish_coffee_sweet",
+  "name": "Turkish Coffee (sweet / ziyadeh)",
+  "nameAr": "قهوة تركية حلوة (زيادة)",
+  "emoji": "☕",
+  "servingSize": "1 cup (75ml)",
+  "calories": 50.0,
+  "protein": 0.1,
+  "carbs": 12.5,
+  "fat": 0.0,
+  "fiber": 0.0,
+  "gymScore": 3.0,
+  "tags": [
+   "drink",
+   "coffee",
+   "قهوة",
+   "تركية",
+   "سكر",
+   "زيادة"
+  ],
+  "namePrefixes": [
+   "co",
+   "cof",
+   "coff",
+   "coffe",
+   "coffee",
+   "dr",
+   "dri",
+   "drin",
+   "drink",
+   "sw",
+   "swe",
+   "swee",
+   "sweet",
+   "tu",
+   "tur",
+   "turk",
+   "turki",
+   "turkis",
+   "turkish",
+   "zi",
+   "ziy",
+   "ziya",
+   "ziyad",
+   "ziyade",
+   "ziyadeh"
+  ],
+  "namePrefixesAr": [
+   "تر",
+   "ترك",
+   "تركي",
+   "تركية",
+   "حل",
+   "حلو",
+   "حلوة",
+   "زي",
+   "زيا",
+   "زياد",
+   "زيادة",
+   "سك",
+   "سكر",
+   "قه",
+   "قهو",
+   "قهوة"
+  ],
+  "variantGroup": "coffee"
+ },
+ {
+  "id": "sugar_teaspoon",
+  "name": "Sugar (1 teaspoon)",
+  "nameAr": "سكر (معلقة صغيرة)",
+  "emoji": "🍬",
+  "servingSize": "1 tsp (4g)",
+  "calories": 16.0,
+  "protein": 0.0,
+  "carbs": 4.0,
+  "fat": 0.0,
+  "fiber": 0.0,
+  "gymScore": 1.0,
+  "tags": [
+   "sugar",
+   "سكر",
+   "معلقة",
+   "محليات"
+  ],
+  "namePrefixes": [
+   "su",
+   "sug",
+   "suga",
+   "sugar",
+   "te",
+   "tea",
+   "teas",
+   "teasp",
+   "teaspo",
+   "teaspoo",
+   "teaspoon"
+  ],
+  "namePrefixesAr": [
+   "سك",
+   "سكر",
+   "صغ",
+   "صغي",
+   "صغير",
+   "صغيرة",
+   "مح",
+   "محل",
+   "محلي",
+   "محليا",
+   "محليات",
+   "مع",
+   "معل",
+   "معلق",
+   "معلقة"
+  ],
+  "variantGroup": "sugar"
+ },
+ {
+  "id": "sucralose_sweetener_sachet",
+  "name": "Sucralose Sweetener (sachet)",
+  "nameAr": "محلي سكرالوز (سبلندا) كيس",
+  "emoji": "🍬",
+  "servingSize": "1 sachet (1g)",
+  "calories": 3.0,
+  "protein": 0.0,
+  "carbs": 0.9,
+  "fat": 0.0,
+  "fiber": 0.0,
+  "gymScore": 6.0,
+  "tags": [
+   "sweetener",
+   "محليات",
+   "سبلندا",
+   "سكرالوز",
+   "دايت"
+  ],
+  "namePrefixes": [
+   "sa",
+   "sac",
+   "sach",
+   "sache",
+   "sachet",
+   "su",
+   "suc",
+   "sucr",
+   "sucra",
+   "sucral",
+   "sucralo",
+   "sucralos",
+   "sucralose",
+   "sw",
+   "swe",
+   "swee",
+   "sweet",
+   "sweete",
+   "sweeten",
+   "sweetene",
+   "sweetener"
+  ],
+  "namePrefixesAr": [
+   "دا",
+   "داي",
+   "دايت",
+   "سب",
+   "سبل",
+   "سبلن",
+   "سبلند",
+   "سبلندا",
+   "سك",
+   "سكر",
+   "سكرا",
+   "سكرال",
+   "سكرالو",
+   "سكرالوز",
+   "كي",
+   "كيس",
+   "مح",
+   "محل",
+   "محلي",
+   "محليا",
+   "محليات"
+  ],
+  "variantGroup": "sugar"
+ },
+ {
+  "id": "stevia_sweetener",
+  "name": "Stevia Sweetener (drops / tablet)",
+  "nameAr": "محلي ستيفيا",
+  "emoji": "🍬",
+  "servingSize": "1 serving",
+  "calories": 0.0,
+  "protein": 0.0,
+  "carbs": 0.0,
+  "fat": 0.0,
+  "fiber": 0.0,
+  "gymScore": 7.0,
+  "tags": [
+   "sweetener",
+   "محليات",
+   "ستيفيا",
+   "دايت",
+   "سكرين"
+  ],
+  "namePrefixes": [
+   "dr",
+   "dro",
+   "drop",
+   "drops",
+   "st",
+   "ste",
+   "stev",
+   "stevi",
+   "stevia",
+   "sw",
+   "swe",
+   "swee",
+   "sweet",
+   "sweete",
+   "sweeten",
+   "sweetene",
+   "sweetener",
+   "ta",
+   "tab",
+   "tabl",
+   "table",
+   "tablet"
+  ],
+  "namePrefixesAr": [
+   "دا",
+   "داي",
+   "دايت",
+   "ست",
+   "ستي",
+   "ستيف",
+   "ستيفي",
+   "ستيفيا",
+   "سك",
+   "سكر",
+   "سكري",
+   "سكرين",
+   "مح",
+   "محل",
+   "محلي",
+   "محليا",
+   "محليات"
+  ],
+  "variantGroup": "sugar"
+ },
+ {
+  "id": "on_gold_standard_whey",
+  "name": "Optimum Nutrition Gold Standard 100% Whey",
+  "nameAr": "واي جولد ستاندرد (أوبتيموم)",
+  "emoji": "🥛",
+  "servingSize": "1 scoop (30g)",
+  "calories": 120.0,
+  "protein": 24.0,
+  "carbs": 3.0,
+  "fat": 1.5,
+  "fiber": 0.0,
+  "gymScore": 9.5,
+  "tags": [
+   "supplement",
+   "protein",
+   "whey",
+   "واي",
+   "بروتين",
+   "جولد",
+   "اوبتيموم"
+  ],
+  "namePrefixes": [
+   "go",
+   "gol",
+   "gold",
+   "nu",
+   "nut",
+   "nutr",
+   "nutri",
+   "nutrit",
+   "nutriti",
+   "nutritio",
+   "nutrition",
+   "op",
+   "opt",
+   "opti",
+   "optim",
+   "optimu",
+   "optimum",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "st",
+   "sta",
+   "stan",
+   "stand",
+   "standa",
+   "standar",
+   "standard",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement",
+   "wh",
+   "whe",
+   "whey"
+  ],
+  "namePrefixesAr": [
+   "أو",
+   "أوب",
+   "أوبت",
+   "أوبتي",
+   "أوبتيم",
+   "أوبتيمو",
+   "أوبتيموم",
+   "او",
+   "اوب",
+   "اوبت",
+   "اوبتي",
+   "اوبتيم",
+   "اوبتيمو",
+   "اوبتيموم",
+   "بر",
+   "برو",
+   "بروت",
+   "بروتي",
+   "بروتين",
+   "جو",
+   "جول",
+   "جولد",
+   "ست",
+   "ستا",
+   "ستان",
+   "ستاند",
+   "ستاندر",
+   "ستاندرد",
+   "وا",
+   "واي"
+  ],
+  "variantGroup": "whey"
+ },
+ {
+  "id": "dymatize_iso100",
+  "name": "Dymatize ISO100",
+  "nameAr": "واي آيزو 100 (دايماتايز)",
+  "emoji": "🥛",
+  "servingSize": "1 scoop (30g)",
+  "calories": 110.0,
+  "protein": 25.0,
+  "carbs": 1.0,
+  "fat": 0.5,
+  "fiber": 0.0,
+  "gymScore": 9.5,
+  "tags": [
+   "supplement",
+   "protein",
+   "whey",
+   "واي",
+   "بروتين",
+   "ايزو",
+   "دايماتايز"
+  ],
+  "namePrefixes": [
+   "dy",
+   "dym",
+   "dyma",
+   "dymat",
+   "dymati",
+   "dymatiz",
+   "dymatize",
+   "is",
+   "iso",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement",
+   "wh",
+   "whe",
+   "whey"
+  ],
+  "namePrefixesAr": [
+   "آي",
+   "آيز",
+   "آيزو",
+   "اي",
+   "ايز",
+   "ايزو",
+   "بر",
+   "برو",
+   "بروت",
+   "بروتي",
+   "بروتين",
+   "دا",
+   "داي",
+   "دايم",
+   "دايما",
+   "دايمات",
+   "دايماتا",
+   "دايماتاي",
+   "دايماتايز",
+   "وا",
+   "واي"
+  ],
+  "variantGroup": "whey"
+ },
+ {
+  "id": "muscletech_nitrotech",
+  "name": "MuscleTech Nitro-Tech Whey",
+  "nameAr": "نايترو تك (ماسل تك)",
+  "emoji": "🥛",
+  "servingSize": "1 scoop (46g)",
+  "calories": 160.0,
+  "protein": 30.0,
+  "carbs": 4.0,
+  "fat": 2.5,
+  "fiber": 0.0,
+  "gymScore": 9.0,
+  "tags": [
+   "supplement",
+   "protein",
+   "whey",
+   "واي",
+   "بروتين",
+   "نايترو"
+  ],
+  "namePrefixes": [
+   "mu",
+   "mus",
+   "musc",
+   "muscl",
+   "muscle",
+   "musclet",
+   "musclete",
+   "muscletec",
+   "muscletech",
+   "ni",
+   "nit",
+   "nitr",
+   "nitro",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement",
+   "te",
+   "tec",
+   "tech",
+   "wh",
+   "whe",
+   "whey"
+  ],
+  "namePrefixesAr": [
+   "بر",
+   "برو",
+   "بروت",
+   "بروتي",
+   "بروتين",
+   "تك",
+   "ما",
+   "ماس",
+   "ماسل",
+   "نا",
+   "ناي",
+   "نايت",
+   "نايتر",
+   "نايترو",
+   "وا",
+   "واي"
+  ],
+  "variantGroup": "whey"
+ },
+ {
+  "id": "bsn_syntha6",
+  "name": "BSN Syntha-6",
+  "nameAr": "سينثا 6 (BSN)",
+  "emoji": "🥛",
+  "servingSize": "1 scoop (47g)",
+  "calories": 200.0,
+  "protein": 22.0,
+  "carbs": 15.0,
+  "fat": 6.0,
+  "fiber": 5.0,
+  "gymScore": 7.5,
+  "tags": [
+   "supplement",
+   "protein",
+   "بروتين",
+   "سينثا"
+  ],
+  "namePrefixes": [
+   "bs",
+   "bsn",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement",
+   "sy",
+   "syn",
+   "synt",
+   "synth",
+   "syntha"
+  ],
+  "namePrefixesAr": [
+   "بر",
+   "برو",
+   "بروت",
+   "بروتي",
+   "بروتين",
+   "سي",
+   "سين",
+   "سينث",
+   "سينثا"
+  ],
+  "variantGroup": "whey"
+ },
+ {
+  "id": "on_serious_mass",
+  "name": "Optimum Nutrition Serious Mass",
+  "nameAr": "سيريوس ماس (أوبتيموم)",
+  "emoji": "🛢️",
+  "servingSize": "2 scoops (334g)",
+  "calories": 1250.0,
+  "protein": 50.0,
+  "carbs": 252.0,
+  "fat": 4.5,
+  "fiber": 3.0,
+  "gymScore": 6.0,
+  "tags": [
+   "supplement",
+   "bulking",
+   "تضخيم",
+   "ماس",
+   "جينر",
+   "سيريوس"
+  ],
+  "namePrefixes": [
+   "bu",
+   "bul",
+   "bulk",
+   "bulki",
+   "bulkin",
+   "bulking",
+   "ma",
+   "mas",
+   "mass",
+   "nu",
+   "nut",
+   "nutr",
+   "nutri",
+   "nutrit",
+   "nutriti",
+   "nutritio",
+   "nutrition",
+   "op",
+   "opt",
+   "opti",
+   "optim",
+   "optimu",
+   "optimum",
+   "se",
+   "ser",
+   "seri",
+   "serio",
+   "seriou",
+   "serious",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement"
+  ],
+  "namePrefixesAr": [
+   "أو",
+   "أوب",
+   "أوبت",
+   "أوبتي",
+   "أوبتيم",
+   "أوبتيمو",
+   "أوبتيموم",
+   "تض",
+   "تضخ",
+   "تضخي",
+   "تضخيم",
+   "جي",
+   "جين",
+   "جينر",
+   "سي",
+   "سير",
+   "سيري",
+   "سيريو",
+   "سيريوس",
+   "ما",
+   "ماس"
+  ],
+  "variantGroup": "gainer"
+ },
+ {
+  "id": "quest_protein_bar",
+  "name": "Quest Protein Bar",
+  "nameAr": "بروتين بار كويست",
+  "emoji": "🍫",
+  "servingSize": "1 bar (60g)",
+  "calories": 190.0,
+  "protein": 21.0,
+  "carbs": 22.0,
+  "fat": 8.0,
+  "fiber": 14.0,
+  "gymScore": 8.0,
+  "tags": [
+   "supplement",
+   "snack",
+   "protein",
+   "بروتين",
+   "بار",
+   "كويست"
+  ],
+  "namePrefixes": [
+   "ba",
+   "bar",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein",
+   "qu",
+   "que",
+   "ques",
+   "quest",
+   "sn",
+   "sna",
+   "snac",
+   "snack",
+   "su",
+   "sup",
+   "supp",
+   "suppl",
+   "supple",
+   "supplem",
+   "suppleme",
+   "supplemen",
+   "supplement"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بار",
+   "بر",
+   "برو",
+   "بروت",
+   "بروتي",
+   "بروتين",
+   "كو",
+   "كوي",
+   "كويس",
+   "كويست"
+  ]
+ },
+ {
+  "id": "mansaf_chicken_jameed",
+  "name": "Mansaf (chicken, jameed, rice)",
+  "nameAr": "منسف دجاج بالجميد",
+  "emoji": "🍛",
+  "servingSize": "1 plate (530g)",
+  "calories": 955.0,
+  "protein": 54.8,
+  "carbs": 83.1,
+  "fat": 43.1,
+  "fiber": 2.4,
+  "gymScore": 6.5,
+  "tags": [
+   "arabic",
+   "meal",
+   "منسف",
+   "جميد",
+   "دجاج",
+   "اردني"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "ja",
+   "jam",
+   "jame",
+   "jamee",
+   "jameed",
+   "ma",
+   "man",
+   "mans",
+   "mansa",
+   "mansaf",
+   "me",
+   "mea",
+   "meal",
+   "ri",
+   "ric",
+   "rice"
+  ],
+  "namePrefixesAr": [
+   "ار",
+   "ارد",
+   "اردن",
+   "اردني",
+   "با",
+   "بال",
+   "بالج",
+   "بالجم",
+   "بالجمي",
+   "بالجميد",
+   "جم",
+   "جمي",
+   "جميد",
+   "دج",
+   "دجا",
+   "دجاج",
+   "من",
+   "منس",
+   "منسف"
+  ],
+  "variantGroup": "mansaf",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 370.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 530.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 740.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 220.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Chicken with skin, boiled",
+    "nameAr": "دجاج مسلوق مع الجلد",
+    "grams": 150.0,
+    "calories": 220.0,
+    "protein": 25.0,
+    "carbs": 0.0,
+    "fat": 13.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Jameed sauce (with broth)",
+    "nameAr": "مرقة جميد",
+    "grams": 120.0,
+    "calories": 90.0,
+    "protein": 6.0,
+    "carbs": 4.0,
+    "fat": 5.5,
+    "fiber": 0.0
+   },
+   {
+    "name": "Shrak bread",
+    "nameAr": "خبز شراك",
+    "grams": 30.0,
+    "calories": 270.0,
+    "protein": 8.5,
+    "carbs": 55.4,
+    "fat": 1.2,
+    "fiber": 2.3
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 10.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
+  ]
+ },
+ {
+  "id": "maqluba_chicken_cauliflower",
+  "name": "Maqluba (chicken & cauliflower)",
+  "nameAr": "مقلوبة دجاج بالزهرة",
+  "emoji": "🍛",
+  "servingSize": "1 plate (400g)",
+  "calories": 736.0,
+  "protein": 36.5,
+  "carbs": 60.4,
+  "fat": 37.4,
+  "fiber": 2.8,
+  "gymScore": 6.5,
+  "tags": [
+   "arabic",
+   "meal",
+   "مقلوبة",
+   "مقلوبه",
+   "زهرة",
+   "قرنبيط",
+   "دجاج"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ca",
+   "cau",
+   "caul",
+   "cauli",
+   "caulif",
+   "caulifl",
+   "cauliflo",
+   "cauliflow",
+   "cauliflowe",
+   "cauliflower",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "ma",
+   "maq",
+   "maql",
+   "maqlu",
+   "maqlub",
+   "maqluba",
+   "me",
+   "mea",
+   "meal"
+  ],
+  "namePrefixesAr": [
+   "با",
+   "بال",
+   "بالز",
+   "بالزه",
+   "بالزهر",
+   "بالزهرة",
+   "دج",
+   "دجا",
+   "دجاج",
+   "زه",
+   "زهر",
+   "زهرة",
+   "قر",
+   "قرن",
+   "قرنب",
+   "قرنبي",
+   "قرنبيط",
+   "مق",
+   "مقل",
+   "مقلو",
+   "مقلوب",
+   "مقلوبة",
+   "مقلوبه"
+  ],
+  "variantGroup": "maqluba",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 280.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 400.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 560.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Rice cooked with ghee/oil",
+    "nameAr": "رز مطبوخ بالسمنة أو الزيت",
+    "grams": 200.0,
+    "calories": 170.0,
+    "protein": 2.6,
+    "carbs": 27.5,
+    "fat": 5.0,
+    "fiber": 0.4
+   },
+   {
+    "name": "Chicken with skin, boiled",
+    "nameAr": "دجاج مسلوق مع الجلد",
+    "grams": 115.0,
+    "calories": 220.0,
+    "protein": 25.0,
+    "carbs": 0.0,
+    "fat": 13.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Cauliflower, fried",
+    "nameAr": "زهرة (قرنبيط) مقلية",
+    "grams": 80.0,
+    "calories": 140.0,
+    "protein": 2.0,
+    "carbs": 6.0,
+    "fat": 12.0,
+    "fiber": 2.0
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 5.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
+  ]
+ },
+ {
+  "id": "musakhan_rolls",
+  "name": "Musakhan Rolls",
+  "nameAr": "مسخن رولات",
+  "emoji": "🌯",
+  "servingSize": "1 roll (78g)",
+  "calories": 175.0,
+  "protein": 10.5,
+  "carbs": 18.4,
+  "fat": 6.3,
+  "fiber": 1.0,
+  "gymScore": 6.0,
+  "tags": [
+   "arabic",
+   "مسخن",
+   "رولات",
+   "شراك",
+   "دجاج"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "mu",
+   "mus",
+   "musa",
+   "musak",
+   "musakh",
+   "musakha",
+   "musakhan",
+   "ro",
+   "rol",
+   "roll",
+   "rolls"
+  ],
+  "namePrefixesAr": [
+   "دج",
+   "دجا",
+   "دجاج",
+   "رو",
+   "رول",
+   "رولا",
+   "رولات",
+   "شر",
+   "شرا",
+   "شراك",
+   "مس",
+   "مسخ",
+   "مسخن"
+  ],
+  "variantGroup": "musakhan",
+  "portions": [
+   {
+    "label": "1 roll",
+    "labelAr": "رول واحد",
+    "grams": 78.0
+   },
+   {
+    "label": "3 rolls",
+    "labelAr": "3 رولات",
+    "grams": 234.0
+   },
+   {
+    "label": "5 rolls",
+    "labelAr": "5 رولات",
+    "grams": 390.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Shrak bread",
+    "nameAr": "خبز شراك",
+    "grams": 30.0,
+    "calories": 270.0,
+    "protein": 8.5,
+    "carbs": 55.4,
+    "fat": 1.2,
+    "fiber": 2.3
+   },
+   {
+    "name": "Chicken breast, shredded",
+    "nameAr": "صدر دجاج مفتت",
+    "grams": 25.0,
+    "calories": 165.0,
+    "protein": 31.0,
+    "carbs": 0.0,
+    "fat": 3.6,
+    "fiber": 0.0
+   },
+   {
+    "name": "Onion cooked in olive oil",
+    "nameAr": "بصل مطبوخ بزيت الزيتون",
+    "grams": 20.0,
+    "calories": 130.0,
+    "protein": 1.2,
+    "carbs": 9.0,
+    "fat": 10.0,
+    "fiber": 1.5
+   },
+   {
+    "name": "Olive oil",
+    "nameAr": "زيت زيتون",
+    "grams": 3.0,
+    "calories": 884.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "fiber": 0.0
+   }
+  ]
+ },
+ {
+  "id": "mujadara_bulgur",
+  "name": "Mujadara (lentils & bulgur)",
+  "nameAr": "مجدرة برغل",
+  "emoji": "🍛",
+  "servingSize": "1 plate (300g)",
+  "calories": 417.0,
+  "protein": 16.9,
+  "carbs": 63.2,
+  "fat": 12.3,
+  "fiber": 17.5,
+  "gymScore": 8.0,
+  "tags": [
+   "protein",
+   "legumes",
+   "fiber",
+   "arabic",
+   "مجدرة",
+   "مجدّرة",
+   "برغل",
+   "عدس"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "bu",
+   "bul",
+   "bulg",
+   "bulgu",
+   "bulgur",
+   "fi",
+   "fib",
+   "fibe",
+   "fiber",
+   "le",
+   "leg",
+   "legu",
+   "legum",
+   "legume",
+   "legumes",
+   "len",
+   "lent",
+   "lenti",
+   "lentil",
+   "lentils",
+   "mu",
+   "muj",
+   "muja",
+   "mujad",
+   "mujada",
+   "mujadar",
+   "mujadara",
+   "pr",
+   "pro",
+   "prot",
+   "prote",
+   "protei",
+   "protein"
+  ],
+  "namePrefixesAr": [
+   "بر",
+   "برغ",
+   "برغل",
+   "عد",
+   "عدس",
+   "مج",
+   "مجد",
+   "مجدر",
+   "مجدرة",
+   "مجدّ",
+   "مجدّر",
+   "مجدّرة"
+  ],
+  "variantGroup": "mujadara",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 210.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 300.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 420.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Brown lentils, cooked",
+    "nameAr": "عدس بني مطبوخ",
+    "grams": 130.0,
+    "calories": 116.0,
+    "protein": 9.0,
+    "carbs": 20.1,
+    "fat": 0.4,
+    "fiber": 7.9
+   },
+   {
+    "name": "Bulgur, cooked",
+    "nameAr": "برغل مطبوخ",
+    "grams": 135.0,
+    "calories": 83.0,
+    "protein": 3.1,
+    "carbs": 18.6,
+    "fat": 0.2,
+    "fiber": 4.5
+   },
+   {
+    "name": "Crispy fried onion",
+    "nameAr": "بصل مقلي مقرمش",
+    "grams": 30.0,
+    "calories": 367.0,
+    "protein": 3.3,
+    "carbs": 40.0,
+    "fat": 21.7,
+    "fiber": 4.0
+   },
+   {
+    "name": "Olive oil",
+    "nameAr": "زيت زيتون",
+    "grams": 5.0,
+    "calories": 884.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "fiber": 0.0
+   }
+  ]
+ },
+ {
+  "id": "makmoura_chicken",
+  "name": "Makmoura (Irbid chicken & onion pie)",
+  "nameAr": "مكمورة دجاج",
+  "emoji": "🥘",
+  "servingSize": "1 plate (385g)",
+  "calories": 934.0,
+  "protein": 48.0,
+  "carbs": 73.8,
+  "fat": 49.1,
+  "fiber": 4.6,
+  "gymScore": 5.5,
+  "tags": [
+   "arabic",
+   "meal",
+   "مكمورة",
+   "مكموره",
+   "اربد",
+   "دجاج",
+   "بصل"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "ir",
+   "irb",
+   "irbi",
+   "irbid",
+   "ma",
+   "mak",
+   "makm",
+   "makmo",
+   "makmou",
+   "makmour",
+   "makmoura",
+   "me",
+   "mea",
+   "meal",
+   "on",
+   "oni",
+   "onio",
+   "onion",
+   "pi",
+   "pie"
+  ],
+  "namePrefixesAr": [
+   "ار",
+   "ارب",
+   "اربد",
+   "بص",
+   "بصل",
+   "دج",
+   "دجا",
+   "دجاج",
+   "مك",
+   "مكم",
+   "مكمو",
+   "مكمور",
+   "مكمورة",
+   "مكموره"
+  ],
+  "variantGroup": "makmoura",
+  "portions": [
+   {
+    "label": "Small plate",
+    "labelAr": "صحن صغير",
+    "grams": 270.0
+   },
+   {
+    "label": "Medium plate",
+    "labelAr": "صحن وسط",
+    "grams": 385.0
+   },
+   {
+    "label": "Large plate",
+    "labelAr": "صحن كبير",
+    "grams": 540.0
+   }
+  ],
+  "recipe": [
+   {
+    "name": "Baked dough layers",
+    "nameAr": "عجين مخبوز",
+    "grams": 120.0,
+    "calories": 290.0,
+    "protein": 8.5,
+    "carbs": 52.0,
+    "fat": 5.5,
+    "fiber": 2.0
+   },
+   {
+    "name": "Chicken with skin, roasted",
+    "nameAr": "دجاج مشوي مع الجلد",
+    "grams": 130.0,
+    "calories": 239.0,
+    "protein": 27.3,
+    "carbs": 0.0,
+    "fat": 13.6,
+    "fiber": 0.0
+   },
+   {
+    "name": "Onion cooked in olive oil",
+    "nameAr": "بصل مطبوخ بزيت الزيتون",
+    "grams": 120.0,
+    "calories": 130.0,
+    "protein": 1.2,
+    "carbs": 9.0,
+    "fat": 10.0,
+    "fiber": 1.5
+   },
+   {
+    "name": "Olive oil",
+    "nameAr": "زيت زيتون",
+    "grams": 10.0,
+    "calories": 884.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Toasted almonds & pine nuts",
+    "nameAr": "لوز وصنوبر محمص",
+    "grams": 5.0,
+    "calories": 620.0,
+    "protein": 18.0,
+    "carbs": 12.0,
+    "fat": 56.0,
+    "fiber": 8.0
+   }
+  ]
+ },
+ {
+  "id": "shawarma_chicken_saj_regular",
+  "name": "Chicken Shawarma Saj (regular)",
+  "nameAr": "شاورما دجاج صاج عادي",
+  "emoji": "🌯",
+  "servingSize": "1 sandwich (170g)",
+  "calories": 402.0,
+  "protein": 23.5,
+  "carbs": 34.1,
+  "fat": 18.9,
+  "fiber": 1.9,
+  "gymScore": 5.5,
+  "tags": [
+   "arabic",
+   "fastfood",
+   "شاورما",
+   "دجاج",
+   "صاج",
+   "شراك",
+   "عادي"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "fa",
+   "fas",
+   "fast",
+   "fastf",
+   "fastfo",
+   "fastfoo",
+   "fastfood",
+   "re",
+   "reg",
+   "regu",
+   "regul",
+   "regula",
+   "regular",
+   "sa",
+   "saj",
+   "sh",
+   "sha",
+   "shaw",
+   "shawa",
+   "shawar",
+   "shawarm",
+   "shawarma"
+  ],
+  "namePrefixesAr": [
+   "دج",
+   "دجا",
+   "دجاج",
+   "شا",
+   "شاو",
+   "شاور",
+   "شاورم",
+   "شاورما",
+   "شر",
+   "شرا",
+   "شراك",
+   "صا",
+   "صاج",
+   "عا",
+   "عاد",
+   "عادي"
+  ],
+  "variantGroup": "shawarma_chicken",
+  "recipe": [
+   {
+    "name": "Shrak bread",
+    "nameAr": "خبز شراك",
+    "grams": 40.0,
+    "calories": 270.0,
+    "protein": 8.5,
+    "carbs": 55.4,
+    "fat": 1.2,
+    "fiber": 2.3
+   },
+   {
+    "name": "Chicken shawarma meat",
+    "nameAr": "لحم شاورما دجاج",
+    "grams": 80.0,
+    "calories": 190.0,
+    "protein": 24.0,
+    "carbs": 3.0,
+    "fat": 9.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Garlic sauce (toum)",
+    "nameAr": "ثومية",
+    "grams": 15.0,
+    "calories": 517.0,
+    "protein": 1.0,
+    "carbs": 6.7,
+    "fat": 55.0,
+    "fiber": 0.3
+   },
+   {
+    "name": "Pickles",
+    "nameAr": "مخلل",
+    "grams": 15.0,
+    "calories": 13.0,
+    "protein": 0.7,
+    "carbs": 2.5,
+    "fat": 0.2,
+    "fiber": 1.2
+   },
+   {
+    "name": "French fries",
+    "nameAr": "بطاطا مقلية",
+    "grams": 20.0,
+    "calories": 312.0,
+    "protein": 3.4,
+    "carbs": 41.0,
+    "fat": 14.5,
+    "fiber": 3.8
+   }
+  ]
+ },
+ {
+  "id": "shawarma_chicken_saj_super",
+  "name": "Chicken Shawarma Saj (super / double)",
+  "nameAr": "شاورما دجاج صاج سوبر (دبل)",
+  "emoji": "🌯",
+  "servingSize": "1 sandwich (265g)",
+  "calories": 634.0,
+  "protein": 37.7,
+  "carbs": 51.6,
+  "fat": 30.6,
+  "fiber": 2.8,
+  "gymScore": 5.0,
+  "tags": [
+   "arabic",
+   "fastfood",
+   "شاورما",
+   "دجاج",
+   "صاج",
+   "سوبر",
+   "دبل"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "do",
+   "dou",
+   "doub",
+   "doubl",
+   "double",
+   "fa",
+   "fas",
+   "fast",
+   "fastf",
+   "fastfo",
+   "fastfoo",
+   "fastfood",
+   "sa",
+   "saj",
+   "sh",
+   "sha",
+   "shaw",
+   "shawa",
+   "shawar",
+   "shawarm",
+   "shawarma",
+   "su",
+   "sup",
+   "supe",
+   "super"
+  ],
+  "namePrefixesAr": [
+   "دب",
+   "دبل",
+   "دج",
+   "دجا",
+   "دجاج",
+   "سو",
+   "سوب",
+   "سوبر",
+   "شا",
+   "شاو",
+   "شاور",
+   "شاورم",
+   "شاورما",
+   "صا",
+   "صاج"
+  ],
+  "variantGroup": "shawarma_chicken",
+  "recipe": [
+   {
+    "name": "Shrak bread",
+    "nameAr": "خبز شراك",
+    "grams": 60.0,
+    "calories": 270.0,
+    "protein": 8.5,
+    "carbs": 55.4,
+    "fat": 1.2,
+    "fiber": 2.3
+   },
+   {
+    "name": "Chicken shawarma meat",
+    "nameAr": "لحم شاورما دجاج",
+    "grams": 130.0,
+    "calories": 190.0,
+    "protein": 24.0,
+    "carbs": 3.0,
+    "fat": 9.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Garlic sauce (toum)",
+    "nameAr": "ثومية",
+    "grams": 25.0,
+    "calories": 517.0,
+    "protein": 1.0,
+    "carbs": 6.7,
+    "fat": 55.0,
+    "fiber": 0.3
+   },
+   {
+    "name": "Pickles",
+    "nameAr": "مخلل",
+    "grams": 20.0,
+    "calories": 13.0,
+    "protein": 0.7,
+    "carbs": 2.5,
+    "fat": 0.2,
+    "fiber": 1.2
+   },
+   {
+    "name": "French fries",
+    "nameAr": "بطاطا مقلية",
+    "grams": 30.0,
+    "calories": 312.0,
+    "protein": 3.4,
+    "carbs": 41.0,
+    "fat": 14.5,
+    "fiber": 3.8
+   }
+  ]
+ },
+ {
+  "id": "shawarma_chicken_pita_loaded",
+  "name": "Chicken Shawarma in Pita (with fries & garlic)",
+  "nameAr": "ساندويش شاورما دجاج بخبز عربي مع البطاطا والثومية",
+  "emoji": "🌯",
+  "servingSize": "1 sandwich (250g)",
+  "calories": 588.0,
+  "protein": 31.3,
+  "carbs": 54.7,
+  "fat": 26.6,
+  "fiber": 3.3,
+  "gymScore": 5.0,
+  "tags": [
+   "arabic",
+   "fastfood",
+   "شاورما",
+   "دجاج",
+   "خبز",
+   "عربي",
+   "كماج"
+  ],
+  "namePrefixes": [
+   "ar",
+   "ara",
+   "arab",
+   "arabi",
+   "arabic",
+   "ch",
+   "chi",
+   "chic",
+   "chick",
+   "chicke",
+   "chicken",
+   "fa",
+   "fas",
+   "fast",
+   "fastf",
+   "fastfo",
+   "fastfoo",
+   "fastfood",
+   "fr",
+   "fri",
+   "frie",
+   "fries",
+   "ga",
+   "gar",
+   "garl",
+   "garli",
+   "garlic",
+   "in",
+   "pi",
+   "pit",
+   "pita",
+   "sh",
+   "sha",
+   "shaw",
+   "shawa",
+   "shawar",
+   "shawarm",
+   "shawarma",
+   "wi",
+   "wit",
+   "with"
+  ],
+  "namePrefixesAr": [
+   "ال",
+   "الب",
+   "البط",
+   "البطا",
+   "البطاط",
+   "البطاطا",
+   "بخ",
+   "بخب",
+   "بخبز",
+   "خب",
+   "خبز",
+   "دج",
+   "دجا",
+   "دجاج",
+   "سا",
+   "سان",
+   "ساند",
+   "ساندو",
+   "ساندوي",
+   "ساندويش",
+   "شا",
+   "شاو",
+   "شاور",
+   "شاورم",
+   "شاورما",
+   "عر",
+   "عرب",
+   "عربي",
+   "كم",
+   "كما",
+   "كماج",
+   "مع",
+   "وا",
+   "وال",
+   "والث",
+   "والثو",
+   "والثوم",
+   "والثومي",
+   "والثومية"
+  ],
+  "variantGroup": "shawarma_chicken",
+  "recipe": [
+   {
+    "name": "Arabic pita bread",
+    "nameAr": "خبز عربي",
+    "grams": 60.0,
+    "calories": 275.0,
+    "protein": 9.2,
+    "carbs": 55.0,
+    "fat": 1.2,
+    "fiber": 2.2
+   },
+   {
+    "name": "Chicken shawarma meat",
+    "nameAr": "لحم شاورما دجاج",
+    "grams": 100.0,
+    "calories": 190.0,
+    "protein": 24.0,
+    "carbs": 3.0,
+    "fat": 9.0,
+    "fiber": 0.0
+   },
+   {
+    "name": "Garlic sauce (toum)",
+    "nameAr": "ثومية",
+    "grams": 20.0,
+    "calories": 517.0,
+    "protein": 1.0,
+    "carbs": 6.7,
+    "fat": 55.0,
+    "fiber": 0.3
+   },
+   {
+    "name": "French fries",
+    "nameAr": "بطاطا مقلية",
+    "grams": 40.0,
+    "calories": 312.0,
+    "protein": 3.4,
+    "carbs": 41.0,
+    "fat": 14.5,
+    "fiber": 3.8
+   },
+   {
+    "name": "Pickles",
+    "nameAr": "مخلل",
+    "grams": 15.0,
+    "calories": 13.0,
+    "protein": 0.7,
+    "carbs": 2.5,
+    "fat": 0.2,
+    "fiber": 1.2
+   },
+   {
+    "name": "Tomato",
+    "nameAr": "بندورة",
+    "grams": 15.0,
+    "calories": 18.0,
+    "protein": 0.9,
+    "carbs": 3.9,
+    "fat": 0.2,
+    "fiber": 1.2
+   }
   ]
  }
 ]
