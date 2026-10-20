@@ -799,13 +799,18 @@ class _OtpBox extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: filled
-          ? Text(
-              digit!,
-              style: TextStyle(
-                fontSize: 26.sp,
-                fontWeight: FontWeight.w900,
-                color: Ax.ink,
-                height: 1,
+          ? Transform.translate(
+              // Tajawal keeps a deep Arabic descent (357/1000 em) under its
+              // digits, so a centred line box leaves them ~0.18 em high.
+              offset: Offset(0, 26.sp * 0.18),
+              child: Text(
+                digit!,
+                style: TextStyle(
+                  fontSize: 26.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Ax.ink,
+                  height: 1,
+                ),
               ),
             )
           : active
