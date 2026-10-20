@@ -111,7 +111,7 @@ def has(s, *words):
 RULES = [
     # Chains & fast food first: their ids mention chicken / burger / fries.
     ('fastfood', 'chains', ['mcdonald', 'kfc', 'burger_king', 'hardee', 'al_baik', 'herfy', 'kudu',
-                            'shawarmer', 'subway', 'sub_sandwich', 'dunkin', 'starbucks', 'krispy',
+                            'shawarmer', 'pizza_hut', 'dominos', 'subway', 'sub_sandwich', 'dunkin', 'starbucks', 'krispy',
                             'cinnabon', 'baskin']),
     ('packaged', 'supplements', ['whey', 'mass_gainer', 'creatine', 'protein_bar', 'pre_workout', 'bcaa',
                                  'casein', 'omega_3', 'multivitamin', 'vitamin_c', 'on_', 'dymatize',
@@ -350,6 +350,18 @@ FIXED = {
     'white_bean_stew_fasolia_with_meat': ('dishes', 'stews'), 'lamb_boiled_mansaf_meat': ('meat', 'lamb'),
     'lemon_olive_oil_dressing': ('sauces', 'sauces'), 'dates_stuffed_with_almonds': ('fruits', 'dried_fruit'),
     'warbat_shaabiyat_with_custard': ('sweets', 'arabic_sweets'),
+    # coverage-gap pack (tool/add_foods_gaps.py)
+    'hammoudeh_laban_ayran_drink': ('dairy', 'laban'), 'potatoes_with_eggs_batata_bi_bayd': ('eggs', 'egg_dishes'),
+    'scrambled_eggs_with_oil': ('eggs', 'egg_dishes'), 'fried_eggs_in_ghee': ('eggs', 'egg_dishes'),
+    'eggs_with_sujuk': ('eggs', 'egg_dishes'), 'kaak_sandwich_egg_cheese': ('fastfood', 'sandwiches'),
+    'zarb_bedouin_lamb_chicken': ('dishes', 'jordanian'), 'rashouf_lentil_jameed_soup': ('dishes', 'soups'),
+    'muhallabia_milk_pudding': ('sweets', 'puddings'), 'kallaj_with_cheese': ('sweets', 'arabic_sweets'),
+    'tamriyeh_semolina_fried': ('sweets', 'arabic_sweets'), 'asabe_zainab_fried_fingers': ('sweets', 'arabic_sweets'),
+    'green_peas_frozen': ('legumes', 'peas'), 'green_peas_canned': ('legumes', 'peas'),
+    'soy_chunks_dry': ('legumes', 'plant_protein'), 'edamame_shelled': ('legumes', 'plant_protein'),
+    'taboon_with_zaatar_oil': ('bread', 'shrak_taboon'), 'tannour_bread': ('bread', 'shrak_taboon'),
+    'kaak_with_zaatar': ('bread', 'kaak'), 'kaak_with_cheese': ('bread', 'kaak'),
+    'corn_cup_buttered': ('grains', 'corn'), 'labneh_with_olive_oil': ('dairy', 'labneh'),
 }
 
 # Word lists for the rest (checked against id, then English name).
@@ -448,7 +460,7 @@ MEAT_WORDS = ['broasted', 'cheeseburger', 'quarter_pounder', 'mcroyale', 'strips
               'bamia_with', 'fasolia_with', 'okra_stew', 'pea', 'green_bean_stew', 'white_bean_stew',
               'chicken_soup', 'harira', 'maggi', 'pizza_chicken', 'subway', 'sub_sandwich', 'fajita',
               'chicken_melt', 'caesar_salad_with', 'zinger_salad', 'dynamite', 'tempura', 'fish_chips',
-              'sumaghiyyeh', 'qudsiyeh', 'rice_with_chicken', 'machboos', 'anchov', 'egg_fried_rice_chicken',
+              'sumaghiyyeh', 'qudsiyeh', 'zarb', 'rice_with_chicken', 'machboos', 'anchov', 'egg_fried_rice_chicken',
               'chicken_fried_rice', 'pasta_alfredo', 'fettuccine_chicken', 'tuna_', 'hummus_bi_lahmeh']
 # 'pea' would catch peanut; keep it exact via a separate list.
 MEAT_WORDS.remove('pea')
@@ -457,7 +469,7 @@ DAIRY_WORDS = ['garlic_bread', 'areeka', 'milk', 'cheese', 'yogurt', 'labneh', '
                'ghee', 'samneh', 'halloum', 'akkawi', 'nabulsi', 'feta', 'mozzarella', 'cheddar', 'kashkaval',
                'shanklish', 'majdoula', 'qishta', 'ashta', 'kefir', 'ayran', 'latte', 'cappuccino', 'mocha',
                'macchiato', 'frappuccino', 'sahlab', 'whey', 'casein', 'ice_cream', 'booza', 'knafeh', 'kunafa',
-               'mohalabia', 'rice_pudding', 'custard', 'umm_ali', 'om_ali', 'aish_el_saraya', 'layali',
+               'mohalabia', 'muhallabia', 'rashouf', 'kallaj', 'rice_pudding', 'custard', 'umm_ali', 'om_ali', 'aish_el_saraya', 'layali',
                'mansaf', 'fatteh', 'fattet', 'fattah', 'shish_barak', 'kibbeh_labanieh', 'shakriyeh',
                'kousa_bi_laban', 'tzatziki', 'khyar_bi_laban', 'cucumber_yogurt', 'pizza', 'lasagna', 'bechamel',
                'mac_and_cheese', 'alfredo', 'creamy', 'cheesecake', 'tiramisu', 'cake', 'muffin', 'cupcake',
@@ -516,7 +528,8 @@ GLUTEN_WORDS = ['cheeseburger', 'quarter_pounder', 'mcnuggets', 'qamhiyeh', 'hal
                 'avocado_toast', 'peanut_butter_toast', 'toast_with', 'rice_cake_with', 'club_sandwich',
                 'philadelphia_steak', 'kunafa', 'mcflurry', 'ice_cream_sandwich', 'ice_cream_cone',
                 'sub_sandwich', 'subway', 'shorbet_freekeh', 'chicken_soup', 'harira', 'kibbeh',
-                'hummus_snack', 'lentil_pasta', 'egg_noodles', 'semolina', 'karabij', 'kaak_eid']
+                'hummus_snack', 'lentil_pasta', 'egg_noodles', 'semolina', 'karabij', 'kaak_eid', 'kallaj', 'tamriyeh', 'asabe_zainab',
+                'rashouf', 'tannour']
 
 NUT_WORDS = ['almond', 'walnut', 'cashew', 'pistachio', 'peanut', 'hazelnut', 'pine_nut', 'pecan',
              'brazil_nut', 'macadamia', 'mixed_nuts', 'nuts', 'nutella', 'baklava', 'maamoul_pistachio',
@@ -575,12 +588,12 @@ def filter_tags(food, cat, sub):
     if sub in ('fatteh',):
         meals.discard('lunch')
     if cat in ('fruits', 'nuts_fats', 'sweets', 'packaged') or sub in ('yogurt', 'laban', 'shakes', 'juice',
-                                                                      'chips', 'supplements', 'cheese', 'kaak'):
+                                                                      'chips', 'supplements', 'cheese', 'kaak', 'corn'):
         if sub not in ('oils', 'canned', 'cereal'):
             meals.add('snack')
     if cat == 'vegetables' and sub != 'cooked_veg':
         meals.update(['lunch', 'dinner'])
-    if sub == 'butters':
+    if sub == 'butters' or has(i, 'kaak_with', 'kaak_sandwich', 'hummus_sandwich'):
         meals.add('breakfast')
     tags += ['meal:' + m for m in sorted(meals)]
 
@@ -650,7 +663,7 @@ def filter_tags(food, cat, sub):
             has(s, 'almarai', 'nadec', 'activia', 'kiri', 'babybel', 'la_vache', 'puck', 'philadelphia',
                 'nestle', 'nescafe', 'lotus', 'oreo', 'ulker', 'juhayna', 'rani', 'barni', '7_days', 'kinder',
                 'magnum', 'nutella', 'lay', 'doritos', 'cheetos', 'pringles', 'bugles', 'sun_top', 'capri',
-                'lipton', 'red_bull', 'coca', 'pepsi', 'fanta', 'mirinda', 'tang', 'vimto', 'maggi', 'indomie'):
+                'lipton', 'red_bull', 'coca', 'hammoudeh', 'bottled_water', 'pepsi', 'fanta', 'mirinda', 'tang', 'vimto', 'maggi', 'indomie'):
         source = 'brand'
     elif cat == 'dishes' or sub in ('egg_dishes', 'puddings', 'salads', 'soups'):
         source = 'home'
