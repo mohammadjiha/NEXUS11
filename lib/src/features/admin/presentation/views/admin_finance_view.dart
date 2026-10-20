@@ -41,25 +41,37 @@ extension _PFilterX on _PFilter {
     }
   }
 
-  /// Returns (from, to) based on now.
+  /// Returns (from, to) based on now: whole local days, today included —
+  /// «أسبوع» is 7 days (today and the 6 before it), not 8.
   (DateTime, DateTime) range(DateTime now, DateTime? customFrom, DateTime? customTo) {
-    final today = DateTime(now.year, now.month, now.day);
-    final end   = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    DateTime dayStart(DateTime d) => DateTime(d.year, d.month, d.day);
+    DateTime dayEnd(DateTime d) =>
+        DateTime(d.year, d.month, d.day, 23, 59, 59, 999);
+    final today = dayStart(now);
+    final end   = dayEnd(now);
+    DateTime daysBack(int n) => DateTime(now.year, now.month, now.day - (n - 1));
     switch (this) {
       case _PFilter.today:  return (today, end);
-      case _PFilter.w1:     return (today.subtract(const Duration(days: 7)), end);
-      case _PFilter.w2:     return (today.subtract(const Duration(days: 14)), end);
-      case _PFilter.w3:     return (today.subtract(const Duration(days: 21)), end);
-      case _PFilter.month:  return (today.subtract(const Duration(days: 30)), end);
+      case _PFilter.w1:     return (daysBack(7), end);
+      case _PFilter.w2:     return (daysBack(14), end);
+      case _PFilter.w3:     return (daysBack(21), end);
+      case _PFilter.month:  return (daysBack(30), end);
       case _PFilter.custom:
         return (
-          customFrom ?? today,
-          customTo != null
-              ? DateTime(customTo.year, customTo.month, customTo.day, 23, 59, 59)
-              : end,
+          customFrom != null ? dayStart(customFrom) : today,
+          customTo != null ? dayEnd(customTo) : end,
         );
     }
   }
+}
+
+/// A JD amount as people read it: whole dinars without decimals, anything
+/// else to the fils it really is (12.5 used to show as 13, and a column of
+/// rounded rows no longer added up to its rounded total).
+String _money(double v) {
+  final r = (v * 1000).round() / 1000;
+  if (r == r.roundToDouble()) return r.toStringAsFixed(0);
+  return r.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
 }
 
 class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
@@ -186,7 +198,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     double filteredRevenue = 0;
     // Previous period (same length) for trend comparison
     final periodLen = filterTo.difference(filterFrom);
-    final prevFrom  = filterFrom.subtract(periodLen);
+    final prevFrom  = filterFrom.subtract(periodLen + const Duration(milliseconds: 1));
     double prevRevenue = 0;
     for (var p in payments) {
       if (!p.date.isBefore(filterFrom) && !p.date.isAfter(filterTo)) {
@@ -479,7 +491,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
-                    '${filteredRevenue.toStringAsFixed(0)} JD',
+                    '${_money(filteredRevenue)} JD',
                     textDirection: ui.TextDirection.ltr,
                     style: TextStyle(
                       fontSize: 30.sp,
@@ -506,31 +518,27 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           Row(
             children: [
               _summaryMini(
-                '${filteredExpenses.toStringAsFixed(0)} JD',
+                '${_money(filteredExpenses)} JD',
                 L.t('EXPENSES', 'المصاريف'),
                 Ax.orange,
               ),
               _vDivider(),
               _summaryMini(
-                '${filteredProfit.toStringAsFixed(0)} JD',
+                '${_money(filteredProfit)} JD',
                 L.t('NET PROFIT', 'صافي الربح'),
                 filteredProfit >= 0
                     ? Ax.good
                     : Ax.orange,
               ),
               _vDivider(),
+              // Money the players still owe — ALL of it, not just this
+              // period's, and money coming IN. It is never subtracted from
+              // the profit (that was the old «الصافي الفعلي» tile, which put
+              // a gym with no sales today at -1912 JD).
               _summaryMini(
-                '${totalPending.toStringAsFixed(0)} JD',
-                L.t('PENDING', 'المستحقات'),
+                '${_money(totalPending)} JD',
+                L.t('OWED TO YOU', 'المستحقات (لك)'),
                 Ax.orange,
-              ),
-              _vDivider(),
-              _summaryMini(
-                '${(filteredProfit - totalPending).toStringAsFixed(0)} JD',
-                L.t('ACTUAL NET', 'الصافي الفعلي'),
-                (filteredProfit - totalPending) >= 0
-                    ? Ax.blue
-                    : Ax.orange,
               ),
             ],
           ),
@@ -627,17 +635,24 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     List<Map<String, dynamic>> expenses,
     DateTime now,
   ) {
-    final planMap = <String, double>{};
-    for (var p in payments) {
-      planMap[p.planName] = (planMap[p.planName] ?? 0) + p.amount;
-    }
-
     // Use the global filter range
     final (filterFrom, filterTo) = _pFilter.range(now, _customFrom, _customTo);
+    // A 0 JD row (a renewal with nothing paid yet, a price-only adjustment)
+    // changes no total — it stays in the ledger, not in this list.
     final allFiltered = payments
-        .where((p) => !p.date.isBefore(filterFrom) && !p.date.isAfter(filterTo))
+        .where((p) =>
+            p.amount != 0 &&
+            !p.date.isBefore(filterFrom) && !p.date.isAfter(filterTo))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
+
+    // Revenue by plan — for the SAME period as everything else on screen.
+    // It used to add up every payment since the gym opened, so «اليوم» showed
+    // 0 JD on top and 95 / 30 / 30 JD by plan underneath.
+    final planMap = <String, double>{};
+    for (var p in allFiltered) {
+      planMap[p.planName] = (planMap[p.planName] ?? 0) + p.amount;
+    }
 
     // Paginate — show only first _visibleCount items
     final filtered = allFiltered.take(_visibleCount).toList();
@@ -705,7 +720,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             child: Column(
               children: [
                 ...planMap.entries.take(_plansShown).map((e) {
-                  final pct = planTotal == 0 ? 0.0 : (e.value / planTotal * 100);
+                  final pct = planTotal <= 0
+                      ? 0.0
+                      : (e.value / planTotal * 100).clamp(0.0, 100.0);
                   return _buildPlanRow(e.key, e.value, pct);
                 }),
                 _moreRow(_plansShown, planMap.length, () => setState(() => _plansShown += _step)),
@@ -854,7 +871,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         // Revenue amount label on top if > 0
         if (revAmount > 0)
           Text(
-            '${revAmount.toStringAsFixed(0)} JD',
+            '${_money(revAmount)} JD',
             style: TextStyle(
               fontSize: 12.5.sp,
               color: Ax.goodText.withValues(alpha: isNow ? 1.0 : 0.6),
@@ -948,7 +965,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       style: TextStyle(
                           fontSize: 13.sp, color: Ax.muted)),
                   SizedBox(width: 2.w),
-                  Text('${amount.toStringAsFixed(0)} JD',
+                  Text('${_money(amount)} JD',
                       style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
@@ -1042,7 +1059,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                       color: Ax.muted)),
-              Text('${dayTotal.toStringAsFixed(0)} JD',
+              Text('${_money(dayTotal)} JD',
                   style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
@@ -1100,11 +1117,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('+${p.amount.toStringAsFixed(0)} JD',
+              // An 'adjustment' that corrected the paid figure down is
+              // negative — shown as such, not as "+-20".
+              Text('${p.amount < 0 ? '−' : '+'}${_money(p.amount.abs())} JD',
                   style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.goodText)),
+                      color: p.amount < 0 ? Ax.orangeText : Ax.goodText)),
               SizedBox(height: 0.2.h),
               Text(DateFormat('MMM d').format(p.date),
                   style: TextStyle(
@@ -1158,7 +1177,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           ),
           if (remaining > 0)
             Text(
-              L.t('${remaining.toStringAsFixed(0)} JD due', 'مستحق ${remaining.toStringAsFixed(0)} JD'),
+              L.t('${_money(remaining)} JD due', 'مستحق ${_money(remaining)} JD'),
               style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
@@ -1241,7 +1260,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         _sectionCard(
           icon: '🧾',
           title:
-              '${L.t('All Expenses', 'كل المصاريف')}${totalExp > 0 ? ' · ${totalExp.toStringAsFixed(0)} JD' : ''}',
+              '${L.t('All Expenses', 'كل المصاريف')}${totalExp > 0 ? ' · ${_money(totalExp)} JD' : ''}',
           child: expenses.isEmpty
               ? Padding(
                   padding: EdgeInsets.all(4.w),
@@ -1286,7 +1305,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   style:
                       TextStyle(fontSize: 12.sp, color: Ax.muted)),
               SizedBox(width: 2.w),
-              Text('${amount.toStringAsFixed(0)} JD',
+              Text('${_money(amount)} JD',
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
@@ -1352,7 +1371,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             ),
           ),
           Text(
-            '-${amount.toStringAsFixed(0)} JD',
+            '-${_money(amount)} JD',
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w800,
@@ -1487,7 +1506,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             ? L.t('✅ Fully paid', '✅ مدفوع بالكامل')
             : isUnpaid
                 ? L.t('🔴 Unpaid', '🔴 لم يدفع')
-                : L.t('🟠 ${remaining.toStringAsFixed(0)} JD left', '🟠 باقي ${remaining.toStringAsFixed(0)} JD');
+                : L.t('🟠 ${_money(remaining)} JD left', '🟠 باقي ${_money(remaining)} JD');
 
     return GestureDetector(
       onTap: noData ? null : () => _showAddPaymentSheet(p, gymId, adminUid),
@@ -1602,7 +1621,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     ),
                     SizedBox(height: 0.2.h),
                     Text(
-                      'دفع ${paid.toStringAsFixed(0)} JD · إجمالي ${total.toStringAsFixed(0)} JD',
+                      'دفع ${_money(paid)} JD · إجمالي ${_money(total)} JD',
                       style: TextStyle(
                           fontSize: 12.sp,
                           color: Ax.muted),
@@ -1918,20 +1937,6 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       return d != null && !d.isBefore(filterFrom) && !d.isAfter(filterTo);
     }).toList();
 
-    // Temp passwords now live in users/{uid}/credentials/current (see
-    // firestore.rules), not on the bulk-loaded UserModel — fetch them all in
-    // parallel once, up front, instead of per-row.
-    final tempPasswords = <String, String>{};
-    await Future.wait(players.map((p) async {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users').doc(p.uid)
-            .collection('credentials').doc('current')
-            .get();
-        final pw = doc.data()?['password'] as String?;
-        if (pw != null && pw.isNotEmpty) tempPasswords[p.uid] = pw;
-      } catch (_) {}
-    }));
 
     final buf = StringBuffer();
 
@@ -1948,8 +1953,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     buf.writeln('Revenue,${rev.toStringAsFixed(2)} JD');
     buf.writeln('Expenses,${exp.toStringAsFixed(2)} JD');
     buf.writeln('Net Profit,${(rev - exp).toStringAsFixed(2)} JD');
-    buf.writeln('Pending Payments,${pending.toStringAsFixed(2)} JD');
-    buf.writeln('الصافي الفعلي,${((rev - exp) - pending).toStringAsFixed(2)} JD');
+    buf.writeln('Owed by players (all periods),${pending.toStringAsFixed(2)} JD');
     buf.writeln();
 
     // ── Payments ─────────────────────────────────────────────────────────────
@@ -1984,7 +1988,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
 
     // ── Player Status ────────────────────────────────────────────────────────
     buf.writeln('Player Payment Status');
-    buf.writeln('Name,Email,Password,Phone,Plan,Total (JD),Paid (JD),Remaining (JD),Subscription End');
+    buf.writeln('Name,Email,Phone,Plan,Total (JD),Paid (JD),Remaining (JD),Subscription End');
     for (final p in players) {
       final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
       final end = p.subscriptionEnd != null
@@ -1993,7 +1997,6 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       buf.writeln(
           '"$name",'
           '"${p.email}",'
-          '"${tempPasswords[p.uid] ?? ''}",'
           '"${p.phone ?? ''}",'
           '"${p.subscriptionPlan ?? ''}",'
           '${(p.totalAmount ?? 0).toStringAsFixed(2)},'
@@ -2028,21 +2031,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     required double revPeriod,
     required double expPeriod,
   }) async {
-    // Temp passwords now live in users/{uid}/credentials/current (see
-    // firestore.rules), not on the bulk-loaded UserModel — fetch them all in
-    // parallel once, up front, instead of per-row. (Named pwVal, not pw —
-    // `pw` is already the pdf-widgets import prefix used below.)
-    final tempPasswords = <String, String>{};
-    await Future.wait(players.map((p) async {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users').doc(p.uid)
-            .collection('credentials').doc('current')
-            .get();
-        final pwVal = doc.data()?['password'] as String?;
-        if (pwVal != null && pwVal.isNotEmpty) tempPasswords[p.uid] = pwVal;
-      } catch (_) {}
-    }));
+    // No passwords in here: this report gets shared (WhatsApp, e-mail), and
+    // the players' temporary passwords used to ride along in it.
 
     // ── Arabic-supporting font (Cairo via Google Fonts) ───────────────────
     final arabicFont     = await PdfGoogleFonts.cairoRegular();
@@ -2082,7 +2072,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         players.fold(0.0, (s, p) => s + (p.amountRemaining ?? 0));
 
     final monthPayments = payments
-        .where((p) => !p.date.isBefore(filterFrom) && !p.date.isAfter(filterTo))
+        .where((p) =>
+            p.amount != 0 &&
+            !p.date.isBefore(filterFrom) && !p.date.isAfter(filterTo))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
 
@@ -2140,33 +2132,27 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           // Row 1: Revenue, Expenses, Net Profit
           pw.Row(children: [
             _pdfStatBox(L.t('Revenue', 'الإيرادات'),
-                '${revPeriod.toStringAsFixed(0)} JD', PdfColors.green800,
+                '${_money(revPeriod)} JD', PdfColors.green800,
                 font: arabicFont),
             pw.SizedBox(width: 12),
             _pdfStatBox(L.t('Expenses', 'المصاريف'),
-                '${expPeriod.toStringAsFixed(0)} JD', PdfColors.red700,
+                '${_money(expPeriod)} JD', PdfColors.red700,
                 font: arabicFont),
             pw.SizedBox(width: 12),
             _pdfStatBox(
                 L.t('Net Profit', 'صافي الربح'),
-                '${netProfit.toStringAsFixed(0)} JD',
+                '${_money(netProfit)} JD',
                 netProfit >= 0 ? PdfColors.green900 : PdfColors.red900,
                 font: arabicFont),
           ]),
           pw.SizedBox(height: 8),
-          // Row 2: Pending, Actual Net
+          // Row 2: what the players still owe (all periods)
           pw.Row(children: [
-            _pdfStatBox(L.t('Pending', 'المستحقات'),
-                '${totalPending.toStringAsFixed(0)} JD', PdfColors.orange700,
+            _pdfStatBox(L.t('Owed to you', 'المستحقات (لك)'),
+                '${_money(totalPending)} JD', PdfColors.orange700,
                 font: arabicFont),
             pw.SizedBox(width: 12),
-            _pdfStatBox(
-                L.t('ACTUAL NET', 'الصافي الفعلي'),
-                '${(netProfit - totalPending).toStringAsFixed(0)} JD',
-                (netProfit - totalPending) >= 0
-                    ? PdfColors.lightBlue700
-                    : PdfColors.red900,
-                font: arabicFont),
+            pw.Expanded(child: pw.SizedBox()), // spacer
             pw.SizedBox(width: 12),
             pw.Expanded(child: pw.SizedBox()), // spacer
           ]),
@@ -2217,7 +2203,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     final cells = [
                       p.playerName.isEmpty ? 'N/A' : p.playerName,
                       p.planName,
-                      '${p.amount.toStringAsFixed(0)} JD',
+                      '${_money(p.amount)} JD',
                       p.paymentMethod,
                       DateFormat('MMM d').format(p.date),
                     ];
@@ -2256,7 +2242,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   } catch (_) {}
                   return [
                     d != null ? DateFormat('MMM d').format(d) : '-',
-                    '${((e['amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} JD',
+                    '${_money(((e['amount'] as num?)?.toDouble() ?? 0))} JD',
                     e['description'] ?? '',
                     e['category'] ?? 'Other',
                   ];
@@ -2281,7 +2267,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             textDirection: pw.TextDirection.rtl,
             child: pw.Table.fromTextArray(
               // RTL order: first column appears on the RIGHT
-              headers: ['الاسم', 'الهاتف', 'الخطة', 'كلمة المرور', 'الإجمالي', 'المدفوع', 'المتبقي', 'نهاية الاشتراك', 'البريد'],
+              headers: ['الاسم', 'الهاتف', 'الخطة', 'الإجمالي', 'المدفوع', 'المتبقي', 'نهاية الاشتراك', 'البريد'],
               data: players.map((p) {
                 final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
                 final endStr = p.subscriptionEnd != null
@@ -2291,10 +2277,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   name.isEmpty ? p.email : name,
                   p.phone ?? '-',
                   p.subscriptionPlan ?? '-',
-                  tempPasswords[p.uid] ?? '-',
-                  '${(p.totalAmount ?? 0).toStringAsFixed(0)} JD',
-                  '${(p.amountPaid ?? 0).toStringAsFixed(0)} JD',
-                  '${(p.amountRemaining ?? 0).toStringAsFixed(0)} JD',
+                  '${_money((p.totalAmount ?? 0))} JD',
+                  '${_money((p.amountPaid ?? 0))} JD',
+                  '${_money((p.amountRemaining ?? 0))} JD',
                   endStr,
                   p.email,
                 ];
@@ -2307,12 +2292,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 0: const pw.FlexColumnWidth(2.0), // الاسم
                 1: const pw.FlexColumnWidth(1.5), // الهاتف
                 2: const pw.FlexColumnWidth(1.5), // الخطة
-                3: const pw.FlexColumnWidth(1.5), // كلمة المرور
-                4: const pw.FlexColumnWidth(), // الإجمالي
-                5: const pw.FlexColumnWidth(), // المدفوع
-                6: const pw.FlexColumnWidth(), // المتبقي
-                7: const pw.FlexColumnWidth(1.5), // نهاية الاشتراك
-                8: const pw.FlexColumnWidth(2.5), // البريد
+                3: const pw.FlexColumnWidth(), // الإجمالي
+                4: const pw.FlexColumnWidth(), // المدفوع
+                5: const pw.FlexColumnWidth(), // المتبقي
+                6: const pw.FlexColumnWidth(1.5), // نهاية الاشتراك
+                7: const pw.FlexColumnWidth(2.5), // البريد
               },
             ),
           ),
@@ -2366,6 +2350,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       case 'renewal':       return 'تجديد';
       case 'subscription':  return 'اشتراك';
       case 'payment_update':return 'تعديل دفع';
+      case 'adjustment':    return 'تصحيح';
+      case 'player_added':  return 'لاعب جديد';
       default:              return type;
     }
   }
@@ -2894,11 +2880,11 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _statChip('الإجمالي', '${total.toStringAsFixed(0)} JD',
+                  _statChip('الإجمالي', '${_money(total)} JD',
                       Ax.muted),
-                  _statChip('المدفوع', '${paid.toStringAsFixed(0)} JD',
+                  _statChip('المدفوع', '${_money(paid)} JD',
                       Ax.good),
-                  _statChip('الباقي', '${remaining.toStringAsFixed(0)} JD',
+                  _statChip('الباقي', '${_money(remaining)} JD',
                       Ax.danger),
                 ],
               ),

@@ -36,6 +36,12 @@ final saRecentPaymentsProvider =
 
 double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 
+/// When the money came in — the date the gym owner's «المالية» screen uses
+/// too (paymentDate, else createdAt), so both screens put a payment in the
+/// same month. An imported payment is dated to its subscription's start.
+DateTime? _paidOn(Map<String, dynamic> p) =>
+    saDate(p['paymentDate']) ?? saDate(p['createdAt']);
+
 /// The platform's money in one place: revenue by month and by gym, who owes,
 /// who ends this week, who has just ended — plus commissions and the shop.
 class SaFinanceScreen extends ConsumerStatefulWidget {
@@ -62,7 +68,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
       for (var i = _months - 1; i >= 0; i--) DateTime(now.year, now.month - i, 1)
     ];
     double monthTotal(DateTime m) => pays.where((p) {
-          final t = saDate(p['createdAt']);
+          final t = _paidOn(p);
           return t != null && t.year == m.year && t.month == m.month;
         }).fold(0.0, (a, p) => a + _num(p['amount']));
     final byMonth = [for (final m in months) monthTotal(m)];
@@ -72,7 +78,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
     // This month by gym.
     final perGym = <String, double>{};
     for (final p in pays) {
-      final t = saDate(p['createdAt']);
+      final t = _paidOn(p);
       if (t == null || t.year != now.year || t.month != now.month) continue;
       final g = '${p['gymId'] ?? ''}';
       perGym[g] = (perGym[g] ?? 0) + _num(p['amount']);
@@ -80,7 +86,9 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
     final gymRows = perGym.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
     final players = users
-        .where((u) => ((u['role'] as String?) ?? 'player') == 'player')
+        .where((u) =>
+            ((u['role'] as String?) ?? 'player') == 'player' &&
+            u['deleted'] != true)
         .toList();
     final owing = players.where((u) => _num(u['amountRemaining']) > 0).toList()
       ..sort((a, b) => _num(b['amountRemaining']).compareTo(_num(a['amountRemaining'])));
@@ -203,7 +211,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
             ]),
           const SaSectionTitle('آخر الدفعات'),
           SaCard(children: [
-            for (final p in pays.take(40))
+            for (final p in pays.where((p) => _num(p['amount']) != 0).take(40))
               SaTile(
                 icon: Icons.payments_rounded,
                 color: Ax.goodText,
@@ -211,7 +219,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
                 subtitle: [
                   gymName['${p['gymId']}'] ?? '${p['gymId'] ?? ''}',
                   '${p['planName'] ?? ''}',
-                  saWhen(saDate(p['createdAt'])),
+                  saWhen(_paidOn(p)),
                 ].join(' · '),
                 onTap: '${p['ownerUid']}'.isEmpty
                     ? null

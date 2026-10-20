@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/actor_stamp.dart';
 import '../../../core/utils/gym_limits.dart';
+import '../../../core/utils/payment_ledger.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
@@ -353,9 +354,13 @@ class CoachRepository {
           ? input.gymCode!.trim()
           : null;
 
+      final hasPayment = input.amountPaid > 0;
       batch.set(userRef, {
         ...newUser.toMap(),
         'gymCode': resolvedGymCode,
+        // Ties the amounts on this account to the payment written below
+        // (firestore.rules → ledgerBacked()).
+        if (hasPayment) 'lastPaymentId': paymentRef.id,
       }, SetOptions(merge: true));
       batch.set(credentialRef, {
         'password': input.password,
@@ -436,16 +441,21 @@ class CoachRepository {
         'role': 'player',
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-      batch.set(
-        paymentRef,
-        _paymentHistoryData(
-          input: input,
-          endDate: end,
-          amountRemaining: amountRemaining,
-          type: 'player_added',
-          actorUid: currentUser.uid,
-        ),
-      );
+      // No money taken → no payment row (a 0 JD line in the finance list).
+      if (hasPayment) {
+        batch.set(
+          paymentRef,
+          _paymentHistoryData(
+            input: input,
+            endDate: end,
+            amountRemaining: amountRemaining,
+            type: 'player_added',
+            actorUid: currentUser.uid,
+            gymId: gymId,
+            playerUid: newUid,
+          ),
+        );
+      }
 
       try {
         await batch.commit();
@@ -538,15 +548,15 @@ class CoachRepository {
         (playerData?['totalAmount'] as num?)?.toDouble() ?? 0.0;
     final previousRemaining =
         (playerData?['amountRemaining'] as num?)?.toDouble() ?? 0.0;
-    final previousPlan = (playerData?['subscriptionPlan'] as String?) ?? '';
-    final previousMethod = (playerData?['paymentMethod'] as String?) ?? '';
     final paidDelta = input.amountPaid - previousPaid;
-    final financeChanged =
-        paidDelta > 0 ||
+    // The amounts move (or are written for the first time) → the write needs
+    // a ledger row with it; firestore.rules (ledgerBacked) checks for one.
+    final moneyChanged =
+        paidDelta != 0 ||
         input.totalAmount != previousTotal ||
         amountRemaining != previousRemaining ||
-        input.subscriptionPlan != previousPlan ||
-        input.paymentMethod != previousMethod;
+        !{'totalAmount', 'amountPaid', 'amountRemaining', 'discountAmount'}
+            .every((k) => playerData?.containsKey(k) ?? false);
     final oldPhone = (playerData?['phone'] as String?)?.trim();
     final oldRecoveryKey = oldPhone == null || oldPhone.isEmpty
         ? null
@@ -599,6 +609,7 @@ class CoachRepository {
       'totalAmount': input.totalAmount,
       'amountPaid': input.amountPaid,
       'amountRemaining': amountRemaining,
+      if (moneyChanged) 'lastPaymentId': paymentRef.id,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
 
@@ -663,18 +674,21 @@ class CoachRepository {
       'role': 'player',
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
-    // Only create a payment record when new money was actually paid (delta > 0).
-    // A plan change / total change alone does NOT create a payment entry —
-    // that prevents duplicate / phantom payments on every edit.
-    if (paidDelta > 0) {
+    // Any change to the money writes one ledger row: the NEW money when more
+    // was paid, otherwise an 'adjustment' (0 for a price/discount change, a
+    // negative amount when the paid figure was corrected down). So the
+    // period's payments add up to amountPaid, and every change has an author.
+    if (moneyChanged) {
       batch.set(
         paymentRef,
         _paymentHistoryData(
           input: input,
           endDate: end,
           amountRemaining: amountRemaining,
-          type: 'payment_update',
+          type: paidDelta > 0 ? 'payment_update' : 'adjustment',
           actorUid: currentUser.uid,
+          gymId: gymId,
+          playerUid: playerUid,
           amountOverride: paidDelta, // record only the NEW money, not total
         ),
       );
@@ -722,10 +736,20 @@ class CoachRepository {
     required double amountRemaining,
     required String type,
     required String actorUid,
+    required String gymId,
+    required String playerUid,
     double? amountOverride,
   }) {
     return {
       'type': type,
+      // gymId is what the owner's finance screen queries on — a payment
+      // without it never shows up in the gym's revenue.
+      'gymId': gymId,
+      'playerUid': playerUid,
+      'playerName':
+          '${input.firstName.trim()} ${input.lastName.trim()}'.trim(),
+      'registeredBy': actorUid,
+      'createdAt': FieldValue.serverTimestamp(),
       'planName': input.subscriptionPlan,
       'amount': amountOverride ?? input.amountPaid,
       'totalAmount': input.totalAmount,
@@ -947,33 +971,61 @@ class CoachRepository {
     String coachUid = '',
     String playerName = '',
   }) async {
-    final batch = _firestore.batch();
     final userRef = _firestore.collection('users').doc(uid);
+    final previous = (await userRef.get()).data() ?? const {};
+    // Whatever the old period still owes moves into the new one — a renewal
+    // used to set amountRemaining from the new price alone, and the old
+    // balance vanished without a trace.
+    // Saving the same renewal again (a retry, a second tap) keeps the balance
+    // it already carried instead of carrying it twice.
+    final prevStart = previous['subscriptionStart'];
+    final sameRenewal = prevStart is Timestamp &&
+        _sameDay(prevStart.toDate(), startDate) &&
+        previous.containsKey('carriedBalance');
+    final carried = sameRenewal
+        ? (previous['carriedBalance'] as num?)?.toDouble() ?? 0.0
+        : (previous['amountRemaining'] as num?)?.toDouble() ?? 0.0;
+    final newTotal = totalAmount + (carried > 0 ? carried : 0.0);
+    final remaining = amountDue(total: newTotal, paid: amountPaid);
+    final registeredBy = coachUid.isNotEmpty
+        ? coachUid
+        : (_auth.currentUser?.uid ?? '');
+    final resolvedGymId = gymId.isNotEmpty
+        ? gymId
+        : (previous['gymId'] as String? ?? '');
+
+    final batch = _firestore.batch();
+    final paymentRef = userRef.collection('payments').doc();
 
     // SET (not increment) — renew replaces the current subscription
     batch.update(userRef, {
       'subscriptionPlan': planName,
       'subscriptionStart': Timestamp.fromDate(startDate),
       'subscriptionEnd': subscriptionEndTimestamp(endDate),
-      'totalAmount': totalAmount,
+      'totalAmount': newTotal,
+      'carriedBalance': carried > 0 ? carried : 0.0,
+      // The old period's discount doesn't apply to the new price.
+      'discountAmount': 0.0,
       'amountPaid': amountPaid,
-      'amountRemaining': amountRemaining,
+      'amountRemaining': remaining,
       // Keep the user doc's paymentMethod in sync, matching editSubscription.
       'paymentMethod': paymentMethod,
       'isActive': true,
+      'lastPaymentId': paymentRef.id,
       'updatedAt': FieldValue.serverTimestamp(),
       ...actorStamp(),
     });
 
-    // Add Payment History Record
-    final paymentRef = userRef.collection('payments').doc();
+    // The renewal's ledger row. With nothing paid it is a 0 JD row — kept
+    // as the record of who renewed, and left out of the finance lists.
     batch.set(paymentRef, {
       'type': 'renewal',
       'planName': planName,
       'amount': amountPaid,
       'totalAmount': totalAmount,
+      'carriedBalance': carried > 0 ? carried : 0.0,
       'discountAmount': 0.0,
-      'amountRemaining': amountRemaining,
+      'amountRemaining': remaining,
       'paymentMethod': paymentMethod,
       'paymentDate': FieldValue.serverTimestamp(),
       'startDate': Timestamp.fromDate(startDate),
@@ -981,12 +1033,13 @@ class CoachRepository {
       'durationDays': endDate.difference(startDate).inDays,
       'playerUid': uid,
       if (playerName.isNotEmpty) 'playerName': playerName,
-      if (gymId.isNotEmpty) 'gymId': gymId,
-      if (coachUid.isNotEmpty) 'registeredBy': coachUid,
+      'gymId': resolvedGymId,
+      'registeredBy': registeredBy,
       'createdAt': FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
+    await mirrorFinanceToMember(_firestore, gymId: resolvedGymId, uid: uid);
   }
 
   Stream<List<PaymentRecord>> getPaymentHistory(String uid) {
@@ -1003,55 +1056,18 @@ class CoachRepository {
         );
   }
 
-  Future<void> deletePaymentRecord(String uid, String paymentId) async {
-    final userRef = _firestore.collection('users').doc(uid);
-    final paymentRef = userRef.collection('payments').doc(paymentId);
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
-    // Queries can't run inside a client transaction — check remaining
-    // payments up front. The critical race (double-delete decrementing
-    // amountPaid twice) is handled inside the transaction below.
-    final allPayments = await userRef.collection('payments').get();
-    final noPaymentsLeft =
-        allPayments.docs.where((d) => d.id != paymentId).isEmpty;
-
-    await _firestore.runTransaction((tx) async {
-      final snap = await tx.get(paymentRef);
-      if (!snap.exists) {
-        // Already deleted by a concurrent operation — nothing to do.
-        return;
-      }
-      final deletedAmount =
-          (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
-
-      tx.delete(paymentRef);
-
-      if (noPaymentsLeft) {
-        // No payments left — clear the whole subscription
-        tx.update(userRef, {
-          'amountPaid': 0.0,
-          'amountRemaining': 0.0,
-          'totalAmount': 0.0,
-          'subscriptionPlan': FieldValue.delete(),
-          'subscriptionStart': FieldValue.delete(),
-          'subscriptionEnd': FieldValue.delete(),
-          'isActive': false,
-          'updatedAt': FieldValue.serverTimestamp(),
-          ...actorStamp(),
-        });
-      } else if (deletedAmount > 0) {
-        tx.update(userRef, {
-          'amountPaid': FieldValue.increment(-deletedAmount),
-          'amountRemaining': FieldValue.increment(deletedAmount),
-          'updatedAt': FieldValue.serverTimestamp(),
-          ...actorStamp(),
-        });
-      }
-    });
-  }
+  /// Admin/owner only (firestore.rules) — a coach can't take money back off
+  /// the books.
+  Future<void> deletePaymentRecord(String uid, String paymentId) =>
+      deletePaymentAndRebalance(_firestore, uid, paymentId);
 
   /// Edit an existing subscription in-place (SET, not increment).
-  /// Creates a payment record ONLY if new money was paid (delta > 0).
-  /// Safe to call for date/plan/price changes — no phantom records.
+  /// A change to the money writes one ledger row: the new money when more
+  /// was paid, otherwise an 'adjustment' (negative when the paid figure was
+  /// corrected down). Date/plan-only edits write nothing.
   Future<void> editSubscription({
     required String uid,
     required DateTime startDate,
@@ -1064,16 +1080,26 @@ class CoachRepository {
     String coachUid = '',
     String playerName = '',
   }) async {
-    // Compute delta vs existing paid amount
-    final doc = await _firestore.collection('users').doc(uid).get();
-    final previousPaid =
-        (doc.data()?['amountPaid'] as num?)?.toDouble() ?? 0.0;
+    final userRef = _firestore.collection('users').doc(uid);
+    final data = (await userRef.get()).data() ?? const {};
+    final previousPaid = (data['amountPaid'] as num?)?.toDouble() ?? 0.0;
+    final previousTotal = (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
+    final previousRemaining =
+        (data['amountRemaining'] as num?)?.toDouble() ?? 0.0;
     final paidDelta = amountPaid - previousPaid;
-    final remaining =
-        (totalAmount - amountPaid).clamp(0.0, double.infinity);
+    final remaining = amountDue(
+      total: totalAmount,
+      discount: (data['discountAmount'] as num?)?.toDouble() ?? 0.0,
+      paid: amountPaid,
+    );
+    final moneyChanged = paidDelta != 0 ||
+        totalAmount != previousTotal ||
+        remaining != previousRemaining;
+    final resolvedGymId =
+        gymId.isNotEmpty ? gymId : (data['gymId'] as String? ?? '');
 
     final batch = _firestore.batch();
-    final userRef = _firestore.collection('users').doc(uid);
+    final paymentRef = userRef.collection('payments').doc();
 
     // 1. SET subscription fields (replace, not increment)
     batch.update(userRef, {
@@ -1085,27 +1111,28 @@ class CoachRepository {
       'amountRemaining': remaining,
       'paymentMethod': paymentMethod,
       'isActive': true,
+      if (moneyChanged) 'lastPaymentId': paymentRef.id,
       'updatedAt': FieldValue.serverTimestamp(),
       ...actorStamp(),
     });
 
-    // 2. Payment record only if new money paid
-    if (paidDelta > 0) {
-      final paymentRef = userRef.collection('payments').doc();
+    // 2. The ledger row for a change to the money
+    if (moneyChanged) {
       batch.set(paymentRef, {
-        'type': 'payment_update',
+        'type': paidDelta > 0 ? 'payment_update' : 'adjustment',
         'planName': planName,
         'amount': paidDelta,
         'totalAmount': totalAmount,
-        'discountAmount': 0.0,
+        'discountAmount': (data['discountAmount'] as num?)?.toDouble() ?? 0.0,
         'amountRemaining': remaining,
         'paymentMethod': paymentMethod,
         'paymentDate': FieldValue.serverTimestamp(),
         'startDate': Timestamp.fromDate(startDate),
         'endDate': subscriptionEndTimestamp(endDate),
         'durationDays': endDate.difference(startDate).inDays,
-        if (gymId.isNotEmpty) 'gymId': gymId,
-        if (coachUid.isNotEmpty) 'registeredBy': coachUid,
+        'gymId': resolvedGymId,
+        'registeredBy':
+            coachUid.isNotEmpty ? coachUid : (_auth.currentUser?.uid ?? ''),
         'playerUid': uid,
         if (playerName.isNotEmpty) 'playerName': playerName,
         'createdAt': FieldValue.serverTimestamp(),
@@ -1113,6 +1140,7 @@ class CoachRepository {
     }
 
     await batch.commit();
+    await mirrorFinanceToMember(_firestore, gymId: resolvedGymId, uid: uid);
   }
 
   // ── Training Plan ──────────────────────────────────────────────────────────

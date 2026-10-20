@@ -108,14 +108,17 @@ void main() {
           equals(80.0),
           reason: 'amountPaid must be SET, not incremented each call',
         );
+        // The 50 JD the old period still owed is carried in ONCE — the
+        // retry doesn't carry it again.
         expect(
           data['totalAmount'],
-          equals(100.0),
-          reason: 'totalAmount must be SET',
+          equals(150.0),
+          reason: 'totalAmount = new price + the old balance, carried once',
         );
+        expect(data['carriedBalance'], equals(50.0));
         expect(
           data['amountRemaining'],
-          equals(20.0),
+          equals(70.0),
           reason: 'amountRemaining must be SET',
         );
       },
@@ -151,7 +154,8 @@ void main() {
         expect(p['type'], equals('renewal'));
         expect(p['amount'], equals(80.0));
         expect(p['totalAmount'], equals(100.0));
-        expect(p['amountRemaining'], equals(20.0));
+        expect(p['carriedBalance'], equals(50.0));
+        expect(p['amountRemaining'], equals(70.0));
         expect(p['discountAmount'], equals(0.0));
         expect(p['durationDays'], equals(30));
         expect(p['planName'], equals(kPlan));

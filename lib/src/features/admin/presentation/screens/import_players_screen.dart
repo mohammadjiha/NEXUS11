@@ -563,12 +563,17 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final iPhone   = _col(headers, ['phone', 'هاتف', 'جوال', 'mobile', 'الجوال']);
     final iFirst   = _col(headers, ['first', 'fname', 'الاسم_الأول', 'الاسم الاول']);
     final iLast    = _col(headers, ['last',  'lname', 'الاسم_الاخير', 'الاسم الاخير']);
-    final iName    = _col(headers, ['name', 'player', 'الاسم', 'اسم']);
-    final iPlan    = _col(headers, ['plan', 'خطة', 'الخطة', 'اشتراك']);
-    final iStart   = _col(headers, ['start', 'بداية', 'البداية', 'تاريخ']);
+    final iName    = _col(headers, ['name', 'player', 'الاسم', 'اسم'],
+        exclude: ['plan', 'خطة', 'اشتراك', 'coach', 'مدرب']);
+    final iPlan    = _col(headers, ['plan', 'خطة', 'الخطة', 'اشتراك'],
+        exclude: _dateWords);
+    final iStart   = _col(headers, ['start', 'بداية', 'البداية', 'تاريخ'],
+        exclude: _endWords);
     final iEnd     = _col(headers, ['end', 'نهاية', 'انتهاء', 'النهاية']);
-    final iTotal   = _col(headers, ['total', 'إجمالي', 'المبلغ', 'مجموع']);
-    final iPaid    = _col(headers, ['paid', 'مدفوع', 'المدفوع']);
+    final iTotal   = _col(headers, ['total', 'إجمالي', 'المبلغ', 'مجموع'],
+        exclude: _notTotalWords);
+    final iPaid    = _col(headers, ['paid', 'مدفوع', 'المدفوع'],
+        exclude: ['unpaid', 'غير']);
     final iRemain  = _col(headers, ['remain', 'متبقي', 'المتبقي', 'باقي']);
     final iDisc    = _col(headers, ['disc', 'خصم', 'discount', 'الخصم']);
     final iPayment = _col(headers, ['payment', 'طريقة', 'الطريقة']);
@@ -626,19 +631,44 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
   List<String> _splitRow(String line) =>
       line.split(',').map((c) => c.trim().replaceAll('"', '')).toList();
 
-  int _col(List<String> headers, List<String> names) {
+  /// The column whose header names this field. An exact header wins; then
+  /// one that contains a name — but never one that also contains an
+  /// [exclude] word. Without that, «تاريخ الاشتراك» (a date) was taken as the
+  /// plan because it contains «اشتراك», and every imported player got a plan
+  /// called 46215 — an Excel day number.
+  int _col(List<String> headers, List<String> names,
+      {List<String> exclude = const []}) {
     for (final n in names) {
-      final i = headers.indexWhere((h) => h.contains(n));
+      final i = headers.indexWhere((h) => h.trim() == n);
+      if (i >= 0) return i;
+    }
+    for (final n in names) {
+      final i = headers.indexWhere(
+          (h) => h.contains(n) && !exclude.any((x) => h.contains(x)));
       if (i >= 0) return i;
     }
     return -1;
   }
+
+  static const _dateWords = [
+    'date', 'start', 'end', 'تاريخ', 'بداية', 'البداية', 'نهاية', 'النهاية',
+    'انتهاء',
+  ];
+  static const _endWords = ['end', 'نهاية', 'النهاية', 'انتهاء'];
+  static const _notTotalWords = [
+    'paid', 'مدفوع', 'remain', 'متبقي', 'باقي', 'disc', 'خصم',
+  ];
 
   String _cell(List<String> row, int idx) =>
       (idx >= 0 && idx < row.length) ? row[idx] : '';
 
   DateTime? _parseDate(String s) {
     if (s.isEmpty) return null;
+    // A date cell that reached us as Excel's day number (46215 = 2026-07-12).
+    final serial = double.tryParse(s);
+    if (serial != null && serial > 20000 && serial < 80000) {
+      return DateTime(1899, 12, 30).add(Duration(days: serial.toInt()));
+    }
     for (final fmt in ['dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy', 'd/M/yyyy']) {
       try { return DateFormat(fmt).parse(s); } catch (_) {}
     }
@@ -654,12 +684,17 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final iPhone   = _col(headers, ['phone', 'جوال', 'mobile', 'الجوال']);
     final iFirst   = _col(headers, ['first', 'fname', 'الاسم_الأول', 'الاسم الاول']);
     final iLast    = _col(headers, ['last',  'lname', 'الاسم_الاخير', 'الاسم الاخير']);
-    final iName    = _col(headers, ['name', 'player', 'الاسم']);
-    final iPlan    = _col(headers, ['plan', 'خطة', 'الخطة']);
-    final iStart   = _col(headers, ['start', 'بداية', 'البداية']);
+    final iName    = _col(headers, ['name', 'player', 'الاسم'],
+        exclude: ['plan', 'خطة', 'اشتراك', 'coach', 'مدرب']);
+    final iPlan    = _col(headers, ['plan', 'خطة', 'الخطة'],
+        exclude: _dateWords);
+    final iStart   = _col(headers, ['start', 'بداية', 'البداية'],
+        exclude: _endWords);
     final iEnd     = _col(headers, ['end', 'نهاية', 'انتهاء', 'النهاية']);
-    final iTotal   = _col(headers, ['total', 'إجمالي', 'المبلغ']);
-    final iPaid    = _col(headers, ['paid', 'مدفوع', 'المدفوع']);
+    final iTotal   = _col(headers, ['total', 'إجمالي', 'المبلغ'],
+        exclude: _notTotalWords);
+    final iPaid    = _col(headers, ['paid', 'مدفوع', 'المدفوع'],
+        exclude: ['unpaid', 'غير']);
     final iDisc    = _col(headers, ['disc', 'خصم', 'discount', 'الخصم']);
     final iPayment = _col(headers, ['payment', 'طريقة', 'الطريقة']);
     final iWeight  = _col(headers, ['weight', 'وزن', 'الوزن']);

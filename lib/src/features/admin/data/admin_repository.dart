@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/subscription_freeze_service.dart';
 import '../../../core/utils/actor_stamp.dart';
 import '../../../core/utils/gym_limits.dart';
+import '../../../core/utils/payment_ledger.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../profile/data/body_data.dart';
@@ -542,8 +543,9 @@ class AdminRepository {
   }
 
   /// Update a player's subscription details.
-  /// If [amountPaid] > 0 and [gymId] + [playerName] + [registeredByUid] are
-  /// supplied, also writes a payment record so Finance history stays accurate.
+  /// A change to the money also writes one ledger row (the new money, or an
+  /// 'adjustment' when the paid figure went down or only the price moved), so
+  /// the Finance screen and the player's amounts never drift apart.
   Future<void> updatePlayerSubscription({
     required String playerUid,
     required String plan,
@@ -557,23 +559,33 @@ class AdminRepository {
     String playerName = '',
     String registeredByUid = '',
   }) async {
-    final remaining = (totalAmount - amountPaid).clamp(0.0, double.infinity);
-
-    // Fetch existing amountPaid to compute the delta.
-    // Only record a payment when NEW money was actually paid.
-    final existingDoc = await _firestore
-        .collection('users')
-        .doc(playerUid)
-        .get();
+    final userRef = _firestore.collection('users').doc(playerUid);
+    final existing = (await userRef.get()).data() ?? const {};
     final previousPaid =
-        (existingDoc.data()?['amountPaid'] as num?)?.toDouble() ?? 0.0;
+        (existing['amountPaid'] as num?)?.toDouble() ?? 0.0;
+    final previousTotal =
+        (existing['totalAmount'] as num?)?.toDouble() ?? 0.0;
+    final previousRemaining =
+        (existing['amountRemaining'] as num?)?.toDouble() ?? 0.0;
+    final discount = (existing['discountAmount'] as num?)?.toDouble() ?? 0.0;
     final paidDelta = amountPaid - previousPaid;
+    final remaining =
+        amountDue(total: totalAmount, discount: discount, paid: amountPaid);
+    final moneyChanged = paidDelta != 0 ||
+        totalAmount != previousTotal ||
+        remaining != previousRemaining;
+    final resolvedGymId =
+        gymId.isNotEmpty ? gymId : (existing['gymId'] as String? ?? '');
+    final actorUid = registeredByUid.isNotEmpty
+        ? registeredByUid
+        : (FirebaseAuth.instance.currentUser?.uid ?? '');
 
     final batch = _firestore.batch();
+    final paymentRef = userRef.collection('payments').doc();
 
     // 1. Update the user's subscription fields. The end is the last second
     // of its day (see subscription_dates.dart) — a picked date is midnight.
-    batch.update(_firestore.collection('users').doc(playerUid), {
+    batch.update(userRef, {
       'subscriptionPlan': plan,
       'subscriptionStart': Timestamp.fromDate(startDate),
       'subscriptionEnd': subscriptionEndTimestamp(endDate),
@@ -582,33 +594,28 @@ class AdminRepository {
       'amountRemaining': remaining,
       'paymentMethod': paymentMethod,
       'isActive': true,
+      if (moneyChanged) 'lastPaymentId': paymentRef.id,
       'updatedAt': FieldValue.serverTimestamp(),
       ...actorStamp(),
     });
 
-    // 2. Write a payment record ONLY if new money was paid (delta > 0).
-    //    Updating the plan / dates / total without a new payment must NOT
-    //    create a phantom payment entry.
-    if (paidDelta > 0 && gymId.isNotEmpty && registeredByUid.isNotEmpty) {
-      final paymentRef = _firestore
-          .collection('users')
-          .doc(playerUid)
-          .collection('payments')
-          .doc();
+    // 2. The ledger row — only when the money moved. Plan / date edits alone
+    //    write nothing.
+    if (moneyChanged) {
       batch.set(paymentRef, {
-        'type': 'subscription',
+        'type': paidDelta > 0 ? 'subscription' : 'adjustment',
         'planName': plan,
         'amount': paidDelta, // delta only — not the total cumulative paid
         'totalAmount': totalAmount,
-        'discountAmount': 0.0,
+        'discountAmount': discount,
         'amountRemaining': remaining,
         'paymentMethod': paymentMethod,
         'paymentDate': FieldValue.serverTimestamp(),
         'startDate': Timestamp.fromDate(startDate),
         'endDate': subscriptionEndTimestamp(endDate),
         'durationDays': endDate.difference(startDate).inDays,
-        'registeredBy': registeredByUid,
-        'gymId': gymId,
+        'registeredBy': actorUid,
+        'gymId': resolvedGymId,
         'playerUid': playerUid,
         'playerName': playerName,
         'createdAt': FieldValue.serverTimestamp(),
@@ -616,6 +623,8 @@ class AdminRepository {
     }
 
     await batch.commit();
+    await mirrorFinanceToMember(
+        _firestore, gymId: resolvedGymId, uid: playerUid);
   }
 
   // ── Payments ───────────────────────────────────────────────────────────────
@@ -649,52 +658,15 @@ class AdminRepository {
         );
   }
 
-  /// Delete a single payment record for a player and adjust user totals.
-  /// If no payments remain after deletion, clears the subscription fields too.
+  /// Delete a single payment record for a player and adjust user totals —
+  /// only when it was paid towards the current period (an older period's
+  /// payment leaves today's amounts alone). If no payments remain after
+  /// deletion, clears the subscription fields too.
   Future<void> deletePaymentRecord(String uid, String paymentId) async {
-    final userRef = _firestore.collection('users').doc(uid);
-    final paymentRef = userRef.collection('payments').doc(paymentId);
-
-    // Queries can't run inside a client transaction — check remaining
-    // payments up front. The critical race (double-delete decrementing
-    // amountPaid twice) is handled inside the transaction below.
-    final allPayments = await userRef.collection('payments').get();
-    final noPaymentsLeft = allPayments.docs
-        .where((d) => d.id != paymentId)
-        .isEmpty;
-
-    await _firestore.runTransaction((tx) async {
-      final snap = await tx.get(paymentRef);
-      if (!snap.exists) {
-        // Already deleted by a concurrent operation — nothing to do.
-        return;
-      }
-      final deletedAmount = (snap.data()?['amount'] as num?)?.toDouble() ?? 0.0;
-
-      tx.delete(paymentRef);
-
-      if (noPaymentsLeft) {
-        // No payments left — clear the whole subscription
-        tx.update(userRef, {
-          'amountPaid': 0.0,
-          'amountRemaining': 0.0,
-          'totalAmount': 0.0,
-          'subscriptionPlan': FieldValue.delete(),
-          'subscriptionStart': FieldValue.delete(),
-          'subscriptionEnd': FieldValue.delete(),
-          'isActive': false,
-          'updatedAt': FieldValue.serverTimestamp(),
-          ...actorStamp(),
-        });
-      } else if (deletedAmount > 0) {
-        tx.update(userRef, {
-          'amountPaid': FieldValue.increment(-deletedAmount),
-          'amountRemaining': FieldValue.increment(deletedAmount),
-          'updatedAt': FieldValue.serverTimestamp(),
-          ...actorStamp(),
-        });
-      }
-    });
+    await deletePaymentAndRebalance(_firestore, uid, paymentId);
+    final gymId = (await _firestore.collection('users').doc(uid).get())
+        .data()?['gymId'] as String?;
+    await mirrorFinanceToMember(_firestore, gymId: gymId ?? '', uid: uid);
   }
 
   /// Stream of payment records for a single player (used in admin detail sheet).
@@ -725,7 +697,8 @@ class AdminRepository {
 
   /// Record a new payment for a player.
   /// Writes to users/{uid}/payments (with gymId + playerName for collectionGroup
-  /// queries) AND updates amountPaid/amountRemaining — all in one batch.
+  /// queries) AND updates amountPaid/amountRemaining — all in one transaction,
+  /// from the amounts on the account now (not the copy the screen opened with).
   Future<void> addPaymentRecord({
     required String playerUid,
     required String gymId,
@@ -734,49 +707,52 @@ class AdminRepository {
     required String planName,
     required String paymentMethod,
     required String registeredByUid,
-    // Optional: pass current totals to recalculate remaining
+    // Kept for callers; the stored amounts are what count.
     double currentAmountPaid = 0.0,
     double totalAmount = 0.0,
   }) async {
-    final paymentRef = _firestore
-        .collection('users')
-        .doc(playerUid)
-        .collection('payments')
-        .doc();
+    final userRef = _firestore.collection('users').doc(playerUid);
+    final paymentRef = userRef.collection('payments').doc();
 
-    final newAmountPaid = currentAmountPaid + amount;
-    final newRemaining = (totalAmount - newAmountPaid).clamp(
-      0.0,
-      double.infinity,
-    );
+    await _firestore.runTransaction((tx) async {
+      final user = (await tx.get(userRef)).data() ?? const {};
+      final newAmountPaid =
+          ((user['amountPaid'] as num?)?.toDouble() ?? 0.0) + amount;
+      final newRemaining = amountDue(
+        total: (user['totalAmount'] as num?)?.toDouble() ?? 0.0,
+        discount: (user['discountAmount'] as num?)?.toDouble() ?? 0.0,
+        paid: newAmountPaid,
+      );
 
-    final batch = _firestore.batch();
+      // 1. New payment document — includes gymId + playerName so it's
+      //    visible in collectionGroup queries filtered by gym.
+      tx.set(paymentRef, {
+        'type': 'subscription',
+        'planName': planName,
+        'amount': amount,
+        'amountRemaining': newRemaining,
+        'paymentMethod': paymentMethod,
+        'paymentDate': FieldValue.serverTimestamp(),
+        'registeredBy': registeredByUid,
+        // Fields required for collectionGroup filtering & display
+        'gymId': gymId,
+        'playerUid': playerUid,
+        'playerName': playerName,
+        if (user['subscriptionStart'] is Timestamp)
+          'startDate': user['subscriptionStart'],
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
-    // 1. New payment document — includes gymId + playerName so it's
-    //    visible in collectionGroup queries filtered by gym.
-    batch.set(paymentRef, {
-      'type': 'subscription',
-      'planName': planName,
-      'amount': amount,
-      'paymentMethod': paymentMethod,
-      'paymentDate': FieldValue.serverTimestamp(),
-      'registeredBy': registeredByUid,
-      // Fields required for collectionGroup filtering & display
-      'gymId': gymId,
-      'playerUid': playerUid,
-      'playerName': playerName,
-      'createdAt': FieldValue.serverTimestamp(),
+      // 2. Update player's running totals
+      tx.update(userRef, {
+        'amountPaid': newAmountPaid,
+        'amountRemaining': newRemaining,
+        'lastPaymentId': paymentRef.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+        ...actorStamp(),
+      });
     });
-
-    // 2. Update player's running totals
-    batch.update(_firestore.collection('users').doc(playerUid), {
-      'amountPaid': newAmountPaid,
-      'amountRemaining': newRemaining,
-      'updatedAt': FieldValue.serverTimestamp(),
-      ...actorStamp(),
-    });
-
-    await batch.commit();
+    await mirrorFinanceToMember(_firestore, gymId: gymId, uid: playerUid);
   }
 
   // ── Notifications ──────────────────────────────────────────────────────────
@@ -1426,7 +1402,15 @@ class AdminRepository {
       await secondaryApp.delete();
     }
 
-    final remaining = (totalAmount ?? 0) - (amountPaid ?? 0);
+    final remaining = amountDue(
+      total: totalAmount ?? 0,
+      discount: discount ?? 0,
+      paid: amountPaid ?? 0,
+    );
+    // An imported payment was made when that subscription began, not on the
+    // day of the import — dating it today piled every imported player's money
+    // onto one day of revenue.
+    final paidOn = subscriptionStart ?? now;
 
     // ── 1. Critical: write the user document (must succeed) ───────────────
     await _firestore.collection('users').doc(uid).set({
@@ -1454,7 +1438,7 @@ class AdminRepository {
           : null,
       'totalAmount': totalAmount ?? 0.0,
       'amountPaid': amountPaid ?? 0.0,
-      'amountRemaining': remaining < 0 ? 0.0 : remaining,
+      'amountRemaining': remaining,
       'discountAmount': ?discount,
       if (paymentMethod != null && paymentMethod.trim().isNotEmpty)
         'paymentMethod': paymentMethod.trim(),
@@ -1503,12 +1487,15 @@ class AdminRepository {
               'paymentMethod': paymentMethod?.trim().isNotEmpty ?? false
                   ? paymentMethod!.trim()
                   : 'cash',
-              'paymentDate': Timestamp.fromDate(now),
+              'paymentDate': Timestamp.fromDate(paidOn),
               'createdAt': Timestamp.fromDate(now),
+              if (subscriptionStart != null)
+                'startDate': Timestamp.fromDate(subscriptionStart),
               'gymId': gymId,
               'playerUid': uid,
               'playerName': '$first $last'.trim(),
               'registeredBy': addedByUid,
+              'isImport': true,
             });
       } catch (_) {
         /* non-critical */
@@ -1699,7 +1686,7 @@ class AdminRepository {
             );
           }
           if (subscriptionEnd != null) {
-            updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+            updates['subscriptionEnd'] = subscriptionEndTimestamp(subscriptionEnd);
           }
           maybeSet('totalAmount', totalAmount);
           maybeSet('discountAmount', discount);
@@ -1745,7 +1732,8 @@ class AdminRepository {
               _fieldChanged(muscleMass, data['muscleMass']) ||
               _fieldChanged(fatPercentage, data['fatPercentage']);
           if (wasUpdated && updates.length > 1) {
-            await _firestore.collection('users').doc(doc.id).update(updates);
+            await _applyImportUpdate(
+                doc.id, data, updates, gymId, addedByUid);
           }
           return (
             name: name.isEmpty ? first : name,
@@ -1783,7 +1771,7 @@ class AdminRepository {
         updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
       }
       if (subscriptionEnd != null) {
-        updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+        updates['subscriptionEnd'] = subscriptionEndTimestamp(subscriptionEnd);
       }
       maybeSet('totalAmount', totalAmount);
       maybeSet('discountAmount', discount);
@@ -1831,7 +1819,7 @@ class AdminRepository {
           _fieldChanged(muscleMass, data['muscleMass']) ||
           _fieldChanged(fatPercentage, data['fatPercentage']);
       if (wasUpdated && updates.length > 1) {
-        await _firestore.collection('users').doc(uid).update(updates);
+        await _applyImportUpdate(uid, data, updates, gymId, addedByUid);
       }
       return (
         name: name.isEmpty ? (email ?? phone ?? '?') : name,
@@ -1873,6 +1861,53 @@ class AdminRepository {
       wasUpdated: true,
       uid: res['uid'] ?? '',
     );
+  }
+
+  /// Writes an import's changes to an existing player. When the paid figure
+  /// moved, the difference goes in the ledger too (an 'adjustment' when it
+  /// went down) — an import used to change amountPaid with no payment at all,
+  /// so the money never reached the Finance screen.
+  Future<void> _applyImportUpdate(
+    String uid,
+    Map<String, dynamic> before,
+    Map<String, dynamic> updates,
+    String gymId,
+    String addedByUid,
+  ) async {
+    final userRef = _firestore.collection('users').doc(uid);
+    final batch = _firestore.batch();
+    final newPaid = (updates['amountPaid'] as num?)?.toDouble();
+    final delta = newPaid == null
+        ? 0.0
+        : newPaid - ((before['amountPaid'] as num?)?.toDouble() ?? 0.0);
+    if (delta != 0) {
+      final paymentRef = userRef.collection('payments').doc();
+      final start = updates['subscriptionStart'] ?? before['subscriptionStart'];
+      final name =
+          '${before['firstName'] ?? ''} ${before['lastName'] ?? ''}'.trim();
+      batch.set(paymentRef, {
+        'type': delta > 0 ? 'subscription' : 'adjustment',
+        'planName':
+            updates['subscriptionPlan'] ?? before['subscriptionPlan'] ?? 'standard',
+        'amount': delta,
+        'amountRemaining': updates['amountRemaining'],
+        'paymentMethod':
+            updates['paymentMethod'] ?? before['paymentMethod'] ?? 'cash',
+        // Dated when the subscription began, like a new import.
+        'paymentDate': start is Timestamp ? start : FieldValue.serverTimestamp(),
+        if (start is Timestamp) 'startDate': start,
+        'createdAt': FieldValue.serverTimestamp(),
+        'gymId': gymId,
+        'playerUid': uid,
+        'playerName': name,
+        'registeredBy': addedByUid,
+        'isImport': true,
+      });
+      updates['lastPaymentId'] = paymentRef.id;
+    }
+    batch.update(userRef, {...updates, ...actorStamp()});
+    await batch.commit();
+    await mirrorFinanceToMember(_firestore, gymId: gymId, uid: uid);
   }
 
   /// Read-only lookup — checks if a player exists without writing anything.
@@ -1964,6 +1999,30 @@ class AdminRepository {
     String uid,
     Map<String, dynamic> fields,
   ) async {
+    // The money goes through the ledger (and gets its amountRemaining
+    // recomputed) — never written raw onto the account.
+    const moneyKeys = ['totalAmount', 'amountPaid', 'discountAmount'];
+    if (moneyKeys.any(fields.containsKey)) {
+      fields = {...fields};
+      final money = <String, dynamic>{
+        for (final k in moneyKeys)
+          if (fields.containsKey(k)) k: fields.remove(k),
+      };
+      final before =
+          (await _firestore.collection('users').doc(uid).get()).data() ??
+              const <String, dynamic>{};
+      double read(String k) =>
+          ((money[k] ?? before[k]) as num?)?.toDouble() ?? 0.0;
+      money['amountRemaining'] = amountDue(
+        total: read('totalAmount'),
+        discount: read('discountAmount'),
+        paid: read('amountPaid'),
+      );
+      money['updatedAt'] = FieldValue.serverTimestamp();
+      await _applyImportUpdate(uid, before, money,
+          before['gymId'] as String? ?? '',
+          FirebaseAuth.instance.currentUser?.uid ?? '');
+    }
     await _updatePlayerFieldsOnUser(uid, fields);
     // The body half — weight, height, goal, level… — onto the player's own
     // metrics document as well. This used to stop at users/{uid}: a
@@ -2304,7 +2363,7 @@ class AdminRepository {
       updates['subscriptionStart'] = Timestamp.fromDate(subscriptionStart);
     }
     if (subscriptionEnd != null) {
-      updates['subscriptionEnd'] = Timestamp.fromDate(subscriptionEnd);
+      updates['subscriptionEnd'] = subscriptionEndTimestamp(subscriptionEnd);
     }
     if (totalAmount != null) {
       updates['totalAmount'] = totalAmount;
@@ -2325,7 +2384,8 @@ class AdminRepository {
       updates['paymentMethod'] = paymentMethod.trim();
     }
 
-    await _firestore.collection('users').doc(uid).update(updates);
+    await _applyImportUpdate(uid, data, updates, gymId,
+        FirebaseAuth.instance.currentUser?.uid ?? '');
     return name;
   }
 
@@ -2498,7 +2558,8 @@ class AdminRepository {
               'gymId': gymId,
               'playerUid': playerDoc.id,
               'playerName': name,
-              'registeredBy': data['addedBy'] ?? '',
+              // The person running the backfill (firestore.rules checks it).
+              'registeredBy': FirebaseAuth.instance.currentUser?.uid ?? '',
               'isBackfill': true,
             });
         created++;

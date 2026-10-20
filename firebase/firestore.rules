@@ -815,11 +815,20 @@ service cloud.firestore {
         // denied on this path (permission-denied).
         allow read, write: if isSuperAdmin();
         allow read: if isSameGym(gymId);
-        allow create, update: if signedIn() &&
+        // The member's own write — never the money fields on it.
+        allow create: if signedIn() &&
           request.auth.uid == userId &&
           request.resource.data.gymId == gymId &&
           request.resource.data.email == authEmailKey() &&
-          roleMatchesInvite(gymId, request.resource.data.role);
+          roleMatchesInvite(gymId, request.resource.data.role) &&
+          !request.resource.data.keys().hasAny(moneyUserFields());
+        allow update: if signedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.email == authEmailKey() &&
+          roleMatchesInvite(gymId, request.resource.data.role) &&
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(moneyUserFields());
         // Coaches can update existing player member records (profile, subscription).
         // Cannot create or delete member entries — that remains admin-only.
         allow create: if canManageGym() &&
@@ -924,6 +933,38 @@ service cloud.firestore {
     // The signed-in user is a reviewer of the exercise facts.
     function isExerciseReviewer() {
       return signedIn() && currentUser().get('exerciseReviewer', false) == true;
+    }
+
+    // The money on a player's account (users/{uid} and its members mirror).
+    function moneyUserFields() {
+      return ['totalAmount', 'amountPaid', 'amountRemaining', 'discountAmount',
+              'carriedBalance', 'lastPaymentId'];
+    }
+
+    // A coach's write that moves the money must bring its own ledger row:
+    // lastPaymentId names a payment created in this same batch, for this
+    // player, by the person writing. Without it a coach could set any amount
+    // (or mark a player paid) with nothing in the books to show for it.
+    function ledgerBacked(userId) {
+      let pid = request.resource.data.get('lastPaymentId', '');
+      let path = /databases/$(database)/documents/users/$(userId)/payments/$(pid);
+      return pid is string && pid.size() > 0 &&
+        !exists(path) && existsAfter(path) &&
+        getAfter(path).data.playerUid == userId &&
+        getAfter(path).data.registeredBy == request.auth.uid;
+    }
+
+    // One ledger row as staff may write it: for this gym and this player,
+    // signed by the writer, a sane number. Only an 'adjustment' (a paid
+    // figure corrected down) may be negative.
+    function validPaymentRow(userId) {
+      let d = request.resource.data;
+      return d.gymId == currentUserGymId() &&
+        d.playerUid == userId &&
+        d.registeredBy == request.auth.uid &&
+        d.amount is number &&
+        d.amount <= 100000 && d.amount >= -100000 &&
+        (d.amount >= 0 || d.get('type', '') == 'adjustment');
     }
 
     // Score fields only the server writes (see trophyFieldsValid()).
@@ -1512,10 +1553,13 @@ service cloud.firestore {
       // Coach can read all users in their gym (players + other coaches visible).
       allow read: if canManageGym() && isSameGym(resource.data.gymId);
 
-      // Coach has full write access on player documents only.
+      // Coach has full write access on player documents only — except that
+      // money paid in must arrive with its ledger row (ledgerBacked()).
       allow create: if canManageGym() &&
         request.resource.data.role == 'player' &&
-        request.resource.data.gymId == currentUserGymId();
+        request.resource.data.gymId == currentUserGymId() &&
+        (request.resource.data.get('amountPaid', 0) == 0 ||
+         ledgerBacked(userId));
 
       allow update: if canManageGym() &&
         isSameGym(resource.data.gymId) &&
@@ -1524,7 +1568,10 @@ service cloud.firestore {
         actorStampOk() &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(proUserFields().concat(gamificationUserFields())
-            .concat(saOnlyUserFields()));
+            .concat(saOnlyUserFields())) &&
+        (!request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(moneyUserFields()) ||
+         ledgerBacked(userId));
 
       allow delete: if canManageGym() &&
         isSameGym(resource.data.gymId) &&
@@ -1919,14 +1966,27 @@ service cloud.firestore {
         allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
-      // Payments — player can read their own; coach/admin can read + write.
+      // Payments — player can read their own; coach/admin can read and add
+      // rows (validPaymentRow: own gym, this player, signed by the writer — a
+      // row with another gym's gymId used to land in THAT gym's revenue).
+      // Changing or deleting a row is the owner's/admin's call only.
       match /payments/{paymentId} {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above — blocked while suspended/frozen/expired.
         allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
-        allow read, write: if canManageGym() &&
+        allow read: if canManageGym() &&
           (userGymId(userId) == currentUserGymId() ||
            userGymIdAfter(userId) == currentUserGymId());
+        allow create: if canManageGym() &&
+          (userGymId(userId) == currentUserGymId() ||
+           userGymIdAfter(userId) == currentUserGymId()) &&
+          validPaymentRow(userId);
+        allow update: if canAdminGym() &&
+          userGymId(userId) == currentUserGymId() &&
+          request.resource.data.gymId == currentUserGymId() &&
+          request.resource.data.amount is number;
+        allow delete: if canAdminGym() &&
+          userGymId(userId) == currentUserGymId();
       }
 
       // Workout templates — private to the user only.
@@ -2625,6 +2685,7 @@ service cloud.firestore {
       // the audit log stays read-only here too.
       allow read, write: if isSuperAdmin() && collection != 'adminAuditLog';
       allow read, update, delete: if
+        !gymOwnRuled(collection, rest) &&
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
@@ -2646,6 +2707,7 @@ service cloud.firestore {
                          'adminAuditLog']) &&
         isSameGym(resource.data.gymId);
       allow create: if
+        !gymOwnRuled(collection, rest) &&
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
@@ -2666,6 +2728,16 @@ service cloud.firestore {
                          // Carries a gymId, and is the super admin's alone.
                          'adminAuditLog']) &&
         isSameGym(request.resource.data.gymId);
+    }
+
+    // Gym subcollections whose own rules above must be the last word. Their
+    // documents carry a gymId field, so the same-gym catch-all used to open
+    // them to every member: any player could read, edit or delete the gym's
+    // expenses, and edit any member record — amounts included.
+    function gymOwnRuled(collection, rest) {
+      return collection == 'gyms' &&
+        string(request.path).matches(
+          '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices)/.*');
     }
   }
 }

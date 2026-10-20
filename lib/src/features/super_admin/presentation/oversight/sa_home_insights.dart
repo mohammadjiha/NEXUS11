@@ -77,7 +77,8 @@ class SaHomeInsights extends ConsumerWidget {
     final revenue = [
       for (final m in months)
         pays.where((p) {
-          final t = saDate(p['createdAt']);
+          // Dated as the finance screens date it: paymentDate, else createdAt.
+          final t = saDate(p['paymentDate']) ?? saDate(p['createdAt']);
           return t != null && t.year == m.year && t.month == m.month;
         }).fold<double>(0, (a, p) => a + ((p['amount'] as num?)?.toDouble() ?? 0))
     ];

@@ -2081,7 +2081,10 @@ class _CoachPlayerDetailScreenState
                   color: isFallback ? Colors.red : Colors.green,
                 ),
               ),
-              if (!isFallback) ...[
+              // Taking a payment off the books is the owner's call — the
+              // rules refuse a coach's delete (firestore.rules → payments).
+              if (!isFallback &&
+                  ref.watch(currentUserRoleProvider) != 'coach') ...[
                 SizedBox(width: 2.w),
                 GestureDetector(
                   onTap: () => _deletePaymentRecord(player, p),
@@ -2322,8 +2325,13 @@ class _RenewSubscriptionSheetState
     super.dispose();
   }
 
+  /// A renewal carries what the old period still owes (renewSubscription).
+  double get _carriedBalance => widget.isEditMode
+      ? 0.0
+      : (widget.player.amountRemaining ?? 0).clamp(0.0, double.infinity);
+
   double get _remainingAmount =>
-      (_totalAmount - _amount).clamp(0.0, double.infinity);
+      (_totalAmount + _carriedBalance - _amount).clamp(0.0, double.infinity);
 
   void _recalcEnd() {
     if (_selectedPlan != null && !_useCustomPlan) {
@@ -2790,6 +2798,20 @@ class _RenewSubscriptionSheetState
                     },
                   ),
 
+                  if (_carriedBalance > 0) ...[
+                    SizedBox(height: 1.5.h),
+                    Text(
+                      L.t(
+                        'Includes ${_carriedBalance.toStringAsFixed(0)} JD still owed from the last period',
+                        'يشمل ${_carriedBalance.toStringAsFixed(0)} JD باقية من الاشتراك السابق',
+                      ),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.orange,
+                      ),
+                    ),
+                  ],
                   SizedBox(height: 1.5.h),
                   Container(
                     width: double.infinity,

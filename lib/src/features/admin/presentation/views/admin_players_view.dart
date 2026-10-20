@@ -3665,8 +3665,10 @@ class _UpdateSubscriptionSheetState
     super.dispose();
   }
 
+  // Same sum the save uses (amountDue): the player's discount comes off.
   double get _remaining =>
       ((double.tryParse(_totalCtrl.text) ?? 0) -
+              (widget.player.discountAmount ?? 0) -
               (double.tryParse(_paidCtrl.text) ?? 0))
           .clamp(0.0, double.infinity);
 
