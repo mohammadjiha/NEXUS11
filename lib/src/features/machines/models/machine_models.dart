@@ -153,6 +153,7 @@ class GymMachine {
     this.exercises = const [],
     this.howTo = '',
     this.videoUrl = '',
+    this.photoUrl = '',
     this.status = MachineStatus.available,
     this.flagged = false,
     this.details = const [],
@@ -180,6 +181,9 @@ class GymMachine {
   /// The gym's own instructions and video; empty → the type's.
   final String howTo;
   final String videoUrl;
+
+  /// A photo of this machine, taken by staff, so players can spot it.
+  final String photoUrl;
 
   final MachineStatus status;
 
@@ -216,6 +220,7 @@ class GymMachine {
         'exercises': exercises,
         'howTo': howTo,
         'videoUrl': videoUrl,
+        if (photoUrl.isNotEmpty) 'photoUrl': photoUrl,
         'status': status.wire,
         // Left out when there are none, so a machine without them is
         // written exactly as before.
@@ -238,6 +243,7 @@ class GymMachine {
     List<String>? exercises,
     String? howTo,
     String? videoUrl,
+    String? photoUrl,
     MachineStatus? status,
     List<MachineExerciseDetail>? details,
   }) =>
@@ -251,6 +257,7 @@ class GymMachine {
         exercises: exercises ?? this.exercises,
         howTo: howTo ?? this.howTo,
         videoUrl: videoUrl ?? this.videoUrl,
+        photoUrl: photoUrl ?? this.photoUrl,
         status: status ?? this.status,
         flagged: flagged,
         details: details ?? this.details,
@@ -268,6 +275,7 @@ class GymMachine {
       exercises: _strings(m['exercises']),
       howTo: _str(m['howTo']),
       videoUrl: _str(m['videoUrl']),
+      photoUrl: _str(m['photoUrl']),
       status: MachineStatus.parse(m['status']),
       flagged: m['flagged'] == true,
       details: [
@@ -314,6 +322,14 @@ String newMachineToken([Random? random]) {
 
 /// The next short code for a machine of [type] in a gym that already uses
 /// [taken]: the type's prefix and the next free number ("LP-03").
+/// A machine the gym has that isn't in the library: staff name it and pick
+/// its exercises themselves.
+const kCustomMachineType = MachineType(
+  id: 'custom',
+  en: 'Gym machine',
+  ar: 'جهاز خاص بالنادي',
+);
+
 String nextMachineCode(MachineType type, Iterable<String> taken) {
   final words = type.en
       .split(RegExp(r'[^A-Za-z]+'))

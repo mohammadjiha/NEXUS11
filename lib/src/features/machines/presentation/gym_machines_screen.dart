@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -30,6 +34,45 @@ String machineStatusLabel(MachineStatus s) => switch (s) {
 
 String machineTypeName(MachineType? t) =>
     t == null ? '' : (L.isAr ? t.ar : t.en);
+
+/// The staff's photo of [machine], or a machine icon when there is none.
+class MachinePhoto extends StatelessWidget {
+  const MachinePhoto({
+    super.key,
+    required this.url,
+    required this.size,
+    this.radius,
+  });
+
+  final String url;
+  final double size;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Container(
+      width: size,
+      height: size,
+      color: Ax.fill,
+      alignment: Alignment.center,
+      child: Icon(Icons.fitness_center_rounded,
+          color: Ax.muted, size: size * 0.45),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius ?? size * 0.22),
+      child: url.isEmpty
+          ? icon
+          : CachedNetworkImage(
+              imageUrl: url,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => icon,
+              errorWidget: (_, _, _) => icon,
+            ),
+    );
+  }
+}
 
 /// «أجهزة النادي» (NEXUS Scan) — the gym's actual machines: add one from the
 /// library, give it a name, place and exercises, set its status, print its
@@ -254,6 +297,10 @@ class _MachineTile extends StatelessWidget {
           padding: EdgeInsets.all(3.5.w),
           child: Row(
             children: [
+              if (machine.photoUrl.isNotEmpty) ...[
+                MachinePhoto(url: machine.photoUrl, size: 12.w),
+                SizedBox(width: 2.5.w),
+              ],
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.8.h),
                 decoration: BoxDecoration(
@@ -348,7 +395,9 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
   late List<MachineExerciseDetail> _details = [...?widget.machine?.details];
   late MachineStatus _status = widget.machine?.status ?? MachineStatus.available;
   late String _token = widget.machine?.qrToken ?? newMachineToken();
+  late String _photo = widget.machine?.photoUrl ?? '';
   bool _saving = false;
+  bool _uploadingPhoto = false;
 
   @override
   void dispose() {
@@ -388,6 +437,23 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                     fontWeight: FontWeight.w900,
                     color: Ax.ink)),
             SizedBox(height: 1.h),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.add_circle_outline_rounded,
+                  color: Ax.orangeText),
+              title: Text(
+                  L.t('A machine not on this list', 'جهاز مش موجود بالقائمة'),
+                  style: TextStyle(
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.orangeText)),
+              subtitle: Text(
+                  L.t('Name it and pick its exercises yourself',
+                      'سمّيه واختار تمارينه بنفسك'),
+                  style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+              onTap: () => Navigator.pop(ctx, kCustomMachineType),
+            ),
+            const Divider(color: Ax.line),
             for (final t in list)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -405,8 +471,16 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
     if (picked == null || !mounted) return;
     final machines = ref.read(gymMachinesProvider).asData?.value ?? const [];
     final sameType = machines.where((m) => m.typeId == picked.id).length;
+    final custom = picked.id == kCustomMachineType.id;
     setState(() {
       _typeId = picked.id;
+      if (custom) {
+        if (widget.machine == null) {
+          _name.clear();
+          _code.text = nextMachineCode(picked, machines.map((m) => m.code));
+        }
+        return;
+      }
       if (_name.text.trim().isEmpty || widget.machine == null) {
         _name.text = L.t('${picked.en} — machine ${sameType + 1}',
             '${picked.ar} — جهاز ${sameType + 1}');
@@ -419,6 +493,49 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         ].take(8).toList();
       }
     });
+    if (custom && mounted) {
+      AppSnackbar.info(
+          context,
+          L.t('Write its name, add a photo and pick its exercises',
+              'اكتب اسم الجهاز، حط صورته، واختار التمارين عليه'));
+    }
+  }
+
+  /// A photo of the machine from the camera or the gallery.
+  Future<void> _pickPhoto(ImageSource source) async {
+    final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId ?? '';
+    if (gymId.isEmpty) return;
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 80,
+      );
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(
+            context, L.t("Couldn't open the photos", 'ما قدرنا نفتح الصور'));
+      }
+      return;
+    }
+    if (picked == null || !mounted) return;
+    setState(() => _uploadingPhoto = true);
+    try {
+      final url = await ref
+          .read(machinesRepositoryProvider)
+          .uploadMachinePhoto(gymId, File(picked.path));
+      if (!mounted) return;
+      setState(() {
+        _photo = url;
+        _uploadingPhoto = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _uploadingPhoto = false);
+      AppSnackbar.error(context, L.t("Couldn't upload", 'ما انرفعت الصورة'));
+    }
   }
 
   Future<void> _pickExercises() async {
@@ -451,6 +568,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         exercises: _exercises,
         howTo: _howTo.text.trim(),
         videoUrl: _video.text.trim(),
+        photoUrl: _photo,
         status: _status,
         flagged: widget.machine?.flagged ?? false,
         details: _details,
@@ -497,6 +615,11 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
     if (m.typeId.isEmpty || m.name.isEmpty || m.code.isEmpty) {
       AppSnackbar.warning(context,
           L.t('Pick a type, a name and a code', 'اختار النوع والاسم والرقم'));
+      return;
+    }
+    if (_uploadingPhoto) {
+      AppSnackbar.info(context,
+          L.t('Wait for the photo to upload', 'استنى لتخلص الصورة ترفع'));
       return;
     }
     final taken = (ref.read(gymMachinesProvider).asData?.value ?? const [])
@@ -613,6 +736,87 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         ),
       );
 
+  Widget _photoSection() {
+    Widget button(IconData icon, String label, ImageSource source) => Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _uploadingPhoto ? null : () => _pickPhoto(source),
+            icon: Icon(icon, size: 5.w),
+            label: Text(label,
+                style:
+                    TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800)),
+          ),
+        );
+    return Container(
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3.w),
+        border: Border.all(color: Ax.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(L.t('Machine photo', 'صورة الجهاز'),
+                    style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Ax.ink)),
+              ),
+              if (_photo.isNotEmpty && !_uploadingPhoto)
+                IconButton(
+                  tooltip: L.t('Remove the photo', 'شيل الصورة'),
+                  onPressed: () => setState(() => _photo = ''),
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: Ax.danger),
+                ),
+            ],
+          ),
+          Text(
+            L.t('Players see it when they scan or search for the machine.',
+                'بتطلع للاعب لما يمسح الجهاز أو يدوّر عليه.'),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+          ),
+          SizedBox(height: 1.2.h),
+          if (_uploadingPhoto)
+            Container(
+              height: 22.h,
+              decoration: BoxDecoration(
+                color: Ax.fill,
+                borderRadius: BorderRadius.circular(3.w),
+              ),
+              alignment: Alignment.center,
+              child: const CircularProgressIndicator(color: Ax.orange),
+            )
+          else if (_photo.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3.w),
+              child: CachedNetworkImage(
+                imageUrl: _photo,
+                height: 22.h,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => Container(height: 22.h, color: Ax.fill),
+                errorWidget: (_, _, _) =>
+                    Container(height: 22.h, color: Ax.fill),
+              ),
+            ),
+          SizedBox(height: 1.h),
+          Row(
+            children: [
+              button(Icons.photo_camera_rounded, L.t('Take a photo', 'صوّر'),
+                  ImageSource.camera),
+              SizedBox(width: 2.w),
+              button(Icons.photo_library_rounded,
+                  L.t('From gallery', 'من المعرض'), ImageSource.gallery),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final types = ref.watch(machineTypesProvider).asData?.value;
@@ -660,11 +864,16 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                   : machineTypeName(type),
               style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800),
             ),
-            subtitle: Text(L.t('From the NEXUS library', 'من مكتبة NEXUS'),
+            subtitle: Text(
+                type?.id == kCustomMachineType.id
+                    ? L.t('Not on the list — added by you', 'مش بالقائمة — ضفته إنت')
+                    : L.t('From the NEXUS library', 'من مكتبة NEXUS'),
                 style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
             trailing: const Icon(Icons.chevron_left_rounded),
             onTap: _pickType,
           ),
+          SizedBox(height: 1.6.h),
+          _photoSection(),
           SizedBox(height: 1.6.h),
           _field(_name, L.t('Name players see', 'الاسم اللي بيشوفه اللاعب'),
               hint: L.t('Leg press — machine 2', 'ضغط أرجل — جهاز 2')),
