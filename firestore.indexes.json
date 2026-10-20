@@ -107,6 +107,24 @@
         { "fieldPath": "vendorId", "order": "ASCENDING" },
         { "fieldPath": "isActive", "order": "ASCENDING" }
       ]
+    },
+    {
+      "_comment": "Super admin audit log (sa_audit_log_screen.dart): one person's history, newest first.",
+      "collectionGroup": "adminAuditLog",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "targetId", "order": "ASCENDING"  },
+        { "fieldPath": "at",       "order": "DESCENDING" }
+      ]
+    },
+    {
+      "_comment": "Super admin audit log: one gym's history, newest first.",
+      "collectionGroup": "adminAuditLog",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gymId", "order": "ASCENDING"  },
+        { "fieldPath": "at",    "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

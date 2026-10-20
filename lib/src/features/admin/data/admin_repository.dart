@@ -7,6 +7,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/subscription_freeze_service.dart';
+import '../../../core/utils/actor_stamp.dart';
+import '../../../core/utils/gym_limits.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../profile/data/body_data.dart';
@@ -105,6 +107,7 @@ class AdminRepository {
       'phone': phone.trim().isEmpty ? '' : normalizePhone(phone.trim()),
       'address': address.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
   }
 
@@ -154,6 +157,7 @@ class AdminRepository {
     String? notes,
     required String addedByUid,
   }) async {
+    await assertGymRoomFor(gymId, role, db: _firestore);
     final normalizedEmail = email.trim().toLowerCase();
     final batch = _firestore.batch();
 
@@ -370,6 +374,7 @@ class AdminRepository {
     batch.update(_firestore.collection('users').doc(uid), {
       'isActive': isActive,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     // 2. Gym members subcollection
@@ -410,6 +415,7 @@ class AdminRepository {
     batch.update(_firestore.collection('users').doc(uid), {
       'role': role,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     // 2. Gym members subcollection
@@ -463,6 +469,7 @@ class AdminRepository {
           'assignedCoachUid': FieldValue.delete(),
           'assignedCoachName': FieldValue.delete(),
           'updatedAt': FieldValue.serverTimestamp(),
+          ...actorStamp(),
         });
         batch.set(
           _firestore
@@ -495,6 +502,7 @@ class AdminRepository {
       'assignedCoachUid': coachUid,
       'assignedCoachName': coachName,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     };
     batch.update(_firestore.collection('users').doc(playerUid), update);
     batch.update(
@@ -519,6 +527,7 @@ class AdminRepository {
       'assignedCoachUid': FieldValue.delete(),
       'assignedCoachName': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     };
     batch.update(_firestore.collection('users').doc(playerUid), update);
     batch.update(
@@ -574,6 +583,7 @@ class AdminRepository {
       'paymentMethod': paymentMethod,
       'isActive': true,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     // 2. Write a payment record ONLY if new money was paid (delta > 0).
@@ -674,12 +684,14 @@ class AdminRepository {
           'subscriptionEnd': FieldValue.delete(),
           'isActive': false,
           'updatedAt': FieldValue.serverTimestamp(),
+          ...actorStamp(),
         });
       } else if (deletedAmount > 0) {
         tx.update(userRef, {
           'amountPaid': FieldValue.increment(-deletedAmount),
           'amountRemaining': FieldValue.increment(deletedAmount),
           'updatedAt': FieldValue.serverTimestamp(),
+          ...actorStamp(),
         });
       }
     });
@@ -761,6 +773,7 @@ class AdminRepository {
       'amountPaid': newAmountPaid,
       'amountRemaining': newRemaining,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     await batch.commit();
@@ -1236,6 +1249,7 @@ class AdminRepository {
     required String phone,
     required String addedByUid,
   }) async {
+    await assertGymRoomFor(gymId, 'coach', db: _firestore);
     final normalizedEmail = email.trim().toLowerCase();
     final normalizedPhone = phone.trim().isEmpty
         ? ''

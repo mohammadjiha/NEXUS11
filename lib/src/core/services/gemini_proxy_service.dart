@@ -96,6 +96,17 @@ class GeminiProxy {
   /// without redeploying functions.
   static AiServiceException _mapError(Object e) {
     if (e is FirebaseFunctionsException) {
+      // The super admin's switches (functions/index.js _assertAiAllowed).
+      if (e.message == 'AI_DISABLED_USER') {
+        return const AiServiceException(
+          'ميزات الذكاء الاصطناعي موقوفة على حسابك. تواصل مع الدعم.',
+        );
+      }
+      if (e.message == 'AI_DISABLED_GLOBAL') {
+        return const AiServiceException(
+          'ميزات الذكاء الاصطناعي موقوفة مؤقتاً. جرّب بعدين.',
+        );
+      }
       switch (e.code) {
         case 'resource-exhausted':
           // Two different failures share this code: the per-user rate limiter

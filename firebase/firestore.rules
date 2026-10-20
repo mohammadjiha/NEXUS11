@@ -543,12 +543,16 @@ service cloud.firestore {
       // and an owner who can flip them will, which gives the whole gym for
       // free what the super admin sells. Super admin still passes via the
       // isSuperAdmin() branch above.
+      // archived / maxPlayers / maxCoaches are the super admin's too: an
+      // owner can't lift their own gym's limits or un-archive it.
       allow write: if canAdminGym() && gymId == currentUserGymId() &&
         (request.resource == null || resource == null ||
-         !request.resource.data.diff(resource.data)
+         (!request.resource.data.diff(resource.data)
             .affectedKeys().hasAny(['adsDisabled',
                                     'proFoodScan', 'proFormCheck',
-                                    'proAiCoachPlan']));
+                                    'proAiCoachPlan', 'archived',
+                                    'maxPlayers', 'maxCoaches']) &&
+          actorStampOk()));
 
       // Owner PII (email, etc.) — NEVER put these on the parent /gyms doc,
       // which is publicly listable above. Super admin only; nothing in the
@@ -892,7 +896,30 @@ service cloud.firestore {
     // facts the plan engine uses (exerciseMeta). A gym's own admin or coach
     // can't grant it — it changes what every gym's plans are built from.
     function saOnlyUserFields() {
-      return ['exerciseReviewer'];
+      // communityBanned / aiDisabled / forceSignOutAt: the super admin's
+      // per-person switches (posting in the community, the AI features, and
+      // "sign out of every phone"). A gym's staff can't lift them.
+      return ['exerciseReviewer', 'communityBanned', 'aiDisabled',
+              'forceSignOutAt'];
+    }
+
+    // The audit log's "who did it" (functions/admin_audit.js): a write that
+    // stamps lastEditedBy / lastEditedAt must name its own author. Without
+    // this an owner could pin their change on someone else.
+    function actorStampOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['lastEditedBy', 'lastEditedAt']) ||
+        request.resource.data.get('lastEditedBy', '') == request.auth.uid;
+    }
+
+    // Posting in the community: not banned by the super admin, and the
+    // community not switched off for the platform (config/app).
+    function communityOpenFor(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data
+          .get('communityBanned', false) != true &&
+        (!exists(/databases/$(database)/documents/config/app) ||
+         get(/databases/$(database)/documents/config/app).data
+           .get('communityEnabled', true) != false);
     }
 
     // The signed-in user is a reviewer of the exercise facts.
@@ -1474,6 +1501,7 @@ service cloud.firestore {
       allow update: if canAdminGym() &&
         isSameGym(resource.data.gymId) &&
         request.resource.data.gymId == resource.data.gymId &&
+        actorStampOk() &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(proUserFields().concat(gamificationUserFields())
             .concat(saOnlyUserFields()));
@@ -1494,6 +1522,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId) &&
         resource.data.role == 'player' &&
         request.resource.data.gymId == resource.data.gymId &&
+        actorStampOk() &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(proUserFields().concat(gamificationUserFields())
             .concat(saOnlyUserFields()));
@@ -2212,6 +2241,7 @@ service cloud.firestore {
       // Client must update users/{uid}.lastPostAt = serverTimestamp() atomically.
       allow create: if canCreateInOwnGym(request.resource.data.gymId) &&
         request.resource.data.userId == request.auth.uid &&
+        communityOpenFor(request.auth.uid) &&
         postCooldownPassed(request.auth.uid, 60) &&   // 1 post / 60 s
         withinSizeLimit(10000) &&                      // max ~10 KB per post
         // Pinning to the top of the gym's feed is staff-only (owner, admin,
@@ -2262,7 +2292,8 @@ service cloud.firestore {
           get(/databases/$(database)/documents/communityPosts/$(postId)).data.gymId
         );
         allow create: if canCreateInOwnGym(request.resource.data.gymId) &&
-          request.resource.data.userId == request.auth.uid;
+          request.resource.data.userId == request.auth.uid &&
+          communityOpenFor(request.auth.uid);
         allow update, delete: if isSameGym(resource.data.gymId) &&
           (resource.data.userId == request.auth.uid || canManageGym());
       }
@@ -2422,7 +2453,21 @@ service cloud.firestore {
     // Super Admin may change it.
     match /config/{docId} {
       allow read: if signedIn();
+      // config/app (maintenance, minimum version, platform switches) is read
+      // before sign-in too: the version gate runs on the splash screen.
+      allow read: if docId == 'app';
       allow write: if isSuperAdmin();
+    }
+
+    // The super admin's audit log. Written by the audit triggers (Admin SDK)
+    // and by the super admin's own screens for changes that touch neither a
+    // person nor a gym. Nobody edits or deletes history — not even them.
+    match /adminAuditLog/{entryId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin() &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.source == 'client';
+      allow update, delete: if false;
     }
 
     // ── Live support chat (user ↔ super admin) ───────────────────────────────
@@ -2509,7 +2554,8 @@ service cloud.firestore {
     // Neither loses anything by the exclusion. Both already have complete
     // rules of their own, which is the point.
     match /{collection}/{document} {
-      allow read, write: if isSuperAdmin();
+      // Not the audit log: its history is read-only, for everyone.
+      allow read, write: if isSuperAdmin() && collection != 'adminAuditLog';
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'supportTickets', 'users', 'accountRecovery',
@@ -2534,7 +2580,9 @@ service cloud.firestore {
                          'moderation',
                          // Trial requests carry no gymId and are decided
                          // only by the super admin's functions.
-                         'trialRequests', 'trialPhones']) &&
+                         'trialRequests', 'trialPhones',
+                         // Carries a gymId, and is the super admin's alone.
+                         'adminAuditLog']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2560,7 +2608,9 @@ service cloud.firestore {
                          'moderation',
                          // Trial requests carry no gymId and are decided
                          // only by the super admin's functions.
-                         'trialRequests', 'trialPhones']) &&
+                         'trialRequests', 'trialPhones',
+                         // Carries a gymId, and is the super admin's alone.
+                         'adminAuditLog']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2572,7 +2622,9 @@ service cloud.firestore {
     // workoutHistory, payments, notifications and credentials — the
     // subcollection rules above are as overridable as the profile ones were.
     match /{collection}/{document}/{rest=**} {
-      allow read, write: if isSuperAdmin();
+      // {rest=**} also matches nothing, i.e. /adminAuditLog/{id} itself —
+      // the audit log stays read-only here too.
+      allow read, write: if isSuperAdmin() && collection != 'adminAuditLog';
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'publicProfiles',
@@ -2590,7 +2642,9 @@ service cloud.firestore {
                          'moderation',
                          // Trial requests carry no gymId and are decided
                          // only by the super admin's functions.
-                         'trialRequests', 'trialPhones']) &&
+                         'trialRequests', 'trialPhones',
+                         // Carries a gymId, and is the super admin's alone.
+                         'adminAuditLog']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
@@ -2609,7 +2663,9 @@ service cloud.firestore {
                          'moderation',
                          // Trial requests carry no gymId and are decided
                          // only by the super admin's functions.
-                         'trialRequests', 'trialPhones']) &&
+                         'trialRequests', 'trialPhones',
+                         // Carries a gymId, and is the super admin's alone.
+                         'adminAuditLog']) &&
         isSameGym(request.resource.data.gymId);
     }
   }

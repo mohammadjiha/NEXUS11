@@ -1,0 +1,14 @@
+{
+  "name": "nexus-oversight-tests",
+  "private": true,
+  "description": "The super admin's oversight rules on the Firestore emulator: the audit log, the per-person switches, the actor stamp, gym limits, config/app.",
+  "scripts": {
+    "test": "cd ../.. && firebase emulators:exec --only firestore,auth,functions --project demo-oversight \"node --test --test-concurrency=1 firebase/oversight_tests/rules.test.js firebase/oversight_tests/flow.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^14.0.0",
+    "firebase-admin": "^12.0.0"
+  }
+}

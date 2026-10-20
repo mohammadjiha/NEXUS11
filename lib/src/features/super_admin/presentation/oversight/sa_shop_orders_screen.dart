@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../shop/data/shop_product_model.dart';
+import '../../../shop/data/shop_service.dart';
+import '../shell/sa_ui.dart';
+import '../shell/sa_user_screen.dart';
+import 'sa_data_views.dart';
+
+/// NEXUS shop orders — every buyer, every state — with the super admin's
+/// actions (the same Cloud Functions the shop already uses: they restock and
+/// refund through Stripe where needed).
+class SaShopOrdersScreen extends StatefulWidget {
+  const SaShopOrdersScreen({super.key});
+
+  @override
+  State<SaShopOrdersScreen> createState() => _SaShopOrdersScreenState();
+}
+
+class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
+  String _status = 'open';
+  String _q = '';
+
+  final _query = FirebaseFirestore.instance
+      .collection('shopOrders')
+      .orderBy('createdAt', descending: true);
+
+  bool _keep(Map<String, dynamic> d) {
+    final s = '${d['status'] ?? ''}';
+    final ok = switch (_status) {
+      'open' => s == 'pending_delivery' || s == 'preparing',
+      'cancelReq' => d['cancelRequested'] == true && s != 'cancelled',
+      'delivered' => s == 'delivered',
+      'cancelled' => s == 'cancelled',
+      _ => true,
+    };
+    if (!ok) return false;
+    final q = _q.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return '${d['buyerName'] ?? ''} ${d['productName'] ?? ''} ${d['deliveryPhone'] ?? ''}'
+        .toLowerCase()
+        .contains(q);
+  }
+
+  String _statusText(ShopOrder o) => switch (o.status) {
+        'pending_delivery' => 'جديد',
+        'preparing' => 'عم يتحضّر',
+        'delivered' => 'وصل',
+        'cancelled' => o.refunded
+            ? 'ملغي ومسترجع'
+            : (o.refundFailed ? 'ملغي — الاسترجاع فشل' : 'ملغي'),
+        _ => o.status,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return SaPage(
+      title: 'طلبات متجر NEXUS',
+      heroChild: SaSearchField(
+        hint: 'ابحث بالمشتري أو المنتج أو الرقم',
+        onChanged: (v) => setState(() => _q = v),
+      ),
+      body: SaLiveList(
+        query: _query,
+        orderedByQuery: true,
+        limit: 500,
+        filter: _keep,
+        header: SaChips(
+          value: _status,
+          onChanged: (v) => setState(() => _status = v),
+          options: const {
+            'open': 'مفتوحة',
+            'cancelReq': 'طلب إلغاء',
+            'delivered': 'وصلت',
+            'cancelled': 'ملغية',
+            'all': 'الكل',
+          },
+        ),
+        tile: (context, doc) {
+          final o = ShopOrder.fromMap(doc.id, doc.data() ?? const {});
+          return SaTile(
+            icon: Icons.shopping_bag_rounded,
+            color: o.isCancelled
+                ? Ax.muted
+                : o.cancelRequested
+                    ? Ax.danger
+                    : o.isDelivered
+                        ? Ax.goodText
+                        : Ax.orangeText,
+            title: '${o.productName} × ${o.quantity} · ${saMoney(o.totalAmount)} د.أ',
+            subtitle: [
+              o.buyerName,
+              _statusText(o),
+              if (o.cancelRequested && !o.isCancelled) 'بدّه يلغي',
+              if (o.stockIssue) 'مشكلة مخزون',
+              saWhen(o.createdAt),
+            ].join(' · '),
+            onTap: () => _sheet(context, doc.reference, o),
+          );
+        },
+      ),
+    );
+  }
+
+  void _sheet(BuildContext context, DocumentReference<Map<String, dynamic>> ref,
+      ShopOrder o) {
+    Future<void> act(String label, Future<void> Function() f) async {
+      Navigator.of(context).pop();
+      await saRun(context, () async {
+        await f();
+        unawaited(SaAudit.log(
+          action: 'shop.order',
+          targetType: 'shopOrder',
+          targetId: o.id,
+          targetLabel: '${o.buyerName} · ${o.productName}',
+          details: {'action': label},
+        ));
+      });
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(
+            title: Text('${o.productName} × ${o.quantity}'),
+            subtitle: Text(
+                '${o.buyerName} · ${o.deliveryPhone}\n${o.deliveryAddress}'),
+          ),
+          if (o.status == 'pending_delivery')
+            ListTile(
+              leading: const Icon(Icons.inventory_2_rounded),
+              title: const Text('عم يتحضّر'),
+              onTap: () => act('preparing', () => ShopService.markPreparing(o.id)),
+            ),
+          if (!o.isDelivered && !o.isCancelled)
+            ListTile(
+              leading: const Icon(Icons.check_circle_rounded, color: Ax.goodText),
+              title: const Text('وصل'),
+              onTap: () => act('delivered', () => ShopService.markDelivered(o.id)),
+            ),
+          if (o.cancelRequested && !o.isCancelled) ...[
+            ListTile(
+              leading: const Icon(Icons.undo_rounded, color: Ax.danger),
+              title: const Text('وافق على الإلغاء (واسترجع المبلغ)'),
+              onTap: () => act('cancel-approve',
+                  () => ShopService.respondToCancellation(o.id, true)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block_rounded),
+              title: const Text('ارفض الإلغاء'),
+              onTap: () => act('cancel-reject',
+                  () => ShopService.respondToCancellation(o.id, false)),
+            ),
+          ] else if (!o.isCancelled && !o.isDelivered)
+            ListTile(
+              leading: const Icon(Icons.cancel_rounded, color: Ax.danger),
+              title: const Text('إلغاء واسترجاع'),
+              onTap: () => act('cancel', () => ShopService.cancelOrder(o.id)),
+            ),
+          ListTile(
+            leading: const Icon(Icons.person_rounded),
+            title: const Text('صفحة المشتري'),
+            onTap: () {
+              Navigator.pop(ctx);
+              saPush(context, SaUserScreen(uid: o.uid));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.data_object_rounded),
+            title: const Text('كل تفاصيل الطلب'),
+            onTap: () {
+              Navigator.pop(ctx);
+              saPush(context, SaDocScreen(title: 'طلب متجر', ref: ref));
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}

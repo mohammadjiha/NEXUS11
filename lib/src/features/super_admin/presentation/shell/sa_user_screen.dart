@@ -13,6 +13,7 @@ import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
     show RenewSubscriptionSheet;
 import '../../../user/models/user_model.dart';
 import '../../data/super_admin_service.dart';
+import '../oversight/sa_account_oversight.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_transfer_sheet.dart';
@@ -212,6 +213,9 @@ Expanded(child: ListView(
                   onTap: () => _editProfile(context, u, gymId),
                 ),
               ]),
+
+              // ── Full visibility, security, super-admin-only switches ───
+              SaAccountOversight(user: {...u, 'uid': uid}),
 
               // ── Status ─────────────────────────────────────────────────
               const SaSectionTitle('الحالة'),

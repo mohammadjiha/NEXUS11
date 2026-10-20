@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -21,7 +22,31 @@ abstract final class ForceUpdateGate {
     try {
       final info = await PackageInfo.fromPlatform();
       final installed = info.version; // e.g. "1.0.0"
-      final minRequired = remoteConfig.getString('min_supported_version');
+      var minRequired = remoteConfig.getString('min_supported_version');
+      var urlAndroid = remoteConfig.getString('update_url_android');
+      var urlIos = remoteConfig.getString('update_url_ios');
+
+      // The super admin's in-app override (config/app, set from the app's
+      // settings screen): when it names a minimum, it wins over Remote
+      // Config, so a forced update no longer needs the Firebase console.
+      // Read before sign-in (firestore.rules lets anyone read config/app),
+      // and bounded — a slow read falls back to Remote Config.
+      try {
+        final app = (await FirebaseFirestore.instance
+                .collection('config')
+                .doc('app')
+                .get()
+                .timeout(const Duration(seconds: 2)))
+            .data();
+        String s(Object? v) => v is String ? v.trim() : '';
+        if (s(app?['minSupportedVersion']).isNotEmpty) {
+          minRequired = s(app?['minSupportedVersion']);
+          if (s(app?['updateUrlAndroid']).isNotEmpty) {
+            urlAndroid = s(app?['updateUrlAndroid']);
+          }
+          if (s(app?['updateUrlIos']).isNotEmpty) urlIos = s(app?['updateUrlIos']);
+        }
+      } catch (_) {}
 
       if (minRequired.trim().isEmpty) {
         required = false;
@@ -45,10 +70,7 @@ abstract final class ForceUpdateGate {
         return;
       }
 
-      final url = (Platform.isIOS
-              ? remoteConfig.getString('update_url_ios')
-              : remoteConfig.getString('update_url_android'))
-          .trim();
+      final url = (Platform.isIOS ? urlIos : urlAndroid).trim();
       updateUrl = url;
 
       // NO URL, NO LOCK.
