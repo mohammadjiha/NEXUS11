@@ -42,7 +42,7 @@ class FoodFilterBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 5.h,
+          height: 5.8.h,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -80,7 +80,7 @@ class FoodFilterBar extends StatelessWidget {
         if (shelves.length > 1) ...[
           SizedBox(height: 0.8.h),
           SizedBox(
-            height: 4.2.h,
+            height: 5.h,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -119,7 +119,7 @@ class FoodFilterBar extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: EdgeInsets.symmetric(horizontal: small ? 3.w : 3.5.w),
+          padding: EdgeInsets.symmetric(horizontal: small ? 3.5.w : 4.w),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? Ax.orangeBg : Ax.fill,
@@ -133,13 +133,13 @@ class FoodFilterBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 14.sp, color: fg),
-                SizedBox(width: 1.2.w),
+                Icon(icon, size: 16.sp, color: fg),
+                SizedBox(width: 1.5.w),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: small ? 12.sp : 12.5.sp,
+                  fontSize: small ? 14.sp : 15.sp,
                   fontWeight: FontWeight.w800,
                   color: fg,
                 ),
