@@ -396,6 +396,34 @@ class CoachPlanRepository {
     await _templates.doc(templateId).delete();
   }
 
+  /// Coach starts a template from scratch, from "قوالبي".
+  ///
+  /// Created together with its first workout, never empty: the create rule
+  /// refuses a template with no days, and a nameless shell in the list would
+  /// only be something to send to players by mistake. More workouts are added
+  /// afterwards from the template editor. Returns the new template's id.
+  Future<String> createTemplate({
+    required String name,
+    required String gymId,
+    required String coachId,
+    required String dayName,
+    required RoutineModel firstRoutine,
+  }) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) {
+      throw ArgumentError('Template name is required');
+    }
+    final ref = await _templates.add({
+      'name': cleanName,
+      'gymId': gymId,
+      'coachId': coachId,
+      'days': {dayName: firstRoutine.toJson()},
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
   /// Coach renames a saved workout template.
   Future<void> renameTemplate({
     required String templateId,

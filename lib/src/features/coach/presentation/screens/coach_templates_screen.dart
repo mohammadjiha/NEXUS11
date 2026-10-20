@@ -15,6 +15,7 @@ import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import 'coach_template_editor_screen.dart';
+import 'coach_workout_builder_screen.dart';
 
 /// Standalone "My Templates" screen for the coach: view every saved workout
 /// template, preview its days/exercises, rename or delete it, and send it to a
@@ -37,6 +38,15 @@ class CoachTemplatesScreen extends ConsumerWidget {
         title: Text('قوالبي', style: Ax.title),
         iconTheme: const IconThemeData(color: Ax.ink),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _createTemplate(context, ref),
+        backgroundColor: Ax.orange,
+        foregroundColor: Ax.onOrange,
+        elevation: 2,
+        icon: const Icon(Icons.add_rounded),
+        label: Text('قالب جديد',
+            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+      ),
       body: templatesAsync.when(
         loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(
@@ -48,7 +58,9 @@ class CoachTemplatesScreen extends ConsumerWidget {
         data: (templates) {
           if (templates.isEmpty) return _emptyState();
           return ListView(
-            padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 4.h),
+            // Bottom room for the «قالب جديد» button, so it never sits on the
+            // last card's actions.
+            padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 12.h),
             children: [
               Text(
                 'تمارين جاهزة: ابعتها لمجموعة لاعبين بكبسة، أو افتحها وعدّل عليها.',
@@ -103,11 +115,102 @@ class CoachTemplatesScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+            SizedBox(height: NxSpace.sm),
+            Text('أو اكبس «قالب جديد» وابنيه من الصفر.',
+                style: Ax.caption, textAlign: TextAlign.center),
           ],
         ),
       ),
     );
   }
+}
+
+/// Build a template from nothing, without going through a player first.
+///
+/// Name first, then the first workout in the same builder the editor uses.
+/// The template document is only written when that first workout is saved
+/// (the create rule refuses an empty one), so backing out at either step
+/// leaves nothing behind. Once it exists the coach lands in the template
+/// editor, which is where the rest of the week's workouts are added.
+Future<void> _createTemplate(BuildContext context, WidgetRef ref) async {
+  final auth = ref.read(authStateProvider).asData?.value;
+  final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId;
+  if (auth == null || gymId == null || gymId.isEmpty) {
+    AppSnackbar.auto(context, 'ما قدرنا نعرف ناديك. جرّب كمان مرة.');
+    return;
+  }
+
+  final name = await _askTemplateName(context);
+  if (name == null || !context.mounted) return;
+
+  final repo = ref.read(coachPlanRepositoryProvider);
+  const firstSlot = 'SAT'; // CoachWorkoutTemplate.slotOrder.first
+  String? newId;
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
+        dayName: firstSlot,
+        initialRoutine: null,
+        titleText: 'أول تمرين · $name',
+        onSaveRoutine: (r) async {
+          // A second save from the same builder (after a failed pop, say)
+          // must update the template it made, not make another one.
+          final id = newId;
+          if (id != null) {
+            await repo.updateTemplateDay(templateId: id, dayName: firstSlot, routine: r);
+            return;
+          }
+          newId = await repo.createTemplate(
+            name: name,
+            gymId: gymId,
+            coachId: auth.uid,
+            dayName: firstSlot,
+            firstRoutine: r,
+          );
+        },
+      ),
+    ),
+  );
+
+  final id = newId;
+  if (id == null || !context.mounted) return;
+  await Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => CoachTemplateEditorScreen(templateId: id)),
+  );
+}
+
+Future<String?> _askTemplateName(BuildContext context) async {
+  final ctrl = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      title: const Text('قالب جديد'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        maxLength: 80, // matches the firestore rule on create
+        decoration: const InputDecoration(hintText: 'اسم القالب، مثلاً: قاما ٦ أيام'),
+        onSubmitted: (v) => Navigator.pop(ctx, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('إلغاء'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, ctrl.text),
+          child: const Text('التالي'),
+        ),
+      ],
+    ),
+  );
+  // Same delayed dispose as the rename dialog below.
+  Future.delayed(const Duration(milliseconds: 500), ctrl.dispose);
+  final clean = name?.trim() ?? '';
+  return clean.isEmpty ? null : clean;
 }
 
 class _TemplateCard extends ConsumerStatefulWidget {
