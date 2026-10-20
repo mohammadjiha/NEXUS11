@@ -56,6 +56,7 @@ import '../../features/user/models/user_model.dart';
 import '../../features/user/presentation/screens/account_frozen_screen.dart';
 import '../../features/user/presentation/screens/account_suspended_screen.dart';
 import '../../features/user/presentation/screens/force_update_screen.dart';
+import '../../features/user/presentation/screens/maintenance_screen.dart';
 import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
 import '../../features/device_lock/device_lock_service.dart';
@@ -63,6 +64,7 @@ import '../../features/device_lock/device_locked_screen.dart';
 import '../services/ad_manager.dart';
 import '../services/device_id_service.dart';
 import '../services/force_update_service.dart';
+import '../services/maintenance_gate.dart';
 import '../../features/progress_report/progress_report_screen.dart';
 import '../../features/spotter/spot_chat_screen.dart';
 import '../../features/spotter/spotter_widgets.dart';
@@ -138,6 +140,24 @@ class _AuthChangeNotifier extends ChangeNotifier {
           debugPrint('AuthNotifier: security config stream failed: $error');
         });
 
+        // The super admin's maintenance switch (config/app). Live, so the
+        // whole platform goes in and out of maintenance without a relaunch.
+        _appConfigSub ??= FirebaseFirestore.instance
+            .collection('config')
+            .doc('app')
+            .snapshots()
+            .listen((snap) {
+          final d = snap.data();
+          final on = d?['maintenance'] == true;
+          MaintenanceGate.message = (d?['maintenanceMessage'] as String?) ?? '';
+          if (on != MaintenanceGate.on) {
+            MaintenanceGate.on = on;
+            notifyListeners();
+          }
+        }, onError: (Object error) {
+          debugPrint('AuthNotifier: app config stream failed: $error');
+        });
+
         _roleSub = FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
@@ -163,6 +183,21 @@ class _AuthChangeNotifier extends ChangeNotifier {
               // itself once frozenAt + freezeDays has passed, even if nobody
               // pressed "unfreeze" (the rules read it the same way).
               final newFrozen     = _freezeOn(data);
+
+              // «Sign out of every phone» from the super admin
+              // (superAdminForceSignOut): any session that began before the
+              // order ends now. Both times are the server's, so a phone's
+              // clock can't keep it signed in; the next sign-in is after the
+              // order and is left alone.
+              final forceOut = data?['forceSignOutAt'];
+              final signedInAt = user.metadata.lastSignInTime;
+              if (forceOut is Timestamp &&
+                  signedInAt != null &&
+                  forceOut.toDate().isAfter(signedInAt)) {
+                debugPrint('AuthNotifier: signed out by the super admin');
+                unawaited(FirebaseAuth.instance.signOut());
+                return;
+              }
               // Subscription expiry — only relevant for player role. Read as
               // a Timestamp OR a date string (some old documents store it as
               // "2026-09-21", which used to count as never expiring), and an
@@ -358,6 +393,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _gymSub = null;
         _configSub?.cancel();
         _configSub = null;
+        _appConfigSub?.cancel();
+        _appConfigSub = null;
+        MaintenanceGate.on = false;
         _deviceLockOn = false;
         _boundDeviceId = '';
         _deviceCheckInDone = false;
@@ -405,6 +443,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   late final StreamSubscription<User?> _sub;
   StreamSubscription<DocumentSnapshot>? _roleSub;
   StreamSubscription<DocumentSnapshot>? _configSub;
+  StreamSubscription<DocumentSnapshot>? _appConfigSub;
 
   // ── Trial account ────────────────────────────────────────────────────────
   TrialInfo? _trialAccount;
@@ -635,6 +674,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _roleSub?.cancel();
     _gymSub?.cancel();
     _configSub?.cancel();
+    _appConfigSub?.cancel();
     _lockTimer?.cancel();
     super.dispose();
   }
@@ -700,6 +740,7 @@ const _protectedPaths = {
   '/device_locked',
   '/trial_status',
   '/trial_expired',
+  '/maintenance',
 };
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
@@ -1109,6 +1150,11 @@ final appRouter = GoRouter(
     String? blocked;
     if (ForceUpdateGate.required) {
       blocked = '/force_update';
+    } else if (isAuthenticated &&
+        MaintenanceGate.on &&
+        !AppRole.isSuperAdmin(_authNotifier.role)) {
+      // Everyone but the super admin, who has to be able to switch it off.
+      blocked = '/maintenance';
     } else if (isAuthenticated && _authNotifier.deviceLocked) {
       // Before everything about the account: this phone isn't the one it's
       // bound to, so nothing else — not even the 2FA code — happens here.
@@ -1174,6 +1220,7 @@ final appRouter = GoRouter(
     // already sends them to /onboarding.
     const blockScreens = {
       '/force_update',
+      '/maintenance',
       '/device_locked',
       '/change_password',
       '/phone_2fa',
@@ -1285,6 +1332,11 @@ final appRouter = GoRouter(
       path: '/force_update',
       pageBuilder: (context, state) =>
           _buildPageWithFastFade(state, const ForceUpdateScreen()),
+    ),
+    GoRoute(
+      path: '/maintenance',
+      pageBuilder: (context, state) =>
+          _buildPageWithFastFade(state, const MaintenanceScreen()),
     ),
     GoRoute(
       path: '/subscription_expired',

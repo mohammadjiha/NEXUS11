@@ -14,6 +14,14 @@ import '../screens/super_admin_dashboard_screen.dart';
 import '../screens/super_admin_device_requests_screen.dart';
 import '../screens/super_admin_feedback_screen.dart';
 import '../screens/super_admin_sent_messages_screen.dart';
+import '../oversight/sa_ai_usage_screen.dart';
+import '../oversight/sa_app_settings_screen.dart';
+import '../oversight/sa_audit_log_screen.dart';
+import '../oversight/sa_chats_screen.dart';
+import '../oversight/sa_community_screen.dart';
+import '../oversight/sa_finance_screen.dart';
+import '../oversight/sa_home_insights.dart';
+import '../oversight/sa_shop_orders_screen.dart';
 import 'sa_content_screens.dart';
 import 'sa_exercise_review_screen.dart';
 import 'sa_gym_screen.dart';
@@ -328,6 +336,7 @@ Expanded(child: ListView(
                   ),
                 ),
               ]),
+              const SaHomeInsights(),
             ],
           ),
         ),
@@ -348,6 +357,7 @@ class _GymsTab extends ConsumerStatefulWidget {
 
 class _GymsTabState extends ConsumerState<_GymsTab> {
   String _q = '';
+  bool _archived = false;
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +372,8 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
     }
     final gyms = (gymsAsync.asData?.value ?? const <Map<String, dynamic>>[])
         .where((g) {
+          // Archived gyms live behind their own switch, out of the way.
+          if ((g['archived'] == true) != _archived) return false;
           if (_q.isEmpty) return true;
           final s = '${g['name'] ?? ''} ${g['city'] ?? ''} ${g['gymCode'] ?? g['id']}'
               .toLowerCase();
@@ -384,8 +396,18 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
 SaHero(
               title: 'الأندية',
               subtitle: '${gymsAsync.asData?.value.length ?? 0} نادي',
+              trailing: TextButton.icon(
+                onPressed: () => setState(() => _archived = !_archived),
+                icon: Icon(
+                    _archived ? Icons.apartment_rounded : Icons.archive_rounded,
+                    color: Colors.white),
+                label: Text(_archived ? 'الفعّالة' : 'الأرشيف',
+                    style: const TextStyle(color: Colors.white)),
+              ),
               child: SaSearchField(
-                hint: 'ابحث باسم النادي أو المدينة أو الكود',
+                hint: _archived
+                    ? 'الأندية المؤرشفة — ابحث'
+                    : 'ابحث باسم النادي أو المدينة أو الكود',
                 onChanged: (v) => setState(() => _q = v.trim()),
               ),
             ),
@@ -715,6 +737,49 @@ Expanded(child: ListView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Seeing and controlling everything — the oversight screens.
+              const SaSectionTitle('اطلاع ورقابة'),
+              SaCard(children: [
+                SaTile(
+                  icon: Icons.history_edu_rounded,
+                  color: Ax.blueText,
+                  title: 'سجل الحركات',
+                  subtitle: 'كل تعديل عمله أي أدمن أو مدرب أو إنت — مين ومتى وشو',
+                  onTap: () => _push(context, const SaAuditLogScreen()),
+                ),
+                SaTile(
+                  icon: Icons.account_balance_rounded,
+                  color: Ax.goodText,
+                  title: 'المال والاشتراكات',
+                  subtitle: 'إيرادات كل الأندية، الديون، اللي بتخلص، المتجر',
+                  onTap: () => _push(context, const SaFinanceScreen()),
+                ),
+                SaTile(
+                  icon: Icons.chat_rounded,
+                  title: 'المحادثات',
+                  subtitle: 'مدربين ولاعبين — قراءة فقط، وكل فتح بينسجّل',
+                  onTap: () => _push(context, const SaChatsScreen()),
+                ),
+                SaTile(
+                  icon: Icons.dynamic_feed_rounded,
+                  title: 'المجتمع',
+                  subtitle: 'منشورات كل الأندية، تعليقات، تحديات، Spot',
+                  onTap: () => _push(context, const SaCommunityScreen()),
+                ),
+                SaTile(
+                  icon: Icons.smart_toy_rounded,
+                  title: 'استهلاك الذكاء الاصطناعي',
+                  subtitle: 'مين بيستعمله وقديش، وإيقافه لشخص',
+                  onTap: () => _push(context, const SaAiUsageScreen()),
+                ),
+                SaTile(
+                  icon: Icons.tune_rounded,
+                  color: Ax.orangeText,
+                  title: 'إعدادات التطبيق',
+                  subtitle: 'الصيانة، التحديث الإجباري، مفاتيح المنصة',
+                  onTap: () => _push(context, const SaAppSettingsScreen()),
+                ),
+              ]),
               const SaSectionTitle('التواصل'),
               SaCard(children: [
                 SaTile(
@@ -850,7 +915,13 @@ Expanded(child: ListView(
                 SaTile(
                   icon: Icons.storefront_rounded,
                   title: 'متجر NEXUS',
+                  subtitle: 'المنتجات',
                   onTap: () => _push(context, const ShopProductsScreen()),
+                ),
+                SaTile(
+                  icon: Icons.shopping_bag_rounded,
+                  title: 'طلبات المتجر',
+                  onTap: () => _push(context, const SaShopOrdersScreen()),
                 ),
               ]),
               const SaSectionTitle('النظام'),

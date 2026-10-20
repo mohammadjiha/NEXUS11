@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/actor_stamp.dart';
 import '../utils/subscription_dates.dart';
 
 /// Freezing and unfreezing a player's subscription — the one implementation
@@ -67,6 +68,7 @@ class SubscriptionFreezeService {
         'freezeReason': reason.trim(),
         'subscriptionEnd': newEnd,
         'updatedAt': FieldValue.serverTimestamp(),
+        ...actorStamp(),
       };
       tx.update(userRef, fields);
       if (mirrorRef != null && mirror != null && mirror.exists) {
@@ -101,6 +103,7 @@ class SubscriptionFreezeService {
             effectiveSubscriptionEnd(end).subtract(Duration(days: unused)),
           ),
         'updatedAt': FieldValue.serverTimestamp(),
+        ...actorStamp(),
       };
       tx.update(userRef, fields);
       if (mirrorRef != null && mirror != null && mirror.exists) {

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/services/subscription_freeze_service.dart';
+import '../../../../core/utils/actor_stamp.dart';
 
 /// Every write the in-app Super Admin makes on a person or a gym.
 ///
@@ -34,6 +35,7 @@ class SaActions {
     await _user(uid).set({
       ...fields,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     }, SetOptions(merge: true));
     if (mirror != null) await _mirror(gymId, uid, mirror);
   }
@@ -167,5 +169,6 @@ class SaActions {
       _db.collection('gyms').doc(gymId).set({
         ...fields,
         'updatedAt': FieldValue.serverTimestamp(),
+        ...actorStamp(),
       }, SetOptions(merge: true));
 }

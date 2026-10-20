@@ -10,6 +10,7 @@ import '../../../admin/presentation/screens/import_players_screen.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../spotter/gym_location_picker_screen.dart';
 import '../../data/super_admin_service.dart';
+import '../oversight/sa_gym_oversight.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_ui.dart';
@@ -193,6 +194,8 @@ Expanded(child: CustomScrollView(
                 onTap: () => _edit(g),
               ),
             ]),
+
+            SaGymOversight(gym: g, people: people),
 
             SaGymAttendanceToday(gymId: _id),
 

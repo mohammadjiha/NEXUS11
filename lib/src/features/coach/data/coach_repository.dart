@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/actor_stamp.dart';
+import '../../../core/utils/gym_limits.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
@@ -235,6 +237,7 @@ class CoachRepository {
     if (gymId == null || gymId.isEmpty) {
       throw Exception('Coach is not linked to a gym.');
     }
+    await assertGymRoomFor(gymId, 'player', db: _firestore);
     final coachName = input.assignedCoachName.trim().isNotEmpty
         ? input.assignedCoachName.trim()
         : [
@@ -927,6 +930,7 @@ class CoachRepository {
   Future<void> toggleAccountStatus(String uid, bool isActive) async {
     await _firestore.collection('users').doc(uid).update({
       'isActive': isActive,
+      ...actorStamp(),
     });
   }
 
@@ -958,6 +962,7 @@ class CoachRepository {
       'paymentMethod': paymentMethod,
       'isActive': true,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     // Add Payment History Record
@@ -1031,12 +1036,14 @@ class CoachRepository {
           'subscriptionEnd': FieldValue.delete(),
           'isActive': false,
           'updatedAt': FieldValue.serverTimestamp(),
+          ...actorStamp(),
         });
       } else if (deletedAmount > 0) {
         tx.update(userRef, {
           'amountPaid': FieldValue.increment(-deletedAmount),
           'amountRemaining': FieldValue.increment(deletedAmount),
           'updatedAt': FieldValue.serverTimestamp(),
+          ...actorStamp(),
         });
       }
     });
@@ -1079,6 +1086,7 @@ class CoachRepository {
       'paymentMethod': paymentMethod,
       'isActive': true,
       'updatedAt': FieldValue.serverTimestamp(),
+      ...actorStamp(),
     });
 
     // 2. Payment record only if new money paid
