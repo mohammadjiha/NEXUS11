@@ -83,8 +83,8 @@ class Achievement {
             ? 'وصلت لمستوى ${_levelAr[level] ?? level}'
             : 'I reached ${_levelEn[level] ?? level}',
         AchievementKind.buddyGoal => ar
-            ? 'حققت هدف الأسبوع: $count تمارين'
-            : 'Weekly goal done: $count workouts',
+            ? 'حققنا هدف الأسبوع: تمرّنا سوا $count مرات'
+            : 'Weekly goal done: trained together $count times',
       };
 
   /// The smaller line under it.

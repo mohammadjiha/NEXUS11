@@ -385,11 +385,19 @@ service cloud.firestore {
     }
 
     // «رفيق الالتزام»: a pair of players. Only its two members read it (a
-    // first name, done-today, the count toward the shared goal, cheers);
-    // every write goes through the buddy functions.
+    // first name, trained today, the agreed time and the answers to it, the
+    // together count, quick messages); every write goes through the buddy
+    // functions.
     match /buddies/{pairId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
       allow read, write: if isSuperAdmin();
+
+      // Each one's free slots: theirs alone. The other sees only the
+      // overlap, which the server writes on the pair.
+      match /avail/{uid} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow read, write: if isSuperAdmin();
+      }
     }
 
     // Suggestions for that library, waiting for the super admin. Written ONLY
