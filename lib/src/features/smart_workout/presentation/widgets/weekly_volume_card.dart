@@ -9,7 +9,8 @@ import '../../providers/weekly_volume_provider.dart';
 
 /// "Sets this week, per muscle": what's done since Saturday against what the
 /// plan has, on a bar that marks the useful weekly range for the player's
-/// level. Tap the header to open / close.
+/// level. The first few muscles show; tap the header (or «كل العضلات») for
+/// all of them and what the shaded band means.
 class WeeklyVolumeCard extends ConsumerStatefulWidget {
   const WeeklyVolumeCard({super.key});
 
@@ -42,6 +43,11 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
     final range = weeklySetRange(level);
     final totalDone = rows.fold<int>(0, (a, r) => a + r.done);
     final totalPlanned = rows.fold<int>(0, (a, r) => a + r.planned);
+    // Closed, the first four still show — the bars are the point, a closed
+    // card with only a total hid them behind a tap nobody made.
+    const peek = 4;
+    final shown = _open ? rows : rows.take(peek).toList();
+    final more = rows.length > peek;
     // The bar's full width: a little past the top of the range, or past the
     // biggest number shown.
     var scale = range.high + 4;
@@ -51,12 +57,13 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
     }
 
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.6.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
+        borderRadius: BorderRadius.circular(5.5.w),
         border: Border.all(color: Ax.line),
+        boxShadow: Ax.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,8 +121,10 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                 height: 1.4,
               ),
             ),
-            SizedBox(height: 1.4.h),
-            for (final r in rows)
+          ],
+          SizedBox(height: 1.4.h),
+          ...[
+            for (final r in shown)
               Padding(
                 padding: EdgeInsets.only(bottom: 1.1.h),
                 child: Row(
@@ -217,6 +226,27 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                 ),
               ),
           ],
+          if (more)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: EdgeInsets.only(top: 0.4.h),
+                child: Center(
+                  child: Text(
+                    _open
+                        ? L.t('Show less', 'أقل')
+                        : L.t('All muscles (${rows.length})',
+                            'كل العضلات (${rows.length})'),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.blueText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

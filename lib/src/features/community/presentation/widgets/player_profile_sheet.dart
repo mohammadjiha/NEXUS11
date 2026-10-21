@@ -203,6 +203,16 @@ class PlayerProfileSheet extends ConsumerWidget {
                           Ax.orangeText,
                         ),
                       ],
+                      // «رفيق تمرين نشط» — set by the buddy functions only
+                      // when both buddies chose to show it. No name, no count.
+                      if (d['buddyBadge'] == true) ...[
+                        SizedBox(height: 1.2.h),
+                        _chip(
+                          L.t('🏅 Active workout buddy', '🏅 رفيق تمرين نشط'),
+                          Ax.goodBg,
+                          Ax.goodText,
+                        ),
+                      ],
                       SizedBox(height: 1.6.h),
                     ],
                   ),

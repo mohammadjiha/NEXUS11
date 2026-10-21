@@ -18,8 +18,23 @@ import 'temporary_modes_sheet.dart';
 /// situations (sick, travelling, Ramadan).
 ///
 /// Only for the app's own plan: a coach's plan follows the coach.
+///
+/// [embedded] draws it without a card of its own, as the top of the
+/// workout tab's «خطتك» card (PlanOverviewCard).
 class PlanBlockCard extends ConsumerStatefulWidget {
-  const PlanBlockCard({super.key});
+  const PlanBlockCard({super.key, this.embedded = false});
+
+  final bool embedded;
+
+  /// Whether it has anything to show — the same test its build makes.
+  static bool shows(WidgetRef ref) {
+    final prefs = ref.watch(planSourceProvider).asData?.value;
+    if (prefs != null && prefs.isCoach) return false;
+    final setup = ref.watch(splitSetupDataProvider).value;
+    return setup != null &&
+        setup.planStartDate != null &&
+        setup.experienceLevel.isNotEmpty;
+  }
 
   @override
   ConsumerState<PlanBlockCard> createState() => _PlanBlockCardState();
@@ -114,38 +129,53 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                 'Main lifts stay the same so your progress shows; the other exercises change every new block.',
                 'التمارين الأساسية بتضل نفسها عشان يبيّن تقدّمك، والباقي بيتغيّر مع كل دورة جديدة.');
 
-    return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: pos.deload ? Ax.blue : Ax.line),
-      ),
-      child: Column(
+    final body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                pos.deload ? Icons.spa_rounded : Icons.stacked_line_chart_rounded,
-                size: 17.sp,
-                color: pos.deload ? Ax.blueText : Ax.orangeText,
+              Container(
+                width: 9.w,
+                height: 9.w,
+                decoration: BoxDecoration(
+                  color: pos.deload ? Ax.blueBg : Ax.orangeBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  pos.deload
+                      ? Icons.spa_rounded
+                      : Icons.stacked_line_chart_rounded,
+                  size: 15.sp,
+                  color: pos.deload ? Ax.blueText : Ax.orangeText,
+                ),
               ),
-              SizedBox(width: 2.4.w),
+              SizedBox(width: 2.8.w),
               Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Ax.ink,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    Text(
+                      _levelName(level),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Ax.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 1.4.h),
           // The block's five weeks, the current one filled.
           Row(
             children: [
@@ -270,10 +300,20 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
               ),
             ),
           ],
-          SizedBox(height: 1.6.h),
+          SizedBox(height: 1.8.h),
           const TemporaryModesRow(),
         ],
+      );
+    if (widget.embedded) return body;
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        border: Border.all(color: pos.deload ? Ax.blue : Ax.line),
       ),
+      child: body,
     );
   }
 }

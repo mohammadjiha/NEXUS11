@@ -33,7 +33,10 @@ class AchievementsSection extends ConsumerWidget {
       exerciseLabel: (n) =>
           ref.read(exerciseByNameProvider(n))?.localizedName(lang) ??
           cleanExerciseName(n),
-      buddyGoal: buddy != null && buddy.active && buddy.reached(me.uid, now)
+      buddyGoal: buddy != null &&
+              buddy.active &&
+              !buddy.once &&
+              buddy.togetherThisWeek(now) >= buddy.target
           ? buddy.target
           : 0,
     );
