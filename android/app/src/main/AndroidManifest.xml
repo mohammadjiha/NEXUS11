@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -45,6 +46,19 @@
          Play Console (App content > Foreground service permissions). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+
+    <!-- NOT a location foreground service. geolocator adds this permission
+         (and the service removed further down) through manifest merging, for
+         apps that follow the position in the background. NEXUS only reads the
+         position once, while the app is open (Spotter, the gym's location,
+         attendance), and never starts that service.
+
+         Left in, Google Play asks for a declaration and a video of a feature
+         the app does not have (App content > Foreground service permissions),
+         and blocks the release until it gets one. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
+        tools:node="remove"/>
 
     <application
         android:label="nexus"
@@ -144,6 +158,11 @@
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="health"
             android:exported="false" />
+        <!-- geolocator's background-location service: never started (see
+             FOREGROUND_SERVICE_LOCATION above), so it is not shipped. -->
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove" />
         <!-- Small icon of its ongoing "steps today" notification. -->
         <meta-data
             android:name="com.veltrionnexus.core.STEPS_ICON"
