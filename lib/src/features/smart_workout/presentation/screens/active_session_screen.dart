@@ -154,6 +154,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Future<String?>? _savedSessionId;
   int? _pendingSetIndex;
 
+  /// A set the player chose «عدّل» on: it takes the big panel instead of
+  /// the next set to do, until it is logged or «خلص التعديل».
+  ({int ex, int set})? _editing;
+
   /// [ActiveSessionScreen.practice]: the first set's row (the coach mark
   /// lights it), and whether they logged it.
   final _practiceRow = GlobalKey(debugLabel: 'practiceSet');
@@ -885,11 +889,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       setState(() {
         _exerciseSets[_currentExerciseIndex]![setIdx]['done'] = true;
         _practiceLogged = true;
+        _editing = null;
       });
       return;
     }
     _finalizePendingSet(asDone: true);
     setState(() {
+      _editing = null;
       _pendingExerciseIndex = _currentExerciseIndex;
       _pendingSetIndex = setIdx;
       // Re-attempting a previously skipped set clears its red while pending.
@@ -2447,6 +2453,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       }
     }
 
+    // The set in the big panel: the one «عدّل» picked, else the next to do.
+    int? focusIdx;
+    final editing = _editing;
+    if (editing != null &&
+        editing.ex == _currentExerciseIndex &&
+        editing.set < sets.length) {
+      focusIdx = editing.set;
+    } else if (activeIdx >= 0) {
+      focusIdx = activeIdx;
+    }
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.4.w),
       child: Builder(
@@ -2465,7 +2482,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           }
           final vol = _unit.show(volKg);
 
-          return Container(
+          final list = Container(
             padding: EdgeInsets.fromLTRB(3.w, 2.h, 3.w, 1.6.h),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -2596,17 +2613,54 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ),
                   ),
                 ],
-                SizedBox(height: 1.8.h),
+                SizedBox(height: 1.6.h),
 
-                // One card per set, every action on it in words: the
-                // steppers, «احذف» / «تراجع», and once the set is done the
-                // reps-left answer. Nothing hides behind a swipe or a tap on
-                // a tick any more.
+                // Every set, one line each, its actions in words: «عدّل»
+                // puts it in the panel above, «احذف» / «تراجع», and once
+                // done the reps-left answer.
                 for (var i = 0; i < sets.length; i++)
-                  _buildSetCard(ex, sets, i, activeIdx),
-                if (!widget.isViewOnly) _buildSetsFooter(context, sets),
+                  _buildSetRow(sets, i, focusIdx: focusIdx),
+                if (!widget.isViewOnly)
+                  GestureDetector(
+                    onTap: () => _addSet(sets),
+                    child: Container(
+                      width: double.infinity,
+                      margin: EdgeInsets.only(top: 0.4.h),
+                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                      decoration: BoxDecoration(
+                        color: Ax.orangeBg,
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_circle_rounded,
+                              color: Ax.orangeText, size: 16.sp),
+                          SizedBox(width: 1.8.w),
+                          Text(
+                            'add_set'.tr(context),
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Ax.orangeText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
+          );
+
+          return Column(
+            children: [
+              if (!widget.isViewOnly) ...[
+                _buildFocusPanel(ex, sets, focusIdx),
+                SizedBox(height: 1.6.h),
+              ],
+              list,
+            ],
           );
         },
       ),
@@ -3341,232 +3395,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
 
-  /// One set: its title and last time's numbers, «احذف» or «تراجع», the
-  /// reps and weight steppers with the tick, and — once done or resting —
-  /// «خلّيت كم عدّة؟» as buttons.
-  Widget _buildSetCard(
-    RoutineExercise ex,
-    List<Map<String, dynamic>> sets,
-    int idx,
-    int activeIdx,
-  ) {
-    final set = sets[idx];
-    final isDone = set['done'] == true;
-    final isSkipped = set['skipped'] == true;
-    final isPending =
-        _pendingExerciseIndex == _currentExerciseIndex &&
-        _pendingSetIndex == idx;
-    final isActive = idx == activeIdx && !widget.isViewOnly;
-    final locked = isDone || widget.isViewOnly;
-
-    // Done: banked, green. Skipped: red. Resting: orange tint. The next set
-    // to do: white, orange edge, lifted — where the eye should land.
-    final cardBg = isDone
-        ? Ax.goodBg
-        : isSkipped
-        ? Ax.dangerBg
-        : isPending
-        ? Ax.orangeBg
-        : isActive
-        ? Colors.white
-        : Ax.fill;
-    final badgeBg = isDone
-        ? Ax.good
-        : isSkipped
-        ? Ax.danger
-        : (isActive || isPending)
-        ? kBrandOrange
-        : Colors.white;
-
-    final prevKg = (set['prevKg'] as num?)?.toDouble() ?? 0;
-    final prevReps = (set['prevReps'] as num?)?.toInt() ?? 0;
-    final prev = prevKg <= 0
-        ? null
-        : prevReps > 0
-        ? '${_unit.show(prevKg)}×$prevReps'
-        : _unit.show(prevKg);
-
-    final state = isPending
-        ? L.t('resting', 'راحة')
-        : isActive
-        ? L.t('now', 'هلّق')
-        : isSkipped
-        ? L.t('skipped', 'ما انعملت')
-        : null;
-
-    // «احذف» while the set is still to do (never the last one, and not in
-    // the tour's practice); «تراجع» once it is done.
-    Widget? action;
-    if (!widget.isViewOnly && !widget.practice) {
-      if (isDone) {
-        action = _setActionPill(
-          icon: Icons.undo_rounded,
-          label: L.t('Undo', 'تراجع'),
-          color: Ax.inkSoft,
-          onTap: () => setState(() => set['done'] = false),
-        );
-      } else if (!isPending && sets.length > 1) {
-        action = _setActionPill(
-          icon: Icons.delete_outline_rounded,
-          label: L.t('Delete', 'احذف'),
-          color: Ax.danger,
-          onTap: () => _deleteSet(sets, idx),
-        );
-      }
-    }
-
-    final equipment =
-        ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
-
-    return AnimatedContainer(
-      key: widget.practice && idx == 0 ? _practiceRow : null,
-      duration: const Duration(milliseconds: 220),
-      margin: EdgeInsets.only(bottom: 1.2.h),
-      padding: EdgeInsets.all(2.6.w),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(4.5.w),
-        border: isPending || isActive
-            ? Border.all(color: kBrandOrange, width: 1.6)
-            : null,
-        boxShadow: isActive
-            ? [
-                BoxShadow(
-                  color: kBrandOrange.withValues(alpha: 0.16),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8.w,
-                height: 8.w,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(2.8.w),
-                ),
-                alignment: Alignment.center,
-                child: isDone
-                    ? Icon(Icons.check_rounded,
-                        size: 16.sp, color: Colors.white)
-                    : isSkipped
-                    ? Icon(Icons.close_rounded,
-                        size: 14.sp, color: Colors.white)
-                    : Text(
-                        '${idx + 1}',
-                        strutStyle: _numStrut(13.5.sp),
-                        style: TextStyle(
-                          fontSize: 13.5.sp,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
-                          leadingDistribution: TextLeadingDistribution.even,
-                          color: (isActive || isPending)
-                              ? Ax.onOrange
-                              : Ax.muted,
-                        ),
-                      ),
-              ),
-              SizedBox(width: 2.4.w),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${L.t('Set', 'جولة')} ${idx + 1}',
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Ax.ink,
-                        ),
-                      ),
-                      if (state != null)
-                        TextSpan(
-                          text: ' · $state',
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w900,
-                            color: isSkipped ? Ax.danger : Ax.orangeText,
-                          ),
-                        ),
-                      TextSpan(
-                        // Isolated, or "57.5×12" is reordered in Arabic.
-                        text: prev == null
-                            ? '  ·  ${L.t('first time', 'أول مرة')}'
-                            : '  ·  ${L.t('last', 'الماضية')} \u2066$prev\u2069',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: isDone ? Ax.goodText : Ax.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (action != null) ...[SizedBox(width: 2.w), action],
-            ],
-          ),
-          SizedBox(height: 1.2.h),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: _setStepper(
-                  label: L.t('Reps', 'عدّات'),
-                  ctrl: set['repsCtrl'] as TextEditingController,
-                  done: isDone,
-                  enabled: !locked,
-                  onStep: (dir) {
-                    final c = set['repsCtrl'] as TextEditingController;
-                    final v = (int.tryParse(c.text.trim()) ?? 0) + dir;
-                    c.text = '${v < 0 ? 0 : v}';
-                  },
-                ),
-              ),
-              SizedBox(width: 1.6.w),
-              Expanded(
-                child: _setStepper(
-                  label: _unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb',
-                  ctrl: set['kgCtrl'] as TextEditingController,
-                  done: isDone,
-                  enabled: !locked,
-                  decimal: true,
-                  onStep: (dir) {
-                    final c = set['kgCtrl'] as TextEditingController;
-                    final kg = _unit.parseToKg(c.text) +
-                        dir * _unit.stepKgFor(equipment);
-                    c.text = _unit.show(kg < 0 ? 0 : kg);
-                  },
-                ),
-              ),
-              SizedBox(width: 2.w),
-              _setTick(sets, idx,
-                  isDone: isDone,
-                  isSkipped: isSkipped,
-                  isPending: isPending,
-                  isActive: isActive),
-            ],
-          ),
-          // How many more clean reps were left: asked on the rest screen,
-          // and right here on the card for as long as the player wants to
-          // change it.
-          if ((isDone || isPending) && !widget.isViewOnly) ...[
-            SizedBox(height: 1.2.h),
-            _rirInline(set, target: _targetRir(_currentExerciseIndex)),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// «احذف» / «تراجع» on a set card.
+  /// «عدّل» / «احذف» / «تراجع» on a set's line.
   Widget _setActionPill({
     required IconData icon,
     required String label,
@@ -3601,161 +3430,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// A labelled number with − and + either side; the number can still be
-  /// typed. Steps are 1 rep, or the equipment's own weight step.
-  Widget _setStepper({
-    required String label,
-    required TextEditingController ctrl,
-    required bool done,
-    required bool enabled,
-    required void Function(int dir) onStep,
-    bool decimal = false,
-  }) {
-    Widget btn(IconData icon, int dir) => GestureDetector(
-      onTap: enabled ? () => setState(() => onStep(dir)) : null,
-      child: Container(
-        width: 7.6.w,
-        height: 5.h,
-        decoration: BoxDecoration(
-          color: enabled ? Ax.fill : Colors.transparent,
-          borderRadius: BorderRadius.circular(2.6.w),
-        ),
-        child: Icon(
-          icon,
-          size: 16.sp,
-          color: enabled ? Ax.ink : Ax.faint,
-        ),
-      ),
-    );
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5.sp,
-            fontWeight: FontWeight.w800,
-            color: Ax.muted,
-          ),
-        ),
-        SizedBox(height: 0.5.h),
-        Container(
-          height: 6.2.h,
-          padding: EdgeInsets.symmetric(horizontal: 0.8.w),
-          decoration: BoxDecoration(
-            color: done ? Colors.white.withValues(alpha: 0.7) : Colors.white,
-            borderRadius: BorderRadius.circular(3.4.w),
-            border: Border.all(color: Ax.line),
-          ),
-          child: Row(
-            children: [
-              btn(Icons.remove_rounded, -1),
-              Expanded(
-                child: TextField(
-                  controller: ctrl,
-                  enabled: enabled,
-                  keyboardType: TextInputType.numberWithOptions(
-                    decimal: decimal,
-                  ),
-                  textAlign: TextAlign.center,
-                  cursorColor: kBrandOrange,
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w900,
-                    color: done ? Ax.goodText : Ax.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 8),
-                  ),
-                ),
-              ),
-              btn(Icons.add_rounded, 1),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// The tick that logs a set (and starts its rest); on a done set it
-  /// undoes it, like «تراجع».
-  Widget _setTick(
-    List<Map<String, dynamic>> sets,
-    int idx, {
-    required bool isDone,
-    required bool isSkipped,
-    required bool isPending,
-    required bool isActive,
-  }) {
-    final set = sets[idx];
-    final bg = isDone
-        ? Ax.good
-        : isSkipped
-        ? Ax.danger
-        : isPending
-        ? kBrandOrange
-        : Colors.white;
-    final fg = isPending
-        ? Ax.onOrange
-        : (isDone || isSkipped)
-        ? Colors.white
-        : isActive
-        ? Ax.orangeText
-        : Ax.faint;
-    return GestureDetector(
-      onTap: widget.isViewOnly
-          ? null
-          : () {
-              if (isDone) {
-                setState(() => set['done'] = false);
-                return;
-              }
-              if (isPending) return;
-              _beginSetRest(idx);
-            },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 12.w,
-        height: 6.2.h,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(3.6.w),
-          border: isActive && !isPending
-              ? Border.all(color: kBrandOrange, width: 2)
-              : (isDone || isSkipped || isPending)
-              ? null
-              : Border.all(color: Ax.line),
-          boxShadow: isDone
-              ? [
-                  BoxShadow(
-                    color: Ax.good.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Icon(
-          isSkipped
-              ? Icons.close_rounded
-              : isPending
-              ? Icons.hourglass_bottom_rounded
-              : Icons.check_rounded,
-          color: fg,
-          size: 19.sp,
-        ),
-      ),
-    );
-  }
-
   /// Removes a set that is still to do, with a moment to bring it back.
   void _deleteSet(List<Map<String, dynamic>> sets, int idx) {
     final removed = sets[idx];
     final exIdx = _currentExerciseIndex;
     setState(() {
       sets.removeAt(idx);
+      _editing = null;
       // A resting set further down moves up one.
       if (_pendingExerciseIndex == exIdx &&
           _pendingSetIndex != null &&
@@ -3787,112 +3468,511 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       );
   }
 
-  /// Under the cards: add a set, this exercise's rest, the plate calculator.
-  Widget _buildSetsFooter(
-    BuildContext context,
+  /// One more set, copying the last one's numbers.
+  void _addSet(List<Map<String, dynamic>> sets) {
+    setState(() {
+      sets.add({
+        'repsCtrl': TextEditingController(
+          text: (sets.last['repsCtrl'] as TextEditingController).text,
+        ),
+        'kgCtrl': TextEditingController(
+          text: (sets.last['kgCtrl'] as TextEditingController).text,
+        ),
+        // Each set's effort is its own answer.
+        'rir': null,
+        'done': false,
+        'skipped': false,
+        'prev': sets.last['prev'],
+        'prevKg': sets.last['prevKg'],
+        'prevReps': sets.last['prevReps'],
+        'prevLoaded': true,
+      });
+    });
+  }
+
+  /// "60 kg × 12" for a set's line in the list.
+  String _setLine(Map<String, dynamic> set) {
+    final kg = (set['kgCtrl'] as TextEditingController).text.trim();
+    final reps = (set['repsCtrl'] as TextEditingController).text.trim();
+    return '\u2066${kg.isEmpty ? '0' : kg}\u2069 ${_unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb'} × \u2066${reps.isEmpty ? '0' : reps}\u2069';
+  }
+
+  /// The navy panel: only the set being done (or edited) — big reps and
+  /// weight with − and +, the button that logs it and starts the rest, and
+  /// the rest time, plate calculator and «احذف» under it.
+  Widget _buildFocusPanel(
+    RoutineExercise ex,
     List<Map<String, dynamic>> sets,
+    int? focusIdx,
   ) {
     final rest = _restDurations[_currentExerciseIndex] ?? 90;
-    final restText =
-        '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
+    final restText = '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
+    final equipment =
+        ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
 
-    Widget tile({
-      required IconData icon,
-      required String label,
-      required VoidCallback onTap,
-      bool primary = false,
-    }) {
-      final fg = primary ? Ax.orangeText : Ax.inkSoft;
-      return GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 2.w),
-          decoration: BoxDecoration(
-            color: primary ? Ax.orangeBg : Ax.fill,
-            borderRadius: BorderRadius.circular(4.w),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+    final set = focusIdx == null ? null : sets[focusIdx];
+    final isDone = set?['done'] == true;
+    final canDelete = set != null &&
+        !isDone &&
+        sets.length > 1 &&
+        !widget.practice;
+
+    final title = set == null
+        ? L.t('All sets logged 👏', 'خلصت جولات هالتمرين 👏')
+        : '${L.t('Set', 'جولة')} ${focusIdx! + 1} ${L.t('of', 'من')} ${sets.length}';
+    final state = set == null
+        ? null
+        : isDone
+        ? L.t('editing', 'بتعدّلها')
+        : set['skipped'] == true
+        ? L.t('again', 'من جديد')
+        : L.t('now', 'هلّق');
+
+    final prevKg = (set?['prevKg'] as num?)?.toDouble() ?? 0;
+    final prevReps = (set?['prevReps'] as num?)?.toInt() ?? 0;
+
+    final hasNext = _currentExerciseIndex < _exercises.length - 1;
+    final buttonText = set == null
+        ? (hasNext
+              ? L.t('Next exercise', 'التمرين التالي')
+              : L.t('Finish workout', 'إنهاء التمرين'))
+        : isDone
+        ? L.t('Done editing', 'خلص التعديل')
+        : widget.practice
+        ? L.t('Log the set', 'سجّل الجولة')
+        : L.t(
+            'Log set ${focusIdx! + 1} & rest',
+            'سجّل جولة ${focusIdx + 1} وابدأ الراحة',
+          );
+
+    return Container(
+      key: widget.practice ? _practiceRow : null,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Ax.hero,
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: Ax.heroShadow,
+      ),
+      child: Column(
+        children: [
+          Row(
             children: [
-              Icon(icon, color: fg, size: 16.sp),
-              SizedBox(width: 1.6.w),
-              Flexible(
-                child: Text(
-                  label,
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: title,
+                        style: TextStyle(
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (state != null)
+                        TextSpan(
+                          text: '  ·  $state',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w800,
+                            color: isDone ? Ax.goodOnHero : kBrandOrange,
+                          ),
+                        ),
+                    ],
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w900,
-                    color: fg,
+                ),
+              ),
+            ],
+          ),
+          if (set != null) ...[
+            SizedBox(height: 1.6.h),
+            Row(
+              children: [
+                Expanded(
+                  child: _panelStepper(
+                    label: L.t('Reps', 'العدّات'),
+                    ctrl: set['repsCtrl'] as TextEditingController,
+                    prev: prevReps > 0 ? '$prevReps' : null,
+                    onStep: (dir) {
+                      final c = set['repsCtrl'] as TextEditingController;
+                      final v = (int.tryParse(c.text.trim()) ?? 0) + dir;
+                      c.text = '${v < 0 ? 0 : v}';
+                    },
                   ),
                 ),
+                SizedBox(width: 2.4.w),
+                Expanded(
+                  child: _panelStepper(
+                    label:
+                        '${L.t('Weight', 'الوزن')} · ${_unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb'}',
+                    ctrl: set['kgCtrl'] as TextEditingController,
+                    prev: prevKg > 0 ? _unit.show(prevKg) : null,
+                    decimal: true,
+                    onStep: (dir) {
+                      final c = set['kgCtrl'] as TextEditingController;
+                      final kg = _unit.parseToKg(c.text) +
+                          dir * _unit.stepKgFor(equipment);
+                      c.text = _unit.show(kg < 0 ? 0 : kg);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+          SizedBox(height: 1.6.h),
+          GestureDetector(
+            onTap: () {
+              if (set == null) {
+                _logNextSet();
+              } else if (isDone) {
+                setState(() => _editing = null);
+              } else {
+                _beginSetRest(focusIdx!);
+              }
+            },
+            child: Container(
+              height: 6.6.h,
+              decoration: BoxDecoration(
+                color: isDone ? Ax.goodOnHero : kBrandOrange,
+                borderRadius: BorderRadius.circular(4.w),
+                boxShadow: isDone ? null : Ax.orangeShadow,
               ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        SizedBox(height: 0.4.h),
-        Row(
-          children: [
-            Expanded(
-              child: tile(
-                icon: Icons.add_circle_rounded,
-                label: 'add_set'.tr(context),
-                primary: true,
-                onTap: () {
-                  setState(() {
-                    sets.add({
-                      'repsCtrl': TextEditingController(
-                        text: (sets.last['repsCtrl'] as TextEditingController)
-                            .text,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    set == null
+                        ? Icons.arrow_back_rounded
+                        : Icons.check_rounded,
+                    color: Ax.onOrange,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Flexible(
+                    child: Text(
+                      buttonText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Ax.onOrange,
                       ),
-                      'kgCtrl': TextEditingController(
-                        text:
-                            (sets.last['kgCtrl'] as TextEditingController).text,
-                      ),
-                      // Each set's effort is its own answer.
-                      'rir': null,
-                      'done': false,
-                      'skipped': false,
-                      'prev': sets.last['prev'],
-                      'prevKg': sets.last['prevKg'],
-                      'prevReps': sets.last['prevReps'],
-                      'prevLoaded': true,
-                    });
-                  });
-                },
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (!widget.practice) ...[
-              SizedBox(width: 2.w),
-              Expanded(
-                child: tile(
-                  icon: Icons.timer_outlined,
-                  label: '${L.t('Rest', 'الراحة')} \u2066$restText\u2069',
-                  onTap: () => _showRestDurationPicker(context),
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (!widget.practice) ...[
-          SizedBox(height: 1.h),
-          tile(
-            icon: Icons.calculate_outlined,
-            label: L.t('Plate calculator', 'حاسبة الأوزان (كم صحن على البار)'),
-            onTap: () => PlateCalculatorSheet.show(context),
           ),
+          if (!widget.practice) ...[
+            SizedBox(height: 1.2.h),
+            Row(
+              children: [
+                Expanded(
+                  child: _panelTool(
+                    Icons.timer_outlined,
+                    '${L.t('Rest', 'الراحة')} \u2066$restText\u2069',
+                    () => _showRestDurationPicker(context),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: _panelTool(
+                    Icons.calculate_outlined,
+                    L.t('Plates', 'حاسبة الأوزان'),
+                    () => PlateCalculatorSheet.show(context),
+                  ),
+                ),
+                if (canDelete) ...[
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: _panelTool(
+                      Icons.delete_outline_rounded,
+                      L.t('Delete set', 'احذف الجولة'),
+                      () => _deleteSet(sets, focusIdx!),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  /// «خلّيت كم عدّة؟» and its answers in one row on a done set's card.
+  /// A big number on the panel with − and + either side; it can still be
+  /// typed. Last time's value under it.
+  Widget _panelStepper({
+    required String label,
+    required TextEditingController ctrl,
+    required String? prev,
+    required void Function(int dir) onStep,
+    bool decimal = false,
+  }) {
+    Widget btn(IconData icon, int dir) => GestureDetector(
+      onTap: () => setState(() => onStep(dir)),
+      child: Container(
+        width: 8.6.w,
+        height: 8.6.w,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(3.w),
+        ),
+        child: Icon(icon, size: 18.sp, color: Colors.white),
+      ),
+    );
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 1.6.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(4.5.w),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w800,
+              color: Ax.onHeroMuted,
+            ),
+          ),
+          SizedBox(height: 0.6.h),
+          Row(
+            children: [
+              btn(Icons.remove_rounded, -1),
+              SizedBox(width: 1.w),
+              Expanded(
+                child: TextField(
+                  controller: ctrl,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: decimal,
+                  ),
+                  textAlign: TextAlign.center,
+                  cursorColor: kBrandOrange,
+                  style: TextStyle(
+                    fontSize: 23.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                  ),
+                ),
+              ),
+              SizedBox(width: 1.w),
+              btn(Icons.add_rounded, 1),
+            ],
+          ),
+          SizedBox(height: 0.4.h),
+          Text(
+            prev == null
+                ? L.t('first time', 'أول مرة')
+                : '${L.t('last', 'الماضي')} \u2066$prev\u2069',
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Ax.onHeroMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Rest · plates · delete, under the panel's button.
+  Widget _panelTool(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(3.4.w),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 16.sp, color: Colors.white),
+            SizedBox(height: 0.4.h),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One set in the list: its number, what was (or will be) lifted, and
+  /// its actions in words. The set in the panel says so instead.
+  Widget _buildSetRow(
+    List<Map<String, dynamic>> sets,
+    int idx, {
+    required int? focusIdx,
+  }) {
+    final set = sets[idx];
+    final isDone = set['done'] == true;
+    final isSkipped = set['skipped'] == true;
+    final isPending =
+        _pendingExerciseIndex == _currentExerciseIndex &&
+        _pendingSetIndex == idx;
+    final inPanel = idx == focusIdx && !widget.isViewOnly;
+    final canAct = !widget.isViewOnly && !widget.practice;
+
+    final bg = inPanel
+        ? Ax.orangeBg
+        : isDone
+        ? Ax.goodBg
+        : isSkipped
+        ? Ax.dangerBg
+        : isPending
+        ? Ax.orangeBg
+        : Ax.fill;
+    final badgeBg = isDone
+        ? Ax.good
+        : isSkipped
+        ? Ax.danger
+        : (inPanel || isPending)
+        ? kBrandOrange
+        : Colors.white;
+
+    final actions = <Widget>[
+      if (canAct && !inPanel && !isPending)
+        _setActionPill(
+          icon: Icons.edit_outlined,
+          label: L.t('Edit', 'عدّل'),
+          color: Ax.inkSoft,
+          onTap: () => setState(
+            () => _editing = (ex: _currentExerciseIndex, set: idx),
+          ),
+        ),
+      if (canAct && isDone)
+        _setActionPill(
+          icon: Icons.undo_rounded,
+          label: L.t('Undo', 'تراجع'),
+          color: Ax.inkSoft,
+          onTap: () => setState(() => set['done'] = false),
+        )
+      else if (canAct && !isPending && !inPanel && sets.length > 1)
+        _setActionPill(
+          icon: Icons.delete_outline_rounded,
+          label: L.t('Delete', 'احذف'),
+          color: Ax.danger,
+          onTap: () => _deleteSet(sets, idx),
+        ),
+    ];
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      margin: EdgeInsets.only(bottom: 1.h),
+      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4.w),
+        border: inPanel ? Border.all(color: kBrandOrange, width: 1.5) : null,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7.5.w,
+                height: 7.5.w,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(2.6.w),
+                ),
+                alignment: Alignment.center,
+                child: isDone
+                    ? Icon(Icons.check_rounded,
+                        size: 15.sp, color: Colors.white)
+                    : isSkipped
+                    ? Icon(Icons.close_rounded,
+                        size: 14.sp, color: Colors.white)
+                    : Text(
+                        '${idx + 1}',
+                        strutStyle: _numStrut(13.sp),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w900,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
+                          color: (inPanel || isPending)
+                              ? Ax.onOrange
+                              : Ax.muted,
+                        ),
+                      ),
+              ),
+              SizedBox(width: 2.4.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${L.t('Set', 'جولة')} ${idx + 1}',
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Ax.ink,
+                      ),
+                    ),
+                    Text(
+                      inPanel
+                          ? (isDone
+                                ? L.t('editing above', 'بتعدّلها فوق')
+                                : L.t('in the panel above', 'بتسجّلها فوق'))
+                          : isPending
+                          ? '${_setLine(set)}  ·  ${L.t('resting', 'راحة')}'
+                          : isSkipped
+                          ? L.t('not done', 'ما انعملت')
+                          : _setLine(set),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: inPanel || isPending
+                            ? Ax.orangeText
+                            : isDone
+                            ? Ax.goodText
+                            : isSkipped
+                            ? Ax.danger
+                            : Ax.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final a in actions) ...[SizedBox(width: 1.6.w), a],
+            ],
+          ),
+          // How many more clean reps were left: asked on the rest screen,
+          // and right here for as long as the player wants to change it.
+          if ((isDone || isPending) && !widget.isViewOnly) ...[
+            SizedBox(height: 1.h),
+            _rirInline(set, target: _targetRir(_currentExerciseIndex)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// «خلّيت كم عدّة؟» and its answers in one row under a done set.
   Widget _rirInline(Map<String, dynamic> set, {required int target}) {
     const values = [0, 1, 2, 3, 4, -1];
     return Row(
