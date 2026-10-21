@@ -1805,8 +1805,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           _buildSessionHeader(context),
                           _buildToolsRow(),
                           _buildExerciseSection(currentEx, currentSets),
-                          if (!widget.isViewOnly && !widget.practice)
-                            _buildPlateCalc(context),
                         ],
                       ),
                     ),
@@ -2467,30 +2465,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           }
           final vol = _unit.show(volKg);
 
-          // Column widths, shared by the header and every row.
-          final wBadge = 9.w;
-          final wPrev = 15.w;
-          final wCheck = 11.5.w;
-          final gap = 1.8.w;
-
-          Widget colHead(String t, {double? width, bool flex = false}) {
-            final child = Text(
-              t,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w800,
-                color: Ax.muted,
-                letterSpacing: 0.3,
-              ),
-            );
-            return flex
-                ? Expanded(child: child)
-                : SizedBox(width: width, child: child);
-          }
-
           return Container(
             padding: EdgeInsets.fromLTRB(3.w, 2.h, 3.w, 1.6.h),
             decoration: BoxDecoration(
@@ -2624,444 +2598,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ],
                 SizedBox(height: 1.8.h),
 
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  child: Row(
-                    children: [
-                      colHead('set'.tr(context), width: wBadge),
-                      SizedBox(width: gap),
-                      colHead('prev'.tr(context), width: wPrev),
-                      SizedBox(width: gap),
-                      colHead('reps_upper'.tr(context), flex: true),
-                      SizedBox(width: gap),
-                      colHead(_unit.label.toUpperCase(), flex: true),
-                      SizedBox(width: gap),
-                      SizedBox(width: wCheck),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 1.h),
-
-                ...sets.asMap().entries.map((entry) {
-                  int idx = entry.key;
-                  var set = entry.value;
-                  bool isDone = set['done'] == true;
-                  bool isSkipped = set['skipped'] == true;
-                  bool isPending =
-                      _pendingExerciseIndex == _currentExerciseIndex &&
-                      _pendingSetIndex == idx;
-                  final isActive = idx == activeIdx && !widget.isViewOnly;
-
-                  // ── Row surface ─────────────────────────────────────────
-                  // Done: banked, green. Skipped: red. Resting: orange tint.
-                  // The next set to do: white, orange edge, lifted — the
-                  // one place on the card the eye should land.
-                  final rowBg = isDone
-                      ? Ax.goodBg
-                      : isSkipped
-                      ? Ax.dangerBg
-                      : isPending
-                      ? Ax.orangeBg
-                      : isActive
-                      ? Colors.white
-                      : Colors.transparent;
-                  final rowBorder = isPending || isActive
-                      ? Border.all(color: kBrandOrange, width: 1.6)
-                      : null;
-                  final rowShadow = isActive
-                      ? [
-                          BoxShadow(
-                            color: kBrandOrange.withValues(alpha: 0.16),
-                            blurRadius: 18,
-                            offset: const Offset(0, 6),
-                          ),
-                        ]
-                      : null;
-
-                  Widget fieldBox(TextEditingController? ctrl) {
-                    final fill = isDone
-                        ? Colors.white.withValues(alpha: 0.7)
-                        : isSkipped
-                        ? Colors.white.withValues(alpha: 0.7)
-                        : isPending
-                        ? Colors.white
-                        : Ax.fill;
-                    final tc = isDone
-                        ? Ax.goodText
-                        : isSkipped
-                        ? Ax.danger
-                        : Ax.ink;
-                    return Container(
-                      height: 6.2.h,
-                      decoration: BoxDecoration(
-                        color: fill,
-                        borderRadius: BorderRadius.circular(3.2.w),
-                      ),
-                      alignment: Alignment.center,
-                      child: TextField(
-                        controller: ctrl,
-                        enabled: !isDone && !widget.isViewOnly,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        cursorColor: kBrandOrange,
-                        style: TextStyle(
-                          fontSize: 21.sp,
-                          fontWeight: FontWeight.w900,
-                          color: tc,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          isCollapsed: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 8),
-                        ),
-                      ),
-                    );
-                  }
-
-                  // ── Set badge ───────────────────────────────────────────
-                  final badgeBg = isDone
-                      ? Ax.good
-                      : isSkipped
-                      ? Ax.danger
-                      : (isActive || isPending)
-                      ? kBrandOrange
-                      : Ax.fill;
-                  final Widget badgeChild = isDone
-                      ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.white)
-                      : isSkipped
-                      ? Icon(Icons.close_rounded, size: 14.sp, color: Colors.white)
-                      : Text(
-                          '${idx + 1}',
-                          strutStyle: _numStrut(13.5.sp),
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w900,
-                            height: 1.0,
-                            leadingDistribution: TextLeadingDistribution.even,
-                            // Navy on the orange badge; muted when waiting.
-                            color: (isActive || isPending)
-                                ? Ax.onOrange
-                                : Ax.muted,
-                          ),
-                        );
-
-                  // ── Check button ────────────────────────────────────────
-                  final checkBg = isDone
-                      ? Ax.good
-                      : isSkipped
-                      ? Ax.danger
-                      : isPending
-                      ? kBrandOrange
-                      : isActive
-                      ? Colors.white
-                      : Ax.fill;
-                  final checkBorder = isActive && !isPending
-                      ? Border.all(color: kBrandOrange, width: 2)
-                      : null;
-                  final checkIconColor = isPending
-                      ? Ax.onOrange
-                      : (isDone || isSkipped)
-                      ? Colors.white
-                      : isActive
-                      ? Ax.orangeText
-                      : Ax.faint;
-
-                  final prevKg = (set['prevKg'] as num?)?.toDouble() ?? 0;
-                  final prevReps = (set['prevReps'] as num?)?.toInt() ?? 0;
-                  final prevRaw = prevKg <= 0
-                      ? (set['prev'] == '-' ? '-' : set['prev']?.toString() ?? '')
-                      : (prevReps > 0
-                            ? '${_unit.show(prevKg)}×$prevReps'
-                            : _unit.show(prevKg));
-
-                  final rowChildren = Row(
-                    children: [
-                      SizedBox(
-                        width: wBadge,
-                        child: Center(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 8.w,
-                            height: 8.w,
-                            decoration: BoxDecoration(
-                              color: badgeBg,
-                              borderRadius: BorderRadius.circular(2.8.w),
-                            ),
-                            alignment: Alignment.center,
-                            child: badgeChild,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: gap),
-                      // Last time's numbers. The "PREV" caption that sat
-                      // under each one repeated the column header.
-                      SizedBox(
-                        width: wPrev,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                prevRaw == '-' || prevRaw.isEmpty
-                                    ? '—'
-                                    : prevRaw,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: isDone ? Ax.goodText : Ax.muted,
-                                ),
-                              ),
-                            ),
-                            // The effort answer, once there is a set to
-                            // answer for. Asked on the rest screen; tap
-                            // here to give or change it.
-                            if ((isDone || isPending) && !widget.isViewOnly)
-                              _rirCell(
-                                set,
-                                target: _targetRir(_currentExerciseIndex),
-                                isDone: isDone,
-                              ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: gap),
-                      Expanded(
-                        child: fieldBox(
-                          set['repsCtrl'] as TextEditingController?,
-                        ),
-                      ),
-                      SizedBox(width: gap),
-                      Expanded(
-                        child: fieldBox(
-                          set['kgCtrl'] as TextEditingController?,
-                        ),
-                      ),
-                      SizedBox(width: gap),
-                      SizedBox(
-                        width: wCheck,
-                        child: widget.isViewOnly
-                            ? const SizedBox.shrink()
-                            : GestureDetector(
-                                onTap: () {
-                                  if (isDone) {
-                                    setState(() => set['done'] = false);
-                                    return;
-                                  }
-                                  final isPendingTap =
-                                      _pendingExerciseIndex ==
-                                          _currentExerciseIndex &&
-                                      _pendingSetIndex == idx;
-                                  if (isPendingTap) return;
-                                  _beginSetRest(idx);
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  width: wCheck,
-                                  height: wCheck,
-                                  decoration: BoxDecoration(
-                                    color: checkBg,
-                                    shape: BoxShape.circle,
-                                    border: checkBorder,
-                                    boxShadow: isDone
-                                        ? [
-                                            BoxShadow(
-                                              color: Ax.good.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Icon(
-                                    isSkipped
-                                        ? Icons.close_rounded
-                                        : isPending
-                                        ? Icons.hourglass_bottom_rounded
-                                        : Icons.check_rounded,
-                                    color: checkIconColor,
-                                    size: 17.sp,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ],
-                  );
-
-                  return Dismissible(
-                    key: ValueKey(
-                      '${ex.name}_set_${idx}_${DateTime.now().millisecondsSinceEpoch}',
-                    ),
-                    direction:
-                        isDone ||
-                            isPending ||
-                            widget.isViewOnly ||
-                            widget.practice ||
-                            sets.length <= 1
-                        ? DismissDirection.none
-                        : DismissDirection.endToStart,
-                    onDismissed: (_) {
-                      setState(() => sets.removeAt(idx));
-                    },
-                    background: Container(
-                      margin: EdgeInsets.only(bottom: 1.h),
-                      decoration: BoxDecoration(
-                        color: Ax.danger,
-                        borderRadius: BorderRadius.circular(4.5.w),
-                      ),
-                      alignment: AlignmentDirectional.centerEnd,
-                      padding: EdgeInsetsDirectional.only(end: 4.w),
-                      child: Icon(
-                        Icons.delete_outline_rounded,
-                        color: Colors.white,
-                        size: 18.sp,
-                      ),
-                    ),
-                    child: AnimatedContainer(
-                      key: widget.practice && idx == 0 ? _practiceRow : null,
-                      duration: const Duration(milliseconds: 220),
-                      margin: EdgeInsets.only(bottom: 1.h),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 2.w,
-                        vertical: 1.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: rowBg,
-                        borderRadius: BorderRadius.circular(4.5.w),
-                        border: rowBorder,
-                        boxShadow: rowShadow,
-                      ),
-                      child: rowChildren,
-                    ),
-                  );
-                }),
-
-                if (!widget.isViewOnly)
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        sets.add({
-                          'repsCtrl': TextEditingController(
-                            text: (sets.last['repsCtrl']
-                                    as TextEditingController)
-                                .text,
-                          ),
-                          'kgCtrl': TextEditingController(
-                            text: (sets.last['kgCtrl']
-                                    as TextEditingController)
-                                .text,
-                          ),
-                          // Each set's effort is its own answer.
-                          'rir': null,
-                          'done': false,
-                          'skipped': false,
-                          'prev': sets.last['prev'],
-                          'prevKg': sets.last['prevKg'],
-                          'prevReps': sets.last['prevReps'],
-                          'prevLoaded': true,
-                        });
-                      });
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      margin: EdgeInsets.only(top: 0.4.h),
-                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                      decoration: BoxDecoration(
-                        color: Ax.orangeBg,
-                        borderRadius: BorderRadius.circular(4.5.w),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_circle_rounded,
-                            color: Ax.orangeText,
-                            size: 16.sp,
-                          ),
-                          SizedBox(width: 1.8.w),
-                          Text(
-                            'add_set'.tr(context),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w900,
-                              color: Ax.orangeText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                // One card per set, every action on it in words: the
+                // steppers, «احذف» / «تراجع», and once the set is done the
+                // reps-left answer. Nothing hides behind a swipe or a tap on
+                // a tick any more.
+                for (var i = 0; i < sets.length; i++)
+                  _buildSetCard(ex, sets, i, activeIdx),
+                if (!widget.isViewOnly) _buildSetsFooter(context, sets),
               ],
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildPlateCalc(BuildContext context) {
-    return GestureDetector(
-      onTap: () => PlateCalculatorSheet.show(context),
-      child: Container(
-        margin: EdgeInsets.fromLTRB(4.4.w, 1.6.h, 4.4.w, 0),
-        padding: EdgeInsets.all(3.6.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(5.w),
-          boxShadow: Ax.cardShadow,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: BoxDecoration(
-                color: Ax.orangeBg,
-                borderRadius: BorderRadius.circular(3.5.w),
-              ),
-              child: Icon(
-                Icons.fitness_center_rounded,
-                color: Ax.orangeText,
-                size: 16.sp,
-              ),
-            ),
-            SizedBox(width: 3.5.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'plate_calculator'.tr(context),
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Ax.ink,
-                    ),
-                  ),
-                  SizedBox(height: 0.2.h),
-                  Text(
-                    'plate_calculator_desc'.tr(context),
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w500,
-                      color: Ax.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              // Mirrors itself under RTL.
-              Icons.chevron_right_rounded,
-              color: Ax.faint,
-              size: 18.sp,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -3793,80 +3340,603 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// The effort answer under a done set's "previous" numbers: «خلّيت 2»,
-  /// or a prompt when it was skipped on the rest screen. Tap to change it.
-  Widget _rirCell(
-    Map<String, dynamic> set, {
-    required int target,
-    required bool isDone,
+
+  /// One set: its title and last time's numbers, «احذف» or «تراجع», the
+  /// reps and weight steppers with the tick, and — once done or resting —
+  /// «خلّيت كم عدّة؟» as buttons.
+  Widget _buildSetCard(
+    RoutineExercise ex,
+    List<Map<String, dynamic>> sets,
+    int idx,
+    int activeIdx,
+  ) {
+    final set = sets[idx];
+    final isDone = set['done'] == true;
+    final isSkipped = set['skipped'] == true;
+    final isPending =
+        _pendingExerciseIndex == _currentExerciseIndex &&
+        _pendingSetIndex == idx;
+    final isActive = idx == activeIdx && !widget.isViewOnly;
+    final locked = isDone || widget.isViewOnly;
+
+    // Done: banked, green. Skipped: red. Resting: orange tint. The next set
+    // to do: white, orange edge, lifted — where the eye should land.
+    final cardBg = isDone
+        ? Ax.goodBg
+        : isSkipped
+        ? Ax.dangerBg
+        : isPending
+        ? Ax.orangeBg
+        : isActive
+        ? Colors.white
+        : Ax.fill;
+    final badgeBg = isDone
+        ? Ax.good
+        : isSkipped
+        ? Ax.danger
+        : (isActive || isPending)
+        ? kBrandOrange
+        : Colors.white;
+
+    final prevKg = (set['prevKg'] as num?)?.toDouble() ?? 0;
+    final prevReps = (set['prevReps'] as num?)?.toInt() ?? 0;
+    final prev = prevKg <= 0
+        ? null
+        : prevReps > 0
+        ? '${_unit.show(prevKg)}×$prevReps'
+        : _unit.show(prevKg);
+
+    final state = isPending
+        ? L.t('resting', 'راحة')
+        : isActive
+        ? L.t('now', 'هلّق')
+        : isSkipped
+        ? L.t('skipped', 'ما انعملت')
+        : null;
+
+    // «احذف» while the set is still to do (never the last one, and not in
+    // the tour's practice); «تراجع» once it is done.
+    Widget? action;
+    if (!widget.isViewOnly && !widget.practice) {
+      if (isDone) {
+        action = _setActionPill(
+          icon: Icons.undo_rounded,
+          label: L.t('Undo', 'تراجع'),
+          color: Ax.inkSoft,
+          onTap: () => setState(() => set['done'] = false),
+        );
+      } else if (!isPending && sets.length > 1) {
+        action = _setActionPill(
+          icon: Icons.delete_outline_rounded,
+          label: L.t('Delete', 'احذف'),
+          color: Ax.danger,
+          onTap: () => _deleteSet(sets, idx),
+        );
+      }
+    }
+
+    final equipment =
+        ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
+
+    return AnimatedContainer(
+      key: widget.practice && idx == 0 ? _practiceRow : null,
+      duration: const Duration(milliseconds: 220),
+      margin: EdgeInsets.only(bottom: 1.2.h),
+      padding: EdgeInsets.all(2.6.w),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(4.5.w),
+        border: isPending || isActive
+            ? Border.all(color: kBrandOrange, width: 1.6)
+            : null,
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: kBrandOrange.withValues(alpha: 0.16),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 8.w,
+                height: 8.w,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(2.8.w),
+                ),
+                alignment: Alignment.center,
+                child: isDone
+                    ? Icon(Icons.check_rounded,
+                        size: 16.sp, color: Colors.white)
+                    : isSkipped
+                    ? Icon(Icons.close_rounded,
+                        size: 14.sp, color: Colors.white)
+                    : Text(
+                        '${idx + 1}',
+                        strutStyle: _numStrut(13.5.sp),
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w900,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
+                          color: (isActive || isPending)
+                              ? Ax.onOrange
+                              : Ax.muted,
+                        ),
+                      ),
+              ),
+              SizedBox(width: 2.4.w),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${L.t('Set', 'جولة')} ${idx + 1}',
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Ax.ink,
+                        ),
+                      ),
+                      if (state != null)
+                        TextSpan(
+                          text: ' · $state',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w900,
+                            color: isSkipped ? Ax.danger : Ax.orangeText,
+                          ),
+                        ),
+                      TextSpan(
+                        // Isolated, or "57.5×12" is reordered in Arabic.
+                        text: prev == null
+                            ? '  ·  ${L.t('first time', 'أول مرة')}'
+                            : '  ·  ${L.t('last', 'الماضية')} \u2066$prev\u2069',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: isDone ? Ax.goodText : Ax.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (action != null) ...[SizedBox(width: 2.w), action],
+            ],
+          ),
+          SizedBox(height: 1.2.h),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: _setStepper(
+                  label: L.t('Reps', 'عدّات'),
+                  ctrl: set['repsCtrl'] as TextEditingController,
+                  done: isDone,
+                  enabled: !locked,
+                  onStep: (dir) {
+                    final c = set['repsCtrl'] as TextEditingController;
+                    final v = (int.tryParse(c.text.trim()) ?? 0) + dir;
+                    c.text = '${v < 0 ? 0 : v}';
+                  },
+                ),
+              ),
+              SizedBox(width: 1.6.w),
+              Expanded(
+                child: _setStepper(
+                  label: _unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb',
+                  ctrl: set['kgCtrl'] as TextEditingController,
+                  done: isDone,
+                  enabled: !locked,
+                  decimal: true,
+                  onStep: (dir) {
+                    final c = set['kgCtrl'] as TextEditingController;
+                    final kg = _unit.parseToKg(c.text) +
+                        dir * _unit.stepKgFor(equipment);
+                    c.text = _unit.show(kg < 0 ? 0 : kg);
+                  },
+                ),
+              ),
+              SizedBox(width: 2.w),
+              _setTick(sets, idx,
+                  isDone: isDone,
+                  isSkipped: isSkipped,
+                  isPending: isPending,
+                  isActive: isActive),
+            ],
+          ),
+          // How many more clean reps were left: asked on the rest screen,
+          // and right here on the card for as long as the player wants to
+          // change it.
+          if ((isDone || isPending) && !widget.isViewOnly) ...[
+            SizedBox(height: 1.2.h),
+            _rirInline(set, target: _targetRir(_currentExerciseIndex)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// «احذف» / «تراجع» on a set card.
+  Widget _setActionPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
   }) {
-    final v = set['rir'];
-    final answered = v is int;
     return GestureDetector(
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 2.5.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  L.t(
-                    'How many more clean reps could you have done?',
-                    'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14.sp, color: color),
+            SizedBox(width: 1.w),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A labelled number with − and + either side; the number can still be
+  /// typed. Steps are 1 rep, or the equipment's own weight step.
+  Widget _setStepper({
+    required String label,
+    required TextEditingController ctrl,
+    required bool done,
+    required bool enabled,
+    required void Function(int dir) onStep,
+    bool decimal = false,
+  }) {
+    Widget btn(IconData icon, int dir) => GestureDetector(
+      onTap: enabled ? () => setState(() => onStep(dir)) : null,
+      child: Container(
+        width: 7.6.w,
+        height: 5.h,
+        decoration: BoxDecoration(
+          color: enabled ? Ax.fill : Colors.transparent,
+          borderRadius: BorderRadius.circular(2.6.w),
+        ),
+        child: Icon(
+          icon,
+          size: 16.sp,
+          color: enabled ? Ax.ink : Ax.faint,
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w800,
+            color: Ax.muted,
+          ),
+        ),
+        SizedBox(height: 0.5.h),
+        Container(
+          height: 6.2.h,
+          padding: EdgeInsets.symmetric(horizontal: 0.8.w),
+          decoration: BoxDecoration(
+            color: done ? Colors.white.withValues(alpha: 0.7) : Colors.white,
+            borderRadius: BorderRadius.circular(3.4.w),
+            border: Border.all(color: Ax.line),
+          ),
+          child: Row(
+            children: [
+              btn(Icons.remove_rounded, -1),
+              Expanded(
+                child: TextField(
+                  controller: ctrl,
+                  enabled: enabled,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: decimal,
                   ),
                   textAlign: TextAlign.center,
+                  cursorColor: kBrandOrange,
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 18.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: done ? Ax.goodText : Ax.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 8),
                   ),
                 ),
-                SizedBox(height: 0.6.h),
-                Text(
-                  L.t('Target: leave $target', 'الهدف: تخلّي $target'),
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
-                ),
-                SizedBox(height: 2.h),
-                _rirChoices(
-                  set,
-                  target: target,
-                  onDark: false,
-                  afterPick: () => Navigator.of(ctx).pop(),
-                ),
-              ],
-            ),
+              ),
+              btn(Icons.add_rounded, 1),
+            ],
           ),
         ),
-      ),
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: EdgeInsets.only(top: 0.3.h),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            v is int
-                ? (v < 0
-                      ? L.t('not sure', 'مش متأكد')
-                      : L.t('left ${_rirLabel(v)}', 'خلّيت ${_rirLabel(v)}'))
-                : L.t('left?', 'خلّيت كم؟'),
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w800,
-              color: !answered
-                  ? Ax.blueText
-                  : isDone
-                  ? Ax.goodText
-                  : Ax.orangeText,
-            ),
-          ),
+      ],
+    );
+  }
+
+  /// The tick that logs a set (and starts its rest); on a done set it
+  /// undoes it, like «تراجع».
+  Widget _setTick(
+    List<Map<String, dynamic>> sets,
+    int idx, {
+    required bool isDone,
+    required bool isSkipped,
+    required bool isPending,
+    required bool isActive,
+  }) {
+    final set = sets[idx];
+    final bg = isDone
+        ? Ax.good
+        : isSkipped
+        ? Ax.danger
+        : isPending
+        ? kBrandOrange
+        : Colors.white;
+    final fg = isPending
+        ? Ax.onOrange
+        : (isDone || isSkipped)
+        ? Colors.white
+        : isActive
+        ? Ax.orangeText
+        : Ax.faint;
+    return GestureDetector(
+      onTap: widget.isViewOnly
+          ? null
+          : () {
+              if (isDone) {
+                setState(() => set['done'] = false);
+                return;
+              }
+              if (isPending) return;
+              _beginSetRest(idx);
+            },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 12.w,
+        height: 6.2.h,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(3.6.w),
+          border: isActive && !isPending
+              ? Border.all(color: kBrandOrange, width: 2)
+              : (isDone || isSkipped || isPending)
+              ? null
+              : Border.all(color: Ax.line),
+          boxShadow: isDone
+              ? [
+                  BoxShadow(
+                    color: Ax.good.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Icon(
+          isSkipped
+              ? Icons.close_rounded
+              : isPending
+              ? Icons.hourglass_bottom_rounded
+              : Icons.check_rounded,
+          color: fg,
+          size: 19.sp,
         ),
       ),
+    );
+  }
+
+  /// Removes a set that is still to do, with a moment to bring it back.
+  void _deleteSet(List<Map<String, dynamic>> sets, int idx) {
+    final removed = sets[idx];
+    final exIdx = _currentExerciseIndex;
+    setState(() {
+      sets.removeAt(idx);
+      // A resting set further down moves up one.
+      if (_pendingExerciseIndex == exIdx &&
+          _pendingSetIndex != null &&
+          _pendingSetIndex! > idx) {
+        _pendingSetIndex = _pendingSetIndex! - 1;
+      }
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(L.t('Set deleted', 'انحذفت الجولة')),
+          action: SnackBarAction(
+            label: L.t('Undo', 'تراجع'),
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                final at = idx > sets.length ? sets.length : idx;
+                sets.insert(at, removed);
+                if (_pendingExerciseIndex == exIdx &&
+                    _pendingSetIndex != null &&
+                    _pendingSetIndex! >= at) {
+                  _pendingSetIndex = _pendingSetIndex! + 1;
+                }
+              });
+            },
+          ),
+        ),
+      );
+  }
+
+  /// Under the cards: add a set, this exercise's rest, the plate calculator.
+  Widget _buildSetsFooter(
+    BuildContext context,
+    List<Map<String, dynamic>> sets,
+  ) {
+    final rest = _restDurations[_currentExerciseIndex] ?? 90;
+    final restText =
+        '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
+
+    Widget tile({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool primary = false,
+    }) {
+      final fg = primary ? Ax.orangeText : Ax.inkSoft;
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 2.w),
+          decoration: BoxDecoration(
+            color: primary ? Ax.orangeBg : Ax.fill,
+            borderRadius: BorderRadius.circular(4.w),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: fg, size: 16.sp),
+              SizedBox(width: 1.6.w),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        SizedBox(height: 0.4.h),
+        Row(
+          children: [
+            Expanded(
+              child: tile(
+                icon: Icons.add_circle_rounded,
+                label: 'add_set'.tr(context),
+                primary: true,
+                onTap: () {
+                  setState(() {
+                    sets.add({
+                      'repsCtrl': TextEditingController(
+                        text: (sets.last['repsCtrl'] as TextEditingController)
+                            .text,
+                      ),
+                      'kgCtrl': TextEditingController(
+                        text:
+                            (sets.last['kgCtrl'] as TextEditingController).text,
+                      ),
+                      // Each set's effort is its own answer.
+                      'rir': null,
+                      'done': false,
+                      'skipped': false,
+                      'prev': sets.last['prev'],
+                      'prevKg': sets.last['prevKg'],
+                      'prevReps': sets.last['prevReps'],
+                      'prevLoaded': true,
+                    });
+                  });
+                },
+              ),
+            ),
+            if (!widget.practice) ...[
+              SizedBox(width: 2.w),
+              Expanded(
+                child: tile(
+                  icon: Icons.timer_outlined,
+                  label: '${L.t('Rest', 'الراحة')} \u2066$restText\u2069',
+                  onTap: () => _showRestDurationPicker(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (!widget.practice) ...[
+          SizedBox(height: 1.h),
+          tile(
+            icon: Icons.calculate_outlined,
+            label: L.t('Plate calculator', 'حاسبة الأوزان (كم صحن على البار)'),
+            onTap: () => PlateCalculatorSheet.show(context),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// «خلّيت كم عدّة؟» and its answers in one row on a done set's card.
+  Widget _rirInline(Map<String, dynamic> set, {required int target}) {
+    const values = [0, 1, 2, 3, 4, -1];
+    return Row(
+      children: [
+        Text(
+          L.t('Reps left?', 'خلّيت كم عدّة؟'),
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w800,
+            color: Ax.muted,
+          ),
+        ),
+        SizedBox(width: 2.w),
+        for (final v in values) ...[
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => set['rir'] = v),
+              child: Container(
+                height: 4.6.h,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: set['rir'] == v ? kBrandOrange : Colors.white,
+                  borderRadius: BorderRadius.circular(2.6.w),
+                  border: Border.all(
+                    color: v == target && set['rir'] != v
+                        ? kBrandOrange
+                        : Ax.line,
+                    width: v == target && set['rir'] != v ? 1.5 : 1,
+                  ),
+                ),
+                child: Text(
+                  v == -1 ? '؟' : _rirLabel(v),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: set['rir'] == v ? Ax.onOrange : Ax.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (v != values.last) SizedBox(width: 1.2.w),
+        ],
+      ],
     );
   }
 
