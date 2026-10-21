@@ -1803,6 +1803,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       child: Column(
                         children: [
                           _buildSessionHeader(context),
+                          _buildToolsRow(),
                           _buildExerciseSection(currentEx, currentSets),
                           if (!widget.isViewOnly && !widget.practice)
                             _buildPlateCalc(context),
@@ -2102,7 +2103,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         final hero = ref.watch(exerciseHeroProvider(currentName));
 
         return Container(
-          margin: EdgeInsets.fromLTRB(4.4.w, 1.4.h, 4.4.w, 2.h),
+          margin: EdgeInsets.fromLTRB(4.4.w, 1.4.h, 4.4.w, 1.4.h),
           decoration: BoxDecoration(
             color: Ax.hero,
             borderRadius: BorderRadius.circular(6.w),
@@ -2161,9 +2162,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Two rows: on a narrow phone the count, the spot and
-                    // scan buttons, «not for me» and «watch form» don't fit
-                    // on one line.
+                    // Only the count and «watch form» stay on the photo.
+                    // The spot, scan, machine and «not for me» buttons moved
+                    // to the row under the card (_buildToolsRow), so the
+                    // photo stops being a wall of pills.
                     Row(
                       children: [
                         Expanded(
@@ -2174,139 +2176,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ),
                           ),
                         ),
-                        if (!widget.isViewOnly) ...[
-                          SizedBox(width: 2.w),
-                          // «حدا يسنّدني؟» — ask for a spot on this exercise.
-                          GestureDetector(
-                            onTap: _askForSpot,
-                            child: Container(
-                              width: 9.5.w,
-                              height: 9.5.w,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.back_hand_rounded,
-                                color: Colors.white,
-                                size: 15.sp,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 2.w),
-                          // NEXUS Scan: which machine this is done on.
-                          GestureDetector(
-                            onTap: _scanMachine,
-                            child: Container(
-                              height: 9.5.w,
-                              constraints: BoxConstraints(minWidth: 9.5.w),
-                              padding: EdgeInsets.symmetric(
-                                horizontal:
-                                    _machineOf[_currentExerciseIndex] == null
-                                        ? 0
-                                        : 2.4.w,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _machineOf[_currentExerciseIndex] == null
-                                    ? Colors.white.withValues(alpha: 0.16)
-                                    : kBrandOrange,
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.qr_code_scanner_rounded,
-                                    color: Colors.white,
-                                    size: 15.sp,
-                                  ),
-                                  if (_machineOf[_currentExerciseIndex]
-                                      case final m?) ...[
-                                    SizedBox(width: 1.w),
-                                    ConstrainedBox(
-                                      constraints:
-                                          BoxConstraints(maxWidth: 22.w),
-                                      child: Text(
-                                        m.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11.5.sp,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    SizedBox(height: 1.2.h),
-                    // A Wrap, not a Row: with the machine chip there can be
-                    // three pills, more than a narrow phone fits on a line.
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 2.w,
-                      runSpacing: 0.8.h,
-                      children: [
-                        if (!widget.isViewOnly) ...[
-                          GestureDetector(
-                            onTap: _swapCurrentExercise,
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 3.w,
-                                vertical: 0.85.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.swap_horiz_rounded,
-                                    color: Colors.white,
-                                    size: 16.sp,
-                                  ),
-                                  SizedBox(width: 1.2.w),
-                                  Text(
-                                    L.t('Not for me', 'ما بناسبني'),
-                                    style: TextStyle(
-                                      fontSize: 12.5.sp,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        // «معلومات الجهاز»: only when the coach wrote some
-                        // for this club. A dialog over the session, so the
-                        // timer and the logged sets are untouched.
-                        if (visibleMachineInfo(ref, current) case final info?) ...[
-                          MachineInfoChip(
-                            info: info,
-                            exerciseName: current.shownName,
-                            onHero: true,
-                          ),
-                        ],
+                        SizedBox(width: 2.w),
                         // Always offered: the sheet works from the exercise
                         // name, not from whichever image happened to render.
                         GestureDetector(
@@ -2351,8 +2221,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ],
                     ),
 
-                    // Room for the photo to be seen.
-                    SizedBox(height: 5.h),
+                    // Room for the photo to be seen — less than before, so
+                    // the sets table starts higher on the screen.
+                    SizedBox(height: 3.h),
 
                     // The gentle rehab exercise an injury puts first
                     // (WorkoutPlanEngine.withRehab): say how to do it.
@@ -2396,6 +2267,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ),
                           ),
                           TextSpan(text: '  ${'sets'.tr(context)}'),
+                          // The effort to aim for on every set — it used to
+                          // be a chip on the sets card.
+                          TextSpan(
+                            text: L.t(
+                              '  ·  leave ${_targetRir(_currentExerciseIndex)}',
+                              '  ·  خلّي ${_targetRir(_currentExerciseIndex)}',
+                            ),
+                          ),
                         ],
                       ),
                       style: TextStyle(
@@ -2460,6 +2339,95 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
+  // ── Tools ─────────────────────────────────────────────────────────────────
+
+  /// What the player may reach for on this exercise, in one row under the
+  /// photo: the club's machine info, a spot, NEXUS Scan, «not for me».
+  /// Scrolls sideways rather than wrapping, so it is always one line.
+  Widget _buildToolsRow() {
+    final current = _exercises[_currentExerciseIndex];
+    final info = visibleMachineInfo(ref, current);
+    final machine = _machineOf[_currentExerciseIndex];
+    if (widget.isViewOnly && info == null) return SizedBox(height: 0.6.h);
+
+    Widget tool(
+      IconData icon,
+      String label,
+      VoidCallback onTap, {
+      bool lit = false,
+    }) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 1.h),
+          decoration: BoxDecoration(
+            color: lit ? kBrandOrange : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: Ax.cardShadow,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15.sp, color: lit ? Ax.onOrange : Ax.inkSoft),
+              SizedBox(width: 1.4.w),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 30.w),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: lit ? Ax.onOrange : Ax.inkSoft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.6.h),
+      child: Row(
+        children: [
+          // «معلومات الجهاز»: only when the coach wrote some for this club.
+          // A dialog over the session, so the timer and the logged sets are
+          // untouched.
+          if (info != null) ...[
+            MachineInfoChip(info: info, exerciseName: current.shownName),
+            SizedBox(width: 2.w),
+          ],
+          if (!widget.isViewOnly) ...[
+            // «حدا يسنّدني؟» — ask for a spot on this exercise.
+            tool(
+              Icons.back_hand_rounded,
+              L.t('Spot me', 'سنّدني'),
+              _askForSpot,
+            ),
+            SizedBox(width: 2.w),
+            // NEXUS Scan: which machine this is done on, named once scanned.
+            tool(
+              Icons.qr_code_scanner_rounded,
+              machine?.name ?? 'Scan',
+              _scanMachine,
+              lit: machine != null,
+            ),
+            SizedBox(width: 2.w),
+            tool(
+              Icons.swap_horiz_rounded,
+              L.t('Not for me', 'ما بناسبني'),
+              _swapCurrentExercise,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ── Sets ──────────────────────────────────────────────────────────────────
 
   Widget _buildExerciseSection(
@@ -2501,9 +2469,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
           // Column widths, shared by the header and every row.
           final wBadge = 9.w;
-          final wPrev = 11.w;
-          final wLeft = 12.w;
-          final wCheck = 10.w;
+          final wPrev = 15.w;
+          final wCheck = 11.5.w;
           final gap = 1.8.w;
 
           Widget colHead(String t, {double? width, bool flex = false}) {
@@ -2539,7 +2506,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 // kg | lb switch in a single Row overflowed a normal phone
                 // (17 px on a 390-wide screen, more with "Lighter week" or a
                 // 4-digit volume) and cut the title to «الج». The title and
-                // the switch share the first line; the chips wrap below.
+                // the switch share the first line; the summary sits below.
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 1.5.w),
                   child: Column(
@@ -2565,10 +2532,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           WeightUnitToggle(onChanged: _convertAllFields),
                         ],
                       ),
-                      SizedBox(height: 1.h),
+                      SizedBox(height: 0.6.h),
+                      // One quiet line instead of four chips: what is
+                      // banked, and why this exercise. The effort target
+                      // moved up to the photo, next to the reps target.
                       Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         spacing: 1.8.w,
-                        runSpacing: 0.8.h,
+                        runSpacing: 0.6.h,
                         children: [
                           if (_relieved.contains(_currentExerciseIndex))
                             _statChip(
@@ -2577,54 +2548,46 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                               fg: Ax.warn,
                               bg: Ax.warnBg,
                             ),
-                          // The effort to aim for on every set of this exercise.
-                          _statChip(
-                            icon: Icons.battery_5_bar_rounded,
-                            text: L.t(
-                              'Leave ${_targetRir(_currentExerciseIndex)}',
-                              'خلّي ${_targetRir(_currentExerciseIndex)}',
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  // Isolated, or "1 / 3" reads "3 / 1".
+                                  text:
+                                      '✓ \u2066$doneCount / ${sets.length}\u2069',
+                                  style: const TextStyle(color: Ax.goodText),
+                                ),
+                                TextSpan(
+                                  text: '  ·  \u2066$vol\u2069 ${_unit.label}',
+                                ),
+                              ],
                             ),
-                            fg: Ax.blueText,
-                            bg: Ax.blueBg,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Ax.muted,
+                            ),
                           ),
-                          _statChip(
-                            icon: Icons.check_circle_rounded,
-                            // Isolated, or "1 / 3" reads "3 / 1" in Arabic.
-                            text: '\u2066$doneCount / ${sets.length}\u2069',
-                            fg: Ax.goodText,
-                            bg: Ax.goodBg,
-                          ),
-                          _statChip(
-                            icon: Icons.fitness_center_rounded,
-                            text: '$vol ${_unit.label}',
-                            fg: Ax.inkSoft,
-                            bg: Ax.fill,
+                          // Why this exercise is in the plan — explained,
+                          // not decided, by the AI.
+                          GestureDetector(
+                            onTap: _showWhy,
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 0.6.h),
+                              child: Text(
+                                L.t('Why this exercise?', 'ليش هاد التمرين؟'),
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: Ax.blueText,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ],
-                  ),
-                ),
-                // Why this exercise is in the plan — explained, not decided,
-                // by the AI (with a plain-words version while it loads).
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _showWhy,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                    ),
-                    icon: Icon(Icons.help_outline_rounded,
-                        size: 14.sp, color: Ax.blueText),
-                    label: Text(
-                      L.t('Why this exercise?', 'ليش هاد التمرين؟'),
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Ax.blueText,
-                      ),
-                    ),
                   ),
                 ),
                 // A coach-reviewed safety note for this exercise.
@@ -2672,8 +2635,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       colHead('reps_upper'.tr(context), flex: true),
                       SizedBox(width: gap),
                       colHead(_unit.label.toUpperCase(), flex: true),
-                      SizedBox(width: gap),
-                      colHead('rpe_upper'.tr(context), width: wLeft),
                       SizedBox(width: gap),
                       SizedBox(width: wCheck),
                     ],
@@ -2731,7 +2692,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         ? Ax.danger
                         : Ax.ink;
                     return Container(
-                      height: 5.6.h,
+                      height: 6.2.h,
                       decoration: BoxDecoration(
                         color: fill,
                         borderRadius: BorderRadius.circular(3.2.w),
@@ -2744,7 +2705,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         textAlign: TextAlign.center,
                         cursorColor: kBrandOrange,
                         style: TextStyle(
-                          fontSize: 19.sp,
+                          fontSize: 21.sp,
                           fontWeight: FontWeight.w900,
                           color: tc,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -2837,17 +2798,33 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       // under each one repeated the column header.
                       SizedBox(
                         width: wPrev,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            prevRaw == '-' || prevRaw.isEmpty ? '—' : prevRaw,
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w800,
-                              color: isDone ? Ax.goodText : Ax.muted,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                prevRaw == '-' || prevRaw.isEmpty
+                                    ? '—'
+                                    : prevRaw,
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDone ? Ax.goodText : Ax.muted,
+                                ),
+                              ),
                             ),
-                          ),
+                            // The effort answer, once there is a set to
+                            // answer for. Asked on the rest screen; tap
+                            // here to give or change it.
+                            if ((isDone || isPending) && !widget.isViewOnly)
+                              _rirCell(
+                                set,
+                                target: _targetRir(_currentExerciseIndex),
+                                isDone: isDone,
+                              ),
+                          ],
                         ),
                       ),
                       SizedBox(width: gap),
@@ -2860,17 +2837,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       Expanded(
                         child: fieldBox(
                           set['kgCtrl'] as TextEditingController?,
-                        ),
-                      ),
-                      SizedBox(width: gap),
-                      SizedBox(
-                        width: wLeft,
-                        child: _rirCell(
-                          set,
-                          target: _targetRir(_currentExerciseIndex),
-                          isDone: isDone,
-                          isSkipped: isSkipped,
-                          isPending: isPending,
                         ),
                       ),
                       SizedBox(width: gap),
@@ -3827,84 +3793,77 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// The "left" column of a set row: the answer, tap to change it.
+  /// The effort answer under a done set's "previous" numbers: «خلّيت 2»,
+  /// or a prompt when it was skipped on the rest screen. Tap to change it.
   Widget _rirCell(
     Map<String, dynamic> set, {
     required int target,
     required bool isDone,
-    required bool isSkipped,
-    required bool isPending,
   }) {
     final v = set['rir'];
     final answered = v is int;
-    final fill = (isDone || isSkipped)
-        ? Colors.white.withValues(alpha: 0.7)
-        : isPending
-            ? Colors.white
-            : Ax.fill;
     return GestureDetector(
-      onTap: widget.isViewOnly || isSkipped
-          ? null
-          : () => showModalBottomSheet<void>(
-                context: context,
-                backgroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                builder: (ctx) => SafeArea(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 2.5.h),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          L.t(
-                            'How many more clean reps could you have done?',
-                            'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Ax.ink,
-                          ),
-                        ),
-                        SizedBox(height: 0.6.h),
-                        Text(
-                          L.t('Target: leave $target', 'الهدف: تخلّي $target'),
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
-                        ),
-                        SizedBox(height: 2.h),
-                        _rirChoices(
-                          set,
-                          target: target,
-                          onDark: false,
-                          afterPick: () => Navigator.of(ctx).pop(),
-                        ),
-                      ],
-                    ),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 2.5.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  L.t(
+                    'How many more clean reps could you have done?',
+                    'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Ax.ink,
                   ),
                 ),
-              ),
-      child: Container(
-        height: 5.6.h,
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(3.2.w),
+                SizedBox(height: 0.6.h),
+                Text(
+                  L.t('Target: leave $target', 'الهدف: تخلّي $target'),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                ),
+                SizedBox(height: 2.h),
+                _rirChoices(
+                  set,
+                  target: target,
+                  onDark: false,
+                  afterPick: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+          ),
         ),
-        alignment: Alignment.center,
-        child: Text(
-          _rirLabel(v),
-          style: TextStyle(
-            fontSize: answered ? 19.sp : 16.sp,
-            fontWeight: FontWeight.w900,
-            color: isDone
-                ? Ax.goodText
-                : isSkipped
-                    ? Ax.danger
-                    : answered
-                        ? Ax.blueText
-                        : Ax.faint,
+      ),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: EdgeInsets.only(top: 0.3.h),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            v is int
+                ? (v < 0
+                      ? L.t('not sure', 'مش متأكد')
+                      : L.t('left ${_rirLabel(v)}', 'خلّيت ${_rirLabel(v)}'))
+                : L.t('left?', 'خلّيت كم؟'),
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w800,
+              color: !answered
+                  ? Ax.blueText
+                  : isDone
+                  ? Ax.goodText
+                  : Ax.orangeText,
+            ),
           ),
         ),
       ),
